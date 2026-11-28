@@ -12,7 +12,7 @@ import { Instance } from '../../instance';
 test('shared scenario recovery, permissions and explicit disposable reset @desktop', async ({ browser, playwright }) => {
   test.setTimeout(180_000);
   const name = `e2e-${randomUUID().slice(0, 12)}`;
-  const loader = resolve('scenarios.mjs');
+  const loader = resolve('../../scripts/financial-scenarios.mjs');
   let instance: (Instance & { credentialsPath: string }) | undefined;
   let proxy: Awaited<ReturnType<typeof secureOrigin>> | undefined;
 

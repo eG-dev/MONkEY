@@ -1236,9 +1236,12 @@ automatic personal-data erasure or an Azure-data migration.
 
 The [scenario catalog](../tests/fixtures/financial-snapshots/README.md) supplies the
 same synthetic JSON to integration, E2E and manual tests. The test-only loader
-has an explicit `--reset` for verified loader-owned disposable storage, reboots
-test users separately and never ships in the production image. Real UI/API
-creation workflows remain tested rather than replacing all setup with imports.
+can reset verified loader-owned disposable storage, or guide an explicitly
+confirmed offline reset of a designated development Compose named volume. It
+recreates users separately and never ships in the production image. The guided
+reset has no backup and erases all data; the catalog documents its safety and
+interruption limitations. Real UI/API creation workflows remain tested rather
+than replacing all setup with imports.
 
 ## Private Account Images
 

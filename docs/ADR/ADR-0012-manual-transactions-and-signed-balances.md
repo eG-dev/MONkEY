@@ -2,7 +2,7 @@
 
 _Creation date_: 2026-10-08
 
-_Updated_: 2026-10-31
+_Updated_: 2026-11-28
 
 ## Context
 
@@ -24,6 +24,7 @@ repeated postings or silently invalidate the meaning of a paginated history.
 - Commit every ledger delta, resulting balance, posting sequence, and audit event atomically. Retain unique idempotency keys; matching account, actor, source, amount, and comment replay a retained original entry, while conflicting reuse is rejected. A retained retired key cannot be reused and returns HTTP `409`, `transaction_history_expired`, instead of replaying deleted details; attributable keys are removed on account deletion under [ADR-0009](ADR-0009-shared-accounts.md).
 - Expose history to ready Managers and Members, newest first by a unique increasing posting sequence. Use keyset pagination, default 20 entries and maximum 100 per page, with a first-page snapshot bound so new postings do not shift subsequent pages. Include opening entries.
 - Managers post manual transactions; backend authorization and antiforgery remain authoritative. Keep retained financial entries immutable, with no public edit, delete, or reversal endpoint. Scheduled retention and account deletion under [ADR-0009](ADR-0009-shared-accounts.md) are the approved removal exceptions.
+- An explicitly confirmed, offline development-only installation reset may discard the entire development ledger under [ADR-0021](ADR-0021-portable-financial-recovery.md); this is not a live financial-history edit or a production recovery option.
 
 ### Transaction-detail retention
 
@@ -44,6 +45,7 @@ reversal workflow requires a separately agreed policy.
 
 ## Change History
 
+- 2026-11-28: Clarified the separate test-only development reset exception.
 - 2026-10-31: Use current user names in ledger responses when the immutable actor ID resolves, retaining the original snapshot as fallback and leaving stored history unchanged.
 - 2026-10-28: Account deletion is an additional authorized removal exception, including opening entries, account-linked audit and attributable retry keys; unassociated legacy keys remain protected.
 - 2026-10-25: Approved R7 portable recovery permits controlled empty-target reconstruction without weakening live-history immutability or duplicate-credit protection.
