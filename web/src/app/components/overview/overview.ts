@@ -10,10 +10,11 @@ import { AccountSummary } from '../../models/accounts/account-summary';
 import { CurrencyAmountPipe } from '../../pipes/currency-amount/currency-amount.pipe';
 import { AmountTonePipe } from '../../pipes/amount-tone/amount-tone.pipe';
 import { AccountAvatar } from '../account-avatar/account-avatar';
+import { AccountCreateDialog } from '../account-create-dialog/account-create-dialog';
 
 @Component({
   selector: 'app-overview',
-  imports: [RouterLink, TuiButton, TranslocoDirective, CurrencyAmountPipe, AmountTonePipe, AccountAvatar],
+  imports: [RouterLink, TuiButton, TranslocoDirective, CurrencyAmountPipe, AmountTonePipe, AccountAvatar, AccountCreateDialog],
   templateUrl: './overview.html',
   styleUrl: './overview.scss',
 })

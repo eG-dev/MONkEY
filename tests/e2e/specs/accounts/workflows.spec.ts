@@ -3,6 +3,71 @@ import { createMember } from '../../helpers/accounts';
 
 test.use({ ignoreHTTPSErrors: true });
 
+test('manager creates the first account directly from the overview', async ({ page, request, browser, instance }) => {
+  const manager = bootstrapManager(instance);
+  const errors: string[] = [];
+
+  page.on('pageerror', (error) => errors.push(error.message));
+
+  await login(request, manager);
+  const member = await createMember(request);
+  await login(request, manager);
+  await signIn(page, manager);
+
+  const create = page.locator('#overview-create-first');
+  const dialog = page.locator('#overview-create-dialog');
+  const name = page.locator('#overview-create-name');
+
+  await expect(create).toHaveText('Create the first account');
+  await expect(create).toBeEnabled();
+  await create.focus();
+  await create.press('Enter');
+
+  await expect(dialog).toHaveAccessibleName('Create account');
+  await expect(name).toHaveAccessibleName('Account name');
+  await expect(name).toBeFocused();
+  await page.locator('#overview-create-cancel').click();
+  await expect(create).toBeFocused();
+
+  await create.click();
+  await name.fill('   ');
+  await page.locator('#overview-create-submit').click();
+  await expect(page.locator('#overview-create-error')).toHaveRole('alert');
+
+  await name.fill('Already taken');
+  const existing = await csrfWrite(request, 'POST', '/api/accounts', { name: 'Already taken' });
+  expect(existing.status()).toBe(201);
+  await page.locator('#overview-create-submit').click();
+
+  await expect(page.locator('#overview-create-error')).toHaveText('An account with this name already exists.');
+  await expect(name).toHaveValue('Already taken');
+
+  await name.fill('  First account  ');
+  await page.locator('#overview-create-submit').click();
+
+  await expect(page).toHaveURL(/\/accounts\/[\w-]+$/);
+  await expect(page.locator('#account-details-title')).toHaveText('First account');
+  await page.reload();
+  await expect(page.locator('#account-details-title')).toHaveText('First account');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+
+  const context = await browser.newContext({ ...test.info().project.use, baseURL: instance.origin, ignoreHTTPSErrors: true });
+
+  try {
+    const memberPage = await context.newPage();
+
+    memberPage.on('pageerror', (error) => errors.push(error.message));
+    await signIn(memberPage, member);
+    await expect(memberPage.locator('#overview-empty')).toBeVisible();
+    await expect(memberPage.locator('#overview-create-first')).toHaveCount(0);
+    await expect(memberPage.locator('#overview-create-dialog')).toHaveCount(0);
+  } finally {
+    await context.close();
+  }
+
+  expect(errors).toEqual([]);
+});
+
 test('manager account creation/editing and member read-only workflow', async ({ page, request, browser, instance }) => {
   const manager = bootstrapManager(instance);
   const labels = {
