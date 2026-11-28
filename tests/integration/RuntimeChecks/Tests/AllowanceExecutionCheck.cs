@@ -276,6 +276,67 @@ internal static class AllowanceExecutionCheck
                     await database.AllowanceExecutions.Where(execution => execution.AccountId == accountId).SumAsync(execution => execution.Attempts) == attemptsBeforeRetention &&
                     await database.Accounts.Where(account => account.Id == accountId).Select(account => account.BalanceMinorUnits).SingleAsync() == balanceBeforeRetention,
                     "Pruned allowance history was re-credited or lost execution/configuration identity after restart/TZ change.");
+
+                var retained = await new AllowanceAdministration(database, settings, clock).FindAsync(accountId, default);
+                Require(retained!.RecentExecutions.Select(execution => execution.BusinessMonth)
+                    .SequenceEqual(["2027-04", "2027-03", "2027-02"]),
+                    "Recent runs were not retained independently of ledger details.");
+
+                var created = await new AccountAdministration(database, settings)
+                    .CreateAsync(new CreateAccountRequest { Name = "Recent executions" }, "manager", default);
+                var recentAccountId = created.Account!.Id;
+                var revision = new AllowanceRevision
+                {
+                    AccountId = recentAccountId, PreviousRevisionId = "", ActorId = "manager", Enabled = true,
+                    AmountMinorUnits = 125, EffectiveMonth = 202601, OccurredAtUtc = clock.Now
+                };
+                database.AllowanceRevisions.Add(revision);
+                await database.SaveChangesAsync();
+
+                var administration = new AllowanceAdministration(database, settings, clock);
+                var empty = await administration.FindAsync(recentAccountId, default, true);
+                Require(empty!.RecentExecutions.Count == 0, "Empty execution history was not empty.");
+
+                for (var month = 202601; month <= 202605; month++)
+                {
+                    database.AllowanceExecutions.Add(new AllowanceExecution
+                    {
+                        AccountId = recentAccountId, BusinessMonth = month, RevisionId = revision.Id,
+                        IdempotencyKey = Guid.NewGuid().ToString(), Attempts = 2,
+                        LastAttemptAtUtc = clock.Now, CreditedAtUtc = month == 202601 ? null : clock.Now
+                    });
+                    await database.SaveChangesAsync();
+
+                    var state = await administration.FindAsync(recentAccountId, default, true);
+                    Require(state!.RecentExecutions.Count == Math.Min(month - 202600, 3),
+                        "Recent execution count was incorrect.");
+
+                    if (month == 202601)
+                    {
+                        Require(state.RecentExecutions[0].Status == "pending", "Pending execution was not shown.");
+                        var pending = await database.AllowanceExecutions.SingleAsync(execution => execution.AccountId == recentAccountId);
+                        pending.ErrorCode = "execution_failed";
+                        await database.SaveChangesAsync();
+                    }
+                }
+
+                database.AllowanceExecutions.Add(new AllowanceExecution
+                {
+                    AccountId = recentAccountId, BusinessMonth = 202606, RevisionId = revision.Id,
+                    IdempotencyKey = Guid.NewGuid().ToString(), DroppedAtUtc = clock.Now
+                });
+                await database.SaveChangesAsync();
+
+                var manager = await administration.FindAsync(recentAccountId, default, true);
+                Require(manager!.RecentExecutions.Select(execution => execution.BusinessMonth)
+                    .SequenceEqual(["2026-05", "2026-04", "2026-01"]) &&
+                    manager.RecentExecutions[^1].Status == "failed" && manager.RecentExecutions[^1].Amount == "1.25" &&
+                    manager.RecentExecutions[^1].Attempts == 2 && manager.RecentExecutions[^1].ErrorCode == "execution_failed",
+                    "Recent runs did not preserve the oldest outstanding execution or exclude dropped months.");
+                var member = await administration.FindAsync(recentAccountId, default);
+                Require(member!.RecentExecutions.All(execution =>
+                    execution.Attempts is null && execution.LastAttemptAtUtc is null && execution.ErrorCode is null),
+                    "Recent execution details were not redacted.");
             }
 
             Console.WriteLine("allowance_execution_passed");

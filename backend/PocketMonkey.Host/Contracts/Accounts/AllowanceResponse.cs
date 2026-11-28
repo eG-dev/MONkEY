@@ -1,5 +1,6 @@
 namespace PocketMonkey.Host.Contracts.Accounts;
 
+/// <summary>Allowance configuration and durable execution status for an account.</summary>
 public sealed record AllowanceResponse
 {
     public required string Currency { get; init; }
@@ -13,4 +14,6 @@ public sealed record AllowanceResponse
     public AllowanceExecutionResponse? LatestExecution { get; init; }
 
     public AllowanceExecutionResponse? OutstandingExecution { get; init; }
+
+    public required IReadOnlyList<AllowanceExecutionResponse> RecentExecutions { get; init; }
 }

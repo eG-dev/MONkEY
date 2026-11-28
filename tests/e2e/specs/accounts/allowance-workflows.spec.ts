@@ -27,6 +27,19 @@ test('allowance summary failures show an error instead of a disabled allowance a
 
   await expect(page.locator('#overview-error')).toHaveCount(0);
   await expect(page.getByTestId('card-allowance')).toHaveText('No monthly allowance');
+
+  await page.getByTestId('account-card').click();
+  await page.route(path, (route) =>
+    route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ code: 'unavailable' }) }),
+  );
+  await page.reload();
+
+  await expect(page.locator('#account-details-credit-runs-retry')).toBeVisible();
+  await page.unroute(path);
+  await page.locator('#account-details-credit-runs-retry').click();
+
+  await expect(page.locator('#account-details-no-credits')).toHaveText('No credits yet');
+  await expect(page.locator('#account-details-allowance-disabled')).toHaveText('Automatic allowance disabled.');
 });
 
 test('manager schedules allowance changes and members read them without ledger credits', async ({ page, request, browser, instance }) => {
@@ -286,22 +299,14 @@ test('retired accounts pause scheduled allowance wording without changing saved 
 
   await page.locator('app-account-allowance').screenshot({ path: test.info().outputPath('retired-allowance-info.png') });
 
-  const divider = await page.locator('#account-details-allowance-execution').evaluate((element) => {
-    const style = getComputedStyle(element);
+  const creditPane = await page.locator('#account-details-credit-runs-title').evaluate((element) => {
+    const pane = element.closest('section')!;
+    const allowance = document.getElementById('account-details-allowance-title')!.closest('section')!;
 
-    return {
-      width: style.borderTopWidth,
-      style: style.borderTopStyle,
-      color: style.borderTopColor,
-      padding: parseFloat(style.paddingTop),
-      expectedPadding: parseFloat(style.getPropertyValue('--space-5')) * parseFloat(getComputedStyle(document.documentElement).fontSize),
-    };
+    return { separate: pane !== allowance, below: pane.getBoundingClientRect().top >= allowance.getBoundingClientRect().bottom };
   });
 
-  expect(divider.width).toBe('1px');
-  expect(divider.style).toBe('solid');
-  expect(divider.color).not.toBe('rgba(0, 0, 0, 0)');
-  expect(divider.padding).toBeCloseTo(divider.expectedPadding, 1);
+  expect(creditPane).toEqual({ separate: true, below: true });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 
   const context = await browser.newContext({ ...test.info().project.use, baseURL: instance.origin, ignoreHTTPSErrors: true });

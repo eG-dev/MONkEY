@@ -137,6 +137,7 @@ public sealed class AllowanceAdministration
             .Where(execution => execution.CreditedAtUtc == null && execution.DroppedAtUtc == null)
             .OrderBy(execution => execution.BusinessMonth)
             .FirstOrDefaultAsync(cancellationToken);
+        var recentExecutions = await DescribeRecentExecutionsAsync(executions, cancellationToken, includeExecutionDetails);
 
         return new AllowanceResponse
         {
@@ -148,8 +149,44 @@ public sealed class AllowanceAdministration
             Current = Describe(current),
             Scheduled = latest?.EffectiveMonth > monthKey ? Describe(latest) : null,
             LatestExecution = await DescribeExecutionAsync(latestExecution, cancellationToken, includeExecutionDetails),
-            OutstandingExecution = await DescribeExecutionAsync(outstandingExecution, cancellationToken, includeExecutionDetails)
+            OutstandingExecution = await DescribeExecutionAsync(outstandingExecution, cancellationToken, includeExecutionDetails),
+            RecentExecutions = recentExecutions
         };
+    }
+
+    private async Task<IReadOnlyList<AllowanceExecutionResponse>> DescribeRecentExecutionsAsync(
+        IQueryable<AllowanceExecution> executions, CancellationToken cancellationToken, bool includeExecutionDetails)
+    {
+        var recentIds = executions.Where(execution => execution.DroppedAtUtc == null)
+            .OrderByDescending(execution => execution.BusinessMonth)
+            .Select(execution => execution.Id)
+            .Take(3);
+        var outstandingIds = executions.Where(execution => execution.CreditedAtUtc == null && execution.DroppedAtUtc == null)
+            .OrderBy(execution => execution.BusinessMonth)
+            .Select(execution => execution.Id)
+            .Take(1);
+        var candidates = await (
+            from execution in executions
+            where recentIds.Contains(execution.Id) || outstandingIds.Contains(execution.Id)
+            join revision in database.AllowanceRevisions.AsNoTracking() on execution.RevisionId equals revision.Id into revisions
+            from revision in revisions.DefaultIfEmpty()
+            select new { Execution = execution, Amount = revision == null ? null : revision.AmountMinorUnits }
+        ).ToListAsync(cancellationToken);
+
+        var selected = candidates.OrderByDescending(candidate => candidate.Execution.BusinessMonth).Take(3).ToList();
+        var oldestOutstanding = candidates.Where(candidate => candidate.Execution.CreditedAtUtc is null)
+            .MinBy(candidate => candidate.Execution.BusinessMonth);
+
+        if (oldestOutstanding is not null && selected.All(candidate => candidate.Execution.Id != oldestOutstanding.Execution.Id))
+        {
+            selected[^1] = oldestOutstanding;
+        }
+
+        return selected.OrderByDescending(candidate => candidate.Execution.BusinessMonth)
+            .Select(candidate => DescribeExecution(candidate.Execution,
+                candidate.Amount ?? throw new InvalidOperationException("Allowance execution has no revision amount."),
+                includeExecutionDetails))
+            .ToArray();
     }
 
     private async Task<AllowanceExecutionResponse?> DescribeExecutionAsync(AllowanceExecution? execution,
@@ -165,10 +202,16 @@ public sealed class AllowanceAdministration
             .Select(revision => revision.AmountMinorUnits)
             .SingleAsync(cancellationToken);
 
+        return DescribeExecution(execution, amount ?? throw new InvalidOperationException("Allowance execution has no revision amount."),
+            includeExecutionDetails);
+    }
+
+    private static AllowanceExecutionResponse DescribeExecution(AllowanceExecution execution, long amount, bool includeExecutionDetails)
+    {
         return new AllowanceExecutionResponse
         {
             BusinessMonth = $"{execution.BusinessMonth / 100:D4}-{execution.BusinessMonth % 100:D2}",
-            Amount = CurrencyAmount.Format(amount!.Value),
+            Amount = CurrencyAmount.Format(amount),
             Status = execution.CreditedAtUtc is not null ? "credited" : execution.ErrorCode is not null ? "failed" : "pending",
             Attempts = includeExecutionDetails ? execution.Attempts : null,
             LastAttemptAtUtc = includeExecutionDetails ? execution.LastAttemptAtUtc : null,
