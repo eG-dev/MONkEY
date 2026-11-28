@@ -77,10 +77,10 @@ mobile screenshots were inspected. This is not a full regression or hosted CI
 result.
 
 ```text
-NG_CLI_ANALYTICS=false CI=true npm --prefix web run build
-npm --prefix web run check:catalogs
+NG_CLI_ANALYTICS=false CI=true npm --prefix app/web run build
+npm --prefix app/web run check:catalogs
 npm --prefix tests/e2e run check
-NG_CLI_ANALYTICS=false CI=true npm --prefix web run build:image
+NG_CLI_ANALYTICS=false CI=true npm --prefix app/web run build:image
 npm --prefix tests/e2e test -- specs/accounts/assignments-workflows.spec.ts --grep "managers assign" --workers=1
 npm --prefix tests/e2e test -- specs/accounts/assignments-workflows.spec.ts --grep "editing recovers" --workers=1
 npm --prefix tests/e2e test -- specs/accounts/assignments-workflows.spec.ts --grep "German assignment dialog" --workers=1
@@ -115,10 +115,10 @@ inspected. German catalogs passed; no separate German browser review, full
 regression or hosted CI run is claimed.
 
 ```text
-npm --prefix web run build
-npm --prefix web run check:catalogs
+npm --prefix app/web run build
+npm --prefix app/web run check:catalogs
 npm --prefix tests/e2e run check
-npm --prefix web run build:image
+npm --prefix app/web run build:image
 npm --prefix tests/e2e test -- specs/accounts/lifecycle-workflows.spec.ts specs/accounts/workflows.spec.ts specs/authentication/workflows.spec.ts --workers 1
 npm --prefix tests/e2e test -- specs/accounts/allowance-execution.spec.ts specs/accounts/api.spec.ts --grep "reactivation requires an explicit|account retirement preserves" --workers 1
 npm --prefix tests/e2e test -- specs/accounts/lifecycle-workflows.spec.ts --workers 1
@@ -141,11 +141,11 @@ verification separately covers both languages and themes. No full regression or
 hosted CI run is claimed.
 
 ```text
-npm --prefix web run build
+npm --prefix app/web run build
 npm --prefix tests/e2e run check
-npm --prefix web run build:image
+npm --prefix app/web run build:image
 npm --prefix tests/e2e test -- specs/accounts/allowance-workflows.spec.ts specs/accounts/allowance-execution.spec.ts --grep "retired accounts pause|retirement pauses active" --workers 1
-npm --prefix web run check:catalogs
+npm --prefix app/web run check:catalogs
 ```
 
 ## Retired Account Allowance R1 (2026-10-28)
@@ -171,10 +171,10 @@ preserved settings/history, reactivation, visible divider and lifecycle API
 permissions. No full regression or hosted CI run is claimed.
 
 ```text
-npm --prefix web run check:catalogs
+npm --prefix app/web run check:catalogs
 npm --prefix tests/e2e run check
 dotnet build tests/integration/RuntimeChecks/RuntimeChecks.csproj --configuration Release -p:RestoreLockedMode=true
-npm --prefix web run build:image
+npm --prefix app/web run build:image
 npm --prefix tests/e2e test -- specs/accounts/allowance-workflows.spec.ts specs/accounts/allowance-execution.spec.ts specs/accounts/api.spec.ts --grep "retired accounts pause|retirement pauses active|account retirement preserves" --workers 1
 ```
 
@@ -203,10 +203,10 @@ and login data were removed. This is focused verification, not a full regression
 or hosted CI run.
 
 ```text
-npm --prefix web run build
-npm --prefix web run check:catalogs
+npm --prefix app/web run build
+npm --prefix app/web run check:catalogs
 npm --prefix tests/e2e run check
-npm --prefix web run build:image
+npm --prefix app/web run build:image
 npm --prefix tests/e2e test -- specs/accounts/allowance-workflows.spec.ts specs/authentication/profile-password.spec.ts --grep "manager schedules allowance changes|changes their password" --workers 1
 ```
 
@@ -224,9 +224,9 @@ on desktop and phone. Separate read-only checks against the running development
 app also passed at 360px and 1440px. No full regression or hosted CI run is claimed.
 
 ```text
-npm --prefix web run build
+npm --prefix app/web run build
 npm --prefix tests/e2e run check
-npm --prefix web run build:image
+npm --prefix app/web run build:image
 npm --prefix tests/e2e test -- specs/accounts/allowance-workflows.spec.ts --grep "manager schedules allowance changes" --workers 1
 ```
 
@@ -263,10 +263,10 @@ container, volume and login data were removed. This is focused verification,
 not a full regression or hosted CI run.
 
 ```text
-npm --prefix web run build
-npm --prefix web run check:catalogs
+npm --prefix app/web run build
+npm --prefix app/web run check:catalogs
 npm --prefix tests/e2e run check
-npm --prefix web run build:image
+npm --prefix app/web run build:image
 npm --prefix tests/e2e test -- specs/accounts/allowance-workflows.spec.ts specs/accounts/allowance-execution.spec.ts --workers 1
 ```
 
@@ -289,8 +289,8 @@ fabricate build metadata or verify release-source destinations. Both screenshots
 were inspected under ignored `.local/about-overview-review/`.
 
 ```text
-npm --prefix web run build
-npm --prefix web run build:image
+npm --prefix app/web run build
+npm --prefix app/web run build:image
 npm --prefix tests/e2e run check
 npm --prefix tests/e2e test -- specs/shell/about.spec.ts specs/shell/rendering.spec.ts --workers 1
 ```
@@ -327,10 +327,10 @@ review used isolated disposable data and removed its container and volume.
 These focused checks do not constitute a full regression or hosted CI run.
 
 ```text
-npm --prefix web run build
-npm --prefix web run check:catalogs
+npm --prefix app/web run build
+npm --prefix app/web run check:catalogs
 npm --prefix tests/e2e run check
-npm --prefix web run build:image
+npm --prefix app/web run build:image
 npm --prefix tests/e2e test -- specs/accounts/allowance-workflows.spec.ts specs/accounts/allowance-execution.spec.ts --workers 1
 ```
 
@@ -456,14 +456,14 @@ and 25 documents**; the existing R6 UI and translations are unchanged.
 Commands:
 
 ```text
-npm --prefix web run assemble:notices
-npm --prefix web run prepare:about
-npm --prefix web run check:about
+npm --prefix app/web run assemble:notices
+npm --prefix app/web run prepare:about
+npm --prefix app/web run check:about
 npm --prefix tests/e2e run check
-npm --prefix web run build:image
+npm --prefix app/web run build:image
 npm --prefix tests/e2e test -- "about(-loading)?[.]spec[.]ts$|runtime[.]spec[.]ts$" --grep "About|runtime works with networking disabled" --workers=1
-node web/scripts/assemble-notices.mjs --check
-node web/scripts/prepare-about.mjs --check
+node app/web/scripts/assemble-notices.mjs --check
+node app/web/scripts/prepare-about.mjs --check
 ```
 
 The production-image build, 27 isolated input checks, E2E typecheck and exact
@@ -503,12 +503,12 @@ regenerated. The approved R6 layout and German/English controls are unchanged.
 Validation:
 
 ```text
-npm --prefix web run assemble:notices
-npm --prefix web run prepare:about
-npm --prefix web run check:about
-node web/scripts/assemble-notices.mjs --check
+npm --prefix app/web run assemble:notices
+npm --prefix app/web run prepare:about
+npm --prefix app/web run check:about
+node app/web/scripts/assemble-notices.mjs --check
 npm --prefix tests/e2e run check
-npm --prefix web run build:image
+npm --prefix app/web run build:image
 npm --prefix tests/e2e test -- "about(-loading)?[.]spec[.]ts$|runtime[.]spec[.]ts$" --grep "About|runtime works with networking disabled" --workers=1
 ```
 
@@ -560,12 +560,12 @@ root notice bundle are unchanged by this presentation revision.
 Validation:
 
 ```text
-npm --prefix web run prepare:about
-npm --prefix web run check:catalogs
-npm --prefix web run check:about
-node web/scripts/assemble-notices.mjs --check
+npm --prefix app/web run prepare:about
+npm --prefix app/web run check:catalogs
+npm --prefix app/web run check:about
+node app/web/scripts/assemble-notices.mjs --check
 npm --prefix tests/e2e run check
-npm --prefix web run build:image
+npm --prefix app/web run build:image
 npm --prefix tests/e2e test -- "about(-loading)?[.]spec[.]ts$|runtime[.]spec[.]ts$" --grep "About|runtime works with networking disabled" --workers=1
 ```
 
@@ -617,9 +617,9 @@ initial-bundle warning no longer appears.
 Validation:
 
 ```text
-npm --prefix web run build -- --stats-json
-npm --prefix web run build:image
-npm --prefix web run check:catalogs
+npm --prefix app/web run build -- --stats-json
+npm --prefix app/web run build:image
+npm --prefix app/web run check:catalogs
 npm --prefix tests/e2e run check
 npm --prefix tests/e2e test -- specs/shell/about.spec.ts specs/shell/about-loading.spec.ts specs/authentication/about.spec.ts --workers 1
 ```
@@ -654,8 +654,8 @@ The approved enduring display rule is recorded in
 Validation passed:
 
 ```text
-npm --prefix web run build:image
-npm --prefix web run check:catalogs
+npm --prefix app/web run build:image
+npm --prefix app/web run check:catalogs
 npm --prefix tests/e2e run check
 npm --prefix tests/e2e test -- specs/ledger/amount-display.spec.ts specs/ledger/opening-workflows.spec.ts specs/ledger/transaction-workflows.spec.ts specs/ledger/currency-setting.spec.ts specs/accounts/allowance-workflows.spec.ts --grep "whole amounts|opening entry, exact|signed transactions, retry|USD setting|manager schedules allowance|allowance save failures" --workers 1
 ```
@@ -697,7 +697,7 @@ without changing error messages, colors, validation or API behavior.
 Validation passed:
 
 ```text
-npm --prefix web run build:image
+npm --prefix app/web run build:image
 npm --prefix tests/e2e run check
 npm --prefix tests/e2e test -- specs/authentication/profile-password.spec.ts specs/authentication/workflows.spec.ts --workers 1
 npm --prefix tests/e2e test -- specs/accounts/allowance-execution.spec.ts --grep "active allowance" --workers 1
@@ -743,8 +743,8 @@ implemented above without adding fictional failure data.
 Validation passed:
 
 ```text
-npm --prefix web run build:image
-npm --prefix web run check:catalogs
+npm --prefix app/web run build:image
+npm --prefix app/web run check:catalogs
 npm --prefix tests/e2e run check
 npm --prefix tests/e2e test -- specs/authentication/profile-password.spec.ts specs/authentication/workflows.spec.ts --workers 1
 ```
@@ -781,7 +781,7 @@ See the [contrast values](design/design-system/color-scheme.md#error-text).
 Validation passed:
 
 ```text
-npm --prefix web run build:image
+npm --prefix app/web run build:image
 npm --prefix tests/e2e run check
 npm --prefix tests/e2e test -- specs/accounts/allowance-execution.spec.ts --grep "active allowance" --workers 1
 ```
@@ -814,10 +814,10 @@ surface the existing error/retry state rather than appearing as disabled allowan
 Validation commands:
 
 ```text
-npm --prefix web run build
-npm --prefix web run check:catalogs
+npm --prefix app/web run build
+npm --prefix app/web run check:catalogs
 npm --prefix tests/e2e run check
-npm --prefix web run build:image
+npm --prefix app/web run build:image
 dotnet build tests/integration/RuntimeChecks/RuntimeChecks.csproj --configuration Release -p:RestoreLockedMode=true
 npm --prefix tests/e2e test -- specs/accounts/workflows.spec.ts specs/accounts/allowance-workflows.spec.ts specs/accounts/allowance-execution.spec.ts specs/ledger/transaction-workflows.spec.ts --workers 1
 npm --prefix tests/e2e test -- specs/accounts/allowance-execution.spec.ts --workers 1
@@ -854,10 +854,10 @@ and phone identity/status grouping and tap targets are retained.
 The following focused validation passed:
 
 ```text
-npm --prefix web run build
-npm --prefix web run check:catalogs
+npm --prefix app/web run build
+npm --prefix app/web run check:catalogs
 npm --prefix tests/e2e run check
-npm --prefix web run build:image
+npm --prefix app/web run build:image
 npm --prefix tests/e2e test -- specs/accounts/workflows.spec.ts specs/ledger/transaction-workflows.spec.ts --workers 1
 ```
 
@@ -890,8 +890,8 @@ selection passed **19 checks** across desktop/mobile, including the new rendered
 surface/focus assertions, theme persistence, native dialogs and SSR/hydration:
 
 ```text
-npm --prefix web run build
-npm --prefix web run build:image
+npm --prefix app/web run build
+npm --prefix app/web run build:image
 npm --prefix tests/e2e test -- specs/authentication/workflows.spec.ts --workers 1
 npm --prefix tests/e2e test -- specs/shell/about.spec.ts specs/authentication/about.spec.ts specs/ledger/transaction-workflows.spec.ts specs/shell/rendering.spec.ts --workers 1
 ```
@@ -934,7 +934,7 @@ tabs, native modal background inertness, and Close/Escape with opener focus retu
 
 Overview contains the web package version and source metadata. The dedicated
 Project license tab shows the full unmodified `AGPL-3.0-only` text immediately,
-without expansion. The [About build-input generator](../web/scripts/prepare-about.mjs)
+without expansion. The [About build-input generator](../app/web/scripts/prepare-about.mjs)
 derives inline text and the locally served `/licenses/AGPL-3.0-only.txt` from the
 root [LICENSE](../LICENSE), preserving its exact contents. Both are ignored build
 outputs, not manually maintained copies. The About E2E workflow verifies their
@@ -980,8 +980,8 @@ horizontal overflow and no nested license scroll box. The existing signed-in
 session and saved preferences were untouched.
 
 ```text
-npm --prefix web run build
-npm --prefix web run build:image
+npm --prefix app/web run build
+npm --prefix app/web run build:image
 npm --prefix tests/e2e run check
 npm --prefix tests/e2e test -- specs/shell/about.spec.ts specs/authentication/about.spec.ts --workers 1
 ```
@@ -1004,9 +1004,9 @@ internal scrolling and fixed header/tabs, alongside the existing role/form,
 focus-return, exact-license and mapped-notice checks.
 
 ```text
-npm --prefix web run check:catalogs
+npm --prefix app/web run check:catalogs
 npm --prefix tests/e2e run check
-npm --prefix web run build:image
+npm --prefix app/web run build:image
 npm --prefix tests/e2e test -- specs/shell/about.spec.ts specs/authentication/about.spec.ts --workers 1
 ```
 
@@ -1027,12 +1027,12 @@ the generated identity, not independently edited constants.
 Run these commands from the repository root:
 
 ```text
-npm --prefix web run assemble:notices
-node web/scripts/assemble-notices.mjs --check
-npm --prefix web run prepare:about
-npm --prefix web run prepare:about -- --check
-npm --prefix web run check:about
-npm --prefix web run build:image
+npm --prefix app/web run assemble:notices
+node app/web/scripts/assemble-notices.mjs --check
+npm --prefix app/web run prepare:about
+npm --prefix app/web run prepare:about -- --check
+npm --prefix app/web run check:about
+npm --prefix app/web run build:image
 ```
 
 The npm `build`, `start`, `dev`, `watch`, and `ng` entry points automatically
@@ -1040,7 +1040,7 @@ prepare assets before starting. If a version/license input changes while a watch
 server is running, rerun `prepare:about` or restart it. A clean checkout must run
 preparation or one of these entry points before directly invoking Angular tools.
 
-The [image wrapper](../web/scripts/build-image.mjs) captures repository metadata and
+The [image wrapper](../app/web/scripts/build-image.mjs) captures repository metadata and
 the canonical license in ignored `.build/about/` before invoking Docker.
 Docker validates that snapshot against package versions and label arguments,
 then generates its own web assets. This works without Git or the repository-root
@@ -1364,10 +1364,10 @@ without changing source configuration. Existing moderate/high
 does not claim an audit-clean legacy dependency graph.
 
 Application styles use SCSS, while the vendor Taiga theme retains its Less import.
-Global partials in `web/src/styles/` hold the design tokens (light/dark), local
+Global partials in `app/web/src/styles/` hold the design tokens (light/dark), local
 Roboto WOFF2 faces, Taiga variable mapping, base utilities, and shared component
 classes; component SCSS holds only view-specific layout. Roboto (SIL OFL 1.1, see
-`web/public/fonts/roboto/OFL.txt`), the logo, and the PNG favicon in `web/public/`
+`app/web/public/fonts/roboto/OFL.txt`), the logo, and the PNG favicon in `app/web/public/`
 are bundled locally.
 
 The theme preference (`system`, `light`, `dark`) is stored per user by the
@@ -1378,7 +1378,7 @@ password that the API returns once.
 
 ## Angular Structure
 
-Keep the root component and application configuration/routes in `web/src/app/`.
+Keep the root component and application configuration/routes in `app/web/src/app/`.
 Group other Angular artifacts by responsibility, then by their component, pipe,
 or service name. Components keep their TypeScript, HTML, and SCSS together:
 
@@ -1404,8 +1404,8 @@ styles/             global tokens, fonts, Taiga mapping, base and component clas
 
 ## Backend Structure
 
-The [Host executable](../backend/PocketMonkey.Host/PocketMonkey.Host.csproj) references
-the [Storage library](../backend/PocketMonkey.Storage/PocketMonkey.Storage.csproj),
+The [Host executable](../app/backend/PocketMonkey.Host/PocketMonkey.Host.csproj) references
+the [Storage library](../app/backend/PocketMonkey.Storage/PocketMonkey.Storage.csproj),
 never the reverse. Both run in the same backend process. Follow
 [ADR-0017](ADR/ADR-0017-backend-project-boundaries.md).
 Namespaces follow the project and folder boundaries:
@@ -1432,12 +1432,12 @@ Generate migrations from the repository root using the pinned EF tool and explic
 
 ```text
 dotnet tool restore
-dotnet ef migrations add <Name> --project backend/PocketMonkey.Storage --startup-project backend/PocketMonkey.Host --context PocketMonkeyDbContext --output-dir Migrations --namespace PocketMonkey.Storage.Migrations
+dotnet ef migrations add <Name> --project app/backend/PocketMonkey.Storage --startup-project app/backend/PocketMonkey.Host --context PocketMonkeyDbContext --output-dir Migrations --namespace PocketMonkey.Storage.Migrations
 node scripts/verify-migrations.mjs
 ```
 
 Keep every migration and the single `PocketMonkeyDbContextModelSnapshot` in
-`backend/PocketMonkey.Storage/Migrations`. Do not create a second folder or snapshot. The backend build
+`app/backend/PocketMonkey.Storage/Migrations`. Do not create a second folder or snapshot. The backend build
 rejects misplaced timestamped migration/snapshot files; the focused EF check verifies
 namespace consistency, matching implementation/designer pairs, and one snapshot.
 Relocating generated history must preserve migration IDs and schema operations.
@@ -1468,7 +1468,7 @@ For a future approved first beta, update the single version source without
 creating a tag automatically:
 
 ```powershell
-npm --prefix web version 0.1.0-beta.1 --no-git-tag-version --ignore-scripts
+npm --prefix app/web version 0.1.0-beta.1 --no-git-tag-version --ignore-scripts
 ```
 
 After committing that version change, pushing it to `main`, completing the gates
@@ -1530,15 +1530,15 @@ Windows, where the executable remains locked while the process is running.
 
 ```text
 dotnet build PocketMonkey.slnx --configuration Release -p:RestoreLockedMode=true
-npm --prefix web ci --ignore-scripts
+npm --prefix app/web ci --ignore-scripts
 npm --prefix tests/e2e ci --ignore-scripts
-npm --prefix web run check:catalogs
-npm --prefix web run build
+npm --prefix app/web run check:catalogs
+npm --prefix app/web run build
 npm --prefix tests/e2e run check
 node scripts/verify-workflows.mjs
 node scripts/verify-migrations.mjs
 node scripts/check-docs.mjs
-npm --prefix web run build:image
+npm --prefix app/web run build:image
 npm --prefix tests/e2e exec -- playwright install chromium
 npm --prefix tests/e2e test
 ```
@@ -1649,8 +1649,8 @@ With Node 26.13.1 and .NET SDK 11.0.100 installed, run these commands from the r
 root. Install web dependencies once after checkout or when the lockfile changes:
 
 ```text
-npm --prefix web ci --ignore-scripts
-npm --prefix web run dev
+npm --prefix app/web ci --ignore-scripts
+npm --prefix app/web run dev
 ```
 
 For a fresh data directory, [create the first Manager](#first-manager-and-recovery)
@@ -1679,7 +1679,7 @@ Occupied ports fail startup without stopping existing processes. Stop an earlier
 preview first, or choose free ports:
 
 ```text
-npm --prefix web run dev -- --web-port 4182 --backend-port 5182
+npm --prefix app/web run dev -- --web-port 4182 --backend-port 5182
 ```
 
 An editor task can call the same npm command; startup configuration belongs in the
@@ -1719,7 +1719,7 @@ $repoPath = (Resolve-Path '.').Path
 $env:ASPNETCORE_ENVIRONMENT = 'Development'
 $env:MONKEY_DATA_PATH = Join-Path $repoPath '.local/dev'
 $env:MONKEY_PUBLIC_URL = 'http://127.0.0.1:4180'
-dotnet run --project backend/PocketMonkey.Host --no-launch-profile -- bootstrap-manager
+dotnet run --project app/backend/PocketMonkey.Host --no-launch-profile -- bootstrap-manager
 ```
 
 Restart the launcher after a successful command. Use `recover-manager` in place
@@ -1902,7 +1902,7 @@ $env:ASPNETCORE_ENVIRONMENT = 'Development'
 $env:MONKEY_DATA_PATH = Join-Path $PWD.Path '.local/dev'
 $env:MONKEY_PUBLIC_URL = 'http://127.0.0.1:4180'
 $env:TZ = 'Europe/Berlin'
-dotnet run --no-build --configuration Release --project backend/PocketMonkey.Host --urls http://127.0.0.1:5180
+dotnet run --no-build --configuration Release --project app/backend/PocketMonkey.Host --urls http://127.0.0.1:5180
 ```
 
 Web-BFF/SSR:
@@ -1913,7 +1913,7 @@ $env:MONKEY_BACKEND_URL = 'http://127.0.0.1:5180'
 $env:MONKEY_PUBLIC_URL = 'http://127.0.0.1:4180'
 $env:PORT = '4180'
 $env:TZ = 'Europe/Berlin'
-node web/dist/web/server/server.mjs
+node app/web/dist/web/server/server.mjs
 ```
 
 Open http://127.0.0.1:4180. Ctrl+C stops each process. The harmless sample UUID,
@@ -1952,7 +1952,7 @@ do not publish them. No credentials are stored in ordinary application ENV value
 
 The [base Compose file](../deploy/compose.yaml) runs the locally built
 `pocket-monkey:local` image; it is not a published production release.
-Build it using `npm --prefix web run build:image` after installing web
+Build it using `npm --prefix app/web run build:image` after installing web
 dependencies. Use that wrapper rather than a bare Compose build: it prepares
 the build identity and legal assets required by the Dockerfile.
 
@@ -2151,7 +2151,7 @@ Ctrl+C cleanup, peer-failure cleanup, and executable-start failure checks. Isola
 Linux process fixtures verified SIGINT/SIGTERM, unexpected child exit, startup
 failure, and forced cleanup of descendants that ignore SIGTERM.
 A clean lockfile-based web install, production Angular/SSR build, catalog checks,
-and `npm --prefix web audit --audit-level=high` also passed after removal.
+and `npm --prefix app/web audit --audit-level=high` also passed after removal.
 
 On 2026-10-08, [Step 3A shared accounts](../plans/migration/03a-accounts.md) passed:
 

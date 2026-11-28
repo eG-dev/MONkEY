@@ -134,10 +134,10 @@ cannot prevent another operator from manually starting an incomplete instance.
   isolated-instance behavior remains available. No Identity-copy helper is needed.
 - Stage a fresh data root using the selected image, import the selected
   snapshot with the existing
-  [FinancialImportCommand](../../backend/PocketMonkey.Host/Operations/FinancialImportCommand.cs)
+  [FinancialImportCommand](../../app/backend/PocketMonkey.Host/Operations/FinancialImportCommand.cs)
   (`PocketMonkey.Host.Operations.FinancialImportCommand`)
   and create the Manager with `PocketMonkey.Host.Operations.OperatorCommands` in
-  [OperatorCommands](../../backend/PocketMonkey.Host/Operations/OperatorCommands.cs)'s
+  [OperatorCommands](../../app/backend/PocketMonkey.Host/Operations/OperatorCommands.cs)'s
   `bootstrap-manager` command. For a clear operation, skip the import. Pass
   prompted credentials through standard input, not command arguments. No new
   persisted fields, indexes, entities or migrations are proposed. Production

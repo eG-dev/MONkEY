@@ -278,7 +278,7 @@ export function assembleNotices({ inputRoot, release = false, verify = true }) {
 if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url) {
   try {
     const { values } = parseArgs({ options: { check: { type: 'boolean' } } });
-    const root = resolve(import.meta.dirname, '../..');
+    const root = resolve(import.meta.dirname, '../../..');
     const result = assembleNotices({ inputRoot: root });
     const filename = resolve(root, 'THIRD-PARTY-NOTICES.txt');
 

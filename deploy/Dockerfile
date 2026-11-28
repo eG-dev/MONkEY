@@ -1,10 +1,10 @@
 FROM node:26.13.1-bookworm-slim@sha256:0042e17d232a87a2cd485be1da7900fca4d10a4ad11b29e9285da1d2e54798c9 AS web-build
-WORKDIR /build/web
+WORKDIR /build/app/web
 
-COPY web/package.json web/package-lock.json ./
+COPY app/web/package.json app/web/package-lock.json ./
 RUN npm ci --ignore-scripts
 
-COPY web/ ./
+COPY app/web/ ./
 COPY .build/about/ /build/.build/about/
 
 ARG BUILD_VERSION
@@ -24,12 +24,12 @@ FROM mcr.microsoft.com/dotnet/sdk:11.0.100-resolute@sha256:2794448a07118a6eaf00f
 WORKDIR /build
 
 COPY global.json Directory.Build.props Directory.Packages.props NuGet.Config ./
-COPY backend/PocketMonkey.Host/PocketMonkey.Host.csproj backend/PocketMonkey.Host/packages.lock.json ./backend/PocketMonkey.Host/
-COPY backend/PocketMonkey.Storage/PocketMonkey.Storage.csproj backend/PocketMonkey.Storage/packages.lock.json ./backend/PocketMonkey.Storage/
-RUN dotnet restore backend/PocketMonkey.Host/PocketMonkey.Host.csproj --locked-mode
+COPY app/backend/PocketMonkey.Host/PocketMonkey.Host.csproj app/backend/PocketMonkey.Host/packages.lock.json ./app/backend/PocketMonkey.Host/
+COPY app/backend/PocketMonkey.Storage/PocketMonkey.Storage.csproj app/backend/PocketMonkey.Storage/packages.lock.json ./app/backend/PocketMonkey.Storage/
+RUN dotnet restore app/backend/PocketMonkey.Host/PocketMonkey.Host.csproj --locked-mode
 
-COPY backend/ ./backend/
-RUN dotnet publish backend/PocketMonkey.Host/PocketMonkey.Host.csproj --configuration Release --no-restore --output /publish /p:UseAppHost=false
+COPY app/backend/ ./app/backend/
+RUN dotnet publish app/backend/PocketMonkey.Host/PocketMonkey.Host.csproj --configuration Release --no-restore --output /publish /p:UseAppHost=false
 
 FROM mcr.microsoft.com/dotnet/aspnet:11.0.0-resolute@sha256:ca396ece3f2a2e62c7a03f1d7d710b8bc7e8c9dea5597d091178d9f5bfca13f0
 
@@ -58,7 +58,7 @@ RUN apt-get update \
 COPY --from=web-build /usr/local/bin/node /usr/local/bin/node
 COPY --from=web-build /usr/local/LICENSE /usr/local/share/licenses/node/LICENSE
 
-COPY --from=web-build /build/web/dist/web /app/web
+COPY --from=web-build /build/app/web/dist/web /app/web
 COPY --from=backend-build /publish /app/backend
 
 COPY deploy/supervisord.conf deploy/process_events.py /app/

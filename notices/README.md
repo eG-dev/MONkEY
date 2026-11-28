@@ -18,7 +18,7 @@ verification and approval gates remain independent.
 
 Review changed shipped dependencies, assets, runtime/OS inputs and applicable
 source obligations before later releases. Refresh evidence and regenerate the
-canonical bundle with `npm --prefix web run assemble:notices`; do not hand-edit
+canonical bundle with `npm --prefix app/web run assemble:notices`; do not hand-edit
 the combined notice text. Ordinary development/PR builds retain the agreed
 release-only consistency policy.
 
@@ -358,10 +358,10 @@ Coverage remains partial; these checks are not a release or legal approval.
 | `notices/catalog.json` | Maintained reviewed identities, explicit mappings and provenance; manual first, later supplemented by proposed adapter changes |
 | `notices/originals/<component-id>/<version-or-approved-series>/...` | Tracked, unmodified upstream license/NOTICE/copyright/evidence documents; shared documents reference one physical file where appropriate |
 | Root `THIRD-PARTY-NOTICES.txt` | Canonical assembled distribution output, deterministically generated and committed for source recipients; not independently hand-edited |
-| Existing ignored `web/src/generated/about/` | Generated About entry data with resolved local document references/texts, plus downloadable documents; no second maintained catalog |
+| Existing ignored `app/web/src/generated/about/` | Generated About entry data with resolved local document references/texts, plus downloadable documents; no second maintained catalog |
 | Existing ignored `.build/about/` | Prepared container inputs, extended to capture this same catalog/document set before packaging |
 
-The [assembler](../web/scripts/assemble-notices.mjs) generates both the root
+The [assembler](../app/web/scripts/assemble-notices.mjs) generates both the root
 document and About assets from the same reviewed inputs. Output is deterministic
 and associates each text with its applicable components/versions. Exact-copy
 checks verify the root document shipped by the tested image matches the committed
@@ -698,12 +698,12 @@ bytes, including upstream line endings and trailing spaces.
 Run from the repository root after changing reviewed inputs:
 
 ```text
-npm --prefix web run assemble:notices
-node web/scripts/assemble-notices.mjs --check
-npm --prefix web run prepare:about
-npm --prefix web run prepare:about -- --check
-npm --prefix web run check:about
-npm --prefix web run build:image
+npm --prefix app/web run assemble:notices
+node app/web/scripts/assemble-notices.mjs --check
+npm --prefix app/web run prepare:about
+npm --prefix app/web run prepare:about -- --check
+npm --prefix app/web run check:about
+npm --prefix app/web run build:image
 npm --prefix tests/e2e run check
 npm --prefix tests/e2e test -- specs/shell/about.spec.ts specs/authentication/about.spec.ts specs/lifecycle/runtime.spec.ts --grep "About|runtime works with networking disabled" --workers 1
 ```

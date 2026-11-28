@@ -45,14 +45,14 @@ jobs:
           node-version: "26.13.1"
           cache: npm
           cache-dependency-path: |
-            web/package-lock.json
+            app/web/package-lock.json
             tests/e2e/package-lock.json
       - name: Restore locked web dependencies
-        run: npm --prefix web ci --ignore-scripts
+        run: npm --prefix app/web ci --ignore-scripts
       - name: Restore locked test tooling
         run: npm --prefix tests/e2e ci --ignore-scripts
       - name: Verify About build-input generation and release validation
-        run: npm --prefix web run check:about
+        run: npm --prefix app/web run check:about
       - name: Verify workflow safety and EF artifacts
         run: |
           node scripts/verify-workflows.mjs
@@ -64,9 +64,9 @@ jobs:
           DOCS_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: node scripts/check-docs.mjs --base "$DOCS_BASE"
       - name: Verify translation catalogs
-        run: npm --prefix web run check:catalogs
+        run: npm --prefix app/web run check:catalogs
       - name: Audit web dependencies
-        run: npm --prefix web audit --audit-level=high
+        run: npm --prefix app/web audit --audit-level=high
       - name: Audit test tooling
         run: npm --prefix tests/e2e audit --audit-level=high
 
@@ -83,19 +83,19 @@ jobs:
           node-version: "26.13.1"
           cache: npm
           cache-dependency-path: |
-            web/package-lock.json
+            app/web/package-lock.json
             tests/e2e/package-lock.json
       - uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68
         with:
           global-json-file: global.json
       - name: Restore locked web dependencies
-        run: npm --prefix web ci --ignore-scripts
+        run: npm --prefix app/web ci --ignore-scripts
       - name: Restore locked test tooling
         run: npm --prefix tests/e2e ci --ignore-scripts
       - name: Build backend independently
         run: dotnet build PocketMonkey.slnx --configuration Release -p:RestoreLockedMode=true
       - name: Build Angular SSR independently
-        run: npm --prefix web run build
+        run: npm --prefix app/web run build
       - name: Typecheck E2E fixtures
         run: npm --prefix tests/e2e run check
 
@@ -116,13 +116,13 @@ jobs:
           node-version: "26.13.1"
           cache: npm
           cache-dependency-path: |
-            web/package-lock.json
+            app/web/package-lock.json
             tests/e2e/package-lock.json
       - uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68
         with:
           global-json-file: global.json
       - name: Restore locked web dependencies
-        run: npm --prefix web ci --ignore-scripts
+        run: npm --prefix app/web ci --ignore-scripts
       - name: Restore locked test tooling
         run: npm --prefix tests/e2e ci --ignore-scripts
       - name: Build runtime checks for image tests
@@ -146,7 +146,7 @@ jobs:
             git merge-base --is-ancestor "$GITHUB_SHA" origin/main
             args+=(--release-tag "$RELEASE_TAG" --repository-url "$REPOSITORY_URL")
           fi
-          npm --prefix web run build:image -- "${args[@]}"
+          npm --prefix app/web run build:image -- "${args[@]}"
       - name: Wait for Playwright browser server
         run: timeout 120 sh -c 'until docker logs playwright-browser 2>&1 | grep -q "Listening on"; do sleep 1; done' || { docker logs playwright-browser; exit 1; }
       - name: Verify the production image

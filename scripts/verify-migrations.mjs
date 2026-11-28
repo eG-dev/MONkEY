@@ -4,7 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const directory = path.join(root, 'backend/PocketMonkey.Storage/Migrations');
+const directory = path.join(root, 'app/backend/PocketMonkey.Storage/Migrations');
 const entries = fs.readdirSync(directory, { withFileTypes: true });
 assert(entries.every(entry => entry.isFile()), 'Keep generated EF artifacts directly in Migrations');
 const files = entries.filter(entry => entry.name.endsWith('.cs')).map(entry => entry.name);

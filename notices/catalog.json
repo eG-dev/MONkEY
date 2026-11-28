@@ -130,7 +130,7 @@
       "purl": "pkg:npm/%40angular/common@22.2.3",
       "versionEvidence": {
         "kind": "npm",
-        "path": "web/package-lock.json",
+        "path": "app/web/package-lock.json",
         "package": "@angular/common"
       },
       "upstreamUrl": "https://github.com/angular/angular/tree/22.2.3/packages/common",
@@ -147,7 +147,7 @@
       "purl": "pkg:npm/%40angular/compiler@22.2.3",
       "versionEvidence": {
         "kind": "npm",
-        "path": "web/package-lock.json",
+        "path": "app/web/package-lock.json",
         "package": "@angular/compiler"
       },
       "upstreamUrl": "https://github.com/angular/angular/tree/22.2.3/packages/compiler",
@@ -164,7 +164,7 @@
       "purl": "pkg:npm/%40angular/core@22.2.3",
       "versionEvidence": {
         "kind": "npm",
-        "path": "web/package-lock.json",
+        "path": "app/web/package-lock.json",
         "package": "@angular/core"
       },
       "upstreamUrl": "https://github.com/angular/angular/tree/22.2.3/packages/core",
@@ -181,7 +181,7 @@
       "purl": "pkg:npm/%40angular/forms@22.2.3",
       "versionEvidence": {
         "kind": "npm",
-        "path": "web/package-lock.json",
+        "path": "app/web/package-lock.json",
         "package": "@angular/forms"
       },
       "upstreamUrl": "https://github.com/angular/angular/tree/22.2.3/packages/forms",
@@ -198,7 +198,7 @@
       "purl": "pkg:npm/%40angular/platform-browser@22.2.3",
       "versionEvidence": {
         "kind": "npm",
-        "path": "web/package-lock.json",
+        "path": "app/web/package-lock.json",
         "package": "@angular/platform-browser"
       },
       "upstreamUrl": "https://github.com/angular/angular/tree/22.2.3/packages/platform-browser",
@@ -215,7 +215,7 @@
       "purl": "pkg:npm/%40angular/platform-server@22.2.3",
       "versionEvidence": {
         "kind": "npm",
-        "path": "web/package-lock.json",
+        "path": "app/web/package-lock.json",
         "package": "@angular/platform-server"
       },
       "upstreamUrl": "https://github.com/angular/angular/tree/22.2.3/packages/platform-server",
@@ -232,7 +232,7 @@
       "purl": "pkg:npm/%40angular/router@22.2.3",
       "versionEvidence": {
         "kind": "npm",
-        "path": "web/package-lock.json",
+        "path": "app/web/package-lock.json",
         "package": "@angular/router"
       },
       "upstreamUrl": "https://github.com/angular/angular/tree/22.2.3/packages/router",
@@ -249,7 +249,7 @@
       "purl": "pkg:npm/%40angular/ssr@22.2.4",
       "versionEvidence": {
         "kind": "npm",
-        "path": "web/package-lock.json",
+        "path": "app/web/package-lock.json",
         "package": "@angular/ssr"
       },
       "upstreamUrl": "https://github.com/angular/angular-cli/tree/22.2.4",
@@ -270,7 +270,7 @@
           {
             "path": "deploy/Dockerfile",
             "lineEndings": "lf",
-            "sha256": "171f60e9abecbd45574349619a68273e7d9c1e8db8be0dd17b0532bb47572fbf"
+            "sha256": "84246acf93bfa210a87cf247b1b7805040a8ad9527a128406128c5745f01f55c"
           }
         ]
       },
@@ -292,7 +292,7 @@
           {
             "path": "deploy/Dockerfile",
             "lineEndings": "lf",
-            "sha256": "171f60e9abecbd45574349619a68273e7d9c1e8db8be0dd17b0532bb47572fbf"
+            "sha256": "84246acf93bfa210a87cf247b1b7805040a8ad9527a128406128c5745f01f55c"
           }
         ]
       },
@@ -310,7 +310,7 @@
       "purl": "pkg:nuget/Microsoft.EntityFrameworkCore@11.0.0",
       "versionEvidence": {
         "kind": "nuget",
-        "path": "backend/PocketMonkey.Storage/packages.lock.json",
+        "path": "app/backend/PocketMonkey.Storage/packages.lock.json",
         "framework": "net11.0",
         "package": "Microsoft.EntityFrameworkCore"
       },
@@ -328,7 +328,7 @@
       "purl": "pkg:nuget/Microsoft.EntityFrameworkCore.Sqlite@11.0.0",
       "versionEvidence": {
         "kind": "nuget",
-        "path": "backend/PocketMonkey.Storage/packages.lock.json",
+        "path": "app/backend/PocketMonkey.Storage/packages.lock.json",
         "framework": "net11.0",
         "package": "Microsoft.EntityFrameworkCore.Sqlite"
       },
@@ -346,7 +346,7 @@
       "purl": "pkg:nuget/Microsoft.EntityFrameworkCore.Sqlite.Core@11.0.0",
       "versionEvidence": {
         "kind": "nuget",
-        "path": "backend/PocketMonkey.Storage/packages.lock.json",
+        "path": "app/backend/PocketMonkey.Storage/packages.lock.json",
         "framework": "net11.0",
         "package": "Microsoft.EntityFrameworkCore.Sqlite.Core"
       },
@@ -364,7 +364,7 @@
       "purl": "pkg:nuget/Microsoft.Data.Sqlite.Core@11.0.0",
       "versionEvidence": {
         "kind": "nuget",
-        "path": "backend/PocketMonkey.Storage/packages.lock.json",
+        "path": "app/backend/PocketMonkey.Storage/packages.lock.json",
         "framework": "net11.0",
         "package": "Microsoft.Data.Sqlite.Core"
       },
@@ -382,7 +382,7 @@
       "purl": "pkg:nuget/SQLitePCLRaw.core@3.0.5",
       "versionEvidence": {
         "kind": "nuget",
-        "path": "backend/PocketMonkey.Storage/packages.lock.json",
+        "path": "app/backend/PocketMonkey.Storage/packages.lock.json",
         "framework": "net11.0",
         "package": "SQLitePCLRaw.core"
       },
@@ -400,7 +400,7 @@
       "purl": "pkg:nuget/SQLitePCLRaw.bundle_e_sqlite3@3.0.5",
       "versionEvidence": {
         "kind": "nuget",
-        "path": "backend/PocketMonkey.Storage/packages.lock.json",
+        "path": "app/backend/PocketMonkey.Storage/packages.lock.json",
         "framework": "net11.0",
         "package": "SQLitePCLRaw.bundle_e_sqlite3"
       },
@@ -418,7 +418,7 @@
       "purl": "pkg:nuget/SQLitePCLRaw.provider.e_sqlite3@3.0.5",
       "versionEvidence": {
         "kind": "nuget",
-        "path": "backend/PocketMonkey.Storage/packages.lock.json",
+        "path": "app/backend/PocketMonkey.Storage/packages.lock.json",
         "framework": "net11.0",
         "package": "SQLitePCLRaw.provider.e_sqlite3"
       },
@@ -436,7 +436,7 @@
       "purl": "pkg:nuget/SQLitePCLRaw.config.e_sqlite3@3.0.5",
       "versionEvidence": {
         "kind": "nuget",
-        "path": "backend/PocketMonkey.Storage/packages.lock.json",
+        "path": "app/backend/PocketMonkey.Storage/packages.lock.json",
         "framework": "net11.0",
         "package": "SQLitePCLRaw.config.e_sqlite3"
       },
@@ -454,7 +454,7 @@
       "purl": "pkg:nuget/SQLite@3.53.4",
       "versionEvidence": {
         "kind": "nuget",
-        "path": "backend/PocketMonkey.Storage/packages.lock.json",
+        "path": "app/backend/PocketMonkey.Storage/packages.lock.json",
         "framework": "net11.0",
         "package": "SQLite"
       },
@@ -474,7 +474,7 @@
         "description": "The SQLite 3.53.4 NuGet package supplies the native engine. Its Linux x64 binary reports sqlite3_libversion() = 3.53.4 and sqlite3_sourceid() = 2026-07-24 19:02:57 bf7c7f30031888f4e796e429ab3978879485813aaca6f641c7b33e4e09459bcc; its SHA-256 is eddcd4aa561d5b8f252db77e8272e7d1aed96bcab9fda3f177ca542f916290bf. Other redistributed native architectures are not claimed as tested platforms.",
         "files": [
           {
-            "path": "backend/PocketMonkey.Storage/packages.lock.json",
+            "path": "app/backend/PocketMonkey.Storage/packages.lock.json",
             "lineEndings": "lf",
             "sha256": "b1704853a9a20b731c969ba13197959b5fad147108c513120ce93895615ba8db"
           }
@@ -494,7 +494,7 @@
       "purl": "pkg:npm/%40taiga-ui/cdk@5.29.0",
       "versionEvidence": {
         "kind": "npm",
-        "path": "web/package-lock.json",
+        "path": "app/web/package-lock.json",
         "package": "@taiga-ui/cdk"
       },
       "upstreamUrl": "https://github.com/taiga-family/taiga-ui/tree/v5.29.0",
@@ -511,7 +511,7 @@
       "purl": "pkg:npm/%40taiga-ui/core@5.29.0",
       "versionEvidence": {
         "kind": "npm",
-        "path": "web/package-lock.json",
+        "path": "app/web/package-lock.json",
         "package": "@taiga-ui/core"
       },
       "upstreamUrl": "https://github.com/taiga-family/taiga-ui/tree/v5.29.0",
@@ -528,7 +528,7 @@
       "purl": "pkg:npm/%40taiga-ui/i18n@5.29.0",
       "versionEvidence": {
         "kind": "npm",
-        "path": "web/package-lock.json",
+        "path": "app/web/package-lock.json",
         "package": "@taiga-ui/i18n"
       },
       "upstreamUrl": "https://github.com/taiga-family/taiga-ui/tree/v5.29.0",
@@ -545,7 +545,7 @@
       "purl": "pkg:npm/%40taiga-ui/styles@5.29.0",
       "versionEvidence": {
         "kind": "npm",
-        "path": "web/package-lock.json",
+        "path": "app/web/package-lock.json",
         "package": "@taiga-ui/styles"
       },
       "upstreamUrl": "https://github.com/taiga-family/taiga-ui/tree/v5.29.0",
@@ -562,7 +562,7 @@
       "purl": "pkg:npm/lucide-static@1.61.0",
       "versionEvidence": {
         "kind": "npm",
-        "path": "web/package-lock.json",
+        "path": "app/web/package-lock.json",
         "package": "lucide-static"
       },
       "upstreamUrl": "https://lucide.dev",
@@ -581,19 +581,19 @@
         "description": "All four local WOFF2 name tables inspected with fontTools 4.61.1: Version 3.015; 2026; Roboto Project Authors copyright; SIL OFL 1.1. User supplied Google Fonts as the download source on 2026-10-19.",
         "files": [
           {
-            "path": "web/public/fonts/roboto/Roboto-Light.woff2",
+            "path": "app/web/public/fonts/roboto/Roboto-Light.woff2",
             "sha256": "6f18d3d468ae1177702ac7d9849ee337d630453b7ec89c7670bc4ecb781e1db6"
           },
           {
-            "path": "web/public/fonts/roboto/Roboto-Regular.woff2",
+            "path": "app/web/public/fonts/roboto/Roboto-Regular.woff2",
             "sha256": "6aea89c9ad26c0f595fb46e6bbd6698d61282fb70ca3eb02fbac704014f68272"
           },
           {
-            "path": "web/public/fonts/roboto/Roboto-Medium.woff2",
+            "path": "app/web/public/fonts/roboto/Roboto-Medium.woff2",
             "sha256": "83299155d5a8264721233782b57e5532e8ae37215bacf58ca7250d06dc456e8c"
           },
           {
-            "path": "web/public/fonts/roboto/Roboto-Bold.woff2",
+            "path": "app/web/public/fonts/roboto/Roboto-Bold.woff2",
             "sha256": "a0afd46281f76453205e0074fb4479a5462686ca866c0726fb6a03125200ac29"
           }
         ]
@@ -612,7 +612,7 @@
       "purl": "pkg:npm/%40jsverse/transloco@8.4.0",
       "versionEvidence": {
         "kind": "npm",
-        "path": "web/package-lock.json",
+        "path": "app/web/package-lock.json",
         "package": "@jsverse/transloco"
       },
       "upstreamUrl": "https://github.com/jsverse/transloco",
@@ -629,7 +629,7 @@
       "purl": "pkg:npm/%40jsverse/transloco-messageformat@8.4.0",
       "versionEvidence": {
         "kind": "npm",
-        "path": "web/package-lock.json",
+        "path": "app/web/package-lock.json",
         "package": "@jsverse/transloco-messageformat"
       },
       "upstreamUrl": "https://github.com/jsverse/transloco",
@@ -646,7 +646,7 @@
       "purl": "pkg:npm/%40ng-web-apis/universal@5.4.0",
       "versionEvidence": {
         "kind": "npm",
-        "path": "web/package-lock.json",
+        "path": "app/web/package-lock.json",
         "package": "@ng-web-apis/universal"
       },
       "upstreamUrl": "https://github.com/taiga-family/ng-web-apis",
@@ -663,7 +663,7 @@
       "purl": "pkg:npm/cookie-parser@1.4.7",
       "versionEvidence": {
         "kind": "npm",
-        "path": "web/package-lock.json",
+        "path": "app/web/package-lock.json",
         "package": "cookie-parser"
       },
       "upstreamUrl": "https://github.com/expressjs/cookie-parser",
@@ -680,7 +680,7 @@
       "purl": "pkg:npm/express@5.3.0",
       "versionEvidence": {
         "kind": "npm",
-        "path": "web/package-lock.json",
+        "path": "app/web/package-lock.json",
         "package": "express"
       },
       "upstreamUrl": "https://github.com/expressjs/express",
@@ -697,7 +697,7 @@
       "purl": "pkg:npm/http-proxy@1.18.1",
       "versionEvidence": {
         "kind": "npm",
-        "path": "web/package-lock.json",
+        "path": "app/web/package-lock.json",
         "package": "http-proxy"
       },
       "upstreamUrl": "https://github.com/http-party/node-http-proxy",
@@ -714,7 +714,7 @@
       "purl": "pkg:npm/negotiator@1.1.0",
       "versionEvidence": {
         "kind": "npm",
-        "path": "web/package-lock.json",
+        "path": "app/web/package-lock.json",
         "package": "negotiator"
       },
       "upstreamUrl": "https://github.com/jshttp/negotiator",
@@ -731,7 +731,7 @@
       "purl": "pkg:npm/rxjs@7.8.2",
       "versionEvidence": {
         "kind": "npm",
-        "path": "web/package-lock.json",
+        "path": "app/web/package-lock.json",
         "package": "rxjs"
       },
       "upstreamUrl": "https://github.com/ReactiveX/rxjs",
@@ -748,7 +748,7 @@
       "purl": "pkg:npm/tslib@2.8.1",
       "versionEvidence": {
         "kind": "npm",
-        "path": "web/package-lock.json",
+        "path": "app/web/package-lock.json",
         "package": "tslib"
       },
       "upstreamUrl": "https://github.com/microsoft/tslib",
@@ -765,7 +765,7 @@
       "purl": "pkg:nuget/SkiaSharp@4.153.1",
       "versionEvidence": {
         "kind": "nuget",
-        "path": "backend/PocketMonkey.Host/packages.lock.json",
+        "path": "app/backend/PocketMonkey.Host/packages.lock.json",
         "framework": "net11.0",
         "package": "SkiaSharp"
       },
@@ -783,7 +783,7 @@
       "purl": "pkg:nuget/SkiaSharp.NativeAssets.Linux.NoDependencies@4.153.1",
       "versionEvidence": {
         "kind": "nuget",
-        "path": "backend/PocketMonkey.Host/packages.lock.json",
+        "path": "app/backend/PocketMonkey.Host/packages.lock.json",
         "framework": "net11.0",
         "package": "SkiaSharp.NativeAssets.Linux.NoDependencies"
       },
@@ -801,7 +801,7 @@
       "purl": "pkg:nuget/SkiaSharp.NativeAssets.Win32@4.153.1",
       "versionEvidence": {
         "kind": "nuget",
-        "path": "backend/PocketMonkey.Host/packages.lock.json",
+        "path": "app/backend/PocketMonkey.Host/packages.lock.json",
         "framework": "net11.0",
         "package": "SkiaSharp.NativeAssets.Win32"
       },
@@ -819,7 +819,7 @@
       "purl": "pkg:nuget/SkiaSharp.NativeAssets.macOS@4.153.1",
       "versionEvidence": {
         "kind": "nuget",
-        "path": "backend/PocketMonkey.Host/packages.lock.json",
+        "path": "app/backend/PocketMonkey.Host/packages.lock.json",
         "framework": "net11.0",
         "package": "SkiaSharp.NativeAssets.macOS"
       },
@@ -837,7 +837,7 @@
       "purl": "pkg:nuget/Microsoft.AspNetCore.Identity.EntityFrameworkCore@11.0.0",
       "versionEvidence": {
         "kind": "nuget",
-        "path": "backend/PocketMonkey.Storage/packages.lock.json",
+        "path": "app/backend/PocketMonkey.Storage/packages.lock.json",
         "framework": "net11.0",
         "package": "Microsoft.AspNetCore.Identity.EntityFrameworkCore"
       },
@@ -855,7 +855,7 @@
       "purl": "pkg:nuget/Microsoft.AspNetCore.OpenApi@11.0.0",
       "versionEvidence": {
         "kind": "nuget",
-        "path": "backend/PocketMonkey.Host/packages.lock.json",
+        "path": "app/backend/PocketMonkey.Host/packages.lock.json",
         "framework": "net11.0",
         "package": "Microsoft.AspNetCore.OpenApi"
       },
@@ -873,7 +873,7 @@
       "purl": "pkg:nuget/Microsoft.OpenApi@3.11.0",
       "versionEvidence": {
         "kind": "nuget",
-        "path": "backend/PocketMonkey.Host/packages.lock.json",
+        "path": "app/backend/PocketMonkey.Host/packages.lock.json",
         "framework": "net11.0",
         "package": "Microsoft.OpenApi"
       },
@@ -891,7 +891,7 @@
       "purl": "pkg:nuget/Microsoft.EntityFrameworkCore.Abstractions@11.0.0",
       "versionEvidence": {
         "kind": "nuget",
-        "path": "backend/PocketMonkey.Storage/packages.lock.json",
+        "path": "app/backend/PocketMonkey.Storage/packages.lock.json",
         "framework": "net11.0",
         "package": "Microsoft.EntityFrameworkCore.Abstractions"
       },
@@ -909,7 +909,7 @@
       "purl": "pkg:nuget/Microsoft.EntityFrameworkCore.Relational@11.0.0",
       "versionEvidence": {
         "kind": "nuget",
-        "path": "backend/PocketMonkey.Storage/packages.lock.json",
+        "path": "app/backend/PocketMonkey.Storage/packages.lock.json",
         "framework": "net11.0",
         "package": "Microsoft.EntityFrameworkCore.Relational"
       },
@@ -927,7 +927,7 @@
       "purl": "pkg:nuget/Microsoft.Extensions.DependencyModel@11.0.0",
       "versionEvidence": {
         "kind": "nuget",
-        "path": "backend/PocketMonkey.Host/packages.lock.json",
+        "path": "app/backend/PocketMonkey.Host/packages.lock.json",
         "framework": "net11.0",
         "package": "Microsoft.Extensions.DependencyModel"
       },

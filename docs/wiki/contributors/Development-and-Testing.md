@@ -18,7 +18,7 @@ and keep development, automated-test and image-review storage separate.
 
 Install Git for Windows, the .NET SDK selected by [global.json](../../../global.json),
 and the Node/npm versions pinned in [CI](../../../.github/workflows/ci.yml) and
-[web/package.json](../../../web/package.json). Open a new PowerShell terminal after
+[app/web/package.json](../../../app/web/package.json). Open a new PowerShell terminal after
 installation, clone the repository, and change to its root. Check the tools:
 
 ```powershell
@@ -38,7 +38,7 @@ absolute executable path in PowerShell before running that checker, for example
 `$env:JQ_EXECUTABLE = 'C:\tools\jq\jq.exe'` using your actual path.
 
 ```powershell
-npm --prefix web ci --ignore-scripts
+npm --prefix app/web ci --ignore-scripts
 npm --prefix tests/e2e ci --ignore-scripts
 dotnet tool restore --configfile NuGet.Config
 dotnet restore PocketMonkey.slnx --locked-mode --configfile NuGet.Config
@@ -64,7 +64,7 @@ encounter locked backend build output. From the repository root in PowerShell:
 $env:ASPNETCORE_ENVIRONMENT = 'Development'
 $env:MONKEY_PUBLIC_URL = 'http://127.0.0.1:4180'
 $env:MONKEY_DATA_PATH = Join-Path (Get-Location).Path '.local\dev'
-dotnet run --project backend/PocketMonkey.Host --no-launch-profile -- bootstrap-manager
+dotnet run --project app/backend/PocketMonkey.Host --no-launch-profile -- bootstrap-manager
 ```
 
 The command prints the data directory before prompting: confirm it is this
@@ -83,7 +83,7 @@ bootstrap error.
 ## Start Source Development
 
 ```powershell
-npm --prefix web run dev
+npm --prefix app/web run dev
 ```
 
 The launcher starts `dotnet watch` and Angular's SSR development server, prints
@@ -99,7 +99,7 @@ Occupied ports fail startup without terminating another process. Choose unused
 ports if needed:
 
 ```powershell
-npm --prefix web run dev -- --web-port 4182 --backend-port 5182
+npm --prefix app/web run dev -- --web-port 4182 --backend-port 5182
 ```
 
 The launcher defaults to German, EUR and Europe/Berlin unless their supported
@@ -113,9 +113,9 @@ an executable can remain locked. After restoring dependencies:
 
 ```powershell
 dotnet build PocketMonkey.slnx --configuration Release -p:RestoreLockedMode=true
-npm --prefix web run check:catalogs
-npm --prefix web run check:about
-npm --prefix web run build
+npm --prefix app/web run check:catalogs
+npm --prefix app/web run check:about
+npm --prefix app/web run build
 npm --prefix tests/e2e run check
 ```
 
@@ -153,7 +153,7 @@ Build through the repository wrapper so build identity and local notice assets
 are prepared consistently:
 
 ```powershell
-npm --prefix web run build:image
+npm --prefix app/web run build:image
 npm --prefix tests/e2e exec -- playwright install chromium
 npm --prefix tests/e2e run test:smoke
 ```

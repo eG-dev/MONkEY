@@ -104,14 +104,14 @@ is blocked by the Web-BFF routes that await UI implementation.
 ### Behavior and Responsibilities
 
 - `PocketMonkey.Host.Services.AccountAdministration` in
-  [AccountAdministration.cs](../../backend/PocketMonkey.Host/Services/AccountAdministration.cs)
+  [AccountAdministration.cs](../../app/backend/PocketMonkey.Host/Services/AccountAdministration.cs)
   retires an account without adding or changing allowance revisions. Existing
   current and already-scheduled settings remain intact; a scheduled setting
   takes effect according to the normal next-business-month rule, including while
   the account is retired. Retirement still immediately blocks business writes
   and credits; the 30-day deadline, purge and role rules do not change.
 - `PocketMonkey.Host.Services.AllowanceExecutor` in
-  [AllowanceExecutor.cs](../../backend/PocketMonkey.Host/Services/AllowanceExecutor.cs)
+  [AllowanceExecutor.cs](../../app/backend/PocketMonkey.Host/Services/AllowanceExecutor.cs)
   continues to exclude retired accounts and recheck retirement during posting.
   On reactivation, normal future credits resume under the preserved revisions;
   a previously disabled or unconfigured allowance stays disabled or unconfigured.
@@ -231,19 +231,19 @@ are separate gates, and Angular lifecycle changes have not started.
 ### Types, Data, and API
 
 - Existing `PocketMonkey.Storage.Entities.Account` in
-  [Account.cs](../../backend/PocketMonkey.Storage/Entities/Account.cs) gains a
+  [Account.cs](../../app/backend/PocketMonkey.Storage/Entities/Account.cs) gains a
   nullable UTC `RetiredAtUtc` timestamp. Existing restrictive foreign keys in
-  [PocketMonkeyDbContext.cs](../../backend/PocketMonkey.Storage/PocketMonkeyDbContext.cs)
+  [PocketMonkeyDbContext.cs](../../app/backend/PocketMonkey.Storage/PocketMonkeyDbContext.cs)
   require dependent rows to be removed before the account in one relational
   transaction. Persist pending image-file cleanup so a crash after the database
   commit cannot strand a private image; remove that work record only after
   idempotent file cleanup succeeds. This supplements the current hourly orphan
   scan, which intentionally leaves newly unreferenced files for 24 hours.
 - Existing `PocketMonkey.Host.Services.AccountAdministration` in
-  [AccountAdministration.cs](../../backend/PocketMonkey.Host/Services/AccountAdministration.cs)
+  [AccountAdministration.cs](../../app/backend/PocketMonkey.Host/Services/AccountAdministration.cs)
   owns eligibility, retire/cancel, and relational purge policy. Existing
   `AccountEndpoints` in
-  [AccountEndpoints.cs](../../backend/PocketMonkey.Host/Endpoints/AccountEndpoints.cs)
+  [AccountEndpoints.cs](../../app/backend/PocketMonkey.Host/Endpoints/AccountEndpoints.cs)
   gains Manager-only `DELETE /api/accounts/{id}` and
   `POST /api/accounts/{id}/reactivate` operations, plus Manager-only
   `GET /api/accounts/archived` for the management page. The shared
@@ -254,8 +254,8 @@ are separate gates, and Angular lifecycle changes have not started.
   Add nullable `PurgeAtUtc` to
   `PocketMonkey.Host.Contracts.Accounts.AccountResponse`, computed as
   `RetiredAtUtc + 30 days`; expose it as nullable `purgeAtUtc` in
-  `web/src/app/models/accounts/shared-account.ts`. `AccountDetails` in
-  `web/src/app/components/account-details/account-details.ts` and
+  `app/web/src/app/models/accounts/shared-account.ts`. `AccountDetails` in
+  `app/web/src/app/components/account-details/account-details.ts` and
   `account-details.html` renders the prominent notice from this value. Return
   `204` for immediate deletion, `202` with `purgeAtUtc` for retirement, and
   `204` when reactivation succeeds. When eligible uncredited allowance months
@@ -271,11 +271,11 @@ account_deletion_expired`; an unknown account returns `404`. Repeating a
   `ImageCleanup` worker. It runs the existing orphaned-image scan and due
   account-data cleanup using persisted state, and can host additional
   idempotent orphan cleanup tasks later. Register it in
-  [Program.cs](../../backend/PocketMonkey.Host/Program.cs); do not hold database
+  [Program.cs](../../app/backend/PocketMonkey.Host/Program.cs); do not hold database
   transactions across filesystem operations. Persist cleanup progress so a
   restart safely retries incomplete work.
 - Existing `AllowanceExecutor` in
-  [AllowanceExecutor.cs](../../backend/PocketMonkey.Host/Services/AllowanceExecutor.cs)
+  [AllowanceExecutor.cs](../../app/backend/PocketMonkey.Host/Services/AllowanceExecutor.cs)
   must atomically honor retirement before creating or retrying credits. The
   retirement-time disable revision follows the next-business-month rule in
   ADR-0015; executor suppression is immediate. `AllowanceAdministration` must
@@ -285,10 +285,10 @@ account_deletion_expired`; an unknown account returns `404`. Repeating a
   credited outcomes continue to use existing idempotency. Reactivation applies
   the selected policy to outstanding months using persisted execution state;
   credit retries use the recorded historical revision. `OrphanCleanup` in
-  [OrphanCleanup.cs](../../backend/PocketMonkey.Host/HostedServices/OrphanCleanup.cs)
+  [OrphanCleanup.cs](../../app/backend/PocketMonkey.Host/HostedServices/OrphanCleanup.cs)
   replaces the previous image-only worker.
   `AccountImages` in
-  [AccountImages.cs](../../backend/PocketMonkey.Host/Services/AccountImages.cs)
+  [AccountImages.cs](../../app/backend/PocketMonkey.Host/Services/AccountImages.cs)
   remains responsible for image validation and serving.
 
 ### Persistence, Conflicts, and Recovery
@@ -373,13 +373,13 @@ implementation and the separate UI wireframe and prototype gates remain pending.
 - Change the existing `PocketMonkey.Host.Contracts.Recovery.FinancialSnapshot`,
   `SnapshotAccount`, `SnapshotAllowanceExecution`, and
   `SnapshotRetiredLedgerKey` contracts in
-  [financial recovery contracts](../../backend/PocketMonkey.Host/Contracts/Recovery/FinancialSnapshot.cs).
+  [financial recovery contracts](../../app/backend/PocketMonkey.Host/Contracts/Recovery/FinancialSnapshot.cs).
   Update `FinancialSnapshotService` in
-  [FinancialSnapshotService.cs](../../backend/PocketMonkey.Host/Services/FinancialSnapshotService.cs),
+  [FinancialSnapshotService.cs](../../app/backend/PocketMonkey.Host/Services/FinancialSnapshotService.cs),
   `FinancialSnapshotValidation` in
-  [FinancialSnapshotValidation.cs](../../backend/PocketMonkey.Host/Services/FinancialSnapshotValidation.cs),
+  [FinancialSnapshotValidation.cs](../../app/backend/PocketMonkey.Host/Services/FinancialSnapshotValidation.cs),
   and `FinancialSnapshotJson` in
-  [FinancialSnapshotJson.cs](../../backend/PocketMonkey.Host/Services/FinancialSnapshotJson.cs)
+  [FinancialSnapshotJson.cs](../../app/backend/PocketMonkey.Host/Services/FinancialSnapshotJson.cs)
   to capture, validate and atomically restore both supported formats. Version 2
   must reject missing or contradictory lifecycle fields rather than silently
   default them. Keep images and pending filesystem cleanup outside portable
@@ -418,10 +418,10 @@ reset is withdrawn.
   or required for 1.0.
 - Update the existing `PocketMonkey.Host.Contracts.Recovery.FinancialSnapshot`,
   `SnapshotAccount`, `SnapshotAllowanceExecution`, and `SnapshotRetiredLedgerKey`
-  contracts in [recovery contracts](../../backend/PocketMonkey.Host/Contracts/Recovery/FinancialSnapshot.cs),
+  contracts in [recovery contracts](../../app/backend/PocketMonkey.Host/Contracts/Recovery/FinancialSnapshot.cs),
   plus `PocketMonkey.Host.Services.FinancialSnapshotService`,
-  [FinancialSnapshotValidation](../../backend/PocketMonkey.Host/Services/FinancialSnapshotValidation.cs),
-  and [FinancialSnapshotJson](../../backend/PocketMonkey.Host/Services/FinancialSnapshotJson.cs).
+  [FinancialSnapshotValidation](../../app/backend/PocketMonkey.Host/Services/FinancialSnapshotValidation.cs),
+  and [FinancialSnapshotJson](../../app/backend/PocketMonkey.Host/Services/FinancialSnapshotJson.cs).
   The JSON reader must distinguish a well-formed unsupported version before
   deserializing version-specific required fields, while retaining size, duplicate
   property and strict validation limits. Import remains offline, empty-target

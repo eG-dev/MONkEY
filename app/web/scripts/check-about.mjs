@@ -9,11 +9,11 @@ import { prepareAbout, webRoot } from './prepare-about.mjs';
 import { assembleNotices } from './assemble-notices.mjs';
 
 const temporary = mkdtempSync(resolve(tmpdir(), 'pocket-monkey-about-'));
-const root = resolve(temporary, 'web');
+const root = resolve(temporary, 'app/web');
 const generated = resolve(root, 'src/generated/about');
 const snapshot = resolve(temporary, '.build/about');
 const repository = 'https://github.com/example/project';
-const license = readFileSync(resolve(webRoot, '../LICENSE'));
+const license = readFileSync(resolve(webRoot, '../../LICENSE'));
 const originalNotices = Buffer.from('Fixture third-party notices\r\nAll rights retained.\r\n');
 const fixtureDocument = resolve(temporary, 'notices/originals/fixture/1.0/LICENSE.txt');
 const fixtureCatalogPath = resolve(temporary, 'notices/catalog.json');
@@ -70,7 +70,7 @@ try {
           versionEvidence: {
             kind: 'files',
             description: 'Fixture evidence',
-            files: [{ path: 'web/fixture-font', sha256: createHash('sha256').update('fixture').digest('hex') }],
+            files: [{ path: 'app/web/fixture-font', sha256: createHash('sha256').update('fixture').digest('hex') }],
           },
         },
       ],
@@ -87,7 +87,7 @@ try {
     }),
   );
   notices = replaceNotices(originalNotices);
-  writeFileSync(resolve(temporary, '.gitignore'), '.build/\nweb/src/generated/\n');
+  writeFileSync(resolve(temporary, '.gitignore'), '.build/\napp/web/src/generated/\n');
   git('init', '--quiet');
   git('config', 'core.autocrlf', 'false');
   git('add', '.');
@@ -172,6 +172,33 @@ try {
   });
   check('matching clean tagged-release identity', () => {
     assert.equal(prepareAbout({ root, repository, releaseTag: 'v1.2.3' }).releaseTag, 'v1.2.3');
+  });
+  check('packaged release rejects relocated web evidence drift', () => {
+    const info = prepareAbout({ root, repository, releaseTag: 'v1.2.3' });
+    const variables = {
+      MONKEY_BUILD_VERSION: info.version,
+      MONKEY_BUILD_REVISION: info.revision,
+      MONKEY_BUILD_KIND: info.kind,
+      MONKEY_BUILD_DIRTY: String(info.dirty),
+      MONKEY_BUILD_REPOSITORY: info.repositoryUrl,
+    };
+    const previous = Object.fromEntries(Object.keys(variables).map((name) => [name, process.env[name]]));
+
+    try {
+      Object.assign(process.env, variables);
+      assert.deepEqual(prepareAbout({ root, packaged: true }), info);
+      writeFileSync(resolve(root, 'fixture-font'), 'changed');
+      assert.throws(() => prepareAbout({ root, packaged: true }), /Packaged web input drift: app\/web\/fixture-font/);
+    } finally {
+      writeFileSync(resolve(root, 'fixture-font'), 'fixture');
+      for (const [name, value] of Object.entries(previous)) {
+        if (value === undefined) {
+          delete process.env[name];
+        } else {
+          process.env[name] = value;
+        }
+      }
+    }
   });
   check('tag mismatch and missing tag rejected', () => {
     assert.throws(() => prepareAbout({ root, repository, releaseTag: 'v1.2.4' }), /tag must match/);
@@ -279,16 +306,16 @@ try {
     prepareAbout({ root, repository });
   });
   check('nested source archives do not borrow parent Git provenance', () => {
-    const nested = resolve(temporary, 'archive/web');
+    const nested = resolve(temporary, 'archive/app/web');
 
     mkdirSync(nested, { recursive: true });
     writeFileSync(resolve(nested, 'package.json'), readFileSync(resolve(root, 'package.json')));
     writeFileSync(resolve(nested, 'package-lock.json'), readFileSync(resolve(root, 'package-lock.json')));
-    writeFileSync(resolve(nested, '../LICENSE'), license);
-    writeFileSync(resolve(nested, '../THIRD-PARTY-NOTICES.txt'), notices);
+    writeFileSync(resolve(nested, '../../LICENSE'), license);
+    writeFileSync(resolve(nested, '../../THIRD-PARTY-NOTICES.txt'), notices);
 
     for (const [path, bytes] of assembleNotices({ inputRoot: temporary }).inputs) {
-      const filename = resolve(nested, '..', path);
+      const filename = resolve(nested, '../..', path);
 
       mkdirSync(resolve(filename, '..'), { recursive: true });
       writeFileSync(filename, bytes);
@@ -309,8 +336,8 @@ try {
 
   const manualRoot = resolve(temporary, 'manual-proof');
   const documentPath = 'notices/originals/fixture/1.0.0/LICENSE.txt';
-  const evidencePath = 'backend/fixture/packages.lock.json';
-  const assetPath = 'web/public/fonts/fixture.woff2';
+  const evidencePath = 'app/backend/fixture/packages.lock.json';
+  const assetPath = 'app/web/public/fonts/fixture.woff2';
   const originalText = Buffer.from('Fixture original copyright\r\nFixture license text.\r\n');
   const asset = Buffer.from('Fixture font bytes');
 
@@ -550,10 +577,10 @@ try {
     store(assetPath, asset);
   });
   check('manual npm evidence and release review boundaries', () => {
-    store('web/package-lock.json', JSON.stringify({ packages: { 'node_modules/fixture': { version: '1.0.0' } } }));
+    store('app/web/package-lock.json', JSON.stringify({ packages: { 'node_modules/fixture': { version: '1.0.0' } } }));
     const npm = catalogCheck((catalog) => {
       catalog.components[0].kind = 'npm';
-      catalog.components[0].versionEvidence = { kind: 'npm', path: 'web/package-lock.json', package: 'fixture' };
+      catalog.components[0].versionEvidence = { kind: 'npm', path: 'app/web/package-lock.json', package: 'fixture' };
     });
 
     assert.equal(npm.about.entries[0].components[0].version, '1.0.0');

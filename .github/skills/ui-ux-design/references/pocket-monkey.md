@@ -12,7 +12,7 @@ following the [profile contract](project-profile.md). They apply only here.
 
 ## Settings
 
-- Design baseline: [design guide](../../../../docs/design/design-system/README.md), [components](../../../../docs/design/design-system/components.md) and [typography](../../../../docs/design/design-system/typography.md); inspect the affected or nearest analogous [prototype](../../../../docs/design/prototypes/) and [Angular component](../../../../web/src/app/components/).
+- Design baseline: [design guide](../../../../docs/design/design-system/README.md), [components](../../../../docs/design/design-system/components.md) and [typography](../../../../docs/design/design-system/typography.md); inspect the affected or nearest analogous [prototype](../../../../docs/design/prototypes/) and [Angular component](../../../../app/web/src/app/components/).
 - Business context: none. Requirements and ADRs are the authoritative inputs.
 - Brand standard: none. The design system is the only visual baseline.
 - Wireframe use: by review value per ADR-0013; small changes may start directly with the prototype.
@@ -88,9 +88,9 @@ PM.init({
 | Review panel for settings, sample states and view context | Prototypes only | [prototype-review.js](../../../../docs/design/prototypes/shared/prototype-review.js) and [prototype-review.css](../../../../docs/design/prototypes/shared/prototype-review.css), unchanged copies of the skill starter, registered by `prototype.js`; see the [review panel notes](../../../../docs/design/prototypes/README.md#review-panel) |
 | About dialog and license text | Prototypes | [about.js](../../../../docs/design/prototypes/shared/about.js), [project-license.js](../../../../docs/design/prototypes/shared/project-license.js); used by the [shell](../../../../docs/design/prototypes/application-shell/index.html) |
 | Shared design styles | Prototypes and specimens | [styles.css](../../../../docs/design/design-system/styles.css), [style modules](../../../../docs/design/design-system/styles/), [specimens](../../../../docs/design/design-system/specimens/) |
-| Modal dialog | Application | [modal-dialog.ts](../../../../web/src/app/components/modal-dialog/modal-dialog.ts), [modal-dialog.html](../../../../web/src/app/components/modal-dialog/modal-dialog.html); consumer [profile.html](../../../../web/src/app/components/profile/profile.html) |
-| Amount formatting and tone | Application | [currency-amount.pipe.ts](../../../../web/src/app/pipes/currency-amount/currency-amount.pipe.ts), [amount-tone.pipe.ts](../../../../web/src/app/pipes/amount-tone/amount-tone.pipe.ts); consumer [accounts.html](../../../../web/src/app/components/accounts/accounts.html) |
-| Language and theme | Application | [language](../../../../web/src/app/services/language/), [theme](../../../../web/src/app/services/theme/) services |
+| Modal dialog | Application | [modal-dialog.ts](../../../../app/web/src/app/components/modal-dialog/modal-dialog.ts), [modal-dialog.html](../../../../app/web/src/app/components/modal-dialog/modal-dialog.html); consumer [profile.html](../../../../app/web/src/app/components/profile/profile.html) |
+| Amount formatting and tone | Application | [currency-amount.pipe.ts](../../../../app/web/src/app/pipes/currency-amount/currency-amount.pipe.ts), [amount-tone.pipe.ts](../../../../app/web/src/app/pipes/amount-tone/amount-tone.pipe.ts); consumer [accounts.html](../../../../app/web/src/app/components/accounts/accounts.html) |
+| Language and theme | Application | [language](../../../../app/web/src/app/services/language/), [theme](../../../../app/web/src/app/services/theme/) services |
 
 ## Verification
 

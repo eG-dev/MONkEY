@@ -52,7 +52,7 @@ Use [ADR-0019](../../docs/ADR/ADR-0019-build-identity-and-about-assets.md),
 - Ordinary builds package maintained notices. Release builds enforce evidence, document hashes, generated-bundle consistency, reviewed status and resolved findings.
 - Bundle required originals, upstream runtime/OS notices and applicable corresponding source before testing. No runtime downloads or post-test artifact modification.
 
-The maintained build wrapper is `npm --prefix web run build:image`; use the
+The maintained build wrapper is `npm --prefix app/web run build:image`; use the
 [build guide](../../docs/development.md#build-metadata-and-license-generation)
 for its release inputs and reproducible commands.
 

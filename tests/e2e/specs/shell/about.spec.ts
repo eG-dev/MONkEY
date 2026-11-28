@@ -35,7 +35,7 @@ test("public About preserves sign-in values, supports keyboard tabs, and bundles
 
   const metadata: Record<string, unknown> = await metadataResponse.json();
   const labels: Record<string, string> = JSON.parse(docker("inspect", instance.container, "--format", "{{json .Config.Labels}}"));
-  const manifest: Record<string, unknown> = JSON.parse(readFileSync(resolve(__dirname, "../../../../web/package.json"), "utf8"));
+  const manifest: Record<string, unknown> = JSON.parse(readFileSync(resolve(__dirname, "../../../../app/web/package.json"), "utf8"));
 
   expect(metadata["schemaVersion"]).toBe(1);
   expect(metadata["version"]).toBe(manifest["version"]);

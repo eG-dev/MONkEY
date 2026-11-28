@@ -64,19 +64,19 @@ that pane; prototype approval does not approve this design.
 
 ### Types, persistence and contract
 
-- Existing [AllowanceExecution](../../backend/PocketMonkey.Storage/Entities/AllowanceExecution.cs)
+- Existing [AllowanceExecution](../../app/backend/PocketMonkey.Storage/Entities/AllowanceExecution.cs)
   (`PocketMonkey.Storage.Entities`) records an account, unique business month
   and posting key, selected revision, attempts, nullable UTC attempt/credit/drop
   timestamps and nullable stable error code. Its existing account and revision
   relationships, unique `(AccountId, BusinessMonth)` and posting-key indexes,
   checks, restrictive foreign keys and account-deletion behavior remain
-  unchanged; see [PocketMonkeyDbContext](../../backend/PocketMonkey.Storage/PocketMonkeyDbContext.cs).
-  [AllowanceRevision](../../backend/PocketMonkey.Storage/Entities/AllowanceRevision.cs)
+  unchanged; see [PocketMonkeyDbContext](../../app/backend/PocketMonkey.Storage/PocketMonkeyDbContext.cs).
+  [AllowanceRevision](../../app/backend/PocketMonkey.Storage/Entities/AllowanceRevision.cs)
   supplies the selected historical amount in integer minor units. No new
   entities, fields, indexes, migrations, data backfill or recovery-format
   changes are proposed.
 - Extend existing `PocketMonkey.Host.Services.AllowanceAdministration` in
-  [AllowanceAdministration.cs](../../backend/PocketMonkey.Host/Services/AllowanceAdministration.cs)
+  [AllowanceAdministration.cs](../../app/backend/PocketMonkey.Host/Services/AllowanceAdministration.cs)
   to select a bounded candidate set from executions and their referenced
   revisions using the account/month index, resolve the selection above, and
   project the existing `AllowanceExecutionResponse`. Avoid fetching an
@@ -86,9 +86,9 @@ that pane; prototype approval does not approve this design.
   and amounts; it performs no financial writes.
 - Add required non-null `recentExecutions` (array, zero to three elements) to
   `PocketMonkey.Host.Contracts.Accounts.AllowanceResponse` in
-  [AllowanceResponse.cs](../../backend/PocketMonkey.Host/Contracts/Accounts/AllowanceResponse.cs).
+  [AllowanceResponse.cs](../../app/backend/PocketMonkey.Host/Contracts/Accounts/AllowanceResponse.cs).
   Each element reuses
-  [AllowanceExecutionResponse](../../backend/PocketMonkey.Host/Contracts/Accounts/AllowanceExecutionResponse.cs):
+  [AllowanceExecutionResponse](../../app/backend/PocketMonkey.Host/Contracts/Accounts/AllowanceExecutionResponse.cs):
   `businessMonth` is `YYYY-MM`, `amount` is the exact decimal string from its
   selected revision, `status` is `credited`, `pending` or `failed`, and
   `creditedAtUtc` is nullable. `attempts`, `lastAttemptAtUtc` and `errorCode`
@@ -96,7 +96,7 @@ that pane; prototype approval does not approve this design.
   messages are returned. Existing fields remain unchanged.
 - Existing `GET /api/accounts/{id}/allowance` and Manager-only
   `PUT /api/accounts/{id}/allowance` in
-  [AllowanceEndpoints.cs](../../backend/PocketMonkey.Host/Endpoints/AllowanceEndpoints.cs)
+  [AllowanceEndpoints.cs](../../app/backend/PocketMonkey.Host/Endpoints/AllowanceEndpoints.cs)
   return the extended response, including successful idempotent PUT replays.
   Request validation, authentication, antiforgery, success and error codes are
   unchanged: unauthenticated reads are `401`, inaccessible/nonexistent account
@@ -105,14 +105,14 @@ that pane; prototype approval does not approve this design.
   read assigned active accounts only. Backend redaction applies to all returned
   execution elements, including through SSR.
 - Update the existing Angular `AllowanceState` in
-  [allowance-state.ts](../../web/src/app/models/accounts/allowance-state.ts)
-  and keep [AccountsService](../../web/src/app/services/accounts/accounts.service.ts)
+  [allowance-state.ts](../../app/web/src/app/models/accounts/allowance-state.ts)
+  and keep [AccountsService](../../app/web/src/app/services/accounts/accounts.service.ts)
   on the same GET/PUT routes. Its Overview, Accounts and SSR summary reads also
   receive the bounded array but continue using the existing summary fields.
   Render both separate panels from the existing shared allowance state in
-  [AccountAllowance](../../web/src/app/components/account-allowance/account-allowance.ts),
+  [AccountAllowance](../../app/web/src/app/components/account-allowance/account-allowance.ts),
   avoiding duplicate requests and preserving loading, retry, save and dialog
-  behavior; [AccountDetails](../../web/src/app/components/account-details/account-details.html)
+  behavior; [AccountDetails](../../app/web/src/app/components/account-details/account-details.html)
   retains the left-column order shown in the approved prototype.
 - No worker, posting, retry, locking, atomicity or idempotency behavior changes.
   Populated databases already contain the records and need no schema upgrade;
@@ -159,8 +159,8 @@ passed again. Desktop and mobile failure screenshots were inspected.
 ```text
 dotnet build tests/integration/RuntimeChecks/RuntimeChecks.csproj --configuration Release -p:RestoreLockedMode=true
 dotnet tests/integration/RuntimeChecks/bin/Release/net11.0/RuntimeChecks.dll allowance-execution
-npm --prefix web run build:image
-npm --prefix web run check:catalogs
+npm --prefix app/web run build:image
+npm --prefix app/web run check:catalogs
 npm --prefix tests/e2e run check
 npm --prefix tests/e2e test -- specs/accounts/allowance-api.spec.ts specs/accounts/allowance-execution.spec.ts specs/accounts/allowance-workflows.spec.ts --workers=2
 npm --prefix tests/e2e test -- specs/accounts/allowance-execution.spec.ts specs/accounts/allowance-workflows.spec.ts --grep "manager sees failure details.*active allowance|allowance summary failures" --workers=2

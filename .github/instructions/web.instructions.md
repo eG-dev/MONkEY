@@ -1,6 +1,6 @@
 ---
 description: "Use when implementing the replacement Angular SSR frontend and Web-BFF: Taiga UI, Lucide assets, accessibility, request isolation, and backend transport."
-applyTo: "web/**"
+applyTo: "app/web/**"
 ---
 # Angular and Web-BFF
 
@@ -25,4 +25,4 @@ applyTo: "web/**"
 - Keep short, simple elements inline when readable. For long opening tags, put each attribute or binding on its own indented line, with the closing `>` on a separate line. Put long element contents on their own lines rather than packing tags and expressions together.
 - Put adjacent sibling elements on separate lines, including icons and their text. Preserve intentional inline adjacency inside translated sentences and other whitespace-sensitive content; readability edits must not change rendered spacing, text, bindings, conditions, IDs, or accessibility relationships.
 - Keep nested `@if`, `@else`, `@for`, and `@switch` bodies clearly indented. Preserve the existing control flow; formatting alone does not authorize refactoring or moving template logic.
-- Use [the allowance template](../../web/src/app/components/account-allowance/account-allowance.html) as the approved formatting example. Apply these rules to Angular templates, not unrelated offline design documents or generated HTML.
+- Use [the allowance template](../../app/web/src/app/components/account-allowance/account-allowance.html) as the approved formatting example. Apply these rules to Angular templates, not unrelated offline design documents or generated HTML.

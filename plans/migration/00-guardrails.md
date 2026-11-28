@@ -26,11 +26,11 @@ data import, or treat UI guards as authorization.
 
 | Area | Current Paths | Instructions |
 | --- | --- | --- |
-| Angular/Web-BFF | `web/**` | [Web](../../.github/instructions/web.instructions.md) |
-| Backend | `backend/**` | [Backend](../../.github/instructions/backend.instructions.md) |
+| Angular/Web-BFF | `app/web/**` | [Web](../../.github/instructions/web.instructions.md) |
+| Backend | `app/backend/**` | [Backend](../../.github/instructions/backend.instructions.md) |
 | E2E/integration | `tests/e2e/**`, `tests/integration/**` | [Tests](../../.github/instructions/tests.instructions.md) |
 | Docker/CI | `deploy/**`, `.github/workflows/**` | [Deployment](../../.github/instructions/deployment.instructions.md) |
-| Catalogs | `web/public/i18n/**/*.json` | [Translations](../../.github/instructions/translations.instructions.md) |
+| Catalogs | `app/web/public/i18n/**/*.json` | [Translations](../../.github/instructions/translations.instructions.md) |
 
 ## Runtime Handoff
 

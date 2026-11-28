@@ -8,7 +8,7 @@ import { parseArgs } from 'node:util';
 import { developmentEnvironment } from './dev-environment.mjs';
 
 const webRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const replacementRoot = resolve(webRoot, '..');
+const replacementRoot = resolve(webRoot, '../..');
 
 function signalGroup(pid, signal) {
   try {
@@ -173,7 +173,7 @@ try {
       args: [
         'watch',
         '--project',
-        resolve(replacementRoot, 'backend/PocketMonkey.Host/PocketMonkey.Host.csproj'),
+        resolve(replacementRoot, 'app/backend/PocketMonkey.Host/PocketMonkey.Host.csproj'),
         '--non-interactive',
         'run',
         '--no-launch-profile',

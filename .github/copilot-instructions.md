@@ -27,7 +27,7 @@
 
 - Follow the [migration overview](../plans/migration/README.md) and the applicable milestone/supporting plans. Proposed choices in those plans are not automatically agreed decisions.
 - On 2026-10-25 the owner approved removing the legacy application and Azure workflows and promoting the replacement to the repository root. Earlier migration isolation requirements are historical, not current layout requirements.
-- Application paths are `web`, `backend`, `tests/e2e`, `tests/integration`, and `deploy`; the solution and shared build configuration live at the root. Use the [development guide](../docs/development.md) for commands.
+- Application paths are `app/web`, `app/backend`, `tests/e2e`, `tests/integration`, and `deploy`; the solution and shared build configuration live at the root. Use the [development guide](../docs/development.md) for commands.
 - Repository cleanup does not authorize deleting deployed Azure resources, rewriting Git history, changing visibility, or publishing releases.
 
 ## Replacement Invariants
