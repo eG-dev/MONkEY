@@ -121,7 +121,10 @@ test('bootstrap is one-time and CSRF and forged identity are rejected @api', asy
   expect(missingRecovery.status).toBe(1);
   expect(missingRecovery.stdout).toContain('No Manager was found with that username.');
 
-  expect((await request.get('/api/setup')).status()).toBe(404);
+  const setup = await request.get('/api/setup');
+
+  expect(setup.status()).toBe(200);
+  expect(await setup.json()).toEqual({ setupAvailable: false });
 
   expect((await request.get('/api/auth/me')).status()).toBe(401);
   expect((await request.get('/api/users', { headers: { 'X-User-Role': 'Manager', 'X-User-Id': 'manager' } })).status()).toBe(401);

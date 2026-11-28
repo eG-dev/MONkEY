@@ -260,6 +260,20 @@
     }
   },
   "auth": {
+    "setup": {
+      "title": "Create the first Manager",
+      "intro": "Set up the first Manager for this instance.",
+      "loading": "Checking whether setup is available…",
+      "statusError": "Setup availability could not be checked. Please try again.",
+      "invalidUsername": "Enter a username of up to 100 characters using only letters, numbers, and . _ @ + or -.",
+      "invalidDisplayName": "Enter a display name of up to 100 characters.",
+      "invalidPassword": "Use 12 to 32 characters with an uppercase letter, a lowercase letter and a number.",
+      "create": "Create Manager",
+      "creating": "Creating Manager…",
+      "created": "Manager created. Please sign in.",
+      "taken": "Setup has already been completed. Please sign in.",
+      "saveFailed": "Manager creation could not be confirmed. Please try again."
+    },
     "login": "Sign in",
     "logout": "Sign out",
     "username": "Username",

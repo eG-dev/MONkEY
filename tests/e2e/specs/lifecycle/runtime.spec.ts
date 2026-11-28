@@ -99,7 +99,7 @@ standalone(
         name,
         "node",
         "-e",
-        "fetch('http://127.0.0.1:8080/',{headers:{'Accept-Language':'en-US'}}).then(response=>response.text()).then(html=>process.exit(html.includes('lang=\"en\"')&&html.includes('Sign in')?0:1))",
+        "fetch('http://127.0.0.1:8080/',{headers:{'Accept-Language':'en-US'}}).then(response=>response.text()).then(html=>process.exit(html.includes('lang=\"en\"')&&html.includes('Create the first Manager')?0:1))",
       );
 
       expect(language).toBe("");

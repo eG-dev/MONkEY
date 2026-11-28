@@ -1,0 +1,22 @@
+@baseUrl = http://127.0.0.1:5180
+@csrfCookie = monkey-csrf=replace-with-local-antiforgery-cookie
+@csrfToken = replace-with-local-antiforgery-token
+@password = replace-with-a-valid-local-password
+
+### Setup is available only while no users exist.
+GET {{baseUrl}}/api/setup
+
+### Obtain a token and cookie before the POST.
+GET {{baseUrl}}/api/auth/csrf
+
+### Create the first Manager; no session is issued.
+POST {{baseUrl}}/api/setup/manager
+Content-Type: application/json
+Cookie: {{csrfCookie}}
+X-Monkey-CSRF: {{csrfToken}}
+
+{
+  "username": "manager",
+  "displayName": "Manager",
+  "password": "{{password}}"
+}

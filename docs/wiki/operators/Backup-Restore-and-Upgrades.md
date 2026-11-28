@@ -155,7 +155,11 @@ include `snapshot_invalid`, `snapshot_version_unsupported`,
 `snapshot_configuration_mismatch`, `recovery_target_not_empty` and
 `recovery_storage_busy`. A content hash detects differences, not authenticity.
 
-After successful import, start the recovery instance:
+After successful import, restrict access to trusted operators before starting an
+empty recovery instance. An empty user database reopens first-Manager web setup;
+HTTPS alone does not prevent another visitor from claiming it.
+
+Start the recovery instance:
 
 ```sh
 docker compose -f compose.yaml up -d --no-build

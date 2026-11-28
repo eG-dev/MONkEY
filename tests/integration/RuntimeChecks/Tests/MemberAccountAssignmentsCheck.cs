@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using PocketMonkey.Host.Configuration;
+using PocketMonkey.Host.Contracts.Authentication;
 using PocketMonkey.Host.Contracts.Users;
 using PocketMonkey.Host.Services;
 using PocketMonkey.Storage;
@@ -48,6 +49,9 @@ internal static class MemberAccountAssignmentsCheck
 
             await migrator.MigrateAsync();
             Require(await database.Users.CountAsync() == 2, "preserve users on upgrade");
+            Require(await new UserAdministration(database, users, settings).CreateFirstManagerAsync(
+                new FirstManagerSetupRequest(), default) == UserAdministrationError.AlreadyInitialized,
+                "populated upgrade keeps first-Manager setup unavailable");
             Require(await database.Accounts.CountAsync() == 2 && first.BalanceMinorUnits == 1234, "preserve accounts on upgrade");
             Require(!await database.MemberAccountAssignments.AnyAsync(), "upgrade begins without assignments");
             Require(await database.Database.SqlQueryRaw<int>("SELECT COUNT(*) AS Value FROM pragma_foreign_key_check").SingleAsync() == 0,

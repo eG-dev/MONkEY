@@ -1,5 +1,12 @@
 using RuntimeChecks.Tests;
 
+if (args is ["first-manager-setup"])
+{
+    await FirstManagerSetupCheck.RunAsync();
+
+    return;
+}
+
 if (args is ["member-account-assignments"])
 {
     await MemberAccountAssignmentsCheck.RunAsync();

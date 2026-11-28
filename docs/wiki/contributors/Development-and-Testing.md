@@ -51,11 +51,14 @@ configure its approved CA trust; never disable certificate verification.
 
 ## First Local Manager
 
-There are no default credentials. After restoring, create a Manager **before**
-starting the development launcher. If the launcher is already running, press
-Ctrl+C in its terminal and wait for both processes to stop first. `dotnet run`
-builds the backend; on Windows, the running backend can lock its build output.
-From the repository root in PowerShell:
+There are no default credentials. Start the development launcher and create the
+first Manager in the browser, then sign in. Restrict access to a new or restored
+empty instance until setup completes; any visitor who reaches it can claim it.
+
+Alternatively, create the Manager with the host command before starting the
+launcher. If the launcher is already running, press Ctrl+C in its terminal and
+wait for both processes to stop first: on Windows, `dotnet run` can otherwise
+encounter locked backend build output. From the repository root in PowerShell:
 
 ```powershell
 $env:ASPNETCORE_ENVIRONMENT = 'Development'

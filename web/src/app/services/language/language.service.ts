@@ -36,12 +36,12 @@ export class LanguageService {
     await firstValueFrom(this.translation.load(language));
   }
 
-  async choose(language: LanguageId): Promise<void> {
+  async choose(language: LanguageId, inPlace = false): Promise<void> {
     const attributes = 'Path=/; Max-Age=31536000; SameSite=Lax';
     const secure = location.protocol === 'https:' ? '; Secure' : '';
     const user = this.auth.user();
 
-    if (user?.mustChangePassword) {
+    if (user?.mustChangePassword || (!user && inPlace)) {
       await firstValueFrom(this.translation.load(language));
       this.document.cookie = `monkey-language=${encodeURIComponent(language)}; ${attributes}${secure}`;
       this.translation.setActiveLang(language);

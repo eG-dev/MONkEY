@@ -1,6 +1,7 @@
-import { test, expect } from '../../fixtures';
+import { test, expect, bootstrapManager } from '../../fixtures';
 
-test('About loads its local license chunk only on demand and handles a failed download', async ({ page }) => {
+test('About loads its local license chunk only on demand and handles a failed download', async ({ page, instance }) => {
+  bootstrapManager(instance);
   const scripts = new Set<string>();
 
   page.on('request', (request) => {
