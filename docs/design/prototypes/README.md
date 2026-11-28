@@ -59,9 +59,13 @@ Manager rename beside the heading, borderless image-edit badge, balance,
 opening state, deposit/withdrawal forms and transaction history with
 "Recorded by" display names. The monthly allowance panel leads a scheduled
 change with a calendar-labelled message, states this month's allowance as a
-muted sentence, shows a single message when disabled, and separates Credit runs
-(latest success, oldest pending or failed month) with a divider. Managers also
-see attempt details and safe failure reasons. Retired accounts are read-only,
+muted sentence, and shows a single message when disabled. A separate Credit
+runs panel below Monthly allowance on the left shows up to three runs, newest
+business month first, with amount-first messages; Managers also see attempt
+details and safe failure reasons. Failed runs use an error icon and red text without an alert
+background. The prototype derives illustrative credited entries from
+fictional transaction history; durable production execution records are
+independent of transaction retention. Retired accounts are read-only,
 show an info box below Monthly allowance, and offer deletion or reactivation
 with a credit/drop choice for outstanding months. Members can open only their
 assigned active accounts; other direct links show the same not-found message.
@@ -160,6 +164,29 @@ framed page's DOM. It is offline review composition, not production routing.
 Verify changed views standalone first, then through the integrated entry and
 actual navigation, using the skill's verification matrix. Record standalone and
 integrated evidence separately; passing checks are not approval.
+
+Credit-runs left-column placement, headless Microsoft Edge, 2026-11-28:
+
+| Scope | Role | Language | Theme | Viewport | States/flows | Result |
+| --- | --- | --- | --- | --- | --- | --- |
+| Standalone, Account details | Manager, Member | en, de | light, dark | 360, 1440 | Pane placement and order, normal, empty, pending, failed and catch-up states, Manager-only details, keyboard allowance dialog and focus return, no horizontal overflow (16 combinations) | pass |
+| Integrated | Manager, Member | en, de | light, dark | 360, 1440 | Navigate Overview to Account details and exercise the same checks (16 combinations) | pass |
+
+No page errors occurred. The standalone phone and integrated desktop
+screenshots were inspected.
+
+Credit-runs panel draft, headless Microsoft Edge, 2026-11-28:
+
+| Scope | Role | Language | Theme | Viewport | States/flows | Result |
+| --- | --- | --- | --- | --- | --- | --- |
+| Standalone, Account details | Manager, Member | en, de | light, dark | 360, 1440 | Three amount-first entries and order, failed/pending visibility, Manager-only details, catch-up, empty state, keyboard dialog and no horizontal overflow (16 combinations) | pass |
+| Integrated | Manager, Member | en, de | light, dark | 360, 1440 | Navigate Overview to Account details and exercise the same states and checks (16 combinations) | pass |
+| Standalone, Account details | Manager, Member | en | light | 360 | Failed sample, zero/one/two runs, loading/error retry, retired paused state and Manager-only details | pass |
+| Standalone and integrated | Manager, Member | en, de | light, dark | 360, 1440 | Revised failed run: error icon, red amount and text without alert background; role restrictions, pending state and no horizontal overflow (32 combinations) | pass |
+
+No page errors occurred. The German dark phone, integrated English desktop, and
+revised failed-credit desktop screenshots were inspected. These are simulated
+prototype interactions, not application or backend verification.
 
 Create-first draft, headless Microsoft Edge, 2026-11-28:
 

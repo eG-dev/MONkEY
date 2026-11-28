@@ -22,6 +22,7 @@ test('allowance configuration enforces exact values, initialization, CSRF and ro
 
   expect(initial.current).toBeNull();
   expect(initial.scheduled).toBeNull();
+  expect(initial.recentExecutions).toEqual([]);
   expect((await request.put(path, { data: { enabled: true, amount: '12.34' } })).status()).toBe(400);
   expect((await csrfWrite(request, 'PUT', path, { enabled: true, amount: '12.34' })).status()).toBe(409);
 
@@ -43,6 +44,7 @@ test('allowance configuration enforces exact values, initialization, CSRF and ro
   const state = await saved.json();
 
   expect(state.current).toBeNull();
+  expect(state.recentExecutions).toEqual([]);
   expect(state.scheduled).toMatchObject({ enabled: true, amount: '92233720368547758.07', effectiveMonth: state.nextEffectiveMonth });
   expect((await csrfWrite(request, 'PUT', '/api/accounts/missing/allowance', { enabled: false })).status()).toBe(404);
 

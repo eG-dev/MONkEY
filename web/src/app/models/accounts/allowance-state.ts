@@ -11,4 +11,5 @@ export interface AllowanceState {
   scheduled: AllowanceConfiguration | null;
   latestExecution: AllowanceExecution | null;
   outstandingExecution: AllowanceExecution | null;
+  recentExecutions: AllowanceExecution[];
 }

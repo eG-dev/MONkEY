@@ -77,6 +77,10 @@ test('hosted allowance worker resumes interrupted credits after a crash without 
 
   expect(state.timezone).toBe('Europe/Berlin');
   expect(state.outstandingExecution).toBeNull();
+  expect(state.recentExecutions).toHaveLength(3);
+  expect(state.recentExecutions.map((run: { businessMonth: string }) => run.businessMonth)).toEqual(
+    [...state.recentExecutions.map((run: { businessMonth: string }) => run.businessMonth)].sort().reverse(),
+  );
   expect(before.entries.filter((entry: { source: string }) => entry.source === 'allowance')).toHaveLength(3);
 
   await signIn(page, manager, `/accounts/${account.id}`);
@@ -89,8 +93,21 @@ test('hosted allowance worker resumes interrupted credits after a crash without 
     timeZone: state.timezone,
   }).format(new Date(state.latestExecution.creditedAtUtc));
 
-  await expect(page.locator('#account-details-last-credit')).toHaveText(`Last credit: ${timestamp}`);
+  await expect(page.locator('#account-details-last-credit')).toHaveText(`+1.25 € credited on ${timestamp}`);
+  await expect(page.getByTestId('credit-run')).toHaveCount(3);
   await expect(page.locator('#account-details-credit-outstanding')).toHaveCount(0);
+  const panels = await page.evaluate(() => {
+    const balance = document.getElementById('account-details-balance-label')!.closest('section')!.getBoundingClientRect();
+    const allowance = document.getElementById('account-details-allowance-title')!.closest('section')!.getBoundingClientRect();
+    const credits = document.getElementById('account-details-credit-runs-title')!.closest('section')!.getBoundingClientRect();
+    const history = document.getElementById('account-details-history-title')!.closest('section')!.getBoundingClientRect();
+
+    return { balanceTop: balance.top, allowanceBottom: allowance.bottom, creditTop: credits.top, creditRight: credits.right, historyTop: history.top, historyLeft: history.left };
+  });
+
+  expect(panels.creditTop).toBeGreaterThanOrEqual(panels.allowanceBottom);
+  expect(panels.historyLeft).toBeGreaterThan(panels.creditRight);
+  expect(panels.historyTop).toBeCloseTo(panels.balanceTop, 0);
   await expect(page.getByTestId('ledger-entry').filter({ hasText: 'Allowance' })).toHaveCount(3);
   await expect(page.getByTestId('ledger-entry').filter({ hasText: 'Allowance' }).first()).toContainText(
     `Monthly allowance for ${state.businessMonth}`,
@@ -175,7 +192,7 @@ test('hosted allowance worker resumes interrupted credits after a crash without 
     );
     await expect(page.locator('#account-details-allowance-current')).toHaveText("This month's allowance is +1.25 €.");
     await expect(page.locator('#account-details-allowance-amount-display')).toHaveCount(0);
-    await expect(page.locator('#account-details-last-credit')).toHaveText(`Last credit: ${timestamp}`);
+    await expect(page.locator('#account-details-last-credit')).toHaveText(`+1.25 € credited on ${timestamp}`);
 
     const alignment = await page.locator('#account-details-allowance-scheduled').evaluate((element) => {
       const icon = element.querySelector('.icon')!.getBoundingClientRect();
@@ -209,7 +226,7 @@ test('hosted allowance worker resumes interrupted credits after a crash without 
 
     await signIn(memberPage, reader, `/accounts/${account.id}`);
 
-    await expect(memberPage.locator('#account-details-last-credit')).toHaveText(`Last credit: ${timestamp}`);
+    await expect(memberPage.locator('#account-details-last-credit')).toHaveText(`+1.25 € credited on ${timestamp}`);
     await expect(memberPage.locator('#account-details-allowance-scheduled')).toHaveText(
       `Automatic allowance will be disabled from ${nextMonth}.`,
     );
@@ -375,14 +392,29 @@ for (const activeAllowance of [false, true]) {
     await signIn(page, manager, `/accounts/${account.id}`);
 
     await expect(page.locator('#account-details-credit-outstanding')).toHaveRole('status');
+    await expect(page.locator('#account-details-credit-outstanding')).toHaveCSS('color', 'rgb(196, 53, 43)');
+    await expect(page.locator('#account-details-credit-outstanding')).not.toHaveClass(/message-danger/);
     await expect(page.locator('#account-details-credit-outstanding')).toContainText(
-      `Credit for ${state.outstandingExecution.businessMonth} failed.`,
+      `+1.25 € for ${state.outstandingExecution.businessMonth} failed.`,
     );
     await expect(page.locator('#account-details-credit-attempt')).toContainText('Last attempt:');
     await expect(page.locator('#account-details-credit-failure-reason')).toHaveText(
       'The credit could not be saved. Automatic retry pending.',
     );
     await expect(page.locator('#account-details-last-credit')).not.toContainText('(for');
+    const panePlacement = await page.locator('#account-details-credit-runs-title').evaluate((title) => {
+      const credits = title.closest('section')!.getBoundingClientRect();
+      const allowance = document.getElementById('account-details-allowance-title')!.closest('section')!.getBoundingClientRect();
+      const history = document.getElementById('account-details-history-title')!.closest('section')!.getBoundingClientRect();
+
+      return { belowAllowance: credits.top >= allowance.bottom, historyBelow: history.top >= credits.bottom };
+    });
+
+    expect(panePlacement.belowAllowance).toBe(true);
+    if (isMobile) {
+      expect(panePlacement.historyBelow).toBe(true);
+    }
+
     const historicalTimestamp = new Intl.DateTimeFormat('en-US', {
       timeZone: state.timezone,
       dateStyle: 'medium',
@@ -400,12 +432,12 @@ for (const activeAllowance of [false, true]) {
 
       return {
         center: Math.abs(icon.y + icon.height / 2 - text.y - text.height / 2),
-        gap: error.top - credit.getBoundingClientRect().bottom,
+        gap: credit.getBoundingClientRect().top - error.bottom,
       };
     });
 
     expect(layout.center).toBeLessThanOrEqual(1);
-    expect(layout.gap).toBeGreaterThanOrEqual(12);
+    expect(layout.gap).toBeGreaterThanOrEqual(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 
     await page.screenshot({
@@ -456,9 +488,12 @@ for (const activeAllowance of [false, true]) {
       expect(memberState.outstandingExecution.attempts).toBeNull();
       expect(memberState.outstandingExecution.lastAttemptAtUtc).toBeNull();
       expect(memberState.outstandingExecution.errorCode).toBeNull();
+      expect(memberState.recentExecutions).toHaveLength(2);
+      expect(memberState.recentExecutions.every((run: { attempts: number | null; lastAttemptAtUtc: string | null; errorCode: string | null }) =>
+        run.attempts === null && run.lastAttemptAtUtc === null && run.errorCode === null)).toBe(true);
 
       await expect(memberPage.locator('#account-details-credit-outstanding')).toContainText(
-        `Credit for ${state.outstandingExecution.businessMonth} failed.`,
+        `+1.25 € for ${state.outstandingExecution.businessMonth} failed.`,
       );
       await expect(memberPage.locator('#account-details-credit-attempt')).toHaveCount(0);
       await expect(memberPage.locator('#account-details-credit-failure-reason')).toHaveCount(0);
