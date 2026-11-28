@@ -42,7 +42,7 @@ Manager recovery.
 
 ### Types and responsibilities
 
-- Existing [`PocketMonkey.Host.Services.UserAdministration`](../../backend/PocketMonkey.Host/Services/UserAdministration.cs)
+- Existing [`PocketMonkey.Host.Services.UserAdministration`](../../app/backend/PocketMonkey.Host/Services/UserAdministration.cs)
   owns the transactional no-users check, Identity user/role creation and audit.
   Reuse its bootstrap path for web and host callers; adapt only what is needed
   for distinct audit attribution and validation feedback.
@@ -50,18 +50,18 @@ Manager recovery.
   `PocketMonkey.Host.Contracts.Authentication.FirstManagerSetupRequest` /
   `FirstManagerSetupStatus` in corresponding `Endpoints` and
   `Contracts/Authentication` files expose the narrow setup contract. Existing
-  [`web/src/server.ts`](../../web/src/server.ts) forwards only those explicit
+  [`app/web/src/server.ts`](../../app/web/src/server.ts) forwards only those explicit
   routes; Angular owns rendering, not authorization. Existing
-  [`PocketMonkey.Host.Operations.OperatorCommands`](../../backend/PocketMonkey.Host/Operations/OperatorCommands.cs)
+  [`PocketMonkey.Host.Operations.OperatorCommands`](../../app/backend/PocketMonkey.Host/Operations/OperatorCommands.cs)
   retains host bootstrap and recovery.
 - Actual Login setup layout follows the separate wireframe/prototype review
   gate; this proposal does not approve UI artifacts.
 
 ### Data and persistence
 
-- Reuse [`PocketMonkey.Storage.Entities.ApplicationUser`](../../backend/PocketMonkey.Storage/Entities/ApplicationUser.cs),
+- Reuse [`PocketMonkey.Storage.Entities.ApplicationUser`](../../app/backend/PocketMonkey.Storage/Entities/ApplicationUser.cs),
   Identity role membership and audit records through
-  [`PocketMonkey.Storage.PocketMonkeyDbContext`](../../backend/PocketMonkey.Storage/PocketMonkeyDbContext.cs).
+  [`PocketMonkey.Storage.PocketMonkeyDbContext`](../../app/backend/PocketMonkey.Storage/PocketMonkeyDbContext.cs).
   No new entity, field, relationship, index, migration or storage is proposed.
   Existing populated databases and credentials are unchanged.
 - Web setup and host bootstrap must serialize their no-users check and user,
@@ -167,17 +167,17 @@ separate future option, not part of this proposal.
   shorter maximum improves security. UTF-16 counting preserves current .NET and
   browser length semantics, so some Unicode characters use two units.
 - **Existing backend responsibilities:**
-  [`PocketMonkey.Host.Services.UserAdministration`](../../backend/PocketMonkey.Host/Services/UserAdministration.cs)
+  [`PocketMonkey.Host.Services.UserAdministration`](../../app/backend/PocketMonkey.Host/Services/UserAdministration.cs)
   validates new bootstrap, recovery and temporary passwords;
-  [`PocketMonkey.Host.Endpoints.AuthenticationEndpoints`](../../backend/PocketMonkey.Host/Endpoints/AuthenticationEndpoints.cs)
+  [`PocketMonkey.Host.Endpoints.AuthenticationEndpoints`](../../app/backend/PocketMonkey.Host/Endpoints/AuthenticationEndpoints.cs)
   validates login, current and new passwords;
-  [`PocketMonkey.Host.Operations.OperatorCommands`](../../backend/PocketMonkey.Host/Operations/OperatorCommands.cs)
+  [`PocketMonkey.Host.Operations.OperatorCommands`](../../app/backend/PocketMonkey.Host/Operations/OperatorCommands.cs)
   prompts without echoing, rejects overlong input and explains failures.
   Keep the existing service and Identity responsibilities; no new service or
   password implementation is proposed.
 - **API:** Keep `POST /api/auth/login` and `POST /api/auth/password` and their
-  [`LoginRequest`](../../backend/PocketMonkey.Host/Contracts/Authentication/LoginRequest.cs)
-  and [`ChangePasswordRequest`](../../backend/PocketMonkey.Host/Contracts/Authentication/ChangePasswordRequest.cs)
+  [`LoginRequest`](../../app/backend/PocketMonkey.Host/Contracts/Authentication/LoginRequest.cs)
+  and [`ChangePasswordRequest`](../../app/backend/PocketMonkey.Host/Contracts/Authentication/ChangePasswordRequest.cs)
   shapes. Login retains generic unauthorized responses; invalid password changes
   retain the existing `invalid_password` response. Manager and Member access,
   session revocation and host-only recovery remain unchanged.
@@ -191,7 +191,7 @@ separate future option, not part of this proposal.
   Preserve full input until validation so overlong passwords are not silently
   changed. Follow the UI design workflow for any affected interaction before
   implementing it. The existing
-  [`TemporaryPassword`](../../backend/PocketMonkey.Host/Services/TemporaryPassword.cs)
+  [`TemporaryPassword`](../../app/backend/PocketMonkey.Host/Services/TemporaryPassword.cs)
   generator produces 19-character passwords; update overlong test/scenario
   credentials in [`fixtures.ts`](../../tests/e2e/fixtures.ts) and
   [`financial-scenarios.mjs`](../../scripts/financial-scenarios.mjs).

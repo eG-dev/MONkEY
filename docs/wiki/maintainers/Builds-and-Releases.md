@@ -24,15 +24,15 @@ the full suite. Ordinary verification is read-only and does not need publishing
 secrets. Test diagnostics are uploaded as `test-results` with seven-day retention.
 
 The application version comes from
-[web/package.json](../../../web/package.json); both version fields in its
-[lockfile](../../../web/package-lock.json) must agree. Framework/runtime versions are
+[app/web/package.json](../../../app/web/package.json); both version fields in its
+[lockfile](../../../app/web/package-lock.json) must agree. Framework/runtime versions are
 separate identities. Use the exact toolchain and container pins maintained in the
 repository, not floating `latest` or `lts` selectors.
 
 For local image builds, use the maintained wrapper:
 
 ```sh
-npm --prefix web run build:image
+npm --prefix app/web run build:image
 ```
 
 It prepares build metadata and local license/notice assets before building
@@ -74,7 +74,7 @@ Update the single version source and lockfile without creating an automatic tag.
 For example, **only if this version is unused**:
 
 ```sh
-npm --prefix web version 0.1.0-beta.3 --no-git-tag-version --ignore-scripts
+npm --prefix app/web version 0.1.0-beta.3 --no-git-tag-version --ignore-scripts
 ```
 
 Review the version diff, commit it, push it to `main` and confirm verification of

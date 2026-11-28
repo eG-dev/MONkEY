@@ -87,12 +87,12 @@ function validateWorkflows(verification, publication) {
   assert(!repository.needs && !builds.needs, 'Repository checks and application builds must run independently');
   assert.deepEqual([...image.needs].sort(), ['builds', 'repository'], 'Image verification must wait for both checks');
   for (const [job, commands] of [
-    [repository, ['npm --prefix web run check:about', 'node scripts/verify-workflows.mjs',
+    [repository, ['npm --prefix app/web run check:about', 'node scripts/verify-workflows.mjs',
       'node scripts/verify-migrations.mjs', 'node scripts/check-wiki.mjs', 'node scripts/check-docs.mjs',
-      'npm --prefix web run check:catalogs', 'npm --prefix web audit --audit-level=high',
+      'npm --prefix app/web run check:catalogs', 'npm --prefix app/web audit --audit-level=high',
       'npm --prefix tests/e2e audit --audit-level=high']],
     [builds, ['dotnet build PocketMonkey.slnx --configuration Release -p:RestoreLockedMode=true',
-      'npm --prefix web run build', 'npm --prefix tests/e2e run check']],
+      'npm --prefix app/web run build', 'npm --prefix tests/e2e run check']],
   ]) {
     for (const command of commands) {
       const step = job.steps.find(item => item.run?.includes(command));
@@ -102,7 +102,7 @@ function validateWorkflows(verification, publication) {
   const imageSdk = image.steps.findIndex(step => step.uses?.startsWith('actions/setup-dotnet@'));
   const runtimeChecks = image.steps.findIndex(step =>
     step.run === 'dotnet build tests/integration/RuntimeChecks/RuntimeChecks.csproj --configuration Release -p:RestoreLockedMode=true');
-  const imageBuild = image.steps.findIndex(step => step.run?.includes('npm --prefix web run build:image'));
+  const imageBuild = image.steps.findIndex(step => step.run?.includes('npm --prefix app/web run build:image'));
   const imageTest = image.steps.findIndex(step => Object.hasOwn(step.env ?? {}, 'FULL_E2E'));
   const imageExport = image.steps.findIndex(step => step.run?.includes('docker save'));
   const artifactIndex = image.steps.findIndex(step => step.with?.name === 'verified-image');

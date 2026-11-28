@@ -75,7 +75,7 @@ GitHub dependency reporting and targeted distribution review replace ORT under
 
 ## Repository and Cutover
 
-Application paths are `web`, `backend`, `tests/e2e`, `tests/integration` and
+Application paths are `app/web`, `app/backend`, `tests/e2e`, `tests/integration` and
 `deploy`; `PocketMonkey.slnx` and shared build inputs are at the root. Legacy
 source and Azure workflows are removed. That cleanup did not retire deployed
 Azure resources or authorize deleting old data.

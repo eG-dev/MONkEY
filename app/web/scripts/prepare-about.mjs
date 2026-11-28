@@ -66,7 +66,7 @@ function output(filename, content, check) {
 }
 
 export function prepareAbout({ root = webRoot, check = false, packaged = false, releaseTag, repository } = {}) {
-  const replacementRoot = resolve(root, '..');
+  const replacementRoot = resolve(root, '../..');
   const repositoryRoot = replacementRoot;
   const snapshotRoot = resolve(replacementRoot, '.build/about');
   const generatedRoot = resolve(root, 'src/generated/about');
@@ -128,8 +128,8 @@ export function prepareAbout({ root = webRoot, check = false, packaged = false, 
 
   if (packaged) {
     for (const [path, bytes] of assembled.inputs) {
-      if (path.startsWith('web/')) {
-        assert(readFileSync(resolve(root, path.slice('web/'.length))).equals(bytes), `Packaged web input drift: ${path}`);
+      if (path.startsWith('app/web/')) {
+        assert(readFileSync(resolve(root, path.slice('app/web/'.length))).equals(bytes), `Packaged web input drift: ${path}`);
       }
     }
   }

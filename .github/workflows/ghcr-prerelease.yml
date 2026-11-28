@@ -36,7 +36,7 @@ jobs:
         run: |
           test "$GITHUB_REF_TYPE" = tag
           test "$GITHUB_REF_PROTECTED" = true
-          version=$(node --print "require('./web/package.json').version")
+          version=$(node --print "require('./app/web/package.json').version")
           [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+-[0-9A-Za-z][0-9A-Za-z.-]*$ ]]
           test "$GITHUB_REF_NAME" = "v$version"
           test "$(git rev-parse "refs/tags/$GITHUB_REF_NAME^{commit}")" = "$GITHUB_SHA"

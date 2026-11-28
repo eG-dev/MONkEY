@@ -1,6 +1,6 @@
 ---
 description: "Use when writing replacement Angular, TypeScript, or web scripts: logical spacing, braces, readable control flow, method chains, and modern Angular conventions."
-applyTo: "web/**/*.ts,web/**/*.mjs,tests/e2e/**/*.ts"
+applyTo: "app/web/**/*.ts,app/web/**/*.mjs,tests/e2e/**/*.ts"
 ---
 # Angular and TypeScript Style
 

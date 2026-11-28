@@ -13,7 +13,7 @@ try {
     },
   });
   const info = prepareAbout({ releaseTag: values['release-tag'], repository: values['repository-url'] });
-  const replacementRoot = resolve(webRoot, '..');
+  const replacementRoot = resolve(webRoot, '../..');
   const args = ['build', '--file', resolve(replacementRoot, 'deploy/Dockerfile'), '--tag', values.tag];
 
   for (const [name, value] of Object.entries({

@@ -53,7 +53,7 @@ not create a requirement, permission, API, or business rule.
 | Shared fonts and images | [docs/design/assets](../assets) |
 | Shell wireframe | [draw.io source](../wireframes/application-shell/application-shell-wireframe.drawio) and [PNG export](../wireframes/application-shell/application-shell-wireframe.png) |
 | Click prototypes | [prototypes](../prototypes/README.md), outside the application build |
-| Angular application | [web](../../../web) with Taiga UI 5 and locally bundled Lucide assets |
+| Angular application | [web](../../../app/web) with Taiga UI 5 and locally bundled Lucide assets |
 
 Do not import the specimen stylesheet into Angular. When the design primitives are
 approved, map the tokens onto Taiga's CSS variables in the web application in a

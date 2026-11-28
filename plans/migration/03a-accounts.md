@@ -52,16 +52,16 @@ CI and release acceptance remain separate gates.
   concurrency/idempotency guarantees, and unrelated user/account operations
   are unchanged.
 - The existing
-  [`PocketMonkey.Storage.Entities.MemberAccountAssignment`](../../backend/PocketMonkey.Storage/Entities/MemberAccountAssignment.cs)
-  and its mapping in [`PocketMonkey.Storage.PocketMonkeyDbContext`](../../backend/PocketMonkey.Storage/PocketMonkeyDbContext.cs)
+  [`PocketMonkey.Storage.Entities.MemberAccountAssignment`](../../app/backend/PocketMonkey.Storage/Entities/MemberAccountAssignment.cs)
+  and its mapping in [`PocketMonkey.Storage.PocketMonkeyDbContext`](../../app/backend/PocketMonkey.Storage/PocketMonkeyDbContext.cs)
   retain R9's composite key, account-leading index and foreign keys. Remove the
   partially implemented `AccountAssignmentsVersion` property from
-  [`PocketMonkey.Storage.Entities.ApplicationUser`](../../backend/PocketMonkey.Storage/Entities/ApplicationUser.cs)
+  [`PocketMonkey.Storage.Entities.ApplicationUser`](../../app/backend/PocketMonkey.Storage/Entities/ApplicationUser.cs)
   and its context mapping: no per-user assignment concurrency metadata is needed.
 - The generated
-  [assignment migration](../../backend/PocketMonkey.Storage/Migrations/20261031161242_MemberAccountAssignments.cs),
+  [assignment migration](../../app/backend/PocketMonkey.Storage/Migrations/20261031161242_MemberAccountAssignments.cs),
   its designer and the
-  [model snapshot](../../backend/PocketMonkey.Storage/Migrations/PocketMonkeyDbContextModelSnapshot.cs)
+  [model snapshot](../../app/backend/PocketMonkey.Storage/Migrations/PocketMonkeyDbContextModelSnapshot.cs)
   were revised before their commit to remove the version column and initialization.
   The migration was untracked, absent from Git history and not found in visible
   workspace databases or Docker volumes. Existing Members
@@ -76,14 +76,14 @@ CI and release acceptance remain separate gates.
 ### API, callers and design
 
 - Proposed `PocketMonkey.Host.Services.MemberAccountAssignments` in
-  `backend/PocketMonkey.Host/Services/MemberAccountAssignments.cs` replaces
+  `app/backend/PocketMonkey.Host/Services/MemberAccountAssignments.cs` replaces
   whole sets transactionally. Existing
-  [`PocketMonkey.Host.Endpoints.UserEndpoints`](../../backend/PocketMonkey.Host/Endpoints/UserEndpoints.cs)
+  [`PocketMonkey.Host.Endpoints.UserEndpoints`](../../app/backend/PocketMonkey.Host/Endpoints/UserEndpoints.cs)
   exposes Manager-only `GET` and `PUT /api/users/{id}/account-assignments`.
   Proposed `PocketMonkey.Host.Contracts.Users.MemberAccountAssignmentsResponse`
   and `UpdateMemberAccountAssignmentsRequest` contain only
   `{ accountIds: string[] }`; return the resulting consistently sorted set.
-  The existing [`UsersService`](../../web/src/app/services/users/users.service.ts)
+  The existing [`UsersService`](../../app/web/src/app/services/users/users.service.ts)
   and assignment UI consume the revised contract.
 - R9's authentication, antiforgery, target/account validation, and error
   mappings remain, except that `version` is absent, malformed/missing versions
@@ -151,38 +151,38 @@ Approval is not evidence that production access enforcement has changed.
 ### Affected types and responsibilities
 
 - Existing storage entities
-  [`PocketMonkey.Storage.Entities.ApplicationUser`](../../backend/PocketMonkey.Storage/Entities/ApplicationUser.cs)
-  and [`PocketMonkey.Storage.Entities.Account`](../../backend/PocketMonkey.Storage/Entities/Account.cs)
+  [`PocketMonkey.Storage.Entities.ApplicationUser`](../../app/backend/PocketMonkey.Storage/Entities/ApplicationUser.cs)
+  and [`PocketMonkey.Storage.Entities.Account`](../../app/backend/PocketMonkey.Storage/Entities/Account.cs)
   retain their immutable IDs. Proposed
   `PocketMonkey.Storage.Entities.MemberAccountAssignment`
-  (`backend/PocketMonkey.Storage/Entities/MemberAccountAssignment.cs`) joins
+  (`app/backend/PocketMonkey.Storage/Entities/MemberAccountAssignment.cs`) joins
   these identities; mapping belongs in existing
-  [`PocketMonkey.Storage.PocketMonkeyDbContext`](../../backend/PocketMonkey.Storage/PocketMonkeyDbContext.cs).
+  [`PocketMonkey.Storage.PocketMonkeyDbContext`](../../app/backend/PocketMonkey.Storage/PocketMonkeyDbContext.cs).
   Add proposed non-null `ApplicationUser.AccountAssignmentsVersion`: a random
   GUID formatted as 32 lowercase hexadecimal characters, initialized separately
   for every existing/new user, independent of Identity's security/concurrency
   stamps. It is current-state concurrency metadata, not change history.
 - Proposed `PocketMonkey.Host.Services.MemberAccountAssignments`
-  (`backend/PocketMonkey.Host/Services/MemberAccountAssignments.cs`) owns
+  (`app/backend/PocketMonkey.Host/Services/MemberAccountAssignments.cs`) owns
   assignment reads and changes; a shared backend access predicate should be
   used by account-scoped reads. Existing
-  [`PocketMonkey.Host.Services.UserAdministration`](../../backend/PocketMonkey.Host/Services/UserAdministration.cs)
+  [`PocketMonkey.Host.Services.UserAdministration`](../../app/backend/PocketMonkey.Host/Services/UserAdministration.cs)
   must coordinate any agreed role/disablement policy.
 - Existing
-  [`AccountEndpoints`](../../backend/PocketMonkey.Host/Endpoints/AccountEndpoints.cs),
-  [`AccountImageEndpoints`](../../backend/PocketMonkey.Host/Endpoints/AccountImageEndpoints.cs),
-  [`TransactionEndpoints`](../../backend/PocketMonkey.Host/Endpoints/TransactionEndpoints.cs)
-  and [`AllowanceEndpoints`](../../backend/PocketMonkey.Host/Endpoints/AllowanceEndpoints.cs)
+  [`AccountEndpoints`](../../app/backend/PocketMonkey.Host/Endpoints/AccountEndpoints.cs),
+  [`AccountImageEndpoints`](../../app/backend/PocketMonkey.Host/Endpoints/AccountImageEndpoints.cs),
+  [`TransactionEndpoints`](../../app/backend/PocketMonkey.Host/Endpoints/TransactionEndpoints.cs)
+  and [`AllowanceEndpoints`](../../app/backend/PocketMonkey.Host/Endpoints/AllowanceEndpoints.cs)
   in `PocketMonkey.Host.Endpoints` need scoped reads; existing
-  [`UserEndpoints`](../../backend/PocketMonkey.Host/Endpoints/UserEndpoints.cs)
+  [`UserEndpoints`](../../app/backend/PocketMonkey.Host/Endpoints/UserEndpoints.cs)
   would expose Manager-only assignment management. Existing account, ledger,
   image and allowance services must apply the predicate at the data access
   boundary, including the list query.
 - The affected frontend callers include
-  [`Users`](../../web/src/app/components/users/users.ts),
-  [`UsersService`](../../web/src/app/services/users/users.service.ts),
-  [`Overview`](../../web/src/app/components/overview/overview.ts) and
-  [`AccountsService`](../../web/src/app/services/accounts/accounts.service.ts).
+  [`Users`](../../app/web/src/app/components/users/users.ts),
+  [`UsersService`](../../app/web/src/app/services/users/users.service.ts),
+  [`Overview`](../../app/web/src/app/components/overview/overview.ts) and
+  [`AccountsService`](../../app/web/src/app/services/accounts/accounts.service.ts).
   Final control placement and interaction are design-review decisions, not
   implied by these references.
 

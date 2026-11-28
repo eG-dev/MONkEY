@@ -34,7 +34,7 @@ an output change, not permission to alter historical ledger entries.
 ### Data and behavior
 
 - Existing `PocketMonkey.Storage.Entities.LedgerEntry` in
-	[LedgerEntry.cs](../../backend/PocketMonkey.Storage/Entities/LedgerEntry.cs)
+	[LedgerEntry.cs](../../app/backend/PocketMonkey.Storage/Entities/LedgerEntry.cs)
 	already stores immutable `ActorId` and `ActorDisplayName`. Keep both fields,
 	their constraints and stored values unchanged; no schema migration or backfill
 	is needed. A renamed, disabled or role-changed user still resolves by exact
@@ -42,12 +42,12 @@ an output change, not permission to alter historical ledger entries.
 	never infer an identity from a name. Automatic allowance entries keep their
 	existing system attribution rather than resolving a user.
 - The existing `PocketMonkey.Host.Services.LedgerAdministration` in
-	[LedgerAdministration.cs](../../backend/PocketMonkey.Host/Services/LedgerAdministration.cs)
+	[LedgerAdministration.cs](../../app/backend/PocketMonkey.Host/Services/LedgerAdministration.cs)
 	resolves names when producing ledger responses. Fetch the distinct relevant
 	users in a bounded query per result set rather than one query per entry. Use
 	the current name in transaction history and opening entries. The existing
 	`PocketMonkey.Host.Services.AccountAdministration` in
-	[AccountAdministration.cs](../../backend/PocketMonkey.Host/Services/AccountAdministration.cs)
+	[AccountAdministration.cs](../../app/backend/PocketMonkey.Host/Services/AccountAdministration.cs)
 	applies the same rule to embedded opening entries in account list, retired
 	list and detail responses. Existing new-post responses use the current name.
 - An idempotent replay of an opening or transaction returns the same retained
@@ -66,7 +66,7 @@ an output change, not permission to alter historical ledger entries.
 
 - Keep existing routes, authorization, statuses and the shape of
 	`PocketMonkey.Host.Contracts.Accounts.LedgerEntryResponse` in
-	[LedgerEntryResponse.cs](../../backend/PocketMonkey.Host/Contracts/Accounts/LedgerEntryResponse.cs).
+	[LedgerEntryResponse.cs](../../app/backend/PocketMonkey.Host/Contracts/Accounts/LedgerEntryResponse.cs).
 	Its `actorDisplayName` changes from always being the posting-time snapshot to
 	the currently resolved name with snapshot fallback. Existing Angular history
 	and opening-entry consumers need no new field or layout.
