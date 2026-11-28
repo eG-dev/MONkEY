@@ -20,6 +20,7 @@
     .allowance-execution { display: block; margin-top: var(--space-1); color: var(--text-dimmed); }
     .allowance-execution-failed { color: var(--status-error-fg); }
     .skeleton-card { height: 196px; }
+    .empty > .button-link { font: var(--type-body-lg); text-decoration: none; }
     @media (max-width: 599px) { .cards { grid-template-columns: 1fr; gap: var(--space-4); } .manage-long { display: none; } }
     @media (min-width: 600px) { .manage-short { display: none; } }
   </style>
@@ -28,6 +29,7 @@
   <div id="view"></div>
   <script src="../shared/data.js"></script>
   <script src="../shared/prototype.js"></script>
+  <script src="../shared/account-create.js"></script>
   <script>
     const view = document.getElementById('view');
 
@@ -76,7 +78,14 @@
       const accounts = state === 'empty' ? [] : PM.accountsByName();
 
       if (!accounts.length) {
-        view.innerHTML = `${header}<div class="empty"><strong>${PM.esc(PM.t(manager ? 'empty' : 'memberEmpty'))}</strong>${manager ? `<a href="../accounts/index.html">${PM.esc(PM.t('createFirst'))}</a>` : `<p>${PM.esc(PM.t('memberEmptyBody'))}</p>`}</div>`;
+        view.innerHTML = `${header}<div class="empty"><strong>${PM.esc(PM.t(manager ? 'empty' : 'memberEmpty'))}</strong>${manager ? `<button class="button button-link" type="button" id="create-first">${PM.esc(PM.t('createFirst'))}</button>` : `<p>${PM.esc(PM.t('memberEmptyBody'))}</p>`}</div>`;
+
+        if (manager) {
+          document.getElementById('create-first').addEventListener('click', () => PMAccountCreate.open(account => {
+            location.href = `../account-details/index.html?account=${encodeURIComponent(account.id)}`;
+          }));
+        }
+
         return;
       }
 
@@ -96,8 +105,8 @@
       states: ['normal', 'loading', 'empty', 'error'],
       render,
       strings: {
-        en: { memberEmpty: 'No accounts to show', memberEmptyBody: 'No active accounts are assigned to you. Ask a Manager if you need access to an account.', manageAccounts: 'Manage accounts', manage: 'Manage', balance: 'Balance', loading: 'Loading accounts', loadFailed: 'Accounts could not be loaded.', empty: 'No accounts yet', createFirst: 'Create the first account in Accounts', noAllowance: 'No monthly allowance', perMonth: '{amount} monthly', creditedOn: 'credited {date}', nextOn: 'next on {date}', creditFailed: 'credit failed', scheduledMonthly: '{amount} monthly from {month}', scheduledAllowance: 'From {month}: {amount} monthly', stopsFrom: 'Automatic allowance disabled from {month}' },
-        de: { memberEmpty: 'Keine Konten anzuzeigen', memberEmptyBody: 'Dir sind keine aktiven Konten zugewiesen. Bitte einen Manager, wenn du Zugriff auf ein Konto brauchst.', manageAccounts: 'Konten verwalten', manage: 'Verwalten', balance: 'Kontostand', loading: 'Konten werden geladen', loadFailed: 'Die Konten konnten nicht geladen werden.', empty: 'Noch keine Konten', createFirst: 'Erstes Konto unter Konten anlegen', noAllowance: 'Kein monatliches Taschengeld', perMonth: '{amount} monatlich', creditedOn: 'gutgeschrieben am {date}', nextOn: 'nächste Gutschrift am {date}', creditFailed: 'Gutschrift fehlgeschlagen', scheduledMonthly: '{amount} monatlich ab {month}', scheduledAllowance: 'Ab {month}: {amount} monatlich', stopsFrom: 'Automatisches Taschengeld deaktiviert ab {month}' }
+        en: { ...PMAccountCreate.strings.en, memberEmpty: 'No accounts to show', memberEmptyBody: 'No active accounts are assigned to you. Ask a Manager if you need access to an account.', manageAccounts: 'Manage accounts', manage: 'Manage', balance: 'Balance', loading: 'Loading accounts', loadFailed: 'Accounts could not be loaded.', empty: 'No accounts yet', createFirst: 'Create first account', noAllowance: 'No monthly allowance', perMonth: '{amount} monthly', creditedOn: 'credited {date}', nextOn: 'next on {date}', creditFailed: 'credit failed', scheduledMonthly: '{amount} monthly from {month}', scheduledAllowance: 'From {month}: {amount} monthly', stopsFrom: 'Automatic allowance disabled from {month}' },
+        de: { ...PMAccountCreate.strings.de, memberEmpty: 'Keine Konten anzuzeigen', memberEmptyBody: 'Dir sind keine aktiven Konten zugewiesen. Bitte einen Manager, wenn du Zugriff auf ein Konto brauchst.', manageAccounts: 'Konten verwalten', manage: 'Verwalten', balance: 'Kontostand', loading: 'Konten werden geladen', loadFailed: 'Die Konten konnten nicht geladen werden.', empty: 'Noch keine Konten', createFirst: 'Erstes Konto anlegen', noAllowance: 'Kein monatliches Taschengeld', perMonth: '{amount} monatlich', creditedOn: 'gutgeschrieben am {date}', nextOn: 'nächste Gutschrift am {date}', creditFailed: 'Gutschrift fehlgeschlagen', scheduledMonthly: '{amount} monatlich ab {month}', scheduledAllowance: 'Ab {month}: {amount} monatlich', stopsFrom: 'Automatisches Taschengeld deaktiviert ab {month}' }
       }
     });
   </script>

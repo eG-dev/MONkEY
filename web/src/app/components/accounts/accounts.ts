@@ -1,6 +1,5 @@
 import { afterNextRender, Component, inject, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { TuiButton } from '@taiga-ui/core';
 import { TranslocoDirective } from '@jsverse/transloco';
 
@@ -10,12 +9,12 @@ import { LanguageService } from '../../services/language/language.service';
 import { AccountSummary } from '../../models/accounts/account-summary';
 import { CurrencyAmountPipe } from '../../pipes/currency-amount/currency-amount.pipe';
 import { AmountTonePipe } from '../../pipes/amount-tone/amount-tone.pipe';
-import { ModalDialog } from '../modal-dialog/modal-dialog';
+import { AccountCreateDialog } from '../account-create-dialog/account-create-dialog';
 import { AccountAvatar } from '../account-avatar/account-avatar';
 
 @Component({
   selector: 'app-accounts',
-  imports: [FormsModule, RouterLink, TuiButton, TranslocoDirective, CurrencyAmountPipe, AmountTonePipe, ModalDialog, AccountAvatar],
+  imports: [RouterLink, TuiButton, TranslocoDirective, CurrencyAmountPipe, AmountTonePipe, AccountCreateDialog, AccountAvatar],
   templateUrl: './accounts.html',
   styleUrl: './accounts.scss',
 })
@@ -23,21 +22,15 @@ export class Accounts {
   protected readonly auth = inject(AuthenticationService);
   protected readonly language = inject(LanguageService);
   private readonly service = inject(AccountsService);
-  private readonly router = inject(Router);
 
   protected readonly accounts = signal<AccountSummary[]>([]);
   protected readonly archivedAccounts = signal<AccountSummary[]>([]);
   protected readonly archivedLoading = signal(true);
   protected readonly archivedError = signal('');
   protected readonly loading = signal(false);
-  protected readonly busy = signal(false);
   protected readonly interactive = signal(false);
   protected readonly error = signal('');
-  protected readonly dialogError = signal('');
-  protected readonly editing = signal<'new' | null>(null);
   protected readonly saved = signal('');
-
-  protected name = '';
 
   constructor() {
     const initial = this.service.consume('/accounts');
@@ -90,45 +83,6 @@ export class Accounts {
       this.error.set(this.service.errorKey(failure));
     } finally {
       this.loading.set(false);
-    }
-  }
-
-  protected open(account: 'new'): void {
-    this.name = '';
-    this.dialogError.set('');
-    this.saved.set('');
-    this.editing.set(account);
-  }
-
-  protected close(): void {
-    this.editing.set(null);
-  }
-
-  protected async save(): Promise<void> {
-    const target = this.editing();
-    const name = this.name.trim();
-
-    if (!target || this.busy() || !this.interactive()) {
-      return;
-    }
-
-    if (!name || name.length > 40) {
-      this.dialogError.set('accounts.errors.invalid_account_name');
-      return;
-    }
-
-    this.busy.set(true);
-    this.dialogError.set('');
-
-    try {
-      const account = await this.service.create(name);
-
-      this.editing.set(null);
-      await this.router.navigate(['/accounts', account.id]);
-    } catch (failure: unknown) {
-      this.dialogError.set(this.service.errorKey(failure));
-    } finally {
-      this.busy.set(false);
     }
   }
 

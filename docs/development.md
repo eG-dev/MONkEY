@@ -18,6 +18,19 @@ reuse the established patterns and resolve their own policy prerequisites.
 and requires application-wide design acceptance as well as the existing
 security, verification, and operational gates.
 
+## Create First Account (2026-11-28)
+
+The approved Overview empty state opens the shared account-creation dialog
+directly. A successful creation opens the new account; validation and save
+errors keep the dialog and entered name available for retry. Members continue
+to see their separate empty state without a create action.
+
+The Angular and production-image builds, catalog validation and E2E type check
+passed. The focused real-image Overview and Accounts workflows passed on
+desktop and mobile, including focus, cancellation, duplicate-name retry and
+persisted account details. The Overview workflow also passed using the
+repository-local Playwright browser. This was not a full regression run.
+
 ## First-Manager Web Setup (2026-11-28)
 
 An uninitialized instance offers first-Manager setup in the browser or through
@@ -1530,6 +1543,20 @@ npm --prefix tests/e2e test
 CI does not install a host browser; see the isolated browser server below. On a corporate network
 whose CA is trusted by Windows, `NODE_USE_SYSTEM_CA=1` allows Node downloads to use
 that trust store; never disable certificate verification to download a browser.
+
+To keep Playwright's browser binaries under the E2E project's `node_modules`
+instead of the user cache, set `PLAYWRIGHT_BROWSERS_PATH=0` for both installation
+and test runs. For example, in PowerShell:
+
+```powershell
+$env:PLAYWRIGHT_BROWSERS_PATH = '0'
+npm --prefix tests/e2e exec -- playwright install --only-shell chromium
+npm --prefix tests/e2e test
+```
+
+These binaries are local dependencies, not tracked files; reinstall them after
+`npm ci` removes `node_modules`. The default commands above use Playwright's
+normal browser cache.
 
 CI checks workflow safety and EF artifact integrity on every run. Documentation
 links, Mermaid syntax and instruction metadata run only when Markdown or their

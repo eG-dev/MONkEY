@@ -11,7 +11,7 @@
     <div class="page-header">
       <h1 class="page-title" id="accounts-title">{{ t('accounts.title') }}</h1>
 
-      <button tuiButton appearance="primary" size="m" type="button" id="accounts-create" [disabled]="busy() || !interactive()" (click)="open('new')">
+      <button tuiButton appearance="primary" size="m" type="button" id="accounts-create" [disabled]="accountCreator.busy() || !interactive()" (click)="saved.set(''); accountCreator.open()">
         <span class="icon icon-plus" aria-hidden="true"></span>
         {{ t('accounts.create') }}
       </button>
@@ -164,41 +164,6 @@
       </section>
     }
 
-    <app-modal-dialog dialogId="accounts-create-dialog" [open]="editing() !== null" [heading]="t('accounts.create')" (closed)="close()">
-      <form class="form" id="accounts-create-form" (ngSubmit)="save()">
-        @if (dialogError()) {
-          <div class="message message-danger" id="accounts-create-error" role="alert">
-            <span class="icon icon-circle-alert" aria-hidden="true"></span>
-            <div class="message-body">{{ t(dialogError()) }}</div>
-          </div>
-        }
-
-        <div class="field">
-          <label for="accounts-create-name">{{ t('accounts.name') }}</label>
-
-          <input
-            class="input"
-            id="accounts-create-name"
-            name="accountName"
-            maxlength="40"
-            required
-            autocomplete="off"
-            aria-describedby="accounts-create-name-hint"
-            [attr.aria-invalid]="dialogError() ? 'true' : null"
-            [(ngModel)]="name"
-          />
-
-          <span class="hint" id="accounts-create-name-hint">{{ t('accounts.nameHint') }}</span>
-        </div>
-      </form>
-
-      <ng-container dialog-actions>
-        <button tuiButton appearance="secondary" size="m" type="button" id="accounts-create-cancel" [disabled]="busy()" (click)="close()">{{ t('accounts.cancel') }}</button>
-
-        <button tuiButton appearance="primary" size="m" type="submit" id="accounts-create-submit" form="accounts-create-form" [disabled]="busy()">
-          {{ t('accounts.create') }}
-        </button>
-      </ng-container>
-    </app-modal-dialog>
+    <app-account-create-dialog #accountCreator idPrefix="accounts-create" [interactive]="interactive()" />
   }
 </section>

@@ -97,7 +97,11 @@
     <div class="empty" id="overview-empty">
       @if (auth.isManager()) {
         <strong>{{ t('accounts.empty') }}</strong>
-        <a id="overview-create-first" routerLink="/accounts">{{ t('overview.createFirst') }}</a>
+        <button class="create-first" id="overview-create-first" type="button" [disabled]="!interactive() || accountCreator.busy()" (click)="accountCreator.open()">
+          {{ t('overview.createFirst') }}
+        </button>
+
+        <app-account-create-dialog #accountCreator idPrefix="overview-create" [interactive]="interactive()" />
       } @else {
         <strong>{{ t('overview.noAssignedAccounts') }}</strong>
         <span>{{ t('overview.askManager') }}</span>

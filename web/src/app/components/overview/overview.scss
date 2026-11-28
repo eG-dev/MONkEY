@@ -11,6 +11,19 @@
   height: 9.5rem;
 }
 
+.create-first {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-link);
+  font: var(--type-body-lg);
+  cursor: pointer;
+}
+
+.create-first:disabled {
+  cursor: default;
+}
+
 .card {
   display: grid;
   gap: var(--space-4);

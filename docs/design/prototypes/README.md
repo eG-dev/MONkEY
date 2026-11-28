@@ -41,8 +41,9 @@ signed amount, and the allowance summary. An enabled next-month configuration
 reads "{amount} monthly from {month}"; current execution status is dimmed when
 successful and uses the Error foreground when a credit failed, for both roles.
 Members see only their assigned active accounts and an informative empty state
-without a create action; Managers get a create-first state. Retired accounts are
-excluded. Review states: loading, empty and error with retry.
+without a create action; Managers get a create-first state that opens the
+account creation dialog directly and then the new account's details. Retired
+accounts are excluded. Review states: loading, empty and error with retry.
 
 ### Accounts
 
@@ -117,6 +118,8 @@ complete originals.
   component styles on top of the design-system tokens.
 - [shared/data.js](shared/data.js) holds the fictional seed data. Changes made
   while clicking through are kept in the browser's local storage.
+- [shared/account-create.js](shared/account-create.js) provides the account
+  creation dialog shared by Overview and Accounts.
 - [shared/about.js](shared/about.js) provides the lazy-loaded About dialog.
 - [shared/project-license.js](shared/project-license.js) is generated mechanically
   from the root [LICENSE](../../../LICENSE). Its decoded text must remain identical
@@ -157,6 +160,18 @@ framed page's DOM. It is offline review composition, not production routing.
 Verify changed views standalone first, then through the integrated entry and
 actual navigation, using the skill's verification matrix. Record standalone and
 integrated evidence separately; passing checks are not approval.
+
+Create-first draft, headless Microsoft Edge, 2026-11-28:
+
+| Scope | Role | Language | Theme | Viewport | States/flows | Result |
+| --- | --- | --- | --- | --- | --- | --- |
+| Standalone, Overview | Manager, Member | en, de | light, dark | 360, 1440 | Empty state; Manager keyboard open, required validation, cancel/focus return, failed save with retained name, retry and new account details; Member has no create action (16 combinations) | pass |
+| Integrated | Manager, Member | en, de | light, dark | 360, 1440 | Same empty-state flows and new account details inside the integrated frame (16 combinations) | pass |
+| Integrated | Manager | en | light | 360 | Navigate Accounts to Overview, forced-empty state, duplicate name, keyboard submit and dialog overflow | pass |
+| Standalone, Accounts | Manager | en | light | default | Shared dialog: duplicate validation and creation still update the list | pass |
+
+No page errors occurred. These are simulated prototype interactions, not
+application or backend verification.
 
 First-Manager setup draft, ordinary Chromium, 2026-11-28:
 

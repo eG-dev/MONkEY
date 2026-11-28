@@ -1,0 +1,39 @@
+<ng-container *transloco="let t">
+  <app-modal-dialog [dialogId]="idPrefix() + '-dialog'" [open]="editing()" [heading]="t('accounts.create')" (closed)="close()">
+    <form class="form" [id]="idPrefix() + '-form'" (ngSubmit)="save()">
+      @if (error()) {
+        <div class="message message-danger" [id]="idPrefix() + '-error'" role="alert">
+          <span class="icon icon-circle-alert" aria-hidden="true"></span>
+          <div class="message-body">{{ t(error()) }}</div>
+        </div>
+      }
+
+      <div class="field">
+        <label [for]="idPrefix() + '-name'">{{ t('accounts.name') }}</label>
+
+        <input
+          #nameInput
+          class="input"
+          [id]="idPrefix() + '-name'"
+          name="accountName"
+          maxlength="40"
+          required
+          autocomplete="off"
+          [attr.aria-describedby]="idPrefix() + '-name-hint'"
+          [attr.aria-invalid]="error() ? 'true' : null"
+          [(ngModel)]="name"
+        />
+
+        <span class="hint" [id]="idPrefix() + '-name-hint'">{{ t('accounts.nameHint') }}</span>
+      </div>
+    </form>
+
+    <ng-container dialog-actions>
+      <button tuiButton appearance="secondary" size="m" type="button" [id]="idPrefix() + '-cancel'" [disabled]="busy()" (click)="close()">{{ t('accounts.cancel') }}</button>
+
+      <button tuiButton appearance="primary" size="m" type="submit" [id]="idPrefix() + '-submit'" [attr.form]="idPrefix() + '-form'" [disabled]="busy()">
+        {{ t('accounts.create') }}
+      </button>
+    </ng-container>
+  </app-modal-dialog>
+</ng-container>
