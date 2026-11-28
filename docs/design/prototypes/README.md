@@ -21,7 +21,7 @@ contracts. Amounts are integer cents and the business date is fixed to
 | [Accounts](accounts/index.html) | [Accounts](../wireframes/accounts/accounts-wireframe.png) |
 | [Account details](account-details/index.html%3Faccount%3Dnoah) | [Account details](../wireframes/account-details/account-details-wireframe.png) |
 | [Administration](administration/index.html) | [Profile](../wireframes/administration/administration-profile-wireframe.png), [Users](../wireframes/administration/administration-users-wireframe.png), [Account assignments](../wireframes/administration/administration-account-assignments-wireframe.png) |
-| [Login](login/index.html) | [Login](../wireframes/login/login-wireframe.png) |
+| [Login](login/index.html) | [Login](../wireframes/login/login-wireframe.png), [First-Manager setup](../wireframes/login/login-setup-wireframe.png) |
 | [About dialog](about/index.html) | [Overview](../wireframes/about/about-wireframe.png), [Project license](../wireframes/about/about-license-wireframe.png), [Third-party notices](../wireframes/about/about-notices-wireframe.png), [Legal information](../wireframes/about/about-legal-wireframe.png) |
 
 ## Current Design
@@ -90,6 +90,9 @@ Members see only Profile; `#users` and `#assignments` fall back to it.
 
 Language buttons, sign-in, forced password change, signed-out and expired-session
 messages, a lockout after five failed attempts, and a `Version | About` footer.
+The review panel offers first-Manager setup, loading, status error and
+already-completed scenarios. Setup is simulated: it creates no user and does
+not retain the entered password; use sample credentials after setup.
 Overlong passwords show an error without truncation. Sample credentials are in
 the review panel. Forced password changes require confirmation; mismatch or a
 failed save keeps the entered values for retry. Changing language during this
@@ -154,6 +157,20 @@ framed page's DOM. It is offline review composition, not production routing.
 Verify changed views standalone first, then through the integrated entry and
 actual navigation, using the skill's verification matrix. Record standalone and
 integrated evidence separately; passing checks are not approval.
+
+First-Manager setup draft, ordinary Chromium, 2026-11-28:
+
+| Scope | Role | Language | Theme | Viewport | States/flows | Result |
+| --- | --- | --- | --- | --- | --- | --- |
+| Standalone, Login | Anonymous | en, de | light, dark | 360, 1440 | Required and overlength validation, translated errors, retained input and horizontal overflow (8 combinations) | pass |
+| Standalone, Login | Anonymous | en | dark | 1440 | Loading, status retry, simulated conflict, failed save and retry, success, busy controls and password-hint accessibility | pass |
+| Integrated | Manager, Member before sign-out; anonymous setup | en, de | light, dark | 360, 1440 | Sign out, select setup, mismatch validation, language switch, retained input and horizontal overflow (16 combinations) | pass |
+| Integrated | Manager before sign-out; anonymous setup | en | dark | 1440 | Keyboard submit, failed save, retained input and focused retry, success, sample sign-in and return to Overview | pass |
+| Standalone, Login | Member | en, de | light | 360 | Session-expiry message and forced-change confirmation with language switch | pass |
+
+No page errors occurred during the standalone and integrated matrix checks. A
+German phone setup screenshot was inspected. These are simulated prototype
+interactions, not application or backend verification.
 
 Forced-change language-switch draft, ordinary Chromium, 2026-11-28:
 

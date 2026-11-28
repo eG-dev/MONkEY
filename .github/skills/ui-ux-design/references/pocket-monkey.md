@@ -17,7 +17,8 @@ following the [profile contract](project-profile.md). They apply only here.
 - Brand standard: none. The design system is the only visual baseline.
 - Wireframe use: by review value per ADR-0013; small changes may start directly with the prototype.
 - Wireframes: `docs/design/wireframes/<view>/<view>-wireframe.drawio`; approved preview `<view>-wireframe.png` beside it.
-- draw.io executable (Windows): `C:\Program Files\draw.io\draw.io.exe`.
+- draw.io executable (Windows): `C:\Program Files\draw.io\draw.io.exe`, or
+  `%LOCALAPPDATA%\Programs\draw.io\draw.io.exe` for a per-user installation.
 - Desktop viewport: 1440px main content; the application shell has its own wireframe. Full-window wireframes (application shell, login) use 1920px.
 - Product languages: German and English for prototypes and the application.
 - Permissions: Manager (business writes) and Member (read-only). Never treat UI visibility as security enforcement.

@@ -87,6 +87,13 @@ public static class IdentityConfiguration
                 limiter.Window = TimeSpan.FromMinutes(1);
                 limiter.QueueLimit = 0;
             });
+
+            options.AddFixedWindowLimiter("setup", limiter =>
+            {
+                limiter.PermitLimit = 20;
+                limiter.Window = TimeSpan.FromMinutes(1);
+                limiter.QueueLimit = 0;
+            });
         });
 
         return services;

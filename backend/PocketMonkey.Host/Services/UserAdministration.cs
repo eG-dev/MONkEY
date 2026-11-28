@@ -1,5 +1,6 @@
 using System.Data;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using PocketMonkey.Host.Configuration;
 using PocketMonkey.Host.Contracts.Authentication;
@@ -47,12 +48,48 @@ public sealed class UserAdministration
         bool bootstrap,
         CancellationToken cancellationToken)
     {
+        return await CreateAsync(request, actor, bootstrap, false, cancellationToken);
+    }
+
+    public async Task<UserAdministrationError?> CreateFirstManagerAsync(
+        FirstManagerSetupRequest request,
+        CancellationToken cancellationToken)
+    {
         ArgumentNullException.ThrowIfNull(request);
 
-        if (!ValidName(request.Username) || !ValidName(request.DisplayName) || !ValidPassword(request.Password) ||
-            request.Role is not { } role || !Enum.IsDefined(role))
+        return await CreateAsync(
+            new CreateUserRequest
+            {
+                Username = request.Username,
+                DisplayName = request.DisplayName,
+                Password = request.Password,
+                Role = UserRole.Manager
+            },
+            "web-setup",
+            true,
+            true,
+            cancellationToken);
+    }
+
+    private async Task<UserAdministrationError?> CreateAsync(
+        CreateUserRequest request,
+        string actor,
+        bool bootstrap,
+        bool detailedValidation,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        if (!detailedValidation && (!ValidName(request.Username) || !ValidName(request.DisplayName) || !ValidPassword(request.Password) ||
+            request.Role is not { } || !Enum.IsDefined(request.Role.Value)))
         {
             return UserAdministrationError.InvalidUser;
+        }
+
+        if (detailedValidation && database.Database.GetDbConnection() is SqliteConnection connection)
+        {
+            // Return contention before the Web-BFF's five-second proxy timeout.
+            connection.DefaultTimeout = 2;
         }
 
         await using var transaction = await database.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
@@ -60,6 +97,48 @@ public sealed class UserAdministration
         if (bootstrap && await database.Users.AnyAsync(cancellationToken))
         {
             return UserAdministrationError.AlreadyInitialized;
+        }
+
+        if (detailedValidation)
+        {
+            if (!ValidName(request.Username))
+            {
+                return UserAdministrationError.InvalidUsername;
+            }
+
+            var candidate = new ApplicationUser { UserName = request.Username.Trim() };
+
+            foreach (var validator in users.UserValidators)
+            {
+                if (!(await validator.ValidateAsync(users, candidate)).Succeeded)
+                {
+                    return UserAdministrationError.InvalidUsername;
+                }
+            }
+
+            if (!ValidName(request.DisplayName))
+            {
+                return UserAdministrationError.InvalidDisplayName;
+            }
+
+            if (!ValidPassword(request.Password))
+            {
+                return UserAdministrationError.InvalidPassword;
+            }
+
+            foreach (var validator in users.PasswordValidators)
+            {
+                if (!(await validator.ValidateAsync(users, candidate, request.Password)).Succeeded)
+                {
+                    return UserAdministrationError.InvalidPassword;
+                }
+            }
+        }
+
+        if (!ValidName(request.Username) || !ValidName(request.DisplayName) || !ValidPassword(request.Password) ||
+            request.Role is not { } role || !Enum.IsDefined(role))
+        {
+            return UserAdministrationError.InvalidUser;
         }
 
         var user = new ApplicationUser
@@ -74,6 +153,11 @@ public sealed class UserAdministration
 
         if (!result.Succeeded)
         {
+            if (detailedValidation)
+            {
+                throw new InvalidOperationException("First Manager creation failed after validation.");
+            }
+
             return UserAdministrationError.InvalidUser;
         }
 
@@ -81,6 +165,11 @@ public sealed class UserAdministration
 
         if (!result.Succeeded)
         {
+            if (detailedValidation)
+            {
+                throw new InvalidOperationException("First Manager role assignment failed.");
+            }
+
             return UserAdministrationError.InvalidUser;
         }
 

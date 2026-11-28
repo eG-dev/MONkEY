@@ -260,6 +260,20 @@
     }
   },
   "auth": {
+    "setup": {
+      "title": "Ersten Manager erstellen",
+      "intro": "Richte den ersten Manager für diese Instanz ein.",
+      "loading": "Es wird geprüft, ob die Einrichtung verfügbar ist…",
+      "statusError": "Die Verfügbarkeit der Einrichtung konnte nicht geprüft werden. Bitte versuche es erneut.",
+      "invalidUsername": "Gib einen Benutzernamen mit höchstens 100 Zeichen ein. Erlaubt sind Buchstaben, Zahlen und . _ @ + oder -.",
+      "invalidDisplayName": "Gib einen Anzeigenamen mit höchstens 100 Zeichen ein.",
+      "invalidPassword": "Verwende 12 bis 32 Zeichen mit einem Großbuchstaben, einem Kleinbuchstaben und einer Zahl.",
+      "create": "Manager erstellen",
+      "creating": "Manager wird erstellt…",
+      "created": "Manager erstellt. Bitte melde dich an.",
+      "taken": "Die Einrichtung wurde bereits abgeschlossen. Bitte melde dich an.",
+      "saveFailed": "Die Erstellung des Managers konnte nicht bestätigt werden. Bitte versuche es erneut."
+    },
     "login": "Anmelden",
     "logout": "Abmelden",
     "username": "Benutzername",

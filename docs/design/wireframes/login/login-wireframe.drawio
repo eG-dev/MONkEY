@@ -1,6 +1,6 @@
 <mxfile host="65bd71144e">
     <diagram id="login-1" name="Desktop - sign in">
-        <mxGraphModel dx="2543" dy="2700" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="3120" pageHeight="1240" background="#FFFFFF" math="0" shadow="0">
+        <mxGraphModel dx="886" dy="2104" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="3120" pageHeight="1240" background="#FFFFFF" math="0" shadow="0">
             <root>
                 <mxCell id="0"/>
                 <mxCell id="1" parent="0"/>
@@ -40,7 +40,7 @@
                 <mxCell id="undefined-13" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Helvetica;fontSize=14;align=center;verticalAlign=middle;fontColor=#666666;" value="Forgot your password? Ask a Manager to reset it." vertex="1">
                     <mxGeometry height="44" width="400" x="1360" y="815" as="geometry"/>
                 </mxCell>
-                <mxCell id="undefined-14" parent="1" style="shape=note;whiteSpace=wrap;html=1;size=20;fillColor=#fff2cc;strokeColor=#d6b656;fontColor=#000000;fontFamily=Helvetica;fontSize=14;align=left;verticalAlign=middle;spacing=16;" value="No application shell before sign-in. Fields support password managers (username / current-password autocomplete).&lt;br&gt;&lt;br&gt;&lt;b&gt;[state: password change required]&lt;/b&gt;&lt;br&gt;Replace sign-in with a password-change form.&lt;br&gt;&lt;br&gt;&lt;b&gt;[device: phone]&lt;/b&gt;&lt;br&gt;Full-width form." vertex="1">
+                <mxCell id="undefined-14" parent="1" style="shape=note;whiteSpace=wrap;html=1;size=20;fillColor=#fff2cc;strokeColor=#d6b656;fontColor=#000000;fontFamily=Helvetica;fontSize=14;align=left;verticalAlign=middle;spacing=16;" value="No application shell before sign-in. Fields support password managers (username / current-password autocomplete).&lt;br&gt;&lt;br&gt;&lt;b&gt;[state: password change required]&lt;/b&gt;&lt;br&gt;Replace sign-in with a password-change form including confirmation. Switching language keeps the entered values.&lt;br&gt;&lt;br&gt;&lt;b&gt;[device: phone]&lt;/b&gt;&lt;br&gt;Full-width form." vertex="1">
                     <mxGeometry height="200" width="480" x="1320" y="-180" as="geometry"/>
                 </mxCell>
                 <mxCell id="undefined-15" parent="1" style="shape=note;whiteSpace=wrap;html=1;size=20;fillColor=#fff2cc;strokeColor=#d6b656;fontColor=#000000;fontFamily=Helvetica;fontSize=14;align=left;verticalAlign=middle;spacing=16;" value="&lt;b&gt;[state: signed out]&lt;/b&gt;&lt;br&gt;Choose the language before sign-in.&lt;br&gt;&lt;br&gt;&lt;b&gt;[state: signed in]&lt;/b&gt;&lt;br&gt;The saved language preference applies." vertex="1">

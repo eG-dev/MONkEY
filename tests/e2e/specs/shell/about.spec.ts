@@ -2,13 +2,14 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { createHash } from "node:crypto";
 
-import { test, expect, credentials, docker } from "../../fixtures";
+import { test, expect, bootstrapManager, credentials, docker } from "../../fixtures";
 
 test("public About preserves sign-in values, supports keyboard tabs, and bundles the canonical license", async ({
   page,
   instance,
   isMobile,
 }) => {
+  bootstrapManager(instance);
   const errors: string[] = [];
   const external: string[] = [];
   const unfinished = credentials("unfinished");

@@ -1,6 +1,7 @@
-import { test, expect } from '../../fixtures';
+import { test, expect, bootstrapManager } from '../../fixtures';
 
 test('hydrated English shell survives reload and uses local assets', async ({ page, instance }) => {
+  bootstrapManager(instance);
   const errors: string[] = [];
   const external: string[] = [];
 

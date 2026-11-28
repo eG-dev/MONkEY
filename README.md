@@ -84,14 +84,16 @@ for defaults, validation, retention and optional financial exports.
 
 ## First Manager and Password Reset
 
-With the app running, create the first Manager:
+Restrict access to a new or restored empty instance until its first Manager is
+created: any visitor who can reach it can claim it, even over HTTPS. With the app
+running, create the first Manager at the configured HTTPS URL, or use:
 
 ```sh
 docker compose exec app dotnet /app/backend/PocketMonkey.Host.dll bootstrap-manager
 ```
 
-Follow the prompts, then sign in at your HTTPS URL. There is no default account or
-public registration. Passwords need 12 to 32 UTF-16 code units, upper/lowercase letters
+Then sign in at your HTTPS URL. There is no default account or general public
+registration. Passwords need 12 to 32 UTF-16 code units, upper/lowercase letters
 and a digit. Create further users and reset their passwords in user administration.
 
 To recover an existing Manager's access:

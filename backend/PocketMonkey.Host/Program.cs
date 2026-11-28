@@ -143,6 +143,7 @@ app.MapGet("/health/live", () => Results.Ok(new { status = "healthy" }));
 app.MapHealthChecks("/health/ready");
 
 app.MapAuthentication();
+app.MapFirstManagerSetup();
 app.MapUsers();
 app.MapAccounts();
 app.MapAccountImages();

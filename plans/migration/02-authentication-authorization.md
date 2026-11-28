@@ -1,6 +1,6 @@
 # Step 2A: Authentication and Authorization
 
-Status: implemented and locally verified, including operator bootstrap/recovery,
+Status: implemented and locally verified, including web and operator bootstrap/recovery,
 sessions, password flows and Manager user administration. Follow
 [ADR-0008](../../docs/ADR/ADR-0008-local-authentication.md); release/host acceptance
 remains in the [finish-line plan](README.md).
@@ -8,12 +8,148 @@ remains in the [finish-line plan](README.md).
 ## Implemented Scope
 
 - ASP.NET Core Identity, immutable user IDs, normalized unique usernames, display names, active/disabled state and explicit Manager/Member roles.
-- One-time host-controlled Manager bootstrap without default passwords or an unauthenticated network setup screen.
+- One-time first-Manager setup through the web or host command, without default passwords or general registration.
 - Login/logout/current-user/password-change flows, temporary credentials with forced change, and Manager-controlled user creation/reset/disablement/role changes.
 - Host-only audited recovery, including lockout reset and forced password change; no remote authentication bypass.
 - Last-active-Manager protection, including concurrent demotions/disablement. No user deletion.
 - Members read shared accounts and change personal preferences/passwords; Managers perform business/user-management writes.
 - Accessible bilingual login/profile/admin UI with real browser/API regression coverage.
+
+## First Manager via Web — Backend/Data Proposal R2
+
+**Approved 2026-11-28:** R2 backend/data scope and the corresponding ADR-0008
+change. The Login wireframes and prototype were separately approved before
+implementation. The owner prefers first-visitor setup over a setup code for simpler
+onboarding. Any visitor who can reach an uninitialized instance
+could create its first Manager. The operator must restrict network access until
+setup is complete; HTTPS protects transport but does not choose the first
+visitor. This is not general registration and does not change host-only
+Manager recovery.
+
+### Proposed flow
+
+1. With no users present, the Login view offers first-Manager setup at the
+   configured HTTPS address, without an operator command or setup code.
+2. The visitor enters username, display name, password and password
+   confirmation. Confirmation is client-side; the backend receives only the
+   chosen password.
+3. If input is valid and no user exists, the backend atomically creates a ready
+   Manager. The browser then presents sign-in; setup does not issue a session.
+   Existing `bootstrap-manager` remains an alternative host-only path.
+4. Once any user exists, setup is unavailable, including after restarts.
+   Restoring an older empty database restores the uninitialized state, so
+   operators must restrict access again when doing so.
+
+### Types and responsibilities
+
+- Existing [`PocketMonkey.Host.Services.UserAdministration`](../../backend/PocketMonkey.Host/Services/UserAdministration.cs)
+  owns the transactional no-users check, Identity user/role creation and audit.
+  Reuse its bootstrap path for web and host callers; adapt only what is needed
+  for distinct audit attribution and validation feedback.
+- Proposed `PocketMonkey.Host.Endpoints.FirstManagerSetupEndpoints` and
+  `PocketMonkey.Host.Contracts.Authentication.FirstManagerSetupRequest` /
+  `FirstManagerSetupStatus` in corresponding `Endpoints` and
+  `Contracts/Authentication` files expose the narrow setup contract. Existing
+  [`web/src/server.ts`](../../web/src/server.ts) forwards only those explicit
+  routes; Angular owns rendering, not authorization. Existing
+  [`PocketMonkey.Host.Operations.OperatorCommands`](../../backend/PocketMonkey.Host/Operations/OperatorCommands.cs)
+  retains host bootstrap and recovery.
+- Actual Login setup layout follows the separate wireframe/prototype review
+  gate; this proposal does not approve UI artifacts.
+
+### Data and persistence
+
+- Reuse [`PocketMonkey.Storage.Entities.ApplicationUser`](../../backend/PocketMonkey.Storage/Entities/ApplicationUser.cs),
+  Identity role membership and audit records through
+  [`PocketMonkey.Storage.PocketMonkeyDbContext`](../../backend/PocketMonkey.Storage/PocketMonkeyDbContext.cs).
+  No new entity, field, relationship, index, migration or storage is proposed.
+  Existing populated databases and credentials are unchanged.
+- Web setup and host bootstrap must serialize their no-users check and user,
+  role and audit writes within one SQLite write transaction. On invalid input
+  or any failed write, roll back everything. Concurrent web submissions or a
+  web/host race must create at most one Manager and one bootstrap audit event;
+  contention and storage failures are explicit and retryable. The status
+  response is informative only; the transaction rechecks before writing.
+- No jobs, financial history or money arithmetic change. Restore and rollback
+  limitations remain those of the existing database and backup procedure.
+
+### Proposed API and authorization
+
+- `GET /api/setup`: anonymous, no-store response
+  `{ "setupAvailable": true | false }`, true only when no users exist. It
+  returns no user details. The backend evaluates this per request.
+- `POST /api/setup/manager`: anonymous request
+  `{ "username": string, "displayName": string, "password": string }`;
+  requires the existing antiforgery token and a rate limit. Success is `201`
+  with no credentials or session in the body. Once initialized, return `409`
+  with `setup_unavailable`; invalid input returns stable validation codes;
+  throttling returns `429`. Contention/storage failures are explicit, not
+  success-shaped responses.
+- The approved rate-limit settings and validation codes are detailed below.
+  Normal Manager/Member APIs and permissions remain unchanged; the backend
+  enforces the setup restriction independently of UI state.
+
+### Architecture, alternatives and verification
+
+[ADR-0008](../../docs/ADR/ADR-0008-local-authentication.md) records the
+approved change permitting one-time first-visitor web setup while retaining
+host-only recovery.
+[ADR-0002](../../docs/ADR/ADR-0002-application-boundaries.md),
+[ADR-0003](../../docs/ADR/ADR-0003-shared-instance-access.md),
+[ADR-0005](../../docs/ADR/ADR-0005-e2e-first-verification.md),
+[ADR-0007](../../docs/ADR/ADR-0007-application-foundation.md),
+[ADR-0013](../../docs/ADR/ADR-0013-wireframes-and-click-prototypes.md) and
+[ADR-0017](../../docs/ADR/ADR-0017-backend-project-boundaries.md) also apply.
+
+Alternatives considered: current terminal-only bootstrap; an operator-issued
+short-lived setup code; and an automatically generated code retrieved from
+container logs. These avoid an unguarded first claim but require additional
+operator steps or access to sensitive logs. R1 proposed the operator-issued
+code; R2 follows the owner's stated preference for first-visitor setup.
+
+Real-image E2E and real-SQLite checks must cover fresh and populated instances,
+both bootstrap paths, CSRF, invalid input and rollback, repeated requests,
+parallel web submissions, and a web/host race. Verify at most one Manager and
+one audit event, explicit retryable contention, and no partial state. Verify
+setup remains unavailable after restart and upgrade of a populated database.
+Include German/English, desktop/mobile, SSR/hydration, keyboard flow and
+password non-disclosure. Operator documentation must warn about the first-claim
+risk and restricting access before exposing a fresh or restored empty instance.
+
+### R2 implementation details
+
+**Approved 2026-11-28:** the rate limit, validation codes and contention
+response below, within the approved R2 scope.
+
+- Give setup its own instance-wide fixed-window limiter: 20 POST attempts per
+  minute, no queue, with `429` on rejection. This matches the existing login
+  limit without sharing its request budget. It does not prevent a first claim.
+- Return `400` with `{ "code": "invalid_username" }`,
+  `{ "code": "invalid_display_name" }` or `{ "code": "invalid_password" }`
+  for invalid input, using the existing username, name and Identity password
+  rules. If several fields are invalid, report one in that order. The browser
+  also validates confirmation locally. Do not expose Identity descriptions or
+  turn storage failures into validation errors.
+- Return `503` with `{ "code": "setup_retry" }` for database contention that
+  prevents confirming the outcome; other unexpected failures remain explicit
+  server errors. A retry rechecks initialization.
+
+### Implementation verification
+
+The production image passed focused setup, security and shell checks, including
+browser creation and sign-in on desktop and phone, input retention, setup
+conflict, CSRF, validation, throttling, restart and real SQLite contention.
+The real-SQLite runtime probe verified rollback of user, role and audit writes;
+both the probe and production-image test exercised a web/host bootstrap race.
+The populated schema-upgrade probe verified that existing users keep setup
+closed. German dark-mode SSR/hydration, keyboard focus and layout passed on
+desktop and phone, and screenshots were inspected.
+
+The full production-image suite passed 117 of 118 cases: the offline runtime
+case still expected sign-in on an empty instance. Its assertion was updated for
+first-Manager setup and the corrected case passed in a focused rerun; the full
+suite was not rerun after that correction. Solution and Angular builds, E2E
+type checking, catalogs and setup OpenAPI checks also passed.
 
 ## Password Length — Backend/Data Proposal R1
 

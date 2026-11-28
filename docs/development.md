@@ -18,6 +18,20 @@ reuse the established patterns and resolve their own policy prerequisites.
 and requires application-wide design acceptance as well as the existing
 security, verification, and operational gates.
 
+## First-Manager Web Setup (2026-11-28)
+
+An uninitialized instance offers first-Manager setup in the browser or through
+the existing host command. Restrict access until setup completes: any visitor
+who reaches an empty instance can claim it. Recovery remains host-only.
+
+The production image passed focused setup and real-SQLite rollback, contention,
+concurrency and populated-upgrade checks. Browser checks covered desktop and
+phone, English and German, SSR/hydration, failure/retry and setup conflicts;
+German dark-mode screenshots were inspected. The full image suite passed 117
+of 118 cases; the offline runtime test expected the old sign-in screen on an
+empty instance. After updating that assertion, its focused rerun passed. The
+full suite was not rerun after this test correction.
+
 Use the root [solution](../PocketMonkey.slnx). Legacy projects and Azure workflows
 were removed with owner approval on 2026-10-25; Git history is preserved.
 Follow [ADR-0007](ADR/ADR-0007-application-foundation.md).
@@ -1643,8 +1657,11 @@ launcher rather than being duplicated in editor-specific tasks.
 
 ### First Manager and Recovery
 
-There is no public registration/setup route, default password, or email recovery.
-Run operator commands on the host; they prompt for a username, password, and password
+There is no general public registration, default password, or email recovery.
+Restrict network access to trusted operators until a new or restored empty instance
+has its first Manager: HTTPS does not prevent the first visitor claiming it. Create
+the first Manager at the web URL, then sign in, or use the host bootstrap command.
+Operator commands prompt for a username, password, and password
 confirmation without echoing either password entry or placing it in command arguments.
 Both bootstrap and recovery reject a mismatch without changing credentials; run the
 command again to retry. Redirected input must supply all three lines in that order.

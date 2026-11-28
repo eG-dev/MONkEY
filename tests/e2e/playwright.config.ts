@@ -19,6 +19,7 @@ export default defineConfig({
       testMatch: [
         '**/shell/**/*.spec.ts',
         '**/authentication/workflows.spec.ts',
+        '**/authentication/setup-workflows.spec.ts',
         '**/authentication/profile-password.spec.ts',
         '**/authentication/about.spec.ts',
         '**/accounts/**/*.spec.ts',

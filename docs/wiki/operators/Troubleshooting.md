@@ -111,6 +111,10 @@ persists; do not replay captured credentials or remove the antiforgery check.
 There is no public registration, default password or email recovery. Bootstrap
 creates the first Manager only while the installation has no users. A restored
 complete installation already contains its users; financial-only recovery does not.
+Restrict access before starting an empty instance because any reachable visitor
+can create the first Manager. If setup reports temporary storage contention,
+retry; if it reports that setup is complete, sign in instead. Setup has its own
+instance-wide limit of twenty attempts per minute.
 
 Five failed password attempts lock an account for fifteen minutes. Login also
 has an instance-wide rate limit of twenty attempts per minute. Stop repeated

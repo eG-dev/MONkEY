@@ -1,6 +1,6 @@
-import { test, expect, docker } from '../../fixtures';
+import { test, expect, docker, waitReady } from '../../fixtures';
 
-test('backend failure preserves sign-in rendering and fails readiness @desktop', async ({ page, request, instance }) => {
+test('backend failure shows retryable setup status and fails readiness @desktop', async ({ page, request, instance }) => {
   docker('exec', instance.container, 'supervisorctl', '-c', '/app/supervisord.conf', 'stop', 'backend');
 
   const readiness = await request.get('/health/ready');
@@ -13,6 +13,14 @@ test('backend failure preserves sign-in rendering and fails readiness @desktop',
 
   await page.goto('/');
 
-  await expect(page.locator('#login-title')).toHaveText('Sign in');
+  await expect(page.locator('#setup-status-error')).toContainText('Setup availability could not be checked');
+  await expect(page.locator('#setup-retry')).toBeEnabled();
+  await page.locator('#setup-retry').click();
+  await expect(page.locator('#setup-status-error')).toBeVisible();
   await expect(page.getByTestId('sample-id')).toHaveCount(0);
+
+  docker('exec', instance.container, 'supervisorctl', '-c', '/app/supervisord.conf', 'start', 'backend');
+  await waitReady(instance.origin);
+  await page.locator('#setup-retry').click();
+  await expect(page.locator('#setup-submit')).toBeEnabled();
 });

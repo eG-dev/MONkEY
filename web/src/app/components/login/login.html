@@ -115,6 +115,118 @@
         </form>
 
         <button class="sign-out" id="login-change-password-logout" type="button" [disabled]="busy() || !interactive()" (click)="logout()">{{ t('auth.logout') }}</button>
+      } @else if (auth.setup() !== 'unavailable') {
+        <h1 id="login-title">{{ t('auth.setup.title') }}</h1>
+
+        @if (auth.setup() === 'loading') {
+          <div class="message message-info" id="setup-loading" role="status">
+            <span class="icon icon-info" aria-hidden="true"></span>
+            <div class="message-body">{{ t('auth.setup.loading') }}</div>
+          </div>
+        } @else if (auth.setup() === 'error') {
+          <div class="message message-danger" id="setup-status-error" role="alert">
+            <span class="icon icon-circle-alert" aria-hidden="true"></span>
+            <div class="message-body">{{ t('auth.setup.statusError') }}</div>
+          </div>
+
+          <button tuiButton appearance="secondary" size="m" type="button" id="setup-retry" [disabled]="!interactive()" (click)="retrySetup()">
+            {{ t('tryAgain') }}
+          </button>
+        } @else {
+          @if (error()) {
+            <div class="message message-danger" id="setup-error" role="alert">
+              <span class="icon icon-circle-alert" aria-hidden="true"></span>
+              <div class="message-body">{{ t(error()) }}</div>
+            </div>
+          }
+
+          <div class="message message-info" id="setup-intro" role="status">
+            <span class="icon icon-info" aria-hidden="true"></span>
+            <div class="message-body">{{ t('auth.setup.intro') }}</div>
+          </div>
+
+          <form class="form" id="setup-form" novalidate (ngSubmit)="createManager()">
+            <div class="field">
+              <label for="setup-username">{{ t('auth.username') }}</label>
+              <input
+                #setupUsernameInput
+                class="input"
+                id="setup-username"
+                name="username"
+                autocomplete="username"
+                autocapitalize="none"
+                required
+                [attr.aria-invalid]="setupErrors().username ? 'true' : null"
+                [attr.aria-describedby]="setupErrors().username ? 'setup-username-error' : null"
+                [(ngModel)]="username"
+              />
+              @if (setupErrors().username) {
+                <div class="field-error" id="setup-username-error" role="alert">{{ t(setupErrors().username!) }}</div>
+              }
+            </div>
+
+            <div class="field">
+              <label for="setup-display-name">{{ t('auth.displayName') }}</label>
+              <input
+                #setupDisplayNameInput
+                class="input"
+                id="setup-display-name"
+                name="displayName"
+                autocomplete="name"
+                required
+                [attr.aria-invalid]="setupErrors().displayName ? 'true' : null"
+                [attr.aria-describedby]="setupErrors().displayName ? 'setup-display-name-error' : null"
+                [(ngModel)]="setupDisplayName"
+              />
+              @if (setupErrors().displayName) {
+                <div class="field-error" id="setup-display-name-error" role="alert">{{ t(setupErrors().displayName!) }}</div>
+              }
+            </div>
+
+            <div class="field">
+              <label for="setup-password">{{ t('auth.password') }}</label>
+              <input
+                #setupPasswordInput
+                class="input"
+                id="setup-password"
+                name="password"
+                type="password"
+                autocomplete="new-password"
+                required
+                [attr.aria-invalid]="setupErrors().password ? 'true' : null"
+                [attr.aria-describedby]="setupErrors().password ? 'setup-password-hint setup-password-error' : 'setup-password-hint'"
+                [(ngModel)]="setupPassword"
+              />
+              <span class="hint" id="setup-password-hint">{{ t('auth.passwordHint') }}</span>
+              @if (setupErrors().password) {
+                <div class="field-error" id="setup-password-error" role="alert">{{ t(setupErrors().password!) }}</div>
+              }
+            </div>
+
+            <div class="field">
+              <label for="setup-confirmation">{{ t('auth.confirmPassword') }}</label>
+              <input
+                #setupConfirmationInput
+                class="input"
+                id="setup-confirmation"
+                name="confirmation"
+                type="password"
+                autocomplete="new-password"
+                required
+                [attr.aria-invalid]="setupErrors().confirmation ? 'true' : null"
+                [attr.aria-describedby]="setupErrors().confirmation ? 'setup-confirmation-error' : null"
+                [(ngModel)]="setupConfirmation"
+              />
+              @if (setupErrors().confirmation) {
+                <div class="field-error" id="setup-confirmation-error" role="alert">{{ t(setupErrors().confirmation!) }}</div>
+              }
+            </div>
+
+            <button tuiButton appearance="primary" size="m" type="submit" id="setup-submit" [disabled]="busy() || !interactive()">
+              {{ t(busy() ? 'auth.setup.creating' : 'auth.setup.create') }}
+            </button>
+          </form>
+        }
       } @else {
         <h1 id="login-title">{{ t('auth.login') }}</h1>
 
@@ -136,7 +248,7 @@
           <div class="field">
             <label for="login-username">{{ t('auth.username') }}</label>
 
-            <input class="input" id="login-username" name="username" autocomplete="username" autocapitalize="none" required maxlength="100" [(ngModel)]="username" />
+            <input #loginUsername class="input" id="login-username" name="username" autocomplete="username" autocapitalize="none" required maxlength="100" [(ngModel)]="username" />
           </div>
 
           <div class="field">

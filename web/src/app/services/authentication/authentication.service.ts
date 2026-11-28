@@ -6,19 +6,24 @@ import { SessionUser } from '../../models/authentication/session-user';
 import { UserRole } from '../../models/authentication/user-role';
 
 const sessionKey = makeStateKey<SessionUser | null>('monkey-session-profile');
+const setupKey = makeStateKey<'available' | 'unavailable' | 'error'>('monkey-setup-status');
 
 @Injectable({ providedIn: 'root' })
 export class AuthenticationService {
   private readonly http = inject(HttpClient);
   private readonly transfer = inject(TransferState);
-  private readonly context = inject(REQUEST_CONTEXT, { optional: true }) as { session?: SessionUser | null } | null;
+  private readonly context = inject(REQUEST_CONTEXT, { optional: true }) as {
+    session?: SessionUser | null;
+    setup?: 'available' | 'unavailable' | 'error';
+  } | null;
 
   readonly user = signal<SessionUser | null>(null);
   readonly isManager = computed(() => this.user()?.role === UserRole.Manager);
   readonly expired = signal(false);
   readonly notice = signal('');
+  readonly setup = signal<'loading' | 'available' | 'unavailable' | 'error'>('loading');
 
-  initialize(): void {
+  async initialize(): Promise<void> {
     if (this.transfer.hasKey(sessionKey)) {
       this.user.set(this.transfer.get(sessionKey, null));
       this.transfer.remove(sessionKey);
@@ -26,6 +31,33 @@ export class AuthenticationService {
       const user = this.context.session ?? null;
       this.user.set(user);
       this.transfer.set(sessionKey, user);
+    }
+
+    if (this.transfer.hasKey(setupKey)) {
+      this.setup.set(this.transfer.get(setupKey, 'error'));
+      this.transfer.remove(setupKey);
+    } else if (this.context) {
+      const setup = this.context.setup ?? 'error';
+      this.setup.set(setup);
+      this.transfer.set(setupKey, setup);
+    } else {
+      await this.refreshSetup();
+    }
+  }
+
+  async refreshSetup(): Promise<void> {
+    this.setup.set('loading');
+
+    try {
+      const result = await firstValueFrom(this.http.get<{ setupAvailable: unknown }>('/api/setup').pipe(timeout(5000)));
+
+      if (typeof result?.setupAvailable !== 'boolean') {
+        throw new Error('Invalid setup status response.');
+      }
+
+      this.setup.set(result.setupAvailable ? 'available' : 'unavailable');
+    } catch {
+      this.setup.set('error');
     }
   }
 

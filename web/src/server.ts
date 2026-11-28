@@ -100,11 +100,11 @@ proxy.on('error', (_error, _request, response) => {
 app.use('/api', (request, response) => {
   const path = request.originalUrl.split('?')[0];
   const allowed = ['GET', 'HEAD'].includes(request.method)
-    ? ['/api/auth/csrf', '/api/auth/me', '/api/users', '/api/accounts'].includes(path) ||
+    ? ['/api/auth/csrf', '/api/auth/me', '/api/setup', '/api/users', '/api/accounts'].includes(path) ||
       /^\/api\/users\/[\w-]+\/account-assignments$/.test(path) ||
       /^\/api\/accounts\/[\w-]+(?:\/(?:transactions|image|allowance))?$/.test(path)
     : request.method === 'POST'
-      ? ['/api/auth/login', '/api/auth/logout', '/api/auth/password', '/api/users', '/api/accounts'].includes(path) ||
+      ? ['/api/auth/login', '/api/auth/logout', '/api/auth/password', '/api/setup/manager', '/api/users', '/api/accounts'].includes(path) ||
         /^\/api\/users\/[\w-]+\/password$/.test(path) ||
         /^\/api\/accounts\/[\w-]+\/(?:opening|transactions|reactivate)$/.test(path)
       : request.method === 'PUT'
@@ -145,6 +145,7 @@ const angularApp = new AngularNodeAppEngine({ allowedHosts: [publicUrl.hostname,
 
 app.use(async (request, response, next) => {
   let session = null;
+  let setup: 'available' | 'unavailable' | 'error' = 'unavailable';
 
   if (request.headers.cookie) {
     try {
@@ -162,13 +163,29 @@ app.use(async (request, response, next) => {
     }
   }
 
+  if (!session) {
+    try {
+      const result = await fetch(`${backendUrl}/api/setup`, { signal: AbortSignal.timeout(5000) });
+      const payload: unknown = result.ok ? await result.json() : null;
+
+      if (typeof payload !== 'object' || payload === null || typeof (payload as Record<string, unknown>)['setupAvailable'] !== 'boolean') {
+        throw new Error('Invalid setup status response.');
+      }
+
+      setup = (payload as { setupAvailable: boolean }).setupAvailable ? 'available' : 'unavailable';
+    } catch {
+      log('Error', 'setup_status_unavailable');
+      setup = 'error';
+    }
+  }
+
   const preference = request.cookies['monkey-language'];
   const negotiated = new Negotiator(request).language(Object.keys(LANGUAGES));
 
   const language = session ? session.language : isLanguage(preference) ? preference : isLanguage(negotiated) ? negotiated : defaultLanguage;
 
   angularApp
-    .handle(request, { language, backendUrl, session })
+    .handle(request, { language, backendUrl, session, setup })
     .then((result) => (result ? writeResponseToNodeResponse(result, response) : next()))
     .catch(next);
 });

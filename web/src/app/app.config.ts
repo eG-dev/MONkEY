@@ -54,10 +54,11 @@ export const appConfig: ApplicationConfig = {
     provideAppInitializer(() => {
       const language = inject(LanguageService);
       const accounts = inject(AccountsService);
-      inject(AuthenticationService).initialize();
+      const auth = inject(AuthenticationService);
+      const authentication = auth.initialize();
       inject(ThemeService).initialize();
 
-      return Promise.all([language.initialize(), accounts.initialize()]);
+      return Promise.all([authentication, language.initialize(), accounts.initialize()]);
     }),
   ],
 };

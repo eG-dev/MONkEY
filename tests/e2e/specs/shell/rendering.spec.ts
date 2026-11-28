@@ -1,6 +1,7 @@
-import { test, expect } from '../../fixtures';
+import { test, expect, bootstrapManager } from '../../fixtures';
 
 test('selected German language initializes the first SSR render and hydration @desktop', async ({ page, instance }) => {
+  bootstrapManager(instance);
   const errors: string[] = [];
 
   page.on('pageerror', (error) => errors.push(error.message));
@@ -22,7 +23,8 @@ test('selected German language initializes the first SSR render and hydration @d
   expect(errors).toEqual([]);
 });
 
-test('English SSR renders sign-in without exposing internal addresses or caching responses @desktop', async ({ request }) => {
+test('English SSR renders sign-in without exposing internal addresses or caching responses @desktop', async ({ request, instance }) => {
+  bootstrapManager(instance);
   const english = await request.get('/');
 
   expect(english.status()).toBe(200);
