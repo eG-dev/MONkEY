@@ -16,13 +16,14 @@ and keep development, automated-test and image-review storage separate.
 
 ## Prerequisites and Locked Restore
 
-Install Git for Windows, the .NET SDK selected by [global.json](../../../global.json),
+Install Git for Windows, PowerShell 7, the .NET SDK selected by [global.json](../../../global.json),
 and the Node/npm versions pinned in [CI](../../../.github/workflows/ci.yml) and
 [app/web/package.json](../../../app/web/package.json). Open a new PowerShell terminal after
 installation, clone the repository, and change to its root. Check the tools:
 
 ```powershell
 git --version
+pwsh --version
 dotnet --version
 node --version
 npm --version
@@ -124,7 +125,7 @@ Use the relevant repository checks for documentation, migrations or delivery:
 ```powershell
 node scripts/check-docs.mjs
 node scripts/check-wiki.mjs
-node scripts/verify-migrations.mjs
+pwsh -NoProfile -File scripts/Test-MigrationLayout.ps1
 node scripts/verify-workflows.mjs
 ```
 

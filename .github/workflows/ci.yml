@@ -56,7 +56,7 @@ jobs:
       - name: Verify workflow safety and EF artifacts
         run: |
           node scripts/verify-workflows.mjs
-          node scripts/verify-migrations.mjs
+          pwsh -NoProfile -File scripts/Test-MigrationLayout.ps1
       - name: Verify Wiki rendering and guarded publication with local fixtures
         run: node scripts/check-wiki.mjs
       - name: Check changed documentation
@@ -69,6 +69,32 @@ jobs:
         run: npm --prefix app/web audit --audit-level=high
       - name: Audit test tooling
         run: npm --prefix tests/e2e audit --audit-level=high
+
+  powershell:
+    name: PowerShell tests (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-26.04, windows-2025]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: "26.13.1"
+      - name: Run pinned Pester tests
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $modulePath = Join-Path $env:RUNNER_TEMP 'powershell-modules'
+          New-Item -ItemType Directory -Path $modulePath -Force | Out-Null
+          $requirements = Import-PowerShellDataFile tests/powershell/requirements.psd1
+          Save-Module -Name Pester -RequiredVersion $requirements.Pester -Repository PSGallery -Path $modulePath -ErrorAction Stop
+          $env:PSModulePath = $modulePath + [IO.Path]::PathSeparator + $env:PSModulePath
+          ./tests/powershell/Invoke-Tests.ps1
 
   builds:
     name: Application builds
@@ -101,7 +127,7 @@ jobs:
 
   image:
     name: Build and verify app image
-    needs: [repository, builds]
+    needs: [repository, builds, powershell]
     runs-on: ubuntu-26.04
     timeout-minutes: 25
     env:
