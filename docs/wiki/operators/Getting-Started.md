@@ -88,7 +88,7 @@ docker compose -f compose.yaml exec app dotnet /app/backend/PocketMonkey.Host.dl
 ```
 
 Enter credentials in the terminal, never in a checked-in environment file or issue
-report. Passwords require at least 12 characters, uppercase and lowercase letters,
+report. Passwords require 12 to 32 UTF-16 code units, uppercase and lowercase letters,
 and a digit. Sign in at the configured HTTPS URL. Create additional users through
 user administration; Members can read assigned active accounts but cannot perform business writes.
 

@@ -6,7 +6,7 @@
         [id]="'login-language-' + entry.id"
         [attr.lang]="entry.id"
         [attr.aria-pressed]="language.current() === entry.id"
-        [disabled]="!interactive()"
+        [disabled]="busy() || !interactive()"
         (click)="chooseLanguage(entry.id)"
       >
         {{ entry.name }}
@@ -38,21 +38,31 @@
             <label for="login-current-password">{{ t('auth.currentPassword') }}</label>
 
             <input
+              #changeCurrentPassword
               class="input"
               id="login-current-password"
               name="currentPassword"
               type="password"
               autocomplete="current-password"
               required
-              maxlength="256"
+              [attr.aria-invalid]="passwordLengthError() === 'current' ? 'true' : null"
+              [attr.aria-describedby]="passwordLengthError() === 'current' ? 'login-current-password-error' : null"
               [(ngModel)]="currentPassword"
             />
+
+            @if (passwordLengthError() === 'current') {
+              <div class="field-error" id="login-current-password-error" role="alert">
+                <span class="icon icon-circle-alert" aria-hidden="true"></span>
+                {{ t('auth.passwordTooLong') }}
+              </div>
+            }
           </div>
 
           <div class="field">
             <label for="login-new-password">{{ t('auth.newPassword') }}</label>
 
             <input
+              #changeNewPassword
               class="input"
               id="login-new-password"
               name="newPassword"
@@ -60,12 +70,43 @@
               autocomplete="new-password"
               required
               minlength="12"
-              maxlength="256"
-              aria-describedby="login-new-password-hint"
+              [attr.aria-invalid]="passwordLengthError() === 'new' ? 'true' : null"
+              [attr.aria-describedby]="passwordLengthError() === 'new' ? 'login-new-password-hint login-new-password-error' : 'login-new-password-hint'"
               [(ngModel)]="newPassword"
             />
 
             <span class="hint" id="login-new-password-hint">{{ t('auth.passwordHint') }}</span>
+
+            @if (passwordLengthError() === 'new') {
+              <div class="field-error" id="login-new-password-error" role="alert">
+                <span class="icon icon-circle-alert" aria-hidden="true"></span>
+                {{ t('auth.passwordTooLong') }}
+              </div>
+            }
+          </div>
+
+          <div class="field">
+            <label for="login-confirm-password">{{ t('auth.confirmPassword') }}</label>
+
+            <input
+              #changePasswordConfirmation
+              class="input"
+              id="login-confirm-password"
+              name="confirmPassword"
+              type="password"
+              autocomplete="new-password"
+              required
+              [attr.aria-invalid]="confirmationError() ? 'true' : null"
+              [attr.aria-describedby]="confirmationError() ? 'login-confirm-password-error' : null"
+              [(ngModel)]="confirmPassword"
+            />
+
+            @if (confirmationError()) {
+              <div class="field-error" id="login-confirm-password-error" role="alert">
+                <span class="icon icon-circle-alert" aria-hidden="true"></span>
+                {{ t(confirmationError()) }}
+              </div>
+            }
           </div>
 
           <button tuiButton appearance="primary" size="m" type="submit" id="login-change-password-submit" [disabled]="busy() || !interactive()">
@@ -101,7 +142,25 @@
           <div class="field">
             <label for="login-password">{{ t('auth.password') }}</label>
 
-            <input class="input" id="login-password" name="password" type="password" autocomplete="current-password" required maxlength="256" [(ngModel)]="password" />
+            <input
+              #signInPassword
+              class="input"
+              id="login-password"
+              name="password"
+              type="password"
+              autocomplete="current-password"
+              required
+              [attr.aria-invalid]="passwordLengthError() === 'login' ? 'true' : null"
+              [attr.aria-describedby]="passwordLengthError() === 'login' ? 'login-password-error' : null"
+              [(ngModel)]="password"
+            />
+
+            @if (passwordLengthError() === 'login') {
+              <div class="field-error" id="login-password-error" role="alert">
+                <span class="icon icon-circle-alert" aria-hidden="true"></span>
+                {{ t('auth.passwordTooLong') }}
+              </div>
+            }
           </div>
 
           <button tuiButton appearance="primary" size="m" type="submit" id="login-submit" [disabled]="busy() || !interactive()">{{ t('auth.login') }}</button>

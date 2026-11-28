@@ -70,6 +70,7 @@ Review states cover loading, error and the credit execution variants.
 
 - **Profile** (everyone): account facts, Change password with the key icon
   (current, new and confirmation; all sessions end), language and dark mode.
+  Overlong passwords show an error without truncating the entered value.
 - **Users** (Managers): Display name, Username, Role, Status and icon-only edit
   and reset-password actions. Create user and reset show a grouped, twelve-character
   temporary password once. The last active Manager cannot be disabled or demoted.
@@ -89,7 +90,10 @@ Members see only Profile; `#users` and `#assignments` fall back to it.
 
 Language buttons, sign-in, forced password change, signed-out and expired-session
 messages, a lockout after five failed attempts, and a `Version | About` footer.
-Sample credentials are in the review panel.
+Overlong passwords show an error without truncation. Sample credentials are in
+the review panel. Forced password changes require confirmation; mismatch or a
+failed save keeps the entered values for retry. Changing language during this
+form keeps its values and translates any visible field errors.
 
 ### About
 
@@ -150,6 +154,41 @@ framed page's DOM. It is offline review composition, not production routing.
 Verify changed views standalone first, then through the integrated entry and
 actual navigation, using the skill's verification matrix. Record standalone and
 integrated evidence separately; passing checks are not approval.
+
+Forced-change language-switch draft, ordinary Chromium, 2026-11-28:
+
+| Scope | Role | Language | Theme | Viewport | States/flows | Result |
+| --- | --- | --- | --- | --- | --- | --- |
+| Standalone, Login | Manager, Member | en, de | light, dark | 360, 1440 | Switch language in both directions with 33-character input and mismatch; retain all values, translate errors, no overflow (16 combinations) | pass |
+| Integrated | Manager, Member | en, de | light, dark | 360, 1440 | Sign out to Login; same switching, retention, validation and overflow checks (16 combinations) | pass |
+| Standalone and integrated | Member | en, de | light | 360 | Failed save, switching language with retained input and successful retry | pass |
+
+No page errors occurred in the standalone or integrated matrix checks. These are
+simulated prototype interactions, not application or backend verification.
+
+Forced-change confirmation draft, ordinary Chromium, 2026-11-28:
+
+| Scope | Role | Language | Theme | Viewport | States/flows | Result |
+| --- | --- | --- | --- | --- | --- | --- |
+| Standalone, Login | Manager, Member | en, de | light, dark | 360, 1440 | Required and mismatch errors, keyboard submission, focus, retained values and no horizontal overflow (16 combinations) | pass |
+| Standalone, Login | Member | en | light | 1440 | 33-character input retained; failed save retains all three fields; 32-character retry succeeds | pass |
+| Integrated | Manager, Member | en, de | light, dark | 360, 1440 | Sign out to Login; required and mismatch errors, keyboard submission, focus, retained values and no horizontal overflow (16 combinations) | pass |
+| Integrated | Manager | en | light | 1440 | Sign out to Login; 33-character input retained; failed save retains all three fields; 32-character retry succeeds | pass |
+
+No page errors occurred in the standalone or integrated matrix checks. These are
+simulated prototype interactions, not application or backend verification.
+
+Password-length draft, ordinary Chromium, 2026-11-28:
+
+| Scope | Role | Language | Theme | Viewport | States/flows | Result |
+| --- | --- | --- | --- | --- | --- | --- |
+| Standalone, Login and Administration | Manager, Member | en, de | light, dark | 360, 1440 | 33-character sign-in and password-change errors preserve input; profile page has no horizontal overflow (16 combinations) | pass |
+| Standalone, Login and Administration | Manager | en | light | 1440 | 32-character changes, keyboard error focus, failed save retains input and retry | pass |
+| Integrated | Manager, Member | en, de | light, dark | 360, 1440 | Navigate to Administration and sign out to Login; 33-character errors preserve input (16 combinations) | pass |
+| Integrated | Manager | en | light | 1440 | Forced-change failed save preserves input; retry succeeds | pass |
+
+No page errors occurred in the standalone and integrated matrix checks. These
+are simulated prototype interactions, not application or backend verification.
 
 Review panel, ordinary headless Chromium, 2026-10-31:
 

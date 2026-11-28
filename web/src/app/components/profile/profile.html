@@ -72,21 +72,31 @@
         <label for="profile-current-password">{{ t('auth.currentPassword') }}</label>
 
         <input
+          #currentPasswordInput
           class="input"
           id="profile-current-password"
           name="currentPassword"
           type="password"
           autocomplete="current-password"
           required
-          maxlength="256"
+          [attr.aria-invalid]="passwordLengthError() === 'current' ? 'true' : null"
+          [attr.aria-describedby]="passwordLengthError() === 'current' ? 'profile-current-password-error' : null"
           [(ngModel)]="currentPassword"
         />
+
+        @if (passwordLengthError() === 'current') {
+          <div class="field-error" id="profile-current-password-error" role="alert">
+            <span class="icon icon-circle-alert" aria-hidden="true"></span>
+            {{ t('auth.passwordTooLong') }}
+          </div>
+        }
       </div>
 
       <div class="field">
         <label for="profile-new-password">{{ t('auth.newPassword') }}</label>
 
         <input
+          #newPasswordInput
           class="input"
           id="profile-new-password"
           name="newPassword"
@@ -94,12 +104,19 @@
           autocomplete="new-password"
           required
           minlength="12"
-          maxlength="256"
-          aria-describedby="profile-password-hint"
+          [attr.aria-invalid]="passwordLengthError() === 'new' ? 'true' : null"
+          [attr.aria-describedby]="passwordLengthError() === 'new' ? 'profile-password-hint profile-new-password-error' : 'profile-password-hint'"
           [(ngModel)]="newPassword"
         />
 
         <span class="hint" id="profile-password-hint">{{ t('auth.passwordHint') }}</span>
+
+        @if (passwordLengthError() === 'new') {
+          <div class="field-error" id="profile-new-password-error" role="alert">
+            <span class="icon icon-circle-alert" aria-hidden="true"></span>
+            {{ t('auth.passwordTooLong') }}
+          </div>
+        }
       </div>
 
       <div class="field">
@@ -113,7 +130,6 @@
           type="password"
           autocomplete="new-password"
           required
-          maxlength="256"
           [attr.aria-invalid]="confirmationError() ? 'true' : null"
           [attr.aria-describedby]="confirmationError() ? 'profile-confirm-password-error' : null"
           [(ngModel)]="confirmPassword"

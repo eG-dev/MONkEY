@@ -127,6 +127,7 @@ test("About preserves the forced-password-change form", async ({
   await expect(page.locator("#login-change-password-submit")).toBeEnabled();
   await page.locator("#login-current-password").fill(account.password);
   await page.locator("#login-new-password").fill(permanent.password);
+  await page.locator("#login-confirm-password").fill(permanent.password);
   await page.locator("#login-about").click();
 
   await expect(page.locator("#about-dialog")).toHaveAccessibleName("About");
@@ -138,6 +139,9 @@ test("About preserves the forced-password-change form", async ({
     account.password,
   );
   await expect(page.locator("#login-new-password")).toHaveValue(
+    permanent.password,
+  );
+  await expect(page.locator("#login-confirm-password")).toHaveValue(
     permanent.password,
   );
 

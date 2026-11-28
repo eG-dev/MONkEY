@@ -41,6 +41,16 @@ export class LanguageService {
     const secure = location.protocol === 'https:' ? '; Secure' : '';
     const user = this.auth.user();
 
+    if (user?.mustChangePassword) {
+      await firstValueFrom(this.translation.load(language));
+      this.document.cookie = `monkey-language=${encodeURIComponent(language)}; ${attributes}${secure}`;
+      this.translation.setActiveLang(language);
+      this.current.set(language);
+      this.document.documentElement.lang = language;
+      this.document.documentElement.dir = LANGUAGES[language].direction;
+      return;
+    }
+
     if (user && !user.mustChangePassword) {
       await this.auth.write('PUT', '/api/auth/language', { language });
     }
