@@ -20,13 +20,56 @@ stored balances or durable allowance/key records. Use the other scenarios for
 time-stable exploration within the documented retention window. Never change
 dates silently to make a historical scenario look current.
 
-## Manual Use
+## Existing Development Installation
 
-Build the image from the repository root:
+The guided loader can replace the data in a deliberately designated Docker
+Compose development installation with an ordinary local named volume mounted
+at `/data`. From the repository root, run:
+
+```text
+node scripts/financial-scenarios.mjs
+```
+
+Select the Compose project and service, designate it for development if
+prompted, and choose a scenario or `clear`. Stop the selected service using
+its Compose configuration before running the wizard. Check the displayed
+project, image and volume carefully; type the requested confirmation and enter
+the new `manager` password twice. The wizard does not save that password.
+Start the service afterward using the same Compose configuration.
+
+**The selected volume is erased, including all users, financial data, images
+and authentication keys. No backup is created.** Do not use this on production
+or real financial data. Existing sessions are invalidated; `clear` still creates
+the new Manager but no accounts. For a truly fresh first-setup test, use a
+separate empty volume and do not run the loader.
+
+The wizard refuses running or unrelated containers using the target volume,
+bind-backed/custom volumes and changed designations. Do not start the service
+or mount the volume from another process during the reset. Scenarios require
+the target's currency, timezone and transaction retention to match the catalog:
+EUR, `TZ=UTC` and 24 months. `clear` has no fixture configuration requirement.
+The deployment example defaults to `Europe/Berlin`, so configure a separate
+development instance for UTC before loading these scenarios.
+
+Designation and interruption markers are kept under the ignored
+`.local/financial-scenarios/development/` directory, without credentials.
+If a reset is interrupted, **do not start the installation**. Run the wizard
+again and explicitly choose `RETRY` to stage a fresh replacement. Data may
+already be lost; the marker cannot prevent someone else from starting the
+container. If the wizard reports a stale lock, first ensure no reset is
+running, then remove only the exact lock file it names and retry.
+An abruptly terminated process can also leave its printed temporary staging
+volume behind. After ensuring no reset or staging container is running, inspect
+and remove that exact volume if needed; never remove other volumes.
+
+## Separate Disposable Instance
+
+Build the image and run the shared [scenario loader](../../../scripts/financial-scenarios.mjs)
+from the repository root:
 
 ```text
 npm --prefix web run build:image
-npm --prefix tests/e2e run scenario -- signed-balances
+node scripts/financial-scenarios.mjs signed-balances
 ```
 
 The loader prints its dynamically assigned loopback URL and the path to private,
@@ -39,7 +82,7 @@ the existing isolated HTTPS fixture automatically.
 Switch scenarios explicitly:
 
 ```text
-npm --prefix tests/e2e run scenario -- retained-history --reset
+node scripts/financial-scenarios.mjs retained-history --reset
 ```
 
 `--reset` stops and discards only the loader-owned disposable instance, including
@@ -48,6 +91,8 @@ Without that flag existing storage is rejected. Use `--name another-test` to kee
 separate instances. The loader rejects unknown scenarios, arbitrary storage
 paths, links, unowned volumes and unrelated containers using its volume. It is
 test tooling outside the production image; production import has no reset flag.
+Set `MONKEY_TEST_IMAGE` to select an existing image instead of the default
+`pocket-monkey:local`.
 Remove only the exact test container/volume printed by the loader when done.
 Exports/fixtures are mounted read-only during import and are never reset.
 

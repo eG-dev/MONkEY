@@ -66,11 +66,138 @@ The [operator guide](../../docs/development.md#portable-financial-recovery) and
 - `MONKEY_EXPORT_KEEP_COUNT`: default `30`, positive `1..365`, or `0` unlimited. Count successful snapshots, not elapsed days. Publish atomically, preserve the last valid export and retry failures without blocking financial operations.
 - Content hashes exclude snapshot/build identity, capture time and retention's scan-only completion timestamp; financial changes, pruning and permanent safety metadata still count. Hashes detect differences, not authenticity.
 - Offline `import-financial` requires an empty business target, matching configuration and exclusive access. Strictly validate the supported JSON contract, 256 MiB size limit, exact money, references and permanent identities, then import atomically without replaying postings or rewriting live history.
-- Shared synthetic snapshots feed E2E/manual fixtures. Explicit destructive `--reset` belongs only to the isolated scenario loader, never the production importer.
+- Shared synthetic snapshots feed E2E/manual fixtures. Destructive scenario
+  reset belongs only to the external test loader, never the production importer.
 
 Real SQLite probes and production-image tests cover export scheduling, DST,
 atomic failure, recovery validation, idempotency, private files and role behavior.
 Financial JSON recovery is not a replacement for full-volume backup/restore.
+
+## Existing development installation scenarios — backend/data proposal R4
+
+**Approved 2026-11-28:** R4 covers the guided, offline reset of explicitly
+designated Compose named-volume development installations described below,
+including the stated no-backup and interruption limitations. The owner wants to switch scenarios
+or clear an existing development installation and have a familiar Manager
+login. R4 retains R2's fresh Manager and R3's guided workflow for Docker Compose
+named volumes. On 2026-11-28 the owner approved the wizard, preferred entering
+the password each time with no backup workflow, and accepted that the tool
+cannot prevent another operator from manually starting an incomplete instance.
+
+### Behavior and boundaries
+
+- Propose an explicit, offline, test-only operation against an installation
+  deliberately designated for development. It loads a named synthetic
+  scenario or starts with empty financial state. Replace all existing users,
+  assignments, accounts, ledger history, allowances, account images and
+  authentication keys. Each result gets a fresh Manager named `manager`; its
+  user ID and profile are new, and existing sessions are invalid. Historical
+  actor attribution in a fixture remains synthetic and is not remapped.
+- Prompt privately for the Manager password and confirmation each time; the
+  operator can enter the same password for every scenario. Do not hard-code or
+  store it in fixtures, the image, arguments, environment variables or logs.
+  Apply normal bootstrap validation and abort without replacing the target if
+  bootstrap fails. No default password is introduced.
+- Invoked without arguments, the loader offers an interactive wizard. Discover
+  Compose projects and their application services, let the operator select the
+  intended project/service, and inspect its exact image and named data volume.
+  Bind-mounted data roots and non-Compose installations are out of scope.
+  Refuse an ambiguous service, volume, Docker context or unexpected mount.
+- Require the operator to explicitly designate the selected installation for
+  development. Remember its Docker context, project, service and volume
+  name and creation identity locally without credentials; re-inspect and reject
+  a changed or ambiguous target on each use. A remembered designation is not
+  proof that the data is disposable. Show the exact project, service, image and volume,
+  require the operator to confirm that its data may be destroyed, and require
+  explicit confirmation for every reset. Never select a target silently.
+- Offer named scenarios and `clear` in the wizard. Require the operator to stop
+  the instance before a reset; check the target volume is not in use by any
+  running container or attached to unrelated containers. Do not stop or remove
+  other containers, or modify unrelated volumes or files. The operator must
+  prevent other processes from starting or mounting the target during reset;
+  Docker checks cannot exclude an independently issued concurrent command.
+- Do not create or require a backup. Clearly warn that the operation is
+  irreversible and that all data in the selected volume is lost. Leave any
+  existing backups and external financial exports untouched.
+- Fixture currency, `TZ` and retention must match the target configuration.
+  Normal startup may execute due allowance work and retention, so a loaded
+  historical scenario need not remain byte-for-byte unchanged after startup.
+  Existing from-scratch checks remain separate.
+
+### Types, persistence and contracts
+
+- Extend the external [financial-scenarios.mjs](../../scripts/financial-scenarios.mjs)
+  loader with [development-scenarios.mjs](../../scripts/development-scenarios.mjs)
+  for discovery, designation, safety checks and the offline operation;
+  [scenario-volume-transfer.mjs](../../scripts/scenario-volume-transfer.mjs)
+  checks, replaces and verifies the mounted volumes. Its existing
+  isolated-instance behavior remains available. No Identity-copy helper is needed.
+- Stage a fresh data root using the selected image, import the selected
+  snapshot with the existing
+  [FinancialImportCommand](../../backend/PocketMonkey.Host/Operations/FinancialImportCommand.cs)
+  (`PocketMonkey.Host.Operations.FinancialImportCommand`)
+  and create the Manager with `PocketMonkey.Host.Operations.OperatorCommands` in
+  [OperatorCommands](../../backend/PocketMonkey.Host/Operations/OperatorCommands.cs)'s
+  `bootstrap-manager` command. For a clear operation, skip the import. Pass
+  prompted credentials through standard input, not command arguments. No new
+  persisted fields, indexes, entities or migrations are proposed. Production
+  import remains empty-target-only, with no reset or merge option.
+- Use a separately created, uniquely labelled temporary Docker volume for the
+  staging root. Import, bootstrap and validate it before changing the target.
+  Recheck the selected target and stopped-container conditions, then persist an
+  incomplete-operation marker in private local tool state before replacing the
+  target volume's contents with the staged data. Remove the marker only after
+  the copy completes and the resulting data is verified; clean up only the
+  temporary volume created for this operation. Do not claim the multi-file
+  replacement is atomic.
+- On a later invocation, report an incomplete marker and require an explicit
+  retry from a freshly staged scenario or operator intervention; never silently
+  report success. The operator must not start an incomplete installation.
+  Neither the marker nor the wizard can prevent a manual or independently
+  triggered start. With no backup, a failure after replacement begins may leave
+  the previous data unrecoverable.
+- No HTTP routes, DTOs, authorization rules, hosted services or normal account
+  deletion behavior change. No new product user-deletion workflow is proposed.
+  The operation deliberately discards development history; it must not be used
+  on production or real financial data.
+
+### Architecture and verification
+
+This proposes a narrow, explicit development-only exception to
+[ADR-0021](../../docs/ADR/ADR-0021-portable-financial-recovery.md)'s
+disposable-only reset boundary. It also needs an agreed exception to financial
+history and deletion rules in
+[ADR-0009](../../docs/ADR/ADR-0009-shared-accounts.md),
+[ADR-0012](../../docs/ADR/ADR-0012-manual-transactions-and-signed-balances.md)
+and [ADR-0016](../../docs/ADR/ADR-0016-monthly-allowance-execution.md); it
+must not weaken normal product behavior. Preserve the authentication and
+project boundaries in [ADR-0008](../../docs/ADR/ADR-0008-local-authentication.md)
+and [ADR-0017](../../docs/ADR/ADR-0017-backend-project-boundaries.md).
+Update affected ADRs only after the design and exception are explicitly approved.
+Alternatives include retaining the original Identity user, which requires
+Identity-aware copying, or the existing disposable loader, which avoids
+modifying an existing installation but generates new credentials on reset.
+
+Verify with a disposable copy of an existing installation, never actual operator data:
+switch between scenarios, clear, and sign in with the newly bootstrapped
+Manager using the prompted password; check removal of previous users, sessions,
+assignments and images, exact imported balances and allowed visibility.
+Exercise rejected passwords, running or unrelated containers, changed Docker
+context/volume, wrong configuration/schema, invalid snapshots, cancelled
+confirmation and interrupted publication. Preserve the existing empty-target
+import refusal and separate from-scratch image coverage.
+
+### R4 implementation evidence
+
+On 2026-11-28 two focused desktop real-image tests passed against an isolated
+Compose installation and the existing disposable loader. They exercised
+scenario loading, clearing, fresh Manager login, old-session invalidation,
+user/assignment/image removal, busy and unrelated containers, rejected
+credentials and incompatible fixture configuration, cancelled confirmation,
+and an injected interrupted replacement followed by explicit retry. The E2E
+TypeScript check, scenario-script syntax checks and documentation validation
+also passed. These checks do not prove protection against independent Docker
+operations or startup after interruption.
 
 ## Open-Source Translation Contributions
 

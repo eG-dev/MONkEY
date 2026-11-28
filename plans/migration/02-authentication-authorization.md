@@ -194,7 +194,7 @@ separate future option, not part of this proposal.
   [`TemporaryPassword`](../../backend/PocketMonkey.Host/Services/TemporaryPassword.cs)
   generator produces 19-character passwords; update overlong test/scenario
   credentials in [`fixtures.ts`](../../tests/e2e/fixtures.ts) and
-  [`scenarios.mjs`](../../tests/e2e/scenarios.mjs).
+  [`financial-scenarios.mjs`](../../scripts/financial-scenarios.mjs).
 - **Architecture:** [ADR-0002](../../docs/ADR/ADR-0002-application-boundaries.md),
   [ADR-0003](../../docs/ADR/ADR-0003-shared-instance-access.md),
   [ADR-0005](../../docs/ADR/ADR-0005-e2e-first-verification.md) and

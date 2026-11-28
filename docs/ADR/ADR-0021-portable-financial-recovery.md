@@ -2,7 +2,7 @@
 
 _Creation date_: 2026-10-25
 
-_Updated_: 2026-10-30
+_Updated_: 2026-11-28
 
 ## Context
 
@@ -42,9 +42,12 @@ manual test scenarios. This does not replace a complete installation backup.
   following [ADR-0017](ADR-0017-backend-project-boundaries.md). No recovery HTTP
   endpoint or settings UI is provided. Require matching recovery configuration.
 - Share version-controlled synthetic snapshots and the same importer across E2E,
-  integration and manual tests. A test-only loader may explicitly reset only its
-  verified disposable storage, recreating users separately. Never ship that reset
-  capability in the production recovery command or production image.
+  integration and manual tests. An external test-only loader may explicitly reset
+  its verified disposable storage or an operator-designated development Compose
+  named volume, recreating a Manager separately. The latter is offline,
+  explicitly confirmed and irreversible; it must not be used for production or
+  real financial data. Never ship reset capability in the production recovery
+  command or production image.
 - Continue manual stopped-container backups for the complete data root and
   deployment configuration under [ADR-0007](ADR-0007-application-foundation.md).
   Portable exports do not recover missing credentials, images, pruned details or
@@ -64,6 +67,7 @@ the durable allowance identities in [ADR-0016](ADR-0016-monthly-allowance-execut
 
 ## Change History
 
+- 2026-11-28: Permit an explicit external development-only reset of designated Compose named volumes, with fresh Manager bootstrap and no automatic backup.
 - 2026-10-30: Confirmed that financial-only recovery leaves access assignments empty for deliberate Manager reassignment; full installation backups preserve them.
 - 2026-10-28: Clarified that prerelease imports need not support incompatible snapshot versions; unsupported formats are rejected.
 - 2026-10-28: Incompatible prerelease recovery is suspended rather than allowed to silently lose state; recovery work is deferred until requested or required for 1.0.

@@ -5,9 +5,10 @@ import { chmodSync, existsSync, lstatSync, mkdirSync, readFileSync, writeFileSyn
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
+import { runDevelopmentWizard } from './development-scenarios.mjs';
 
-const testsRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const repositoryRoot = resolve(testsRoot, '..');
+const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const testsRoot = resolve(repositoryRoot, 'tests');
 const fixtureRoot = resolve(testsRoot, 'fixtures/financial-snapshots');
 const stateRoot = resolve(repositoryRoot, '.local/financial-scenarios');
 const owner = createHash('sha256').update(repositoryRoot.toLowerCase()).digest('hex').slice(0, 16);
@@ -201,9 +202,13 @@ if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.m
       allowPositionals: true,
       options: { name: { type: 'string', default: 'manual' }, reset: { type: 'boolean', default: false }, json: { type: 'boolean' } },
     });
-    assert.equal(positionals.length, 1, 'Usage: node scenarios.mjs <scenario> [--name name] [--reset]');
-    const result = await loadScenario({ scenario: positionals[0], name: values.name, reset: values.reset });
-    console.log(values.json ? JSON.stringify(result) : `Ready: ${result.origin}\nDisposable login details: ${result.credentialsPath}`);
+    if (process.argv.length === 2) {
+      await runDevelopmentWizard();
+    } else {
+      assert.equal(positionals.length, 1, 'Usage: node scripts/financial-scenarios.mjs <scenario> [--name name] [--reset]');
+      const result = await loadScenario({ scenario: positionals[0], name: values.name, reset: values.reset });
+      console.log(values.json ? JSON.stringify(result) : `Ready: ${result.origin}\nDisposable login details: ${result.credentialsPath}`);
+    }
   } catch (error) {
     console.error(error.message);
     process.exitCode = 1;
