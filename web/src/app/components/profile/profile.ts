@@ -25,9 +25,12 @@ export class Profile {
   protected readonly busy = signal(false);
   protected readonly changing = signal(false);
   protected readonly error = signal('');
+  protected readonly passwordLengthError = signal<'current' | 'new' | null>(null);
   protected readonly confirmationError = signal('');
   protected readonly preferenceError = signal('');
   private readonly confirmationInput = viewChild<ElementRef<HTMLInputElement>>('passwordConfirmation');
+  private readonly currentPasswordInput = viewChild<ElementRef<HTMLInputElement>>('currentPasswordInput');
+  private readonly newPasswordInput = viewChild<ElementRef<HTMLInputElement>>('newPasswordInput');
 
   protected currentPassword = '';
   protected newPassword = '';
@@ -55,6 +58,7 @@ export class Profile {
     this.confirmPassword = '';
     this.error.set('');
     this.confirmationError.set('');
+    this.passwordLengthError.set(null);
     this.changing.set(true);
   }
 
@@ -65,6 +69,14 @@ export class Profile {
 
     this.error.set('');
     this.confirmationError.set('');
+    this.passwordLengthError.set(null);
+
+    if (this.currentPassword.length > 32 || this.newPassword.length > 32) {
+      const field = this.currentPassword.length > 32 ? 'current' : 'new';
+      this.passwordLengthError.set(field);
+      (field === 'current' ? this.currentPasswordInput() : this.newPasswordInput())?.nativeElement.focus();
+      return;
+    }
 
     if (this.newPassword.length < 12) {
       this.error.set('auth.passwordTooShort');

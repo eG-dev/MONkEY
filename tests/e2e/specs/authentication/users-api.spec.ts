@@ -2,6 +2,38 @@ import { test, expect, bootstrapManager, credentials, createUser, csrfWrite, log
 
 test.use({ ignoreHTTPSErrors: true });
 
+test('password length boundaries apply to sign-in and changes @api', async ({ request, instance }) => {
+  const manager = bootstrapManager(instance);
+  const atMinimum = `Aa1${'a'.repeat(9)}`;
+  const atMaximum = `Aa1${'a'.repeat(29)}`;
+  const tooLong = `Aa1${'a'.repeat(30)}`;
+  const unicodeMaximum = `Aa1${'a'.repeat(27)}😀`;
+
+  expect((await csrfWrite(request, 'POST', '/api/auth/login', { username: manager.username, password: tooLong })).status()).toBe(401);
+  await login(request, manager);
+
+  for (const [currentPassword, newPassword] of [
+    [manager.password, `Aa1${'a'.repeat(8)}`],
+    [manager.password, tooLong],
+    [tooLong, atMinimum],
+  ]) {
+    const response = await csrfWrite(request, 'POST', '/api/auth/password', { currentPassword, newPassword });
+
+    expect(response.status()).toBe(400);
+    expect(await response.json()).toEqual({ code: 'invalid_password' });
+  }
+
+  let current = manager.password;
+
+  for (const password of [atMinimum, atMaximum, unicodeMaximum]) {
+    const response = await csrfWrite(request, 'POST', '/api/auth/password', { currentPassword: current, newPassword: password });
+
+    expect(response.status()).toBe(204);
+    await login(request, { username: manager.username, password });
+    current = password;
+  }
+});
+
 test('user-administration errors keep stable API codes and statuses @api', async ({ request, instance }) => {
   const manager = bootstrapManager(instance);
 

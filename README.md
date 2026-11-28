@@ -91,7 +91,7 @@ docker compose exec app dotnet /app/backend/PocketMonkey.Host.dll bootstrap-mana
 ```
 
 Follow the prompts, then sign in at your HTTPS URL. There is no default account or
-public registration. Passwords need at least 12 characters, upper/lowercase letters
+public registration. Passwords need 12 to 32 UTF-16 code units, upper/lowercase letters
 and a digit. Create further users and reset their passwords in user administration.
 
 To recover an existing Manager's access:

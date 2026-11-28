@@ -1,4 +1,4 @@
-import { afterNextRender, Component, inject, signal } from '@angular/core';
+import { afterNextRender, Component, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { TuiButton } from '@taiga-ui/core';
 import { TranslocoDirective } from '@jsverse/transloco';
@@ -25,22 +25,50 @@ export class Login {
   protected readonly busy = signal(false);
   protected readonly interactive = signal(false);
   protected readonly error = signal('');
+  protected readonly passwordLengthError = signal<'login' | 'current' | 'new' | null>(null);
+  protected readonly confirmationError = signal('');
   protected readonly notice = signal(this.auth.notice() || (this.auth.expired() ? 'auth.sessionExpired' : ''));
+  private readonly signInPasswordInput = viewChild<ElementRef<HTMLInputElement>>('signInPassword');
+  private readonly currentPasswordInput = viewChild<ElementRef<HTMLInputElement>>('changeCurrentPassword');
+  private readonly newPasswordInput = viewChild<ElementRef<HTMLInputElement>>('changeNewPassword');
+  private readonly confirmationInput = viewChild<ElementRef<HTMLInputElement>>('changePasswordConfirmation');
 
   protected username = '';
   protected password = '';
   protected currentPassword = '';
   protected newPassword = '';
+  protected confirmPassword = '';
 
   constructor() {
     afterNextRender(() => this.interactive.set(true));
   }
 
   protected async chooseLanguage(language: LanguageId): Promise<void> {
-    await this.language.choose(language);
+    if (this.busy() || !this.interactive()) {
+      return;
+    }
+
+    this.busy.set(true);
+
+    try {
+      await this.language.choose(language);
+    } catch {
+      this.error.set('auth.errors.unavailable');
+    } finally {
+      this.busy.set(false);
+    }
   }
 
   protected async login(): Promise<void> {
+    this.error.set('');
+    this.passwordLengthError.set(null);
+
+    if (this.password.length > 32) {
+      this.passwordLengthError.set('login');
+      this.signInPasswordInput()?.nativeElement.focus();
+      return;
+    }
+
     await this.run(async () => {
       await this.auth.login(this.username.trim(), this.password);
       location.reload();
@@ -49,8 +77,31 @@ export class Login {
   }
 
   protected async changePassword(): Promise<void> {
+    this.error.set('');
+    this.passwordLengthError.set(null);
+    this.confirmationError.set('');
+
+    if (this.currentPassword.length > 32 || this.newPassword.length > 32) {
+      const field = this.currentPassword.length > 32 ? 'current' : 'new';
+      this.passwordLengthError.set(field);
+      (field === 'current' ? this.currentPasswordInput() : this.newPasswordInput())?.nativeElement.focus();
+      return;
+    }
+
     if (this.newPassword.length < 12) {
       this.error.set('auth.passwordTooShort');
+      return;
+    }
+
+    const confirmationError = !this.confirmPassword
+      ? 'auth.passwordConfirmationRequired'
+      : this.confirmPassword !== this.newPassword
+        ? 'auth.passwordMismatch'
+        : '';
+
+    if (confirmationError) {
+      this.confirmationError.set(confirmationError);
+      this.confirmationInput()?.nativeElement.focus();
       return;
     }
 
@@ -59,9 +110,10 @@ export class Login {
       this.auth.user.set(null);
       this.auth.expired.set(false);
       this.notice.set('auth.passwordChanged');
+      this.currentPassword = '';
+      this.newPassword = '';
+      this.confirmPassword = '';
     });
-    this.currentPassword = '';
-    this.newPassword = '';
   }
 
   protected async logout(): Promise<void> {

@@ -57,6 +57,13 @@ for (const role of ['Manager', 'Member'] as const) {
     await submit.click();
 
     await expect(page.locator('#profile-password-error')).toHaveText('The new password needs at least 12 characters.');
+    await next.fill('A'.repeat(33));
+    await submit.click();
+
+    await expect(page.locator('#profile-new-password-error')).toHaveText('Use no more than 32 characters.');
+    await expect(next).toHaveValue('A'.repeat(33));
+    await expect(next).toBeFocused();
+
     await next.fill(changed.password);
     await submit.click();
 

@@ -107,7 +107,7 @@ public static class AuthenticationEndpoints
         cancellationToken.ThrowIfCancellationRequested();
 
         if (string.IsNullOrWhiteSpace(request.Username) || request.Username.Length > 100 ||
-            request.Password is not { Length: > 0 and <= 256 })
+            request.Password is not { Length: > 0 and <= UserAdministration.MaximumPasswordLength })
         {
             return TypedResults.Unauthorized();
         }
@@ -147,7 +147,7 @@ public static class AuthenticationEndpoints
         CancellationToken cancellationToken)
     {
         if (!UserAdministration.ValidPassword(request.NewPassword) ||
-            request.CurrentPassword is not { Length: > 0 and <= 256 })
+            request.CurrentPassword is not { Length: > 0 and <= UserAdministration.MaximumPasswordLength })
         {
             return EndpointErrors.ToResult(UserAdministrationError.InvalidPassword);
         }

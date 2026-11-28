@@ -72,7 +72,7 @@ export async function waitReady(origin: string): Promise<void> {
 }
 
 export function credentials(username = "manager") {
-  return { username, password: `Disposable-Aa1-${randomUUID()}` };
+  return { username, password: `Disposable-Aa1-${randomUUID().slice(0, 8)}` };
 }
 
 export function operator(

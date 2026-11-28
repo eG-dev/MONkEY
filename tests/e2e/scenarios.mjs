@@ -105,7 +105,7 @@ export async function loadScenario({
     'MONKEY_EXPORT_PATH=',
   ];
   const volumeMount = `type=volume,source=${volume},target=/data`;
-  const credentials = { username: 'manager', password: `Disposable-Aa1-${randomUUID()}` };
+  const credentials = { username: 'manager', password: `Disposable-Aa1-${randomUUID().slice(0, 8)}` };
 
   docker(
     'run',

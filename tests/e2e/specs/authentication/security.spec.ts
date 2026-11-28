@@ -68,23 +68,58 @@ test('bootstrap is one-time and CSRF and forged identity are rejected @api', asy
 
     expect(rejected.status).toBe(1);
     expect(rejected.stdout).toContain('Confirm password:');
-    expect(rejected.stdout).toContain('password_confirmation_mismatch');
+    expect(rejected.stdout).toContain('Passwords do not match. No changes were made.');
     expect(rejected.stdout + rejected.stderr).not.toContain(unconfirmed.password);
   }
 
-  const manager = bootstrapManager(instance);
+  for (const [password, requirement] of [
+    ['short', 'Password must contain 12 to 32 characters.'],
+    [`Aa1${'a'.repeat(8)}`, 'Password must contain 12 to 32 characters.'],
+    ['lowercaseonly123', 'uppercase'],
+    [`Aa1${'a'.repeat(30)}`, 'Password must contain 12 to 32 characters.'],
+  ]) {
+    const rejected = operator(instance, 'bootstrap-manager', { username: 'manager', password });
+
+    expect(rejected.status).toBe(1);
+    expect(rejected.stdout).toContain('The password does not meet the requirements.');
+    expect(rejected.stdout).toContain(requirement);
+    expect(rejected.stdout + rejected.stderr).not.toContain(password);
+  }
+
+  const invalidUsername = operator(instance, 'bootstrap-manager', credentials('invalid username'));
+
+  expect(invalidUsername.status).toBe(1);
+  expect(invalidUsername.stdout).toContain('The username or user details are invalid');
+
+  const manager = { username: 'manager', password: `Aa1${'a'.repeat(29)}` };
+  const bootstrap = operator(instance, 'bootstrap-manager', manager);
+
+  expect(bootstrap.status).toBe(0);
+  expect(bootstrap.stdout).toContain('Manager created successfully. You can now sign in.');
 
   const repeatedBootstrap = operator(instance, 'bootstrap-manager', credentials('another'));
 
   expect(repeatedBootstrap.status).toBe(1);
-  expect(repeatedBootstrap.stdout).toContain('already_initialized');
+  expect(repeatedBootstrap.stdout).toContain('A user already exists. Bootstrap is only available for a new instance.');
 
   const unconfirmedRecovery = credentials(manager.username);
   const rejectedRecovery = operator(instance, 'recover-manager', unconfirmedRecovery, 'Different-Aa1-password');
 
   expect(rejectedRecovery.status).toBe(1);
-  expect(rejectedRecovery.stdout).toContain('password_confirmation_mismatch');
+  expect(rejectedRecovery.stdout).toContain('Passwords do not match. No changes were made.');
   expect(rejectedRecovery.stdout + rejectedRecovery.stderr).not.toContain(unconfirmedRecovery.password);
+
+  for (const password of ['short', `Aa1${'a'.repeat(30)}`]) {
+    const weakRecovery = operator(instance, 'recover-manager', { username: manager.username, password });
+
+    expect(weakRecovery.status).toBe(1);
+    expect(weakRecovery.stdout).toContain('Password must contain 12 to 32 characters.');
+  }
+
+  const missingRecovery = operator(instance, 'recover-manager', credentials('missing'));
+
+  expect(missingRecovery.status).toBe(1);
+  expect(missingRecovery.stdout).toContain('No Manager was found with that username.');
 
   expect((await request.get('/api/setup')).status()).toBe(404);
 
@@ -134,12 +169,12 @@ test('lockout recovery and restart session behavior are deliberate @api', async 
 
   expect((await csrfWrite(request, 'POST', '/api/auth/login', manager)).status()).toBe(401);
 
-  const recovered = credentials(manager.username);
+  const recovered = { username: manager.username, password: `Aa1${'a'.repeat(29)}` };
   const recovery = operator(instance, 'recover-manager', recovered);
 
   expect(recovery.status).toBe(0);
   expect(recovery.stdout).toContain('Data directory: /data');
-  expect(recovery.stdout).toContain('operator_success');
+  expect(recovery.stdout).toContain('Manager recovered successfully. Change the password at the next sign-in.');
   expect(recovery.stdout + recovery.stderr).not.toContain('Microsoft.EntityFrameworkCore');
   expect((await login(request, recovered)).mustChangePassword).toBe(true);
 

@@ -66,9 +66,9 @@ dotnet run --project backend/PocketMonkey.Host --no-launch-profile -- bootstrap-
 
 The command prints the data directory before prompting: confirm it is this
 checkout's `.local\dev`. Enter a username and password at the terminal prompts;
-passwords are hidden and must have at least 12 characters, uppercase and
+passwords are hidden and must have 12 to 32 UTF-16 code units, uppercase and
 lowercase letters, and a digit. Never put passwords in arguments or chat.
-Confirm the password and check for `operator_success`. Bootstrap only works
+Confirm the password and check for the success message. Bootstrap only works
 when there are no users. For an existing Manager, stop the launcher and use
 `recover-manager` instead; it resets the password and requires a change at login.
 

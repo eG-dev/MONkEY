@@ -12,6 +12,8 @@ namespace PocketMonkey.Host.Services;
 
 public sealed class UserAdministration
 {
+    public const int MaximumPasswordLength = 32;
+
     private readonly PocketMonkeyDbContext database;
     private readonly UserManager<ApplicationUser> users;
     private readonly InstanceSettings settings;
@@ -216,7 +218,7 @@ public sealed class UserAdministration
         });
     }
 
-    public static bool ValidPassword(string? value) => value is { Length: >= 12 and <= 256 };
+    public static bool ValidPassword(string? value) => value is { Length: >= 12 and <= MaximumPasswordLength };
 
     private static bool ValidName(string? value) => !string.IsNullOrWhiteSpace(value) && value.Trim().Length <= 100;
 }

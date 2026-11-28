@@ -31,6 +31,8 @@ gain write access by opening a Manager page or sending a request directly.
 Use the instance's configured HTTPS address and your username and password.
 You can select German or English before signing in. If your password is temporary,
 complete the required password change before accessing accounts or administration.
+Changing language during that step keeps the entered values but does not update
+your saved preference; change that preference in your profile after signing in.
 
 Sessions have an eight-hour absolute lifetime, without sliding renewal or a
 remember-me option. Signing out ends the current browser session. Do not assume
@@ -65,8 +67,8 @@ credentials in screenshots, public issues, shared logs or chat transcripts. A
 copied password also remains subject to your device's clipboard handling.
 
 At first sign-in, the new user enters the temporary password as their current
-password and chooses a new password. They must complete this step before ordinary
-protected access.
+password, then enters and confirms a new password. They must complete this step
+before ordinary protected access.
 
 ## Edit Access or Disable a User
 
@@ -117,7 +119,8 @@ to resolve a forgotten password.
 2. Enter your current password, then the new password and its confirmation.
 3. Submit the change and sign in again with the new password.
 
-Passwords must contain 12-256 characters, including uppercase and lowercase
+Passwords must contain 12–32 UTF-16 code units (some Unicode characters count
+as two), including uppercase and lowercase
 letters and a digit. Use a unique password and a password manager. A failed
 confirmation does not change the password.
 

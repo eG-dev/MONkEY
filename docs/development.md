@@ -1648,8 +1648,7 @@ Run operator commands on the host; they prompt for a username, password, and pas
 confirmation without echoing either password entry or placing it in command arguments.
 Both bootstrap and recovery reject a mismatch without changing credentials; run the
 command again to retry. Redirected input must supply all three lines in that order.
-Passwords require at least
-12 characters, uppercase/lowercase letters, and a digit.
+Passwords require 12 to 32 UTF-16 code units, uppercase/lowercase letters, and a digit.
 
 For Docker, with the container running:
 
@@ -2092,7 +2091,8 @@ schema history, routes, and JSON contracts unchanged.
 The subsequent typed-error refactor passed the locked solution and production
 image builds, E2E typecheck, and all 12 authentication cases. The new API regression
 checks preserve validation/not-found/conflict statuses and exact JSON codes;
-operator bootstrap rejection retains `already_initialized`.
+operator bootstrap rejection originally reported `already_initialized`; it now
+prints an explanatory message instead.
 
 The initial web dependency audit failed because the development-only
 `concurrently` / `shell-quote` dependency chain had a critical advisory,
