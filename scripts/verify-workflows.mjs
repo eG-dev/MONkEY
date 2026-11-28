@@ -80,15 +80,24 @@ function validateWorkflows(verification, publication) {
     assert.deepEqual(job.permissions ?? verification.permissions, { contents: 'read' });
     assert(!job.if && !job['continue-on-error'], 'Verification jobs must not bypass failures');
   }
-  assert.deepEqual(Object.keys(verification.jobs).sort(), ['builds', 'image', 'repository']);
+  assert.deepEqual(Object.keys(verification.jobs).sort(), ['builds', 'image', 'powershell', 'repository']);
   const repository = verification.jobs.repository;
   const builds = verification.jobs.builds;
+  const powershell = verification.jobs.powershell;
   const image = verification.jobs.image;
-  assert(!repository.needs && !builds.needs, 'Repository checks and application builds must run independently');
-  assert.deepEqual([...image.needs].sort(), ['builds', 'repository'], 'Image verification must wait for both checks');
+  assert(!repository.needs && !builds.needs && !powershell.needs, 'Repository checks and application builds must run independently');
+  assert.deepEqual([...image.needs].sort(), ['builds', 'powershell', 'repository'], 'Image verification must wait for all checks');
+  assert.equal(powershell['runs-on'], '${{ matrix.os }}');
+  assert.deepEqual(powershell.strategy.matrix.os, ['ubuntu-26.04', 'windows-2025']);
+  assert.equal(powershell.strategy['fail-fast'], false);
+  const pester = powershell.steps.find(step => step.run?.includes('./tests/powershell/Invoke-Tests.ps1'));
+  assert(pester && pester.shell === 'pwsh' && !pester.if && !pester['continue-on-error'], 'Both platforms must run Pester');
+  assert(pester.run.includes('tests/powershell/requirements.psd1') && pester.run.includes('-RequiredVersion $requirements.Pester'),
+    'Pester must use the pinned version');
   for (const [job, commands] of [
     [repository, ['npm --prefix app/web run check:about', 'node scripts/verify-workflows.mjs',
-      'node scripts/verify-migrations.mjs', 'node scripts/check-wiki.mjs', 'node scripts/check-docs.mjs',
+      'pwsh -NoProfile -File scripts/Test-MigrationLayout.ps1',
+      'node scripts/check-wiki.mjs', 'node scripts/check-docs.mjs',
       'npm --prefix app/web run check:catalogs', 'npm --prefix app/web audit --audit-level=high',
       'npm --prefix tests/e2e audit --audit-level=high']],
     [builds, ['dotnet build PocketMonkey.slnx --configuration Release -p:RestoreLockedMode=true',
@@ -188,13 +197,15 @@ for (const mutate of [
   workflow => { workflow.jobs.repository.steps.find(step => step.run?.includes('check:catalogs'))['continue-on-error'] = true; },
   workflow => { workflow.jobs.image.steps.find(step => step.run?.includes('docker save')).if = '${{ always() }}'; },
   workflow => { workflow.jobs.image.steps = workflow.jobs.image.steps.filter(step => !step.run?.includes('RuntimeChecks.csproj')); },
+  workflow => { workflow.jobs.powershell.strategy.matrix.os = ['ubuntu-26.04']; },
+  workflow => { workflow.jobs.powershell.steps.find(step => step.run?.includes('Invoke-Tests.ps1'))['continue-on-error'] = true; },
 ]) {
   const changed = structuredClone(ci);
   mutate(changed);
   assert.throws(() => validateWorkflows(changed, release), 'Unsafe CI split was accepted');
 }
 console.log('PASS: read-only verification, pinned actions and protected same-artifact version-only publishing; 5 unsafe changes rejected');
-console.log('PASS: parallel checks and builds gate image testing and export; 5 unsafe CI changes rejected');
+console.log('PASS: parallel checks and builds gate image testing and export; 7 unsafe CI changes rejected');
 
 const selector = ci.jobs.image.steps.find(step => Object.hasOwn(step.env ?? {}, 'FULL_E2E'));
 assert(selector && selector.if === undefined, 'Production-image verification must always run');

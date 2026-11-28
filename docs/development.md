@@ -1433,7 +1433,7 @@ Generate migrations from the repository root using the pinned EF tool and explic
 ```text
 dotnet tool restore
 dotnet ef migrations add <Name> --project app/backend/PocketMonkey.Storage --startup-project app/backend/PocketMonkey.Host --context PocketMonkeyDbContext --output-dir Migrations --namespace PocketMonkey.Storage.Migrations
-node scripts/verify-migrations.mjs
+pwsh -NoProfile -File scripts/Test-MigrationLayout.ps1
 ```
 
 Keep every migration and the single `PocketMonkeyDbContextModelSnapshot` in
@@ -1453,7 +1453,7 @@ The [GHCR Prerelease workflow](../.github/workflows/ghcr-prerelease.yml) publish
 public Linux amd64 prereleases to `ghcr.io/<owner>/<repository>`, all lowercase.
 It reuses CI, exports the tested image, prepares draft notes, waits for approval,
 then publishes that image without rebuilding. Stable releases and `latest` aliases
-are deliberately not enabled. No image, tag or release was created during setup.
+are deliberately not enabled.
 
 Before the first run:
 
@@ -1462,7 +1462,31 @@ Before the first run:
 3. Create the GitHub `release` environment with required reviewers and restrict deployment to release tags. Review/edit the prepared draft notes before approving the job. For a sole maintainer, allow that maintainer to approve their own run or nominate another reviewer; otherwise self-review prevention blocks publication. The workflow checks reviewer rules and refuses an unprotected environment.
 4. Allow the repository's `GITHUB_TOKEN` to publish packages in its owner namespace. No PAT or additional registry secret is required. Package visibility must be set to public explicitly; repository visibility does not do that.
 5. Complete applicable release security, notice and corresponding-source approvals. The current catalog is still `releaseReview: pending`; the release build intentionally fails until genuine review is recorded. This setup does not install ORT, change that status or reopen completed manual collection.
-6. Commit and push the workflow and reviewed version inputs to `main`. The application currently remains `0.0.0`; a prerelease needs a matching strict SemVer version in both package and lockfile fields.
+6. Commit and push the workflow and reviewed version inputs to `main`. A prerelease needs a matching strict SemVer version in both package and lockfile fields.
+
+The optional [PowerShell helper](../scripts/Invoke-Prerelease.ps1) requires
+PowerShell 7, Git, Node/npm, network access to GitHub and an `origin` pointing
+to `eG-dev/MONkEY`. From a clean, up-to-date `main`, it can prepare and push a
+version-only branch after confirmation:
+
+```powershell
+pwsh -NoProfile -File scripts/Invoke-Prerelease.ps1 -Action Prepare -Version 0.3.0-beta.1
+```
+
+Open and merge the PR separately. After switching back to the updated `main`,
+run the following to verify the exact main commit's latest hosted CI result and
+release notice inputs, then confirm the tag before creating and pushing it:
+
+```powershell
+pwsh -NoProfile -File scripts/Invoke-Prerelease.ps1 -Action Tag
+```
+
+The helper uses the public GitHub API and stops if it cannot verify CI. It does
+not approve reviews, bypass tag protection, move an existing tag, merge a PR or
+approve publication. A failed tag push may leave the new local tag in place;
+inspect it and the remote before deciding how to proceed. Pushing a tag starts
+the release workflow, not an immediate release. Its isolated Pester safety checks
+are described in the [PowerShell test setup](#powershell-tests).
 
 For a future approved first beta, update the single version source without
 creating a tag automatically:
@@ -1520,6 +1544,25 @@ not a substitute for workflow review. GitHub approval enforcement,
 registry credentials, actual public pulls and release creation still require a
 hosted rehearsal; syntax checks alone do not establish those results.
 
+## PowerShell Tests
+
+The PowerShell tests require PowerShell 7, Git, Node/npm and the exact Pester
+version in [requirements.psd1](../tests/powershell/requirements.psd1). From the
+repository root, install it locally and run the suite:
+
+```powershell
+$modulePath = Join-Path (Get-Location) '.local/powershell-modules'
+New-Item -ItemType Directory -Path $modulePath -Force | Out-Null
+$requirements = Import-PowerShellDataFile tests/powershell/requirements.psd1
+Save-Module -Name Pester -RequiredVersion $requirements.Pester -Repository PSGallery -Path $modulePath
+$env:PSModulePath = $modulePath + [IO.Path]::PathSeparator + $env:PSModulePath
+pwsh -NoProfile -File tests/powershell/Invoke-Tests.ps1
+```
+
+The suite uses disposable local Git repositories and a simulated GitHub CI
+response; it never pushes to GitHub or publishes a release. CI runs it on
+Windows and Linux before image verification.
+
 ## Build and Verify
 
 Run from the repository root. Node 26.13.1, .NET SDK 11.0.100, and Docker
@@ -1536,7 +1579,7 @@ npm --prefix app/web run check:catalogs
 npm --prefix app/web run build
 npm --prefix tests/e2e run check
 node scripts/verify-workflows.mjs
-node scripts/verify-migrations.mjs
+pwsh -NoProfile -File scripts/Test-MigrationLayout.ps1
 node scripts/check-docs.mjs
 npm --prefix app/web run build:image
 npm --prefix tests/e2e exec -- playwright install chromium
