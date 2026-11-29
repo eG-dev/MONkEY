@@ -16,9 +16,6 @@
                 <mxCell id="undefined-5" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=16;fillColor=#FFFFFF;strokeColor=#666666;" value="Users" vertex="1">
                     <mxGeometry height="44" width="160" x="784" y="156" as="geometry"/>
                 </mxCell>
-                <mxCell id="account-assignments-tab" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=16;fillColor=#FFFFFF;strokeColor=#666666;" value="Account assignments" vertex="1">
-                    <mxGeometry height="44" width="240" x="944" y="156" as="geometry"/>
-                </mxCell>
                 <mxCell id="undefined-6" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=16;fillColor=#4D4D4D;strokeColor=none;" value="" vertex="1">
                     <mxGeometry height="2" width="1392" x="624" y="200" as="geometry"/>
                 </mxCell>

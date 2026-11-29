@@ -33,7 +33,7 @@ plain JavaScript where it is clearer. The skill's reusable copy is at
 | [Overview](accounts-overview/index.html) | [Accounts overview](../wireframes/accounts-overview/accounts-overview-wireframe.png) |
 | [Accounts](accounts/index.html) | [Accounts](../wireframes/accounts/accounts-wireframe.png) |
 | [Account details](account-details/index.html%3Faccount%3Dnoah) | [Account details](../wireframes/account-details/account-details-wireframe.png) |
-| [Administration](administration/index.html) | [Profile](../wireframes/administration/administration-profile-wireframe.png), [Users](../wireframes/administration/administration-users-wireframe.png), [Account assignments](../wireframes/administration/administration-account-assignments-wireframe.png) |
+| [Administration](administration/index.html) | [Profile](../wireframes/administration/administration-profile-wireframe.png), [Users](../wireframes/administration/administration-users-wireframe.png) |
 | [Login](login/index.html) | [Login](../wireframes/login/login-wireframe.png), [First-Manager setup](../wireframes/login/login-setup-wireframe.png) |
 | [About dialog](about/index.html) | [Overview](../wireframes/about/about-wireframe.png), [Project license](../wireframes/about/about-license-wireframe.png), [Third-party notices](../wireframes/about/about-notices-wireframe.png), [Legal information](../wireframes/about/about-legal-wireframe.png) |
 

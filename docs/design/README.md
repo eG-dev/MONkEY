@@ -34,7 +34,7 @@ worked on. The integrated entry composes views rather than adding a new one.
 | Accounts overview | [overview](wireframes/accounts-overview/accounts-overview-wireframe.drawio) | [overview](wireframes/accounts-overview/accounts-overview-wireframe.png) | [overview](prototypes/accounts-overview/index.html) |
 | Accounts | [accounts](wireframes/accounts/accounts-wireframe.drawio) | [accounts](wireframes/accounts/accounts-wireframe.png) | [accounts](prototypes/accounts/index.html) |
 | Account details | [details](wireframes/account-details/account-details-wireframe.drawio) | [details](wireframes/account-details/account-details-wireframe.png) | [details](prototypes/account-details/index.html) |
-| Administration | [profile](wireframes/administration/administration-profile-wireframe.drawio), [users](wireframes/administration/administration-users-wireframe.drawio), [account assignments](wireframes/administration/administration-account-assignments-wireframe.drawio) | [profile](wireframes/administration/administration-profile-wireframe.png), [users](wireframes/administration/administration-users-wireframe.png), [account assignments](wireframes/administration/administration-account-assignments-wireframe.png) | [administration](prototypes/administration/index.html) |
+| Administration | [profile](wireframes/administration/administration-profile-wireframe.drawio), [users](wireframes/administration/administration-users-wireframe.drawio) | [profile](wireframes/administration/administration-profile-wireframe.png), [users](wireframes/administration/administration-users-wireframe.png) | [administration](prototypes/administration/index.html) |
 | Login | [login](wireframes/login/login-wireframe.drawio), [first-Manager setup](wireframes/login/login-setup-wireframe.drawio) | [login](wireframes/login/login-wireframe.png), [first-Manager setup](wireframes/login/login-setup-wireframe.png) | [login](prototypes/login/index.html) |
 | About | [overview](wireframes/about/about-wireframe.drawio), [project license](wireframes/about/about-license-wireframe.drawio), [notices](wireframes/about/about-notices-wireframe.drawio), [legal](wireframes/about/about-legal-wireframe.drawio) | [overview](wireframes/about/about-wireframe.png), [project license](wireframes/about/about-license-wireframe.png), [notices](wireframes/about/about-notices-wireframe.png), [legal](wireframes/about/about-legal-wireframe.png) | [about](prototypes/about/index.html) |
 | Integrated entry | — | — | [index](prototypes/index.html) |
@@ -44,10 +44,10 @@ worked on. The integrated entry composes views rather than adding a new one.
 | View | Scope |
 | --- | --- |
 | Application shell | Shared navigation, identity/role controls, content boundaries and responsive structure, without specific view content |
-| Accounts overview | Application home with accounts and balances; no separate marketing page |
-| Accounts | Dedicated Manager navigation entry for account creation, management and retired accounts |
-| Account details | Rename, image controls, balance, opening state, transactions/history, deposit/withdrawal forms, and monthly allowance configuration/status |
-| Administration | Profile (personal preferences, password change), Users (Manager user management, last-manager protection) and Account assignments (Manager-maintained Member access) |
+| Accounts overview | Application home with accounts, balances and assigned Members; no separate marketing page |
+| Accounts | Dedicated Manager navigation entry for account creation, management, Member filter and retired accounts |
+| Account details | Rename, image controls, balance, opening state, Member assignments, transactions/history, deposit/withdrawal forms, and monthly allowance configuration/status |
+| Administration | Profile (personal preferences, password change), Users (Manager user management, last-manager protection) |
 | Login | First-Manager setup, sign-in, forced password change and session-expiry states |
 | About | Product information, project license, third-party notices and legal information in one shared dialog |
 

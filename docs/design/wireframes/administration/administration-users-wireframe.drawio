@@ -16,9 +16,6 @@
                 <mxCell id="undefined-5" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=16;fillColor=#7EA6E0;strokeColor=#6c8ebf;fontStyle=1;" value="Users" vertex="1">
                     <mxGeometry height="44" width="160" x="784" y="156" as="geometry"/>
                 </mxCell>
-                <mxCell id="account-assignments-tab" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=16;fillColor=#FFFFFF;strokeColor=#666666;" value="Account assignments" vertex="1">
-                    <mxGeometry height="44" width="240" x="944" y="156" as="geometry"/>
-                </mxCell>
                 <mxCell id="undefined-6" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=16;fillColor=#4D4D4D;strokeColor=none;" value="" vertex="1">
                     <mxGeometry height="2" width="1392" x="624" y="200" as="geometry"/>
                 </mxCell>
@@ -127,10 +124,10 @@
                 <mxCell id="undefined-42" parent="1" style="shape=note;whiteSpace=wrap;html=1;size=20;fillColor=#fff2cc;strokeColor=#d6b656;fontColor=#000000;fontFamily=Helvetica;fontSize=14;align=left;verticalAlign=middle;spacing=16;" value="Reset password requires confirmation and shows a one-time temporary password." vertex="1">
                     <mxGeometry height="89" width="480" x="2140" y="361.5" as="geometry"/>
                 </mxCell>
-                <mxCell id="member-account-assignments-note" parent="1" style="shape=note;whiteSpace=wrap;html=1;size=20;fillColor=#fff2cc;strokeColor=#d6b656;fontColor=#000000;fontFamily=Helvetica;fontSize=14;align=left;verticalAlign=middle;spacing=16;" value="&lt;b&gt;[role: manager]&lt;/b&gt;&lt;br&gt;Assign Member accounts here.&lt;br&gt;&lt;br&gt;&lt;b&gt;[role: member]&lt;/b&gt;&lt;br&gt;See only Profile." vertex="1">
+                <mxCell id="member-account-assignments-note" parent="1" style="shape=note;whiteSpace=wrap;html=1;size=20;fillColor=#dae8fc;strokeColor=#6c8ebf;fontColor=#000000;fontFamily=Helvetica;fontSize=14;align=left;verticalAlign=middle;spacing=16;" value="&lt;b&gt;[role: manager]&lt;/b&gt;&lt;br&gt;Show the Profile and Users tabs.&lt;br&gt;&lt;br&gt;&lt;b&gt;[role: member]&lt;/b&gt;&lt;br&gt;See only Profile." vertex="1">
                     <mxGeometry height="125" width="480" x="824" y="-52" as="geometry"/>
                 </mxCell>
-                <mxCell id="member-account-assignments-arrow" edge="1" parent="1" source="member-account-assignments-note" style="rounded=0;html=1;startArrow=none;endArrow=classic;endFill=1;strokeColor=#000000;exitX=0.5;exitY=1;entryX=0.5;entryY=0;edgeStyle=none;curved=0;strokeWidth=3;exitDx=0;exitDy=0;exitPerimeter=0;entryDx=0;entryDy=0;fontFamily=Helvetica;" target="account-assignments-tab">
+                <mxCell id="member-account-assignments-arrow" edge="1" parent="1" source="member-account-assignments-note" style="rounded=0;html=1;startArrow=none;endArrow=classic;endFill=1;strokeColor=#000000;exitX=0.5;exitY=1;entryX=0.5;entryY=0;edgeStyle=none;curved=0;strokeWidth=3;exitDx=0;exitDy=0;exitPerimeter=0;entryDx=0;entryDy=0;fontFamily=Helvetica;" target="undefined-5">
                     <mxGeometry relative="1" as="geometry"/>
                 </mxCell>
                 <mxCell id="annotation-arrow-undefined-38" edge="1" parent="1" source="undefined-38" style="rounded=0;html=1;startArrow=none;endArrow=classic;endFill=1;strokeColor=#000000;exitX=0.5;exitY=1;entryX=0;entryY=0.5;edgeStyle=none;curved=0;strokeWidth=3;exitDx=0;exitDy=0;exitPerimeter=0;entryDx=0;entryDy=0;fontFamily=Helvetica;" target="undefined-17">
