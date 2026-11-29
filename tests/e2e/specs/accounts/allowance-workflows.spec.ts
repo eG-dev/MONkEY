@@ -11,7 +11,13 @@ test('allowance summary failures show an error instead of a disabled allowance a
   await login(request, manager);
 
   const account = await createAccount(request, 'Allowance summary retry');
+  const opening = await csrfWrite(request, 'POST', `/api/accounts/${account.id}/opening`, {
+    amount: '0',
+    idempotencyKey: randomUUID(),
+  });
   const path = `**/api/accounts/${account.id}/allowance`;
+
+  expect(opening.status()).toBe(200);
 
   await signIn(page, manager, `/accounts/${account.id}`);
   await expect(page.locator('#account-details-allowance-disabled')).toHaveText('Automatic allowance disabled.');
@@ -53,9 +59,14 @@ test('manager schedules allowance changes and members read them without ledger c
 
   const edit = page.locator('#account-details-allowance-edit');
 
-  await expect(edit).toBeDisabled();
+  await expect(edit).toHaveCount(0);
 
-  await csrfWrite(request, 'POST', `/api/accounts/${account.id}/opening`, { amount: '0', idempotencyKey: randomUUID() });
+  const opening = await csrfWrite(request, 'POST', `/api/accounts/${account.id}/opening`, {
+    amount: '0',
+    idempotencyKey: randomUUID(),
+  });
+
+  expect(opening.status()).toBe(200);
 
   const reader = await createReader(request);
 
