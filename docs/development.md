@@ -25,10 +25,9 @@ Account Details shows a failed outstanding credit run as an error alert
 remain informational status messages. Manager-only attempt and reason details
 are unchanged.
 
-The Angular build and E2E type check passed. The focused assertions in
-`specs/accounts/allowance-execution.spec.ts` (`--grep "failure details"`) could
-not be run because the production-image build's NuGet restore again failed on an
-untrusted TLS certificate. Real-image verification remains pending.
+On 2026-11-29, the Angular and production-image builds and the E2E type check
+passed. The full production-image suite passed all 125 desktop and mobile
+cases, including the failed credit-run assertions.
 
 ## Uninitialized Account Details (2026-11-28)
 
@@ -37,10 +36,10 @@ uninitialized accounts, Managers retain the opening form and Members see the
 no-opening notice; Monthly allowance, Credit runs and transaction history are
 hidden. The initialized view remains unchanged.
 
-The Angular build, catalog validation and E2E type check passed. Focused
-Manager/Member E2E coverage was added, but could not be run because the
-production-image build's NuGet restore failed on an untrusted TLS certificate.
-Real-image verification remains pending.
+The Angular build, catalog validation and E2E type check passed. On 2026-11-29,
+the production-image suite passed all 125 cases, including Manager/Member
+coverage. Two allowance workflows were updated to reflect that allowance
+controls are absent until an opening balance is posted.
 
 ## Create First Account (2026-11-28)
 
