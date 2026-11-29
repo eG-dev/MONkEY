@@ -1,7 +1,7 @@
 # ADR-0006 GitHub Delivery
 
 _Creation date_: 2026-10-04
-_Updated_: 2026-10-26
+_Updated_: 2026-11-29
 
 ## Context
 
@@ -92,6 +92,7 @@ only when an older version needs fixes independently of ongoing development.
 
 ## Change History
 
+- 2026-11-29: Use a brief manual distribution check before tagging instead of a separate pre-export approval; retain publication approval.
 - 2026-10-26: Approved repository Markdown as the source for English Wiki documentation with automatic trusted-main publication; publishing tooling and authentication remain separately evaluated choices.
 - 2026-10-25: Approved an explicit owner-authorized exception for failed, unpublished release attempts so verification fixes can reuse a version without weakening published-version immutability.
 - 2026-10-19: Approved source-only public development before completion of third-party release preparation; public Docker images and versioned releases remain separately gated.

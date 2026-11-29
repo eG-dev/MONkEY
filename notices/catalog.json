@@ -1,7 +1,6 @@
 {
   "schemaVersion": 1,
   "coverage": "complete",
-  "releaseReview": "pending",
   "entries": [
     {
       "id": "angular",

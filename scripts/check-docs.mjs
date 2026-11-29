@@ -32,7 +32,8 @@ if (values.base && !/^0+$/.test(values.base)) {
 const require = createRequire(path.join(root, 'tests/e2e/package.json'));
 const YAML = require('yaml');
 const directories = ['.github/instructions', 'docs/ADR', 'docs/design'];
-const markdown = ['README.md', '.github/copilot-instructions.md', '.github/skills/backend-data-design/SKILL.md'];
+const markdown = ['README.md', '.github/copilot-instructions.md', '.github/skills/backend-data-design/SKILL.md',
+  '.github/skills/third-party-notices/SKILL.md'];
 for (const directory of directories) {
   markdown.push(...fs.readdirSync(path.join(root, directory)).filter(name => name.endsWith('.md')).map(name => `${directory}/${name}`));
 }

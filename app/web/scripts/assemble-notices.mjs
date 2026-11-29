@@ -61,7 +61,6 @@ export function assembleNotices({ inputRoot, release = false, verify = true }) {
 
   assert.equal(catalog.schemaVersion, 1, 'Unsupported notice catalog schema.');
   assert(['partial', 'complete'].includes(catalog.coverage), 'Invalid notice coverage.');
-  assert(['pending', 'reviewed'].includes(catalog.releaseReview), 'Invalid notice release review.');
   const components = records(catalog.components, 'component');
   const entries = records(catalog.entries, 'entry');
   const documents = records(catalog.documents, 'document');
@@ -195,7 +194,6 @@ export function assembleNotices({ inputRoot, release = false, verify = true }) {
 
   if (release) {
     assert.equal(catalog.coverage, 'complete', 'Release notice coverage is partial.');
-    assert.equal(catalog.releaseReview, 'reviewed', 'Release notice review is pending.');
     assert(
       catalog.components.every((component) => component.reviewStatus === 'reviewed'),
       'Release notices include unresolved components.',
@@ -205,7 +203,6 @@ export function assembleNotices({ inputRoot, release = false, verify = true }) {
   const about = {
     schemaVersion: 1,
     coverage: catalog.coverage,
-    releaseReview: catalog.releaseReview,
     entries: catalog.entries.map((entry) => ({
       id: entry.id,
       displayName: entry.displayName,

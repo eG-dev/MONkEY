@@ -26,13 +26,13 @@ function fixture(t) {
   const write = (name, content) => fs.writeFileSync(path.join(root, name), content);
   write('app/web/package.json', '{"name":"fixture","version":"1.0.0-beta.1","private":true}');
   write('app/web/package-lock.json', '{"name":"fixture","version":"1.0.0-beta.1","lockfileVersion":3,"packages":{"":{"name":"fixture","version":"1.0.0-beta.1"}}}');
-  write('notices/catalog.json', '{"releaseReview":"pending"}');
+  write('notices/catalog.json', '{"coverage":"partial"}');
   write('THIRD-PARTY-NOTICES.txt', 'fixture');
   write('app/web/scripts/assemble-notices.mjs', `
 import { readFileSync } from 'node:fs';
 export function assembleNotices({ inputRoot, release }) {
   const catalog = JSON.parse(readFileSync(inputRoot + '/notices/catalog.json', 'utf8'));
-  if (!release || catalog.releaseReview !== 'reviewed') throw new Error('Release notice review is pending.');
+  if (!release || catalog.coverage !== 'complete') throw new Error('Release notice coverage is partial.');
   return { bundle: readFileSync(inputRoot + '/THIRD-PARTY-NOTICES.txt') };
 }
 `);
@@ -64,8 +64,8 @@ export function assembleNotices({ inputRoot, release }) {
     run: (action, version, overrides = {}) => invokePrerelease({ ...options, action, version, ...overrides }),
     answer: value => { answer = value; },
     conclusion: value => { conclusion = value; },
-    review: () => {
-      write('notices/catalog.json', '{"releaseReview":"reviewed"}');
+    completeCoverage: () => {
+      write('notices/catalog.json', '{"coverage":"complete"}');
       localGit('add', 'notices/catalog.json');
       localGit('commit', '--quiet', '-m', 'Review fixture');
       localGit('push', '--quiet', 'origin', 'main');
@@ -110,10 +110,10 @@ test('tagging refuses a dirty, divergent, or non-main checkout and mismatched ve
   assert.equal(f.git('tag', '--list'), '');
 });
 
-test('tagging requires successful latest CI, reviewed notices and confirmation; tags cannot be reused', async t => {
+test('tagging requires successful latest CI, complete notices and confirmation; tags cannot be reused', async t => {
   const f = fixture(t);
   await assert.rejects(f.run('Tag'), /Release notice validation failed/);
-  f.review();
+  f.completeCoverage();
   f.conclusion('failure');
   await assert.rejects(f.run('Tag'), /No successful latest main CI run/);
   f.conclusion('success');
@@ -139,7 +139,7 @@ test('preparation rechecks the remote branch after confirmation', async t => {
 
 test('tagging rechecks the worktree and tag after confirmation', async t => {
   const f = fixture(t);
-  f.review();
+  f.completeCoverage();
   f.answer(() => {
     f.write('untracked.txt', 'fixture');
     return 'v1.0.0-beta.1';

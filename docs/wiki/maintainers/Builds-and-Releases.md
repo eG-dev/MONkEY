@@ -49,8 +49,7 @@ audit do not establish complete distribution rights. Follow the
 [notice maintenance guide](../../../notices/README.md),
 [build identity decision](../../ADR/ADR-0019-build-identity-and-about-assets.md) and
 [notice decision](../../ADR/ADR-0020-shipped-component-inventory.md). Release builds
-enforce reviewed status and input consistency; do not edit approval fields merely
-to make a build pass.
+enforce input consistency; complete the short manual check below before tagging.
 
 ## Prepare a Prerelease
 
@@ -66,9 +65,9 @@ Before creating a tag, confirm:
 4. The trusted publisher can write repository releases and GHCR packages through
    its scoped `GITHUB_TOKEN`. No additional registry PAT is required. The GHCR
    package must be explicitly public; public repository visibility is not enough.
-5. Applicable security, license/notice, corresponding-source and operational
-   release review is complete. No private data or secrets may be present in the
-   source, image, logs or exported artifact.
+5. Complete the distribution check below, as well as applicable security and
+   operational review. No private data or secrets may be present in the source,
+   image, logs or exported artifact.
 
 The optional [prerelease helper](../../../scripts/invoke-prerelease.mjs) can
 prepare a version-only branch from clean, up-to-date `main` and, after its PR
@@ -104,6 +103,22 @@ The application/image version has no `v`; the Git tag does. Select a fresh
 version rather than copying an example over an existing tag. Do not create a
 branch for every release. Maintenance branches are for independently supporting
 older lines, not an alternative to the current workflow's `main` ancestry check.
+
+## Distribution Check Before Tagging
+
+1. Look at the [dependency graph](https://github.com/eG-dev/MONkEY/network/dependencies);
+   export its SBOM if useful. It is a default-branch snapshot, includes build/test
+   tools, and may omit shipped native, runtime, OS and copied assets.
+2. Check significant changes to shipped dependencies, assets and image inputs
+   against the existing notices. The .NET 11, SQLite and runtime-image changes
+   need particular attention for the next release. Update notices when needed.
+3. Resolve known missing license/NOTICE material and applicable source obligations
+   before tagging. Actions artifacts are downloadable before publication approval,
+   so this check also precedes image export. Repeat it if relevant inputs change.
+
+The SBOM is an aid, not a complete list of shipped contents or legal approval.
+OS packages may change independently of the source through package repositories.
+There is no separate review flag or pre-export approval.
 
 ## Review Before Approval
 

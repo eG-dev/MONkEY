@@ -217,7 +217,6 @@ test("public About preserves sign-in values, supports keyboard tabs, and bundles
 
   const notices: {
     coverage: string;
-    releaseReview: string;
     entries: {
       id: string;
       displayName: string;
@@ -227,12 +226,7 @@ test("public About preserves sign-in values, supports keyboard tabs, and bundles
     documents: { id: string; kind: string; url: string; text: string; sha256: string }[];
   } = await noticesResponse.json();
 
-  const noticeCatalog: { releaseReview: string } = JSON.parse(
-    readFileSync(resolve(__dirname, '../../../../notices/catalog.json'), 'utf8'),
-  );
-
   expect(notices.coverage).toBe("complete");
-  expect(notices.releaseReview).toBe(noticeCatalog.releaseReview);
   await expect(page.locator("#about-inventory-review")).toHaveCount(0);
 
   const directDependencies = manifest["dependencies"];
