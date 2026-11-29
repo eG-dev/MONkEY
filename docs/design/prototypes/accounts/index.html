@@ -41,58 +41,56 @@
   </style>
 </head>
 <body>
-  <div id="view"></div>
+  <div id="view">
+    <template x-if="!Proto.isManager()">
+      <div class="message message-info"><svg x-icon="info"></svg><div class="message-body"><span x-text="Proto.t('managersOnly')"></span><a href="../accounts-overview/index.html" x-text="Proto.t('toOverview')"></a></div></div>
+    </template>
+    <template x-if="Proto.isManager()">
+      <div>
+        <div class="page-header"><h1 class="page-title" x-text="Proto.t('accounts')"></h1><button class="button button-primary" type="button" @click="createAccount()"><svg x-icon="plus"></svg><span x-text="Proto.t('create')"></span></button></div>
+        <div class="table-wrap">
+          <table class="table">
+            <colgroup><col class="name-column"><col class="balance-column"><col class="allowance-column"><col><col class="actions-column"></colgroup>
+            <thead><tr><th x-text="Proto.t('name')"></th><th class="numeric" x-text="Proto.t('balance')"></th><th class="numeric" x-text="Proto.t('allowance')"></th><th x-text="Proto.t('status')"></th><th><span class="visually-hidden" x-text="Proto.t('actions')"></span></th></tr></thead>
+            <tbody>
+              <template x-for="account in accounts" :key="account.id">
+                <tr class="clickable" @click="openRow($event, account.id)">
+                  <td><span class="name-cell"><a :href="`../account-details/index.html?account=${encodeURIComponent(account.id)}`" :aria-label="account.name"><span class="avatar avatar-small" x-avatar="account"></span><span class="account-identity"><span class="account-name" x-text="account.name"></span><span class="mobile-status" x-text="Proto.t(statusKey(account))"></span></span></a></span></td>
+                  <td class="numeric"><template x-if="Proto.balance(account) === null"><span>–</span></template><template x-if="Proto.balance(account) !== null"><span x-amount="Proto.balance(account)"></span></template></td>
+                  <td class="numeric allowance"><template x-if="Proto.allowanceStatus(account).configured"><span><span x-amount="Proto.allowanceStatus(account).amount"></span><span x-text="` ${Proto.t('monthly')}`"></span></span></template><template x-if="!Proto.allowanceStatus(account).configured"><span x-text="Proto.t('noAllowance')"></span></template></td>
+                  <td class="status" x-text="Proto.t(statusKey(account))"></td>
+                  <td class="actions-cell"><a class="icon-button" :href="`../account-details/index.html?account=${encodeURIComponent(account.id)}`" :aria-label="Proto.t('openNamed', { name: account.name })" :title="Proto.t('openNamed', { name: account.name })"><svg x-icon="right"></svg></a></td>
+                </tr>
+              </template>
+            </tbody>
+          </table>
+        </div>
+        <template x-if="archivedAccounts.length">
+          <section>
+            <h2 class="archived-heading" x-text="Proto.t('scheduledDeletion')"></h2>
+            <div class="table-wrap">
+              <table class="table archived-table">
+                <colgroup><col class="name-column"><col><col class="actions-column"></colgroup>
+                <thead><tr><th x-text="Proto.t('name')"></th><th x-text="Proto.t('deletionDate')"></th><th><span class="visually-hidden" x-text="Proto.t('actions')"></span></th></tr></thead>
+                <tbody>
+                  <template x-for="account in archivedAccounts" :key="account.id">
+                    <tr class="clickable" @click="openRow($event, account.id)">
+                      <td><span class="name-cell"><a :href="`../account-details/index.html?account=${encodeURIComponent(account.id)}`"><span class="avatar avatar-small" x-avatar="account"></span><span class="account-name" x-text="account.name"></span></a></span></td>
+                      <td class="archive-date" x-text="Proto.date(account.purgeAtUtc, false)"></td>
+                      <td class="actions-cell"><a class="icon-button" :href="`../account-details/index.html?account=${encodeURIComponent(account.id)}`" :aria-label="Proto.t('openNamed', { name: account.name })" :title="Proto.t('openNamed', { name: account.name })"><svg x-icon="right"></svg></a></td>
+                    </tr>
+                  </template>
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </template>
+      </div>
+    </template>
+  </div>
   <script src="../shared/data.js"></script>
   <script src="../shared/prototype.js"></script>
   <script src="../shared/account-create.js"></script>
-  <script>
-    const view = document.getElementById('view');
-
-    function render() {
-      if (!PM.isManager()) {
-        view.innerHTML = `<div class="message message-info">${PM.icon('info')}<div class="message-body"><span>${PM.esc(PM.t('managersOnly'))}</span><a href="../accounts-overview/index.html">${PM.esc(PM.t('toOverview'))}</a></div></div>`;
-        return;
-      }
-
-      const rows = PM.accountsByName().map(account => {
-        const balance = PM.balance(account);
-        const allowance = PM.allowanceStatus(account);
-        return `<tr class="clickable" data-account="${account.id}">
-          <td><span class="name-cell"><a href="../account-details/index.html?account=${account.id}" aria-label="${PM.esc(account.name)}">${PM.avatar(account, true)}<span class="account-identity"><span class="account-name">${PM.esc(account.name)}</span><span class="mobile-status">${PM.esc(balance === null ? PM.t('notInitialized') : PM.t('active'))}</span></span></a></span></td>
-          <td class="numeric">${balance === null ? '–' : PM.amountHtml(balance)}</td>
-          <td class="numeric allowance">${allowance.configured ? PM.t('perMonth', { amount: PM.amountHtml(allowance.amount) }) : PM.esc(PM.t('noAllowance'))}</td>
-          <td class="status">${PM.esc(balance === null ? PM.t('notInitialized') : PM.t('active'))}</td>
-          <td class="actions-cell"><a class="icon-button" href="../account-details/index.html?account=${account.id}" aria-label="${PM.esc(PM.t('openNamed', { name: account.name }))}" title="${PM.esc(PM.t('openNamed', { name: account.name }))}">${PM.icon('right')}</a></td>
-        </tr>`;
-      }).join('');
-      const archived = PM.archivedAccountsByName().map(account => `<tr class="clickable" data-account="${account.id}">
-        <td><span class="name-cell"><a href="../account-details/index.html?account=${account.id}">${PM.avatar(account, true)}<span class="account-name">${PM.esc(account.name)}</span></a></span></td>
-        <td class="archive-date">${PM.esc(PM.date(account.purgeAtUtc, false))}</td>
-        <td class="actions-cell"><a class="icon-button" href="../account-details/index.html?account=${account.id}" aria-label="${PM.esc(PM.t('openNamed', { name: account.name }))}" title="${PM.esc(PM.t('openNamed', { name: account.name }))}">${PM.icon('right')}</a></td>
-      </tr>`).join('');
-      view.innerHTML = `<div class="page-header"><h1 class="page-title">${PM.esc(PM.t('accounts'))}</h1><button class="button button-primary" type="button" id="create">${PM.icon('plus')}${PM.esc(PM.t('create'))}</button></div>
-        <div class="table-wrap"><table class="table"><colgroup><col class="name-column"><col class="balance-column"><col class="allowance-column"><col><col class="actions-column"></colgroup><thead><tr><th>${PM.esc(PM.t('name'))}</th><th class="numeric">${PM.esc(PM.t('balance'))}</th><th class="numeric">${PM.esc(PM.t('allowance'))}</th><th>${PM.esc(PM.t('status'))}</th><th><span class="visually-hidden">${PM.esc(PM.t('actions'))}</span></th></tr></thead><tbody>${rows}</tbody></table></div>
-        ${archived ? `<h2 class="archived-heading">${PM.esc(PM.t('scheduledDeletion'))}</h2><div class="table-wrap"><table class="table archived-table"><colgroup><col class="name-column"><col><col class="actions-column"></colgroup><thead><tr><th>${PM.esc(PM.t('name'))}</th><th>${PM.esc(PM.t('deletionDate'))}</th><th><span class="visually-hidden">${PM.esc(PM.t('actions'))}</span></th></tr></thead><tbody>${archived}</tbody></table></div>` : ''}`;
-      document.getElementById('create').addEventListener('click', () => PMAccountCreate.open(account => {
-        render();
-        PM.toast(PM.t('created', { name: account.name }));
-      }));
-      view.querySelectorAll('tr[data-account]').forEach(row => row.addEventListener('click', event => {
-        if (!event.target.closest('a, button')) {
-          location.href = `../account-details/index.html?account=${row.dataset.account}`;
-        }
-      }));
-    }
-
-    PM.init({
-      active: 'accounts',
-      title: 'accounts',
-      render,
-      strings: {
-        en: { ...PMAccountCreate.strings.en, scheduledDeletion: 'Scheduled for deletion', deletionDate: 'Deletion date', openNamed: 'Open account {name}', managersOnly: 'Only Managers can manage accounts.', toOverview: 'Go to the overview', balance: 'Balance', allowance: 'Allowance', perMonth: '{amount} monthly', noAllowance: 'No monthly allowance', status: 'Status', actions: 'Actions', active: 'Active', edit: 'Edit', editNamed: 'Edit {name}', created: 'Account {name} created.', saved: 'Account {name} saved.' },
-        de: { ...PMAccountCreate.strings.de, scheduledDeletion: 'Zur Löschung vorgemerkt', deletionDate: 'Löschdatum', openNamed: 'Konto {name} öffnen', managersOnly: 'Nur Manager können Konten verwalten.', toOverview: 'Zur Übersicht', balance: 'Kontostand', allowance: 'Taschengeld', perMonth: '{amount} monatlich', noAllowance: 'Kein monatliches Taschengeld', status: 'Status', actions: 'Aktionen', active: 'Aktiv', edit: 'Bearbeiten', editNamed: '{name} bearbeiten', created: 'Konto {name} angelegt.', saved: 'Konto {name} gespeichert.' }
-      }
-    });
-  </script>
+  <script src="accounts.js"></script>
 </body>
 </html>

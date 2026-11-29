@@ -14,20 +14,23 @@
   </style>
 </head>
 <body>
-  <main id="view"></main>
+  <main id="view">
+    <div class="review-host">
+      <img src="../../assets/images/monkey.png" alt="POCKET MONkEY">
+      <div class="review-controls">
+        <button class="button button-secondary" type="button" data-about aria-haspopup="dialog"><svg x-icon="info"></svg><span x-text="Proto.t('about')"></span></button>
+        <a href="../login/index.html" x-text="Proto.t('signIn')"></a>
+      </div>
+    </div>
+  </main>
   <script src="../shared/data.js"></script>
   <script src="../shared/prototype.js"></script>
   <script>
-    function render() {
-      document.getElementById('view').innerHTML = `<div class="review-host"><img src="../../assets/images/monkey.png" alt="POCKET MONkEY"><div class="review-controls">
-        <button class="button button-secondary" type="button" data-about aria-haspopup="dialog">${PM.icon('info')}${PM.esc(PM.t('about'))}</button>
-        <a href="../login/index.html">${PM.esc(PM.t('signIn'))}</a>
-      </div></div>`;
-    }
-
-    PM.init({ shell: false, title: 'about', render, strings: { en: { signIn: 'Sign in' }, de: { signIn: 'Anmelden' } } });
-    document.querySelector('[data-about]').focus();
-    PM.openAbout();
+    document.addEventListener('alpine:initialized', () => {
+      document.querySelector('[data-about]').focus();
+      Proto.openAbout();
+    }, { once: true });
+    Proto.init({ shell: false, title: 'about', view: () => ({}), strings: { en: { signIn: 'Sign in' }, de: { signIn: 'Anmelden' } } });
   </script>
 </body>
 </html>

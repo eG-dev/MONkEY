@@ -8,9 +8,9 @@ link it from the project's agent instructions so it is found reliably.
 Use exactly one canonical profile inside the skill; do not duplicate it in
 project documentation. Keep design artifacts and the design index in their
 project locations and link to them from the profile. The explicit link from
-`AGENTS.md`, `.github/copilot-instructions.md` (or equivalent agent instructions)
-takes priority over directory discovery. This file defines the contract; it is
-not the project's filled-in profile. See the skill's [repository integration guide](../SKILL.md#repository-integration).
+`AGENTS.md` (or equivalent agent instructions) takes priority over directory
+discovery. This file defines the contract; it is not the project's filled-in
+profile. See the skill's [repository integration guide](../SKILL.md#repository-integration).
 
 ## Shared and Project Files
 
@@ -44,7 +44,7 @@ new project's profile in that project's own workspace.
 | States and themes | Review states and supported themes | Detect; propose loading, empty, error and success |
 | Breakpoints | Phone/desktop verification widths | Ask; propose 360px and the desktop width |
 | Design tokens | Location of the design system (tokens, guides, specimens) per the [design-system contract](design-system.md) | Detect; otherwise start from the shared design-system starter when the design system is in scope |
-| Prototype runtime | Prototype location, shared runtime, integrated entry and helpers | Detect; create a minimal offline runtime during setup |
+| Prototype runtime | Prototype location, shared runtime, integrated entry and helpers; behavior library and local license/provenance path (none is valid), and, for desktop targets, how window sizes and native chrome map to viewports | Detect; create a minimal offline plain HTML/CSS/JavaScript runtime during setup; offer the skill's Alpine.js asset when declarative interactions would help |
 | Shared helpers | Inventory of reusable UI behavior, styles and utilities, with scope and concrete source/usage links | Inspect the relevant runtime and nearby consumers; record none found rather than inventing helpers |
 | Implementation | Application stack, conventions and verification requirements | Detect; ask before implementation |
 
@@ -136,7 +136,7 @@ Artifact READMEs describe the current design and its verification.
 - States/themes: <list>
 - Breakpoints: <widths>
 - Tokens: <path>; contrast/pattern docs: <paths>
-- Prototypes: <view path>; shared runtime: <path>; integrated entry: <path>
+- Prototypes: <view path>; shared runtime: <path>; integrated entry: <path>; behavior library: <none, or name/version and local script, license and provenance paths>; desktop viewport mapping: <window sizes and native chrome, desktop targets only>
 - Shared helpers: <purpose; prototype/application/both; source and style links; usage docs or consumer, repeated per helper; or "none found">
 - Implementation: <stack>; verification: <requirements>
 - Scope vocabulary: <attributes, values and order>

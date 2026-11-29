@@ -21,7 +21,7 @@ and runtime helpers.
 2. Read the project's decision records, design index and approval register named in the profile.
    Project decisions override the profile; the profile overrides the defaults
    in this skill ([precedence](references/project-profile.md#precedence)).
-3. Before any design work, including direct prototype and small-change paths,
+3. Before any design work, including small changes,
    read the profile's design guide and applicable component/pattern notes, plus
    the relevant parts of its brand standard when one is configured, then
    inspect the affected view's existing prototype and nearby application
@@ -44,22 +44,22 @@ and runtime helpers.
 
 | Request | Go to |
 | --- | --- |
-| New view or structural change | [Understand](#1-understand-the-change); choose wireframe or direct prototype by review value |
+| New view or structural change | [Understand](#1-understand-the-change); create missing wireframes and update affected ones |
 | Revise wireframe notes | [Wireframe](#2-wireframe), [annotation scopes](#annotation-scopes) |
 | Notes arranged by the user | Run [source checks](references/drawio-conventions.md#source-checks); present the source for review |
 | Wireframe approved | [Cleanup and export](#drawing-and-review), then [record approval](#6-finish) |
-| Small layout adjustment, interaction, state or text detail | [Click prototype](#3-click-prototype), [Verify](#5-verify) |
+| Small layout adjustment, interaction, state or text detail | [Understand](#1-understand-the-change), then [Click prototype](#3-click-prototype) and [Verify](#5-verify) |
 | Prototype approved | [Record approval](#6-finish); hand off for implementation |
-| Color, typography, spacing or component pattern | [Design system](#4-design-system), [Verify](#5-verify) |
+| Color, typography, spacing or component pattern | [Understand](#1-understand-the-change), [Design system](#4-design-system), [Verify](#5-verify) |
 | No design setup or profile yet | [Set up a project](#set-up-a-project) |
 
 ## Workflow Overview
 
 ```mermaid
 flowchart LR
-  S[Understand the change] --> Q{Wireframe requested or update justified<br>by current + accumulated changes?}
+  S[Understand the change] --> Q{Wireframe missing or<br>described aspect affected?}
   Q -- yes --> D[Wireframe draft]
-  Q -- no --> P[Click prototype draft]
+  Q -- no, current wireframe approved --> P[Click prototype draft]
   D --> N[User arranges notes]
   N --> W{Wireframe approved?}
   W -- changes --> D
@@ -67,14 +67,14 @@ flowchart LR
   C --> P
   P --> V[Verify standalone<br>then integrated]
   V --> R{Prototype approved?}
-  R -- structural change --> Q
-  R -- detail change --> P
+  R -- changes --> Q
   R -- yes --> I[Implementation<br>verified end to end]
 ```
 
 View state, ordered: `wireframe draft` → `wireframe approved` → `prototype draft` →
 `prototype approved` → `implemented`. Views without a wireframe start at
-`prototype draft`. Changing a wireframe returns the view to `wireframe draft`;
+`wireframe draft`. The unchanged-wireframe path requires a current, approved wireframe.
+Changing a wireframe returns the view to `wireframe draft`;
 changing only the prototype returns it to `prototype draft`. Track the state per
 view in the [approval register](references/project-profile.md#approval-register);
 Git history keeps earlier versions, so do not number revisions.
@@ -87,9 +87,10 @@ Default rules; a project's decision records may strengthen or override them.
   Feedback, requested corrections, arrangement confirmation, policy acceptance,
   "proceed" and passing checks are not approval.
 - Earlier approvals remain history and never carry over to a changed revision.
-- When a wireframe is created or changed for this change, require its approval
-  and cleaned, inspected preview before the prototype. Skipping a low-value
-  wireframe update does not require wireframe approval. Always require prototype
+- Require a current, approved wireframe before prototype work. When a wireframe
+  is created or changed, require its explicit approval and cleaned, inspected
+  preview before the prototype. An unchanged, still accurate and approved wireframe
+  needs no new approval. Always require prototype
   approval before implementation. Both named current artifacts may be approved together.
 - Before each dependent step, check the approval register for the prerequisite's
   approval. Present drafts with verification evidence. After corrections,
@@ -100,18 +101,17 @@ Default rules; a project's decision records may strengthen or override them.
 
 ### Repository integration
 
-- Install the shared skill, references and starter assets in the agent's supported
-  skill directory, such as `.github/skills/ui-ux-design/` or `.agents/skills/ui-ux-design/`.
+- Install the shared skill, references and starter assets under
+  `.agents/skills/ui-ux-design/` (or the agent's supported skill directory).
   Keep this reusable bundle project-neutral; do not copy another project's profile.
 - Keep exactly one project profile at `references/<project>.md` inside the skill.
   The shared `references/project-profile.md` is the contract/template, not a
   configured profile. Keep design artifacts and the design index in project
   documentation, linked from this profile; do not duplicate the profile there.
-- In the repository's `AGENTS.md`, `.github/copilot-instructions.md` or equivalent
-  agent instructions, link both the skill and the chosen profile explicitly and
-  require reading them together. That link is the primary discovery route; the
-  skill's `references/` lookup is only a fallback. Keep repository-specific links
-  out of the shared skill.
+- In the repository's `AGENTS.md` or equivalent agent instructions, link both the
+  skill and the chosen profile explicitly and require reading them together.
+  That link is the primary discovery route; the skill's `references/` lookup is
+  only a fallback. Keep repository-specific links out of the shared skill.
 - Ask the agent to "set up the design workflow" using the steps below. Reuse an
   existing profile, design index, design system and prototype runtime; starter
   assets are only for missing foundations, never replacements for existing work.
@@ -127,11 +127,15 @@ Default rules; a project's decision records may strengthen or override them.
    never invent them.
 3. Reuse the existing design index, or create one. Create the approval register
    with the [required fields](references/project-profile.md#approval-register) if it is missing.
-4. When a wireframe adds review value, start it from the [template](assets/wireframe-template.drawio).
+4. Create missing wireframes from the [template](assets/wireframe-template.drawio)
+   for views in scope; update existing ones wherever a described aspect is affected.
 5. Create a minimal offline prototype runtime when the requested work needs it.
    If the project has no design system, start one from the
    [design-system starter](assets/design-system/) following the
    [design-system contract](references/design-system.md).
+   When the project selects Alpine.js, copy the complete
+   [interaction-engine asset folder](assets/interaction-engine/alpinejs/) into
+   its shared runtime and preserve the license and provenance files.
 6. Link the profile from the project's agent instructions.
 
 ## 1. Understand the change
@@ -142,39 +146,32 @@ Default rules; a project's decision records may strengthen or override them.
 
 | Change | Wireframe | Prototype | Design system |
 | --- | --- | --- | --- |
-| New view | Create when rough layout review adds value; PNG after approval | New page | Only if new patterns are needed |
-| Substantial layout, sections, navigation, new controls | Create/update when structural review adds value | Update | — |
-| Small layout adjustments, validation, states, texts, dialog details, interaction | May skip only while the cumulative mismatch remains minor | Update | — |
-| Colors, typography, spacing, component pattern | — | Update affected pages | Update tokens and guides |
-| Shell (toolbar, navigation, user menu) | Apply the same review-value decision to the shell wireframe | Shared shell prototype | If tokens change |
+| New view | Required: create; PNG after approval | New page | Only if new patterns are needed |
+| Substantial layout, sections, navigation, new controls | Create if missing; update affected drawing and notes | Update | — |
+| Small layout adjustments, validation, states, texts, dialog details, interaction | Create if missing; update every affected aspect it describes | Update | — |
+| Colors, typography, spacing, component pattern | Create if missing; update if a described aspect is affected | Update affected pages | Update tokens and guides |
+| Shell (toolbar, navigation, user menu) | Required: create/update the shell wireframe as affected | Shared shell prototype | If tokens change |
 
-Use a wireframe first when agreeing on structure, navigation, hierarchy or a
-workflow would materially help review. For smaller changes, or a clear layout
-where a wireframe adds little value, start directly with the prototype. Do not
-require a drawing update solely because a wireframe exists. State the chosen
-path and why; ask only when the review value or scope is unclear. This choice
-does not bypass an already pending wireframe review or explicit user request.
+Wireframes are mandatory for every view in scope. Create missing wireframes
+before prototype work, including when revisiting an existing view. Compare the
+drawing and notes with the current design and proposed change. Update every
+aspect they describe that is affected, however small the change; there is no
+minor-change or accumulated-mismatch exception. Reconcile existing mismatches
+in the affected scope as well. A stale-reference note does not replace an update.
 
-Before each decision to skip, compare the wireframe with the current prototype
-and proposed change, including all previously skipped changes. Judge their
-cumulative effect, not just the size of the latest change. Once the accumulated
-mismatch justifies an adjustment, updating the wireframe is mandatory and cannot
-be skipped again. Reconcile the affected drawing and notes with the combined
-changes, obtain explicit approval, then clean, export and inspect its preview
-before proceeding with the prototype change. Resolve the recorded mismatches
-only after they have been incorporated; retaining a stale-reference note is not
-a substitute for this required update.
-
-If an existing wireframe is not updated and no longer matches the prototype,
-record the mismatch and affected scope in the view's register *Note*,
-naming the newer prototype change. Preserve the earlier wireframe approval
-as history for that version; do not present it as an accurate, approved
-representation of the changed design. Unaffected wireframes need no status change.
+An accurate wireframe needs no edit when the change affects only details it does
+not describe. Keep wireframes rough rather than duplicating every prototype detail.
+State what must be created or updated, or why the existing wireframe remains accurate.
+Do not bypass a pending wireframe review. After creating or changing a source,
+obtain explicit approval, then clean, export and inspect before prototype work.
+Resolve mismatch notes only after reconciliation; preserve earlier approvals as
+history, not approval of changed artifacts. Unaffected wireframes need no status change.
 
 ## 2. Wireframe
 
 - Wireframes are always draw.io sources (`.drawio`); projects do not choose another tool. Use one source per substantially different view layout, with one desktop main-content viewport at the profile's width. Keep shared shell chrome in its own wireframe. Start from the [template](assets/wireframe-template.drawio) and follow the [draw.io conventions](references/drawio-conventions.md); a profile may override only their house-style values.
 - Write all wireframe text in English, including UI labels, placeholders, notes and connector labels. Product localization applies to prototypes and the application, not wireframes.
+- When a project provides dialog masters, use the complete matching template for each concrete dialog: inactive background, frame, header, body and footer. Draw the dialog-specific title, chosen icon and actual action buttons in place; omit an explicitly absent icon and restore the normal title inset. A body-only drawing with textual icon/title/action metadata is not sufficient. Link the canonical master from the owning README rather than creating a competing master.
 - For each note, ask whether the detail affects what users see or can do, or is needed to decide the layout. Keep only that key behavior or critical constraint, briefly. Detailed interactions, validation, errors and edge cases belong in the prototype; enduring business and security rules belong in authoritative decisions. Do not discard requirements when shortening notes.
 - Omit notes that merely describe what the drawing already shows, such as a visible tab, even after a change.
 
@@ -209,9 +206,15 @@ Open confirmation full-screen.
 
 ## 3. Click prototype
 
-- Build an offline prototype from requirements and existing design references, using the approved wireframe when one is part of this change. Use the profile's shared shell, components, formatting helpers, tokens and fictional data. Keep assets local; reuse existing helpers rather than creating parallel ones.
+- Build an offline prototype from requirements, existing design references and the current approved wireframe. Create missing wireframes and update affected ones through their approval gate first. Use the profile's shared shell, components, formatting helpers, tokens and fictional data. Keep assets local; reuse existing helpers rather than creating parallel ones.
+- Keep prototype technology neutral to the target stack (web, desktop such as WPF, or Blazor): plain HTML, CSS and JavaScript that open from the file system without a build step, styled only through the project's design tokens. Do not adopt CSS or component frameworks that impose their own look or utility vocabulary (for example Bootstrap, Foundation or Tailwind).
+- When declarative interactions are useful, prefer the skill's optional Alpine.js starter in `assets/interaction-engine/alpinejs/`. It is behavior-only and has no build step. Copy the local classic script, its license and provenance README into the project's prototype runtime; never use a CDN. A project may instead keep plain JavaScript or choose no interaction library. Record the choice and local path in its profile. Use the same interaction patterns in browser prototypes regardless of whether the target application uses WPF, Angular, Blazor or another framework; for desktop targets, map window sizes and native chrome to the profile's prototype viewports.
 - Maintain an integrated application entry that composes the existing views, not a specimen gallery. Keep standalone views usable, the directly opened shell neutral and chrome unduplicated. Preserve role, language, theme and fictional data through actual navigation. Keep implementation notes outside the review surface.
-- Put prototype-only controls and context in one shared review panel per prototype runtime, not in per-view settings dialogs or inside the reviewed layout. A small circular button in a movable corner opens a non-modal panel centered near the top; a keyboard shortcut hides or shows the button for clean screenshots. Each view registers *Settings* (language, theme, direction when standalone), *States* (sample states, failure switches, reset) and *About this view* (purpose, simulation boundaries, links to README, wireframe and approval register). In an integrated entry, only the shell shows the panel; embedded views register through the validated message channel. Label the panel as review tooling in the project's review language. If the project has none, start from the [prototype-review starter](assets/prototype-review/) (`prototype-review.js`, `prototype-review.css`, wired up in `example.html`); its styles use the design-system tokens with fallbacks.
+- Put prototype-only controls and context in one shared review panel per prototype runtime, not in per-view settings dialogs or inside the reviewed layout. A small circular button in a movable corner opens a non-modal overlay; a keyboard shortcut hides or shows the button for clean screenshots.
+- The overlay itself must be movable independently of the corner button, not locked to the center. Provide a draggable header and a keyboard-accessible way to reposition it. Keep its header, tabs and controls reachable within the viewport after moving or resizing.
+- Organize the categories as tabs: *Settings* (language, theme, direction when standalone), *States* (sample states, failure switches, reset) and *About this view* (purpose, simulation boundaries, links to README, wireframe and approval register). Show only the selected tab's content; use accessible tab/tabpanel relationships, selected state and keyboard navigation. Switching tabs must preserve control values and view state.
+- Give scenarios descriptive labels identifying the affected area, plus a short explanation below the selector. Explain required navigation, dialog opening or submission when an effect is not immediate; preserve existing internal scenario IDs.
+- In an integrated entry, only the shell shows the panel; embedded views register through the validated message channel. Keep shell and active-view controls identifiable within the category tabs. Label the panel as review tooling in the project's review language. Reuse the existing helper; when none exists, use the [prototype-review starter](assets/prototype-review/) (`prototype-review.js`, `prototype-review.css`, wired up in `example.html`), whose styles use the design-system tokens with fallbacks.
 - Demonstrate loading, empty, error/retry, validation, submitting, success and failure with retained input where applicable, plus the profile's permissions, languages, themes and breakpoints.
 - Prototypes illustrate behavior and layout intent; they do not enforce security or define business rules. Their markup and incidental visual details are not production specifications.
 
@@ -232,6 +235,8 @@ Check the focused standalone prototype first, then the integrated entry through
 actual navigation. Exercise changed flows, owning-view dialogs, shell context and
 the profile's matrix of roles, languages, themes, states and breakpoints. Check
 keyboard and focus behavior, overflow and console errors.
+For review-panel changes, also verify independent overlay movement, viewport
+containment, tab keyboard navigation and retained values when switching tabs.
 
 Record evidence separately for standalone and integrated checks. Standalone
 success alone is insufficient; report blocked checks rather than claiming full
@@ -250,7 +255,7 @@ verification. Passing checks are not design approval.
 - Artifact READMEs describe the current design and its verification and link to the register instead of repeating status or keeping revision histories. Complete wireframe cleanup/export without a separate request. Report pending work.
 - Summarize changes and actual verification; list open business questions rather than deciding them in the design.
 - If an artifact is still a draft, state what awaits review. Do not infer approval from feedback or a general instruction to continue.
-- After the view reaches `prototype approved`, hand off implementation with the approved versions, open questions and the states and flows that need application tests. Identify any older wireframe that no longer matches. Follow the profile's implementation and verification conventions. Set the view to `implemented` once the application is built and verified.
+- After the view reaches `prototype approved`, hand off implementation with the approved versions, open questions and the states and flows that need application tests. Reconcile any remaining affected wireframe mismatch before handoff. Follow the profile's implementation and verification conventions. Set the view to `implemented` once the application is built and verified.
 
 ## Implementation Handoff
 

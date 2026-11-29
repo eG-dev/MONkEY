@@ -391,9 +391,13 @@ for (const activeAllowance of [false, true]) {
 
     await signIn(page, manager, `/accounts/${account.id}`);
 
-    await expect(page.locator('#account-details-credit-outstanding')).toHaveRole('status');
-    await expect(page.locator('#account-details-credit-outstanding')).toHaveCSS('color', 'rgb(196, 53, 43)');
-    await expect(page.locator('#account-details-credit-outstanding')).not.toHaveClass(/message-danger/);
+    await expect(page.locator('#account-details-credit-outstanding')).toHaveRole('alert');
+    await expect(page.locator('#account-details-credit-outstanding')).toHaveClass(/message-danger/);
+    await expect(page.locator('#account-details-credit-outstanding').getByText('+1.25 €', { exact: true })).toHaveCSS(
+      'color',
+      'rgb(196, 53, 43)',
+    );
+    await expect(page.locator('#account-details-credit-outstanding')).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
     await expect(page.locator('#account-details-credit-outstanding')).toContainText(
       `+1.25 € for ${state.outstandingExecution.businessMonth} failed.`,
     );
@@ -492,6 +496,7 @@ for (const activeAllowance of [false, true]) {
       expect(memberState.recentExecutions.every((run: { attempts: number | null; lastAttemptAtUtc: string | null; errorCode: string | null }) =>
         run.attempts === null && run.lastAttemptAtUtc === null && run.errorCode === null)).toBe(true);
 
+      await expect(memberPage.locator('#account-details-credit-outstanding')).toHaveRole('alert');
       await expect(memberPage.locator('#account-details-credit-outstanding')).toContainText(
         `+1.25 € for ${state.outstandingExecution.businessMonth} failed.`,
       );

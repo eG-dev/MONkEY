@@ -66,6 +66,7 @@ Before presenting a draft, check:
 
 - well-formed XML, unique cell IDs and valid connector sources/targets;
 - viewport first, dashed and at the agreed width;
+- concrete dialogs show the full matching master structure, actual title, chosen icon (or its explicit absence) and ordered action buttons, not a body-only drawing with a definition block;
 - notes entirely outside the viewport, without overlapping controls or other notes;
 - one arrow per annotated area and readable text;
 - 500 px note width (unless a profile overrides it) and arrows glued to a note edge center and their target;

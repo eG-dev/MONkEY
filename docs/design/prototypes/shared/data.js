@@ -1,5 +1,5 @@
 // Fictional seed data for the click prototypes. Amounts are integer minor units (cents).
-window.PM_SEED = () => {
+window.PROTO_SEED = () => {
   const entry = (at, type, amount, comment = '', by = 'Mara Example') => ({ at, type, amount, comment, by });
   const allowance = (month, amount) => entry(`2026-${month}-01T00:00:00+02:00`, 'allowance', amount, '', 'automatic');
 

@@ -11,15 +11,15 @@
   </style>
 </head>
 <body>
-  <div id="view"></div>
+  <div id="view">
+    <div class="placeholder"><p x-text="Proto.t('placeholder')"></p></div>
+  </div>
   <script src="../shared/data.js"></script>
   <script src="../shared/prototype.js"></script>
   <script>
-    PM.init({
+    Proto.init({
       title: 'shell',
-      render: () => {
-        document.getElementById('view').innerHTML = `<div class="placeholder"><p>${PM.esc(PM.t('placeholder'))}</p></div>`;
-      },
+      view: () => ({}),
       strings: {
         en: { shell: 'Application shell', placeholder: 'The main content container. Each view has its own prototype.' },
         de: { shell: 'Anwendungsrahmen', placeholder: 'Der Hauptinhaltsbereich. Jede Ansicht hat einen eigenen Prototyp.' }

@@ -27,11 +27,15 @@ stylesheet, Roboto fonts, and logo.
 ## Review panel
 
 Prototype-only controls are in the shared review panel: open it with the round
-button in a page corner (Alt+Shift+R hides or shows the button).
+button in a page corner (Alt+Shift+R hides or shows the button). Drag its header
+or focus the **Prototype review** title and use arrow keys to position the overlay independently.
+The three categories are keyboard-accessible tabs and retain their values when
+switching between them.
 
 - Settings: language, theme, signed-in sample user (Manager Mara or Member Emma)
   and navigation mode (auto, compact, wide).
-- States: the view's sample states where it has any, **Next save fails** to
+- States: **Preview scenario** where the view has sample states, with an
+  explanation below the selector; **Next save fails** to
   review error and retry handling once, and **Reset prototype data**.
 - About this view: purpose and links to its wireframes, the
   [prototype notes](../README.md#review-panel) and the

@@ -214,16 +214,15 @@
               @let amountStart = sentence.indexOf(formattedAmount);
 
               <div
-                class="credit-run-outstanding"
-                [class.credit-run-failed]="failed"
-                [class.message]="!failed"
+                class="message credit-run-outstanding"
+                [class.message-danger]="failed"
                 [class.message-info]="!failed"
                 [attr.id]="credit.businessMonth === configuration.outstandingExecution?.businessMonth ? 'account-details-credit-outstanding' : null"
-                role="status"
+                [attr.role]="failed ? 'alert' : 'status'"
               >
                 <span class="icon" [class.icon-circle-alert]="failed" [class.icon-info]="!failed" aria-hidden="true"></span>
                 <div class="message-body">
-                  <span>{{ sentence.slice(0, amountStart) }}<span [class.positive]="!failed">{{ formattedAmount }}</span>{{ sentence.slice(amountStart + formattedAmount.length) }}</span>
+                  <span>{{ sentence.slice(0, amountStart) }}<span [class.positive]="!failed" [class.credit-run-failed-amount]="failed">{{ formattedAmount }}</span>{{ sentence.slice(amountStart + formattedAmount.length) }}</span>
 
                   @if (auth.isManager()) {
                     @if (credit.lastAttemptAtUtc; as attemptedAt) {

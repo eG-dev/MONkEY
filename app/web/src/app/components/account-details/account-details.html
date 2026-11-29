@@ -295,7 +295,9 @@
           </div>
         </section>
 
-        <app-account-allowance [account]="current" />
+        @if (current.balance !== null) {
+          <app-account-allowance [account]="current" />
+        }
 
         @if (auth.isManager() && !current.purgeAtUtc) {
           @if (current.balance === null) {

@@ -26,89 +26,68 @@
   </style>
 </head>
 <body>
-  <div id="view"></div>
+  <div id="view">
+    <div class="page-header">
+      <h1 class="page-title" x-text="Proto.t('overview')"></h1>
+      <a href="../accounts/index.html" x-show="manager"><span class="manage-long" x-text="Proto.t('manageAccounts')"></span><span class="manage-short" x-text="Proto.t('manage')"></span><svg x-icon="forward"></svg></a>
+    </div>
+    <template x-if="state === 'loading'">
+      <ul class="cards" aria-busy="true" :aria-label="Proto.t('loading')">
+        <template x-for="placeholder in 4" :key="placeholder"><li class="skeleton skeleton-card"></li></template>
+      </ul>
+    </template>
+    <template x-if="state === 'error'">
+      <div class="message message-error" role="alert"><svg x-icon="error"></svg><div class="message-body"><span x-text="Proto.t('loadFailed')"></span><div><button class="button button-secondary" type="button" @click="retry()" x-text="Proto.t('tryAgain')"></button></div></div></div>
+    </template>
+    <template x-if="state !== 'loading' && state !== 'error'">
+      <div>
+        <template x-if="!accounts.length">
+          <div class="empty">
+            <strong x-text="Proto.t(manager ? 'empty' : 'memberEmpty')"></strong>
+            <template x-if="manager"><button class="button button-link" type="button" @click="createFirst()" x-text="Proto.t('createFirst')"></button></template>
+            <template x-if="!manager"><p x-text="Proto.t('memberEmptyBody')"></p></template>
+          </div>
+        </template>
+        <template x-if="accounts.length">
+          <ul class="cards">
+            <template x-for="account in accounts" :key="account.id">
+              <li>
+                <a class="card" :href="`../account-details/index.html?account=${encodeURIComponent(account.id)}`">
+                  <span class="card-head"><span class="avatar" x-avatar="account"></span><span class="card-name" x-text="account.name"></span></span>
+                  <span class="card-balance-group"><span class="card-label" x-text="Proto.t('balance')"></span><span class="card-balance" x-amount="Proto.balance(account)"></span></span>
+                  <span class="card-allowance">
+                    <template x-if="allowanceStatus(account).configured">
+                      <span>
+                        <span x-amount="allowanceStatus(account).amount"></span><span x-text="` ${Proto.t('monthly')}`"></span>
+                        <span class="allowance-execution" :class="{ 'allowance-execution-failed': creditFailed(account) }" x-text="creditStatus(account)"></span>
+                        <template x-if="account.allowanceScheduled">
+                          <span class="allowance-execution">
+                            <template x-if="account.allowanceScheduled.enabled">
+                              <span><span x-text="Proto.t('scheduledAllowance', { month: formatMonth(account.allowanceScheduled.effectiveMonth) })"></span><span x-amount="account.allowanceScheduled.amount"></span><span x-text="` ${Proto.t('monthly')}`"></span></span>
+                            </template>
+                            <template x-if="!account.allowanceScheduled.enabled"><span x-text="Proto.t('stopsFrom', { month: formatMonth(account.allowanceScheduled.effectiveMonth) })"></span></template>
+                          </span>
+                        </template>
+                      </span>
+                    </template>
+                    <template x-if="!allowanceStatus(account).configured">
+                      <span>
+                        <template x-if="account.allowanceScheduled?.enabled"><span><span x-amount="account.allowanceScheduled.amount"></span><span x-text="` ${Proto.t('scheduledMonthly', { month: formatMonth(account.allowanceScheduled.effectiveMonth) })}`"></span></span></template>
+                        <template x-if="!account.allowanceScheduled?.enabled"><span x-text="Proto.t('noAllowance')"></span></template>
+                      </span>
+                    </template>
+                  </span>
+                </a>
+              </li>
+            </template>
+          </ul>
+        </template>
+      </div>
+    </template>
+  </div>
   <script src="../shared/data.js"></script>
   <script src="../shared/prototype.js"></script>
   <script src="../shared/account-create.js"></script>
-  <script>
-    const view = document.getElementById('view');
-
-    function allowanceLine(account) {
-      const status = PM.allowanceStatus(account);
-      const scheduled = account.allowanceScheduled;
-      const month = scheduled ? new Intl.DateTimeFormat(PM.prefs.language === 'de' ? 'de-DE' : 'en-US', {
-        month: 'long', year: 'numeric', timeZone: 'UTC'
-      }).format(new Date(`${scheduled.effectiveMonth ?? '2026-11'}-01T12:00:00Z`)) : '';
-
-      if (!status.configured) {
-        if (scheduled?.enabled) {
-          return PM.t('scheduledMonthly', { amount: PM.amountHtml(scheduled.amount), month: PM.esc(month) });
-        }
-
-        return PM.esc(PM.t('noAllowance'));
-      }
-
-      const amount = PM.amountHtml(status.amount);
-      const failed = !status.credited && status.failed;
-      const state = status.credited ? PM.t('creditedOn', { date: PM.date(status.credited, false) })
-        : failed ? PM.t('creditFailed')
-        : PM.t('nextOn', { date: PM.date(status.next, false) });
-      const next = scheduled ? `<span class="allowance-execution">${scheduled.enabled
-        ? PM.t('scheduledAllowance', { month: PM.esc(month), amount: PM.amountHtml(scheduled.amount) })
-        : PM.esc(PM.t('stopsFrom', { month }))}</span>` : '';
-      return `${PM.t('perMonth', { amount })}<span class="allowance-execution${failed ? ' allowance-execution-failed' : ''}">${PM.esc(state)}</span>${next}`;
-    }
-
-    function render() {
-      const manager = PM.isManager();
-      const header = `<div class="page-header"><h1 class="page-title">${PM.esc(PM.t('overview'))}</h1>${manager ? `<a href="../accounts/index.html"><span class="manage-long">${PM.esc(PM.t('manageAccounts'))}</span><span class="manage-short">${PM.esc(PM.t('manage'))}</span>${PM.icon('forward')}</a>` : ''}</div>`;
-      const state = PM.prefs.viewState;
-
-      if (state === 'loading') {
-        view.innerHTML = `${header}<ul class="cards" aria-busy="true" aria-label="${PM.esc(PM.t('loading'))}">${'<li class="skeleton skeleton-card"></li>'.repeat(4)}</ul>`;
-        return;
-      }
-
-      if (state === 'error') {
-        view.innerHTML = `${header}<div class="message message-error" role="alert">${PM.icon('error')}<div class="message-body"><span>${PM.esc(PM.t('loadFailed'))}</span><div><button class="button button-secondary" type="button" id="retry">${PM.esc(PM.t('tryAgain'))}</button></div></div></div>`;
-        document.getElementById('retry').addEventListener('click', () => PM.savePrefs({ viewState: 'normal' }));
-        return;
-      }
-
-      const accounts = state === 'empty' ? [] : PM.accountsByName();
-
-      if (!accounts.length) {
-        view.innerHTML = `${header}<div class="empty"><strong>${PM.esc(PM.t(manager ? 'empty' : 'memberEmpty'))}</strong>${manager ? `<button class="button button-link" type="button" id="create-first">${PM.esc(PM.t('createFirst'))}</button>` : `<p>${PM.esc(PM.t('memberEmptyBody'))}</p>`}</div>`;
-
-        if (manager) {
-          document.getElementById('create-first').addEventListener('click', () => PMAccountCreate.open(account => {
-            location.href = `../account-details/index.html?account=${encodeURIComponent(account.id)}`;
-          }));
-        }
-
-        return;
-      }
-
-      view.innerHTML = `${header}<ul class="cards">${accounts.map(account => {
-        const balance = PM.money(PM.balance(account));
-        return `<li><a class="card" href="../account-details/index.html?account=${account.id}">
-          <span class="card-head">${PM.avatar(account)}<span class="card-name">${PM.esc(account.name)}</span></span>
-          <span class="card-balance-group"><span class="card-label">${PM.esc(PM.t('balance'))}</span><span class="card-balance ${balance.cls}">${PM.esc(balance.text)}</span></span>
-          <span class="card-allowance">${allowanceLine(account)}</span>
-        </a></li>`;
-      }).join('')}</ul>`;
-    }
-
-    PM.init({
-      active: 'overview',
-      title: 'overview',
-      states: ['normal', 'loading', 'empty', 'error'],
-      render,
-      strings: {
-        en: { ...PMAccountCreate.strings.en, memberEmpty: 'No accounts to show', memberEmptyBody: 'No active accounts are assigned to you. Ask a Manager if you need access to an account.', manageAccounts: 'Manage accounts', manage: 'Manage', balance: 'Balance', loading: 'Loading accounts', loadFailed: 'Accounts could not be loaded.', empty: 'No accounts yet', createFirst: 'Create first account', noAllowance: 'No monthly allowance', perMonth: '{amount} monthly', creditedOn: 'credited {date}', nextOn: 'next on {date}', creditFailed: 'credit failed', scheduledMonthly: '{amount} monthly from {month}', scheduledAllowance: 'From {month}: {amount} monthly', stopsFrom: 'Automatic allowance disabled from {month}' },
-        de: { ...PMAccountCreate.strings.de, memberEmpty: 'Keine Konten anzuzeigen', memberEmptyBody: 'Dir sind keine aktiven Konten zugewiesen. Bitte einen Manager, wenn du Zugriff auf ein Konto brauchst.', manageAccounts: 'Konten verwalten', manage: 'Verwalten', balance: 'Kontostand', loading: 'Konten werden geladen', loadFailed: 'Die Konten konnten nicht geladen werden.', empty: 'Noch keine Konten', createFirst: 'Erstes Konto anlegen', noAllowance: 'Kein monatliches Taschengeld', perMonth: '{amount} monatlich', creditedOn: 'gutgeschrieben am {date}', nextOn: 'nächste Gutschrift am {date}', creditFailed: 'Gutschrift fehlgeschlagen', scheduledMonthly: '{amount} monatlich ab {month}', scheduledAllowance: 'Ab {month}: {amount} monatlich', stopsFrom: 'Automatisches Taschengeld deaktiviert ab {month}' }
-      }
-    });
-  </script>
+  <script src="accounts-overview.js"></script>
 </body>
 </html>

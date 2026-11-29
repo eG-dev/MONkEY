@@ -18,6 +18,30 @@ reuse the established patterns and resolve their own policy prerequisites.
 and requires application-wide design acceptance as well as the existing
 security, verification, and operational gates.
 
+## Failed Credit-Run Alert (2026-11-29)
+
+Account Details shows a failed outstanding credit run as an error alert
+(`role="alert"`, danger message styling, error-colored amount); pending runs
+remain informational status messages. Manager-only attempt and reason details
+are unchanged.
+
+The Angular build and E2E type check passed. The focused assertions in
+`specs/accounts/allowance-execution.spec.ts` (`--grep "failure details"`) could
+not be run because the production-image build's NuGet restore again failed on an
+untrusted TLS certificate. Real-image verification remains pending.
+
+## Uninitialized Account Details (2026-11-28)
+
+The approved Account Details behavior is implemented in Angular. On active,
+uninitialized accounts, Managers retain the opening form and Members see the
+no-opening notice; Monthly allowance, Credit runs and transaction history are
+hidden. The initialized view remains unchanged.
+
+The Angular build, catalog validation and E2E type check passed. Focused
+Manager/Member E2E coverage was added, but could not be run because the
+production-image build's NuGet restore failed on an untrusted TLS certificate.
+Real-image verification remains pending.
+
 ## Create First Account (2026-11-28)
 
 The approved Overview empty state opens the shared account-creation dialog
