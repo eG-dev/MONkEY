@@ -54,7 +54,6 @@ try {
     JSON.stringify({
       schemaVersion: 1,
       coverage: 'complete',
-      releaseReview: 'reviewed',
       entries: [{ id: 'fixture', displayName: 'Fixture', componentIds: ['fixture'] }],
       components: [
         {
@@ -352,7 +351,6 @@ try {
   const manualCatalog = {
     schemaVersion: 1,
     coverage: 'partial',
-    releaseReview: 'pending',
     entries: [{ id: 'fixture', displayName: 'Fixture group', componentIds: ['managed', 'font'] }],
     components: [
       {
@@ -576,7 +574,7 @@ try {
     assert.throws(() => catalogCheck(), /Asset hash mismatch/);
     store(assetPath, asset);
   });
-  check('manual npm evidence and release review boundaries', () => {
+  check('manual npm evidence and release notice boundaries', () => {
     store('app/web/package-lock.json', JSON.stringify({ packages: { 'node_modules/fixture': { version: '1.0.0' } } }));
     const npm = catalogCheck((catalog) => {
       catalog.components[0].kind = 'npm';
@@ -585,26 +583,11 @@ try {
 
     assert.equal(npm.about.entries[0].components[0].version, '1.0.0');
     assert.throws(() => catalogCheck(undefined, { release: true }), /coverage is partial/);
-    assert.throws(
-      () =>
-        catalogCheck((catalog) => {
-          delete catalog.releaseReview;
-        }),
-      /Invalid notice release review/,
-    );
-    assert.throws(
-      () =>
-        catalogCheck((catalog) => {
-          catalog.releaseReview = 'complete';
-        }),
-      /Invalid notice release review/,
-    );
     const completed = catalogCheck((catalog) => {
       catalog.coverage = 'complete';
     });
 
     assert.equal(completed.about.coverage, 'complete');
-    assert.equal(completed.about.releaseReview, 'pending');
     assert(
       completed.bundle
         .toString('utf8')
@@ -619,17 +602,6 @@ try {
         catalogCheck(
           (catalog) => {
             catalog.coverage = 'complete';
-          },
-          { release: true },
-        ),
-      /review is pending/,
-    );
-    assert.throws(
-      () =>
-        catalogCheck(
-          (catalog) => {
-            catalog.coverage = 'complete';
-            catalog.releaseReview = 'reviewed';
             catalog.components[0].reviewStatus = 'unresolved';
           },
           { release: true },
@@ -639,12 +611,12 @@ try {
     const reviewed = catalogCheck(
       (catalog) => {
         catalog.coverage = 'complete';
-        catalog.releaseReview = 'reviewed';
       },
       { release: true },
     );
 
-    assert.equal(reviewed.about.releaseReview, 'reviewed');
+    assert.equal(reviewed.about.coverage, 'complete');
+    assert(!Object.hasOwn(reviewed.about, 'releaseReview'));
   });
 
   console.log(`PASS: ${passed} isolated About build-input checks`);
