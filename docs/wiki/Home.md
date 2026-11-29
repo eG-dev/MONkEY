@@ -31,7 +31,6 @@ Install and look after a POCKET MONkEY instance:
 
 - [Development and Testing](contributors/Development-and-Testing.md): local setup, locked builds, real-image tests and failure diagnostics.
 - [Translation Contributions](contributors/Translation-Contributions.md): catalog changes, language registration, completeness and layout review.
-- [Technical guide](../development.md): detailed development, recovery and operational procedures.
 
 ## For Maintainers
 
@@ -56,5 +55,4 @@ notices locally. See [the project license](../../LICENSE) and
 
 These guides describe the maintained deployment contract. For an exact release,
 use that release's digest-pinned deployment bundle and installation instructions.
-Architecture decisions remain in the [repository ADRs](../ADR/README.md), and
-unfinished acceptance work remains in the [finish-line plan](../../plans/migration/README.md).
+Architecture decisions remain in the [repository ADRs](../ADR/README.md).

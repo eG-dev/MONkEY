@@ -21,4 +21,4 @@ license must remain locally available without manually maintaining duplicate tex
 
 This refines [GitHub delivery](ADR-0006-github-delivery.md) and
 [project licensing](ADR-0018-project-license.md). Operational commands are documented
-in the [build guide](../development.md#build-metadata-and-license-generation).
+in the [build guide](../wiki/maintainers/Builds-and-Releases.md#verification-and-build-identity).

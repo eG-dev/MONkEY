@@ -1,9 +1,8 @@
 # POCKET MONkEY Design System
 
 Review state is recorded in the [approval register](../approvals.md); this guide
-describes the current design. It was created in the
-[phase 2B design review](../../../plans/migration/02b-ux-ui-design.md); the
-structure was adapted from an earlier product's design system, while colors,
+describes the current design. Its structure was adapted from an earlier
+product's design system, while colors,
 typography and the application shell are specific to POCKET MONkEY. Design
 approval does not certify outstanding accessibility or technical checks.
 
@@ -43,8 +42,8 @@ fixed dimensions that illustrate control sizes or tokens remain intentional.
 
 ## Authority and Layout
 
-[ADRs](../../ADR/README.md) and the [migration plans](../../../plans/migration/README.md)
-take precedence over illustrative prototype behavior. A specimen or prototype does
+[ADRs](../../ADR/README.md) take precedence over illustrative prototype behavior.
+A specimen or prototype does
 not create a requirement, permission, API, or business rule.
 
 | Material | Location |
@@ -115,8 +114,7 @@ defines the outer frame only:
   selection, with Escape, or by clicking the backdrop. Opening it must not move the
   toolbar controls.
 
-The same shell must work down to 320px wide on phones (see the
-[design plan](../../../plans/migration/02b-ux-ui-design.md#verification)).
+The same shell must work down to 320px wide on phones.
 
 ### Icons and Components
 

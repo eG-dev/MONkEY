@@ -4,7 +4,7 @@ export default defineConfig({
   testDir: './specs',
   testMatch: '**/*.spec.ts',
   fullyParallel: true,
-  // A host-namespace browser on native Linux sees fixture veth churn (ERR_NETWORK_CHANGED); see docs/development.md.
+  // A host-namespace browser on native Linux sees fixture veth churn (ERR_NETWORK_CHANGED).
   workers: process.env['CI'] && !process.env['PW_TEST_CONNECT_WS_ENDPOINT'] ? 1 : 2,
   forbidOnly: Boolean(process.env['CI']),
   retries: 0,

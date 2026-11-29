@@ -79,6 +79,29 @@ Do not disable Secure cookies based on the public URL, trust arbitrary forwarded
 headers, or expose the full server environment to the browser. Passwords, bootstrap
 credentials and signing keys do not belong in ordinary environment variables.
 
+For a reverse proxy on the same host, this Nginx example forwards to a
+host-published loopback port. Supply your own DNS and TLS certificate:
+
+```nginx
+server {
+    listen 443 ssl;
+    server_name monkey.home.example;
+    client_max_body_size 3m;
+    ssl_certificate /etc/nginx/tls/monkey.fullchain.pem;
+    ssl_certificate_key /etc/nginx/tls/monkey.key;
+    location / {
+        proxy_pass http://127.0.0.1:8080;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-For $remote_addr;
+    }
+}
+```
+
+Set `MONKEY_PUBLIC_URL` to the matching HTTPS origin. A proxy in a separate
+container needs appropriate networking: its `127.0.0.1` is not the host. Trust
+only the actual proxy IP or CIDR seen by the application, if needed.
+
 ## Optional Financial Exports
 
 Mount a separate private export directory outside the main data root. The paths
@@ -92,4 +115,4 @@ does not by itself create another export.
 
 Financial exports omit Identity users, passwords, authentication keys and images.
 Copy them off-host, but also maintain full-volume backups. See the
-[export and import procedures](../../development.md#portable-financial-recovery).
+[export and import procedures](Backup-Restore-and-Upgrades.md#enable-financial-snapshots).

@@ -11,9 +11,9 @@ records. Start with synthetic data while the application is in pre-release.
 - Persistent private local-disk storage for the database, images and authentication keys.
 - `curl`, `sha256sum` and `tar` for the POSIX-shell download commands below.
 
-The current
-[technical guide](../../development.md#docker-compose-configuration) describes host
-networking, mounts and an existing Traefik reverse proxy.
+The [configuration guide](Configuration.md) describes host networking, mounts
+and HTTPS proxy trust. The [repository README](../../../README.md#run-with-docker)
+includes an existing Traefik example.
 
 ## Download a Release
 
@@ -68,7 +68,7 @@ the existing instance. Preserve your settings when adopting a new release bundle
 do not blindly overwrite your configured Compose file.
 
 Arrange HTTPS termination and Docker networking using the
-[reverse-proxy guide](../../development.md#host-https-reverse-proxy).
+[reverse-proxy guide](Configuration.md#https-and-proxy-trust).
 Trust only the actual proxy addresses when forwarded headers are needed. Do not
 disable Secure cookies or trust every network to make authentication work.
 Before starting a new instance, restrict network access to trusted operators
@@ -119,5 +119,5 @@ not a recovery method.
 Before an upgrade, stop the application and back up the complete data volume and
 private configuration. Financial JSON exports are useful but exclude users,
 credentials, keys and images; they are not full-installation backups. Follow the
-[financial recovery guide](../../development.md#portable-financial-recovery) and
+[financial recovery guide](Backup-Restore-and-Upgrades.md) and
 the release's upgrade instructions. Reverting an image does not undo migrations.

@@ -70,6 +70,20 @@ Before creating a tag, confirm:
    release review is complete. No private data or secrets may be present in the
    source, image, logs or exported artifact.
 
+The optional [prerelease helper](../../../scripts/invoke-prerelease.mjs) can
+prepare a version-only branch from clean, up-to-date `main` and, after its PR
+is merged, check hosted CI and notice inputs before creating a tag:
+
+```sh
+node scripts/invoke-prerelease.mjs --action Prepare --version 0.3.0-beta.1
+node scripts/invoke-prerelease.mjs --action Tag
+```
+
+Run the commands separately: review and merge the prepared branch before
+switching back to updated `main` for tagging. Both actions require confirmation;
+the helper does not approve publication or bypass tag protection. A failed
+push may leave a local tag; inspect it and the remote before proceeding.
+
 Update the single version source and lockfile without creating an automatic tag.
 For example, **only if this version is unused**:
 
@@ -189,6 +203,24 @@ in [GitHub delivery](../../ADR/ADR-0006-github-delivery.md#release-identity-and-
 
 After beta publication, verify the digest-pinned bundle on the intended HTTPS
 host, including storage, restarts, jobs and a complete backup/restore rehearsal.
-Successful publishing and anonymous pulls do not prove production acceptance.
-Remaining acceptance work belongs in the
-[finish-line plan](../../../plans/migration/README.md), not in release-success claims.
+Successful publishing and anonymous pulls do not prove production readiness.
+
+## Wiki Publication
+
+The [Wiki sources](../Home.md) and [navigation manifest](../navigation.json) live
+in the repository. Preview or compare managed files without publishing:
+
+```sh
+node scripts/check-wiki.mjs
+node scripts/check-docs.mjs
+node scripts/wiki.mjs
+node scripts/wiki.mjs --check-directory .local/wiki-remote
+```
+
+The final command compares against an existing local Wiki clone; clone it with
+`git -c core.autocrlf=false clone https://github.com/eG-dev/MONkEY.wiki.git .local/wiki-remote`
+to preserve exact bytes. Preview writes only under `.local/wiki-preview`.
+The [trusted-main workflow](../../../.github/workflows/wiki-publish.yml) validates
+without credentials before its narrowly scoped publication step. It refuses
+conflicting edits, missing managed files and unsafe paths; do not broaden
+credentials to bypass a refusal.

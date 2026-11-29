@@ -223,6 +223,5 @@ does not create a new first Manager. Enter credentials directly into the termina
 never into chat or command arguments. Host access is privileged operator access;
 there is no email recovery.
 
-See the [detailed financial recovery contract](../../development.md#portable-financial-recovery)
-and [recovery decision](../../ADR/ADR-0021-portable-financial-recovery.md) for format
-and safety details.
+See the [recovery decision](../../ADR/ADR-0021-portable-financial-recovery.md)
+for format and safety details.
