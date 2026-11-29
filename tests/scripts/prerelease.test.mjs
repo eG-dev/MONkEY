@@ -1,0 +1,168 @@
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { test } from 'node:test';
+import { invokePrerelease } from '../../scripts/invoke-prerelease.mjs';
+
+function fixture(t) {
+  const temporary = fs.mkdtempSync(path.join(os.tmpdir(), 'pocket-monkey-release-'));
+  t.after(() => fs.rmSync(temporary, { recursive: true, force: true }));
+  const root = path.join(temporary, 'repository');
+  const remote = path.join(temporary, 'remote.git');
+  fs.mkdirSync(root);
+  const git = (...args) => execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+  const localGit = (...args) => git('-C', root, ...args);
+  git('init', '--bare', '--quiet', remote);
+  localGit('init', '--quiet', '-b', 'main');
+  localGit('config', 'user.name', 'Release fixture');
+  localGit('config', 'user.email', 'release-fixture@example.invalid');
+  localGit('config', 'commit.gpgsign', 'false');
+  localGit('config', 'core.autocrlf', 'false');
+  localGit('remote', 'add', 'origin', remote);
+  fs.mkdirSync(path.join(root, 'app/web/scripts'), { recursive: true });
+  fs.mkdirSync(path.join(root, 'notices'));
+  const write = (name, content) => fs.writeFileSync(path.join(root, name), content);
+  write('app/web/package.json', '{"name":"fixture","version":"1.0.0-beta.1","private":true}');
+  write('app/web/package-lock.json', '{"name":"fixture","version":"1.0.0-beta.1","lockfileVersion":3,"packages":{"":{"name":"fixture","version":"1.0.0-beta.1"}}}');
+  write('notices/catalog.json', '{"releaseReview":"pending"}');
+  write('THIRD-PARTY-NOTICES.txt', 'fixture');
+  write('app/web/scripts/assemble-notices.mjs', `
+import { readFileSync } from 'node:fs';
+export function assembleNotices({ inputRoot, release }) {
+  const catalog = JSON.parse(readFileSync(inputRoot + '/notices/catalog.json', 'utf8'));
+  if (!release || catalog.releaseReview !== 'reviewed') throw new Error('Release notice review is pending.');
+  return { bundle: readFileSync(inputRoot + '/THIRD-PARTY-NOTICES.txt') };
+}
+`);
+  localGit('add', '.');
+  localGit('commit', '--quiet', '-m', 'Fixture');
+  localGit('push', '--quiet', '-u', 'origin', 'main');
+  let answer = '';
+  let conclusion = 'success';
+  const options = {
+    repositoryRoot: root,
+    git: (repositoryRoot, args) => {
+      assert.equal(repositoryRoot, root);
+      if (args.join(' ') === 'remote get-url origin') return 'https://github.com/eG-dev/MONkEY.git';
+      return localGit(...args);
+    },
+    request: async uri => {
+      const revision = localGit('rev-parse', 'HEAD');
+      assert(uri.includes(`head_sha=${revision}`));
+      return { ok: true, json: async () => ({ workflow_runs: [{
+        head_sha: revision, head_branch: 'main', event: 'push', run_number: 1,
+        status: 'completed', conclusion, html_url: 'https://example.test/ci',
+      }] }) };
+    },
+    prompt: async () => typeof answer === 'function' ? answer() : answer,
+    output: () => {},
+  };
+  return {
+    root, write, git: localGit,
+    run: (action, version, overrides = {}) => invokePrerelease({ ...options, action, version, ...overrides }),
+    answer: value => { answer = value; },
+    conclusion: value => { conclusion = value; },
+    review: () => {
+      write('notices/catalog.json', '{"releaseReview":"reviewed"}');
+      localGit('add', 'notices/catalog.json');
+      localGit('commit', '--quiet', '-m', 'Review fixture');
+      localGit('push', '--quiet', 'origin', 'main');
+    },
+  };
+}
+
+test('preparation validates versions and confirmation, then pushes only the version branch', async t => {
+  const f = fixture(t);
+  await assert.rejects(f.run('Prepare', '1.2.3-beta.01'), /leading zeroes/);
+  await assert.rejects(f.run('Prepare', '1.2.3-beta.1'), /Cancelled/);
+  assert.equal(f.git('branch', '--show-current'), 'main');
+  f.answer('prepare-1.2.3-beta.1');
+  await f.run('Prepare', '1.2.3-beta.1');
+  const manifest = JSON.parse(fs.readFileSync(path.join(f.root, 'app/web/package.json')));
+  const lock = JSON.parse(fs.readFileSync(path.join(f.root, 'app/web/package-lock.json')));
+  assert.equal(manifest.version, '1.2.3-beta.1');
+  assert.equal(lock.version, manifest.version);
+  assert.equal(lock.packages[''].version, manifest.version);
+  assert(f.git('ls-remote', '--heads', 'origin', 'refs/heads/prepare-1.2.3-beta.1'));
+  assert.equal(f.git('tag', '--list'), '');
+});
+
+test('tagging refuses a dirty, divergent, or non-main checkout and mismatched versions', async t => {
+  const f = fixture(t);
+  f.write('untracked.txt', 'fixture');
+  await assert.rejects(f.run('Tag'), /worktree must be clean/);
+  fs.unlinkSync(path.join(f.root, 'untracked.txt'));
+  f.git('switch', '--quiet', '-c', 'fixture-branch');
+  await assert.rejects(f.run('Tag'), /Switch to main/);
+  f.git('switch', '--quiet', 'main');
+  f.git('commit', '--quiet', '--allow-empty', '-m', 'Ahead');
+  await assert.rejects(f.run('Tag'), /Local main must exactly match/);
+  f.git('push', '--quiet', 'origin', 'main');
+  const lock = JSON.parse(fs.readFileSync(path.join(f.root, 'app/web/package-lock.json')));
+  lock.version = '1.2.3-beta.1';
+  f.write('app/web/package-lock.json', JSON.stringify(lock));
+  f.git('add', 'app/web/package-lock.json');
+  f.git('commit', '--quiet', '-m', 'Mismatch');
+  f.git('push', '--quiet', 'origin', 'main');
+  await assert.rejects(f.run('Tag'), /Manifest and lockfile versions disagree/);
+  assert.equal(f.git('tag', '--list'), '');
+});
+
+test('tagging requires successful latest CI, reviewed notices and confirmation; tags cannot be reused', async t => {
+  const f = fixture(t);
+  await assert.rejects(f.run('Tag'), /Release notice validation failed/);
+  f.review();
+  f.conclusion('failure');
+  await assert.rejects(f.run('Tag'), /No successful latest main CI run/);
+  f.conclusion('success');
+  await assert.rejects(f.run('Tag'), /Cancelled/);
+  assert.equal(f.git('tag', '--list'), '');
+  f.answer('v1.0.0-beta.1');
+  await f.run('Tag');
+  assert.equal(f.git('rev-parse', 'v1.0.0-beta.1^{}'), f.git('rev-parse', 'HEAD'));
+  assert(f.git('ls-remote', '--tags', 'origin', 'refs/tags/v1.0.0-beta.1'));
+  await assert.rejects(f.run('Tag'), /already exists/);
+});
+
+test('preparation rechecks the remote branch after confirmation', async t => {
+  const f = fixture(t);
+  f.answer(() => {
+    f.git('push', '--quiet', 'origin', 'main:refs/heads/prepare-1.2.3-beta.1');
+    return 'prepare-1.2.3-beta.1';
+  });
+  await assert.rejects(f.run('Prepare', '1.2.3-beta.1'), /Branch .* already exists/);
+  assert.equal(f.git('branch', '--show-current'), 'main');
+  assert.equal(f.git('tag', '--list'), '');
+});
+
+test('tagging rechecks the worktree and tag after confirmation', async t => {
+  const f = fixture(t);
+  f.review();
+  f.answer(() => {
+    f.write('untracked.txt', 'fixture');
+    return 'v1.0.0-beta.1';
+  });
+  await assert.rejects(f.run('Tag'), /worktree must be clean/);
+  fs.unlinkSync(path.join(f.root, 'untracked.txt'));
+  f.answer(() => {
+    f.git('tag', 'v1.0.0-beta.1');
+    return 'v1.0.0-beta.1';
+  });
+  await assert.rejects(f.run('Tag'), /already exists/);
+  assert.equal(f.git('ls-remote', '--tags', 'origin', 'refs/tags/v1.0.0-beta.1'), '');
+});
+
+test('tagging rejects an untrusted origin and unavailable or superseded CI results', async t => {
+  const f = fixture(t);
+  await assert.rejects(f.run('Tag', undefined, { git: undefined }), /origin must point/);
+  await assert.rejects(f.run('Tag', undefined, { request: async () => ({ ok: false, status: 503 }) }), /HTTP 503/);
+  const revision = f.git('rev-parse', 'HEAD');
+  const request = async () => ({ ok: true, json: async () => ({ workflow_runs: [
+    { head_sha: revision, head_branch: 'main', event: 'push', run_number: 1, status: 'completed', conclusion: 'success' },
+    { head_sha: revision, head_branch: 'main', event: 'push', run_number: 2, status: 'completed', conclusion: 'failure' },
+  ] }) });
+  await assert.rejects(f.run('Tag', undefined, { request }), /No successful latest main CI run/);
+  assert.equal(f.git('tag', '--list'), '');
+});

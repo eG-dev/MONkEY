@@ -1456,7 +1456,7 @@ Generate migrations from the repository root using the pinned EF tool and explic
 ```text
 dotnet tool restore
 dotnet ef migrations add <Name> --project app/backend/PocketMonkey.Storage --startup-project app/backend/PocketMonkey.Host --context PocketMonkeyDbContext --output-dir Migrations --namespace PocketMonkey.Storage.Migrations
-pwsh -NoProfile -File scripts/Test-MigrationLayout.ps1
+node scripts/test-migration-layout.mjs
 ```
 
 Keep every migration and the single `PocketMonkeyDbContextModelSnapshot` in
@@ -1487,29 +1487,29 @@ Before the first run:
 5. Complete applicable release security, notice and corresponding-source approvals. The current catalog is still `releaseReview: pending`; the release build intentionally fails until genuine review is recorded. This setup does not install ORT, change that status or reopen completed manual collection.
 6. Commit and push the workflow and reviewed version inputs to `main`. A prerelease needs a matching strict SemVer version in both package and lockfile fields.
 
-The optional [PowerShell helper](../scripts/Invoke-Prerelease.ps1) requires
-PowerShell 7, Git, Node/npm, network access to GitHub and an `origin` pointing
+The optional [Node.js helper](../scripts/invoke-prerelease.mjs) requires
+Git, Node/npm, network access to GitHub and an `origin` pointing
 to `eG-dev/MONkEY`. From a clean, up-to-date `main`, it can prepare and push a
 version-only branch after confirmation:
 
-```powershell
-pwsh -NoProfile -File scripts/Invoke-Prerelease.ps1 -Action Prepare -Version 0.3.0-beta.1
+```text
+node scripts/invoke-prerelease.mjs --action Prepare --version 0.3.0-beta.1
 ```
 
 Open and merge the PR separately. After switching back to the updated `main`,
 run the following to verify the exact main commit's latest hosted CI result and
 release notice inputs, then confirm the tag before creating and pushing it:
 
-```powershell
-pwsh -NoProfile -File scripts/Invoke-Prerelease.ps1 -Action Tag
+```text
+node scripts/invoke-prerelease.mjs --action Tag
 ```
 
 The helper uses the public GitHub API and stops if it cannot verify CI. It does
 not approve reviews, bypass tag protection, move an existing tag, merge a PR or
 approve publication. A failed tag push may leave the new local tag in place;
 inspect it and the remote before deciding how to proceed. Pushing a tag starts
-the release workflow, not an immediate release. Its isolated Pester safety checks
-are described in the [PowerShell test setup](#powershell-tests).
+the release workflow, not an immediate release. Its isolated safety checks
+are described in the [script test setup](#script-tests).
 
 For a future approved first beta, update the single version source without
 creating a tag automatically:
@@ -1567,19 +1567,12 @@ not a substitute for workflow review. GitHub approval enforcement,
 registry credentials, actual public pulls and release creation still require a
 hosted rehearsal; syntax checks alone do not establish those results.
 
-## PowerShell Tests
+## Script Tests
 
-The PowerShell tests require PowerShell 7, Git, Node/npm and the exact Pester
-version in [requirements.psd1](../tests/powershell/requirements.psd1). From the
-repository root, install it locally and run the suite:
+The script tests require Git and Node/npm. From the repository root, run:
 
-```powershell
-$modulePath = Join-Path (Get-Location) '.local/powershell-modules'
-New-Item -ItemType Directory -Path $modulePath -Force | Out-Null
-$requirements = Import-PowerShellDataFile tests/powershell/requirements.psd1
-Save-Module -Name Pester -RequiredVersion $requirements.Pester -Repository PSGallery -Path $modulePath
-$env:PSModulePath = $modulePath + [IO.Path]::PathSeparator + $env:PSModulePath
-pwsh -NoProfile -File tests/powershell/Invoke-Tests.ps1
+```text
+node --test tests/scripts/migration-layout.test.mjs tests/scripts/prerelease.test.mjs
 ```
 
 The suite uses disposable local Git repositories and a simulated GitHub CI
@@ -1602,7 +1595,7 @@ npm --prefix app/web run check:catalogs
 npm --prefix app/web run build
 npm --prefix tests/e2e run check
 node scripts/verify-workflows.mjs
-pwsh -NoProfile -File scripts/Test-MigrationLayout.ps1
+node scripts/test-migration-layout.mjs
 node scripts/check-docs.mjs
 npm --prefix app/web run build:image
 npm --prefix tests/e2e exec -- playwright install chromium

@@ -125,7 +125,7 @@ Use the relevant repository checks for documentation, migrations or delivery:
 ```powershell
 node scripts/check-docs.mjs
 node scripts/check-wiki.mjs
-pwsh -NoProfile -File scripts/Test-MigrationLayout.ps1
+node scripts/test-migration-layout.mjs
 node scripts/verify-workflows.mjs
 ```
 

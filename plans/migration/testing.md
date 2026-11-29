@@ -25,7 +25,7 @@ time, native files or job/recovery behavior.
 
 ## CI Verification Tiers
 
-- Every PR, including dependency updates: locked builds, audits, translation/type/About-input checks, workflow/EF safety checks, PowerShell Pester tests on Windows and Linux, and `npm --prefix tests/e2e run test:smoke`. Documentation validation runs for Markdown/tooling changes or file deletions.
+- Every PR, including dependency updates: locked builds, audits, translation/type/About-input checks, workflow/EF safety checks, Node.js script tests on Windows and Linux, and `npm --prefix tests/e2e run test:smoke`. Documentation validation runs for Markdown/tooling changes or file deletions.
 - Smoke contains six existing desktop cases covering SSR, authentication/user administration and financial posting/history; it is not a separate mocked suite.
 - `main`, manual runs, releases and image export: `npm --prefix tests/e2e test` runs the full regression/container-lifecycle suite.
 - The `full-e2e` PR label selects full regression before merge for high-risk changes; keep its result read-only and fork-safe.
@@ -56,8 +56,8 @@ npm --prefix tests/e2e run check
 npm --prefix tests/e2e run test:smoke
 npm --prefix tests/e2e test
 node scripts/verify-workflows.mjs
-pwsh -NoProfile -File scripts/Test-MigrationLayout.ps1
-pwsh -NoProfile -File tests/powershell/Invoke-Tests.ps1
+node scripts/test-migration-layout.mjs
+node --test tests/scripts/migration-layout.test.mjs tests/scripts/prerelease.test.mjs
 node scripts/check-docs.mjs
 ```
 
