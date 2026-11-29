@@ -25,7 +25,7 @@
                 <mxCell id="undefined-8" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=16;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;fontStyle=1;align=left;spacingLeft=12;spacingRight=12;" value="Actions" vertex="1">
                     <mxGeometry height="40" width="80" x="1936" y="170" as="geometry"/>
                 </mxCell>
-                <mxCell id="row-emma" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=16;fillColor=#FFFFFF;strokeColor=#CCCCCC;align=left;spacingLeft=12;spacingRight=12;" value="&lt;b&gt;Emma&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#666666&quot;&gt;Active&lt;/font&gt;&lt;br&gt;&lt;font color=&quot;#666666&quot;&gt;Members: Emma&lt;/font&gt;" vertex="1">
+                <mxCell id="row-emma" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=16;fillColor=#FFFFFF;strokeColor=#CCCCCC;align=left;spacingLeft=12;spacingRight=12;" value="&lt;b&gt;Emma&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#666666&quot;&gt;Members: Emma&lt;/font&gt;" vertex="1">
                     <mxGeometry height="88" width="760" x="624" y="210" as="geometry"/>
                 </mxCell>
                 <mxCell id="amount-emma" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=16;fillColor=#FFFFFF;strokeColor=#CCCCCC;align=right;spacingLeft=12;spacingRight=12;" value="&lt;font color=&quot;#00732F&quot;&gt;+42.50 EUR&lt;/font&gt;&lt;br&gt;&lt;font color=&quot;#666666&quot;&gt;+5.00 EUR / month&lt;/font&gt;" vertex="1">
@@ -34,8 +34,11 @@
                 <mxCell id="open-emma" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=16;fillColor=#FFFFFF;strokeColor=#CCCCCC;align=right;spacingLeft=12;spacingRight=12;fontColor=#1F4E9E;" value="&amp;gt;" vertex="1">
                     <mxGeometry height="88" width="80" x="1936" y="210" as="geometry"/>
                 </mxCell>
-                <mxCell id="row-noah" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=16;fillColor=#FFFFFF;strokeColor=#CCCCCC;align=left;spacingLeft=12;spacingRight=12;" value="&lt;b&gt;Noah&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#666666&quot;&gt;Active&lt;/font&gt;&lt;br&gt;&lt;font color=&quot;#666666&quot;&gt;Members: Noah&lt;/font&gt;" vertex="1">
+                <mxCell id="row-noah" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=16;fillColor=#FFFFFF;strokeColor=#CCCCCC;align=left;spacingLeft=12;spacingRight=12;" value="&lt;b&gt;Noah&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#666666&quot;&gt;Members: Noah&lt;/font&gt;" vertex="1">
                     <mxGeometry height="88" width="760" x="624" y="298" as="geometry"/>
+                </mxCell>
+                <mxCell id="badge-noah-failed" parent="1" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=13;fillColor=#f8cecc;strokeColor=#b85450;fontColor=#000000;" value="⚠ Credit run failed" vertex="1">
+                    <mxGeometry height="26" width="160" x="690" y="310" as="geometry"/>
                 </mxCell>
                 <mxCell id="amount-noah" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=16;fillColor=#FFFFFF;strokeColor=#CCCCCC;align=right;spacingLeft=12;spacingRight=12;" value="&lt;font color=&quot;#C62828&quot;&gt;−7.99 EUR&lt;/font&gt;&lt;br&gt;&lt;font color=&quot;#666666&quot;&gt;+5.00 EUR / month&lt;/font&gt;" vertex="1">
                     <mxGeometry height="88" width="552" x="1384" y="298" as="geometry"/>
@@ -43,7 +46,7 @@
                 <mxCell id="open-noah" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=16;fillColor=#FFFFFF;strokeColor=#CCCCCC;align=right;spacingLeft=12;spacingRight=12;fontColor=#1F4E9E;" value="&amp;gt;" vertex="1">
                     <mxGeometry height="88" width="80" x="1936" y="298" as="geometry"/>
                 </mxCell>
-                <mxCell id="row-mia" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=16;fillColor=#FFFFFF;strokeColor=#CCCCCC;align=left;spacingLeft=12;spacingRight=12;" value="&lt;b&gt;Mia&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#666666&quot;&gt;Active&lt;/font&gt;&lt;br&gt;&lt;font color=&quot;#666666&quot;&gt;Members: Emma, Noah&lt;/font&gt;" vertex="1">
+                <mxCell id="row-mia" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=16;fillColor=#FFFFFF;strokeColor=#CCCCCC;align=left;spacingLeft=12;spacingRight=12;" value="&lt;b&gt;Mia&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#666666&quot;&gt;Members: Emma, Noah&lt;/font&gt;" vertex="1">
                     <mxGeometry height="88" width="760" x="624" y="386" as="geometry"/>
                 </mxCell>
                 <mxCell id="amount-mia" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=16;fillColor=#FFFFFF;strokeColor=#CCCCCC;align=right;spacingLeft=12;spacingRight=12;" value="0.00 EUR&lt;br&gt;&lt;font color=&quot;#666666&quot;&gt;No monthly allowance&lt;/font&gt;" vertex="1">
@@ -52,8 +55,11 @@
                 <mxCell id="open-mia" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=16;fillColor=#FFFFFF;strokeColor=#CCCCCC;align=right;spacingLeft=12;spacingRight=12;fontColor=#1F4E9E;" value="&amp;gt;" vertex="1">
                     <mxGeometry height="88" width="80" x="1936" y="386" as="geometry"/>
                 </mxCell>
-                <mxCell id="row-ben" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=16;fillColor=#FFFFFF;strokeColor=#CCCCCC;align=left;spacingLeft=12;spacingRight=12;" value="&lt;b&gt;Ben&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#666666&quot;&gt;Not initialized&lt;/font&gt;&lt;br&gt;&lt;font color=&quot;#666666&quot;&gt;No Members assigned&lt;/font&gt;" vertex="1">
+                <mxCell id="row-ben" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=16;fillColor=#FFFFFF;strokeColor=#CCCCCC;align=left;spacingLeft=12;spacingRight=12;" value="&lt;b&gt;Ben&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#666666&quot;&gt;No Members assigned&lt;/font&gt;" vertex="1">
                     <mxGeometry height="88" width="760" x="624" y="474" as="geometry"/>
+                </mxCell>
+                <mxCell id="badge-ben-uninitialized" parent="1" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=13;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;" value="Not initialized" vertex="1">
+                    <mxGeometry height="26" width="130" x="684" y="486" as="geometry"/>
                 </mxCell>
                 <mxCell id="amount-ben" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=16;fillColor=#FFFFFF;strokeColor=#CCCCCC;align=right;spacingLeft=12;spacingRight=12;" value="–&lt;br&gt;&lt;font color=&quot;#666666&quot;&gt;No monthly allowance&lt;/font&gt;" vertex="1">
                     <mxGeometry height="88" width="552" x="1384" y="474" as="geometry"/>
@@ -61,7 +67,7 @@
                 <mxCell id="open-ben" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=16;fillColor=#FFFFFF;strokeColor=#CCCCCC;align=right;spacingLeft=12;spacingRight=12;fontColor=#1F4E9E;" value="&amp;gt;" vertex="1">
                     <mxGeometry height="88" width="80" x="1936" y="474" as="geometry"/>
                 </mxCell>
-                <mxCell id="row-lena" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=16;fillColor=#FFFFFF;strokeColor=#CCCCCC;align=left;spacingLeft=12;spacingRight=12;" value="&lt;b&gt;Lena&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#666666&quot;&gt;Active&lt;/font&gt;&lt;br&gt;&lt;font color=&quot;#666666&quot;&gt;Members: Lena&lt;/font&gt;" vertex="1">
+                <mxCell id="row-lena" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=16;fillColor=#FFFFFF;strokeColor=#CCCCCC;align=left;spacingLeft=12;spacingRight=12;" value="&lt;b&gt;Lena&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#666666&quot;&gt;Members: Lena&lt;/font&gt;" vertex="1">
                     <mxGeometry height="88" width="760" x="624" y="562" as="geometry"/>
                 </mxCell>
                 <mxCell id="amount-lena" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=16;fillColor=#FFFFFF;strokeColor=#CCCCCC;align=right;spacingLeft=12;spacingRight=12;" value="&lt;font color=&quot;#00732F&quot;&gt;+1,250.00 EUR&lt;/font&gt;&lt;br&gt;&lt;font color=&quot;#666666&quot;&gt;+10.00 EUR / month&lt;/font&gt;" vertex="1">
@@ -70,7 +76,7 @@
                 <mxCell id="open-lena" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=16;fillColor=#FFFFFF;strokeColor=#CCCCCC;align=right;spacingLeft=12;spacingRight=12;fontColor=#1F4E9E;" value="&amp;gt;" vertex="1">
                     <mxGeometry height="88" width="80" x="1936" y="562" as="geometry"/>
                 </mxCell>
-                <mxCell id="row-paul" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=16;fillColor=#FFFFFF;strokeColor=#CCCCCC;align=left;spacingLeft=12;spacingRight=12;" value="&lt;b&gt;Paul&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#666666&quot;&gt;Active&lt;/font&gt;&lt;br&gt;&lt;font color=&quot;#666666&quot;&gt;Members: Emma, Lena&lt;/font&gt;" vertex="1">
+                <mxCell id="row-paul" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=16;fillColor=#FFFFFF;strokeColor=#CCCCCC;align=left;spacingLeft=12;spacingRight=12;" value="&lt;b&gt;Paul&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#666666&quot;&gt;Members: Emma, Lena&lt;/font&gt;" vertex="1">
                     <mxGeometry height="88" width="760" x="624" y="650" as="geometry"/>
                 </mxCell>
                 <mxCell id="amount-paul" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=16;fillColor=#FFFFFF;strokeColor=#CCCCCC;align=right;spacingLeft=12;spacingRight=12;" value="&lt;font color=&quot;#00732F&quot;&gt;+3.20 EUR&lt;/font&gt;&lt;br&gt;&lt;font color=&quot;#666666&quot;&gt;+2.50 EUR / month&lt;/font&gt;" vertex="1">
@@ -109,7 +115,7 @@
                 <mxCell id="undefined-33" parent="1" style="shape=note;whiteSpace=wrap;html=1;size=20;fillColor=#fff2cc;strokeColor=#d6b656;fontColor=#000000;fontFamily=Helvetica;fontSize=14;align=left;verticalAlign=middle;spacing=16;" value="&lt;b&gt;[role: manager]&lt;/b&gt;&lt;br&gt;Only Managers see the navigation entry." vertex="1">
                     <mxGeometry height="90" width="480" x="1000" y="-100" as="geometry"/>
                 </mxCell>
-                <mxCell id="undefined-34" parent="1" style="shape=note;whiteSpace=wrap;html=1;size=20;fillColor=#dae8fc;strokeColor=#6c8ebf;fontColor=#000000;fontFamily=Helvetica;fontSize=14;align=left;verticalAlign=middle;spacing=16;" value="Each row shows name, status and assigned Members on up to three lines, with balance and allowance on the right. The row and chevron open account details; Members are assigned there.&lt;br&gt;&lt;br&gt;&lt;b&gt;[device: phone]&lt;/b&gt;&lt;br&gt;Name, status and Members left; balance and allowance right." vertex="1">
+                <mxCell id="undefined-34" parent="1" style="shape=note;whiteSpace=wrap;html=1;size=20;fillColor=#dae8fc;strokeColor=#6c8ebf;fontColor=#000000;fontFamily=Helvetica;fontSize=14;align=left;verticalAlign=middle;spacing=16;" value="Each row shows the name with a badge only for special states (Not initialized, failed credit run), and the assigned Members below, with balance and allowance on the right. The row and chevron open account details; Members are assigned there.&lt;br&gt;&lt;br&gt;&lt;b&gt;[device: phone]&lt;/b&gt;&lt;br&gt;Name, badges and Members left; balance and allowance right. Badges wrap below the name." vertex="1">
                     <mxGeometry height="175" width="500" x="20" y="250" as="geometry"/>
                 </mxCell>
                 <mxCell id="member-filter-note" parent="1" style="shape=note;whiteSpace=wrap;html=1;size=20;fillColor=#dae8fc;strokeColor=#6c8ebf;fontColor=#000000;fontFamily=Helvetica;fontSize=14;align=left;verticalAlign=middle;spacing=16;" value="Show only accounts assigned to the chosen Member." vertex="1">
