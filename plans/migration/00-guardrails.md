@@ -45,7 +45,7 @@ history rewriting or data disposal. Commands are maintained in the
 ```text
 npm --prefix tests/e2e ci --ignore-scripts
 node scripts/verify-workflows.mjs
-pwsh -NoProfile -File scripts/Test-MigrationLayout.ps1
+node scripts/test-migration-layout.mjs
 node scripts/check-docs.mjs
 ```
 

@@ -80,23 +80,21 @@ function validateWorkflows(verification, publication) {
     assert.deepEqual(job.permissions ?? verification.permissions, { contents: 'read' });
     assert(!job.if && !job['continue-on-error'], 'Verification jobs must not bypass failures');
   }
-  assert.deepEqual(Object.keys(verification.jobs).sort(), ['builds', 'image', 'powershell', 'repository']);
+  assert.deepEqual(Object.keys(verification.jobs).sort(), ['builds', 'image', 'repository', 'scripts']);
   const repository = verification.jobs.repository;
   const builds = verification.jobs.builds;
-  const powershell = verification.jobs.powershell;
+  const scriptsJob = verification.jobs.scripts;
   const image = verification.jobs.image;
-  assert(!repository.needs && !builds.needs && !powershell.needs, 'Repository checks and application builds must run independently');
-  assert.deepEqual([...image.needs].sort(), ['builds', 'powershell', 'repository'], 'Image verification must wait for all checks');
-  assert.equal(powershell['runs-on'], '${{ matrix.os }}');
-  assert.deepEqual(powershell.strategy.matrix.os, ['ubuntu-26.04', 'windows-2025']);
-  assert.equal(powershell.strategy['fail-fast'], false);
-  const pester = powershell.steps.find(step => step.run?.includes('./tests/powershell/Invoke-Tests.ps1'));
-  assert(pester && pester.shell === 'pwsh' && !pester.if && !pester['continue-on-error'], 'Both platforms must run Pester');
-  assert(pester.run.includes('tests/powershell/requirements.psd1') && pester.run.includes('-RequiredVersion $requirements.Pester'),
-    'Pester must use the pinned version');
+  assert(!repository.needs && !builds.needs && !scriptsJob.needs, 'Repository checks and application builds must run independently');
+  assert.deepEqual([...image.needs].sort(), ['builds', 'repository', 'scripts'], 'Image verification must wait for all checks');
+  assert.equal(scriptsJob['runs-on'], '${{ matrix.os }}');
+  assert.deepEqual(scriptsJob.strategy.matrix.os, ['ubuntu-26.04', 'windows-2025']);
+  assert.equal(scriptsJob.strategy['fail-fast'], false);
+  const scriptTests = scriptsJob.steps.find(step => step.run === 'node --test tests/scripts/migration-layout.test.mjs tests/scripts/prerelease.test.mjs');
+  assert(scriptTests && !scriptTests.if && !scriptTests['continue-on-error'], 'Both platforms must run script safety tests');
   for (const [job, commands] of [
     [repository, ['npm --prefix app/web run check:about', 'node scripts/verify-workflows.mjs',
-      'pwsh -NoProfile -File scripts/Test-MigrationLayout.ps1',
+      'node scripts/test-migration-layout.mjs',
       'node scripts/check-wiki.mjs', 'node scripts/check-docs.mjs',
       'npm --prefix app/web run check:catalogs', 'npm --prefix app/web audit --audit-level=high',
       'npm --prefix tests/e2e audit --audit-level=high']],
@@ -197,8 +195,8 @@ for (const mutate of [
   workflow => { workflow.jobs.repository.steps.find(step => step.run?.includes('check:catalogs'))['continue-on-error'] = true; },
   workflow => { workflow.jobs.image.steps.find(step => step.run?.includes('docker save')).if = '${{ always() }}'; },
   workflow => { workflow.jobs.image.steps = workflow.jobs.image.steps.filter(step => !step.run?.includes('RuntimeChecks.csproj')); },
-  workflow => { workflow.jobs.powershell.strategy.matrix.os = ['ubuntu-26.04']; },
-  workflow => { workflow.jobs.powershell.steps.find(step => step.run?.includes('Invoke-Tests.ps1'))['continue-on-error'] = true; },
+  workflow => { workflow.jobs.scripts.strategy.matrix.os = ['ubuntu-26.04']; },
+  workflow => { workflow.jobs.scripts.steps.find(step => step.run?.includes('tests/scripts/prerelease.test.mjs'))['continue-on-error'] = true; },
 ]) {
   const changed = structuredClone(ci);
   mutate(changed);
