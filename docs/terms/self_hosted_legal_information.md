@@ -21,10 +21,9 @@ deployment-specific privacy notice, or an assertion of enforceability. The two
 language versions are intended to convey the same meaning; no governing-language
 rule is proposed.
 
-The wording follows [ADR-0018](../ADR/ADR-0018-project-license.md) and the
-[self-hosted legal-content scope](../../plans/migration/03h-lifecycle.md#self-hosted-legal-content-and-license).
-It does not modify the standard [project license](../../LICENSE), third-party
-terms, or the existing Azure application's terms/privacy declaration. It adds no
+The wording follows [ADR-0018](../ADR/ADR-0018-project-license.md).
+It does not modify the standard [project license](../../LICENSE) or third-party
+terms. It adds no
 acceptance checkbox, consent record, registration gate or new backend contract.
 The [shared About prototype](../design/prototypes/about/index.html) presents
 R2 in the existing three sections, approved on 2026-10-24. After R1 presentation verification,
@@ -48,9 +47,8 @@ Before publication, review:
 - Semantic agreement between the final German and English wording. Neither
   translation replaces the unmodified authoritative software-license text.
 
-Technical basis: the [application guide](../development.md),
-[configuration contract](../../plans/migration/configuration.md) and
-[operations plan](../../plans/migration/04-operations-cutover.md). In particular,
+Technical basis: the [configuration reference](../wiki/operators/Configuration.md) and
+[backup and recovery guide](../wiki/operators/Backup-Restore-and-Upgrades.md). In particular,
 `MONKEY_TRANSACTION_RETENTION_MONTHS` defaults to `24`; eligible transaction
 details are pruned using UTC calendar-month boundaries. This is not general
 personal-data erasure. The operational procedures remain subject to their own

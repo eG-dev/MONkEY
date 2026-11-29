@@ -1,8 +1,7 @@
 # POCKET MONkEY design references
 
 Editable draw.io wireframes, approved PNG previews, offline click prototypes and
-the design system for POCKET MONkEY, started in
-[step 2B: product UX and UI design](../../plans/migration/02b-ux-ui-design.md).
+the design system for POCKET MONkEY.
 
 - [Approval register](approvals.md): the only place recording each view's review
   state and dates. Git history keeps earlier versions; the commit that sets an

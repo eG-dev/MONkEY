@@ -41,7 +41,7 @@ current decision.
   About list; it does not require a separate UI entry or manual catalog record
   for every package. An upstream bundle must actually cover the relevant material:
   a direct package's own license is not a blanket license for its dependencies.
-- Use ORT at release preparation to discover direct/transitive components and
+- Use GitHub dependency reports and targeted checks to discover components and
   flag gaps. Review missing/conflicting licensing or attribution, changed terms,
   native/embedded material and source-delivery obligations. Keep the generated
   dependency graph generated; do not recreate it by hand.
@@ -54,8 +54,7 @@ current decision.
   completion removes the partial label; the independent `releaseReview` gate
   remains pending until the deferred release review is recorded.
 
-The bounded backend/native collection below completes the agreed manual slice.
-ORT setup and its targeted release review remain deferred.
+The bounded backend/native collection below records the agreed manual slice.
 
 ## Backend And Native Packages (2026-10-24)
 
@@ -137,8 +136,7 @@ The production-image build, 27 isolated About input checks and E2E TypeScript
 checking passed. Exact publish-set mapping, generated notice freshness and
 whitespace checks passed. Initial browser assets remain **698.68kB** raw;
 the expanded About browser chunk is **514.58kB**, still loaded only on demand.
-Image-backed About/offline checks and reproducible commands are recorded in the
-[application delivery guide](../docs/development.md#backend-and-native-notices-2026-10-24).
+Image-backed About/offline checks covered the delivered originals.
 
 The following are evidence/questions for the later ORT-assisted release review,
 not additional manual-collection tasks:
@@ -217,8 +215,6 @@ Verified locally:
 - Initial browser assets remain **698.68kB** raw; the expanded About data remains
   deferred in its **283.92kB** browser chunk. No bundle warning was emitted.
 
-Commands are recorded in the
-[application delivery guide](../docs/development.md#direct-web-runtime-notices-2026-10-24).
 Coverage remains `partial`: this is complete direct-manifest mapping, not
 complete redistribution coverage or legal/release approval. MessageFormat,
 ng-web-apis/Taiga support packages and other npm transitives (including nested
@@ -344,8 +340,7 @@ use the validated default. The generated About data carries these same groups;
 Angular does not maintain a second package/group inventory. The canonical
 distribution bundle and original bytes are unchanged by this UI revision.
 
-The [production delivery record](../docs/development.md#grouped-notice-documents-r6-2026-10-24)
-records 27 passing isolated input checks, 11 focused production-image checks,
+Production verification included 27 passing isolated input checks, 11 focused production-image checks,
 eight separate localization/theme/viewport combinations and inspected
 desktop/phone captures. The build rejects invalid IDs/title-key syntax,
 unknown/duplicate assignments, omitted members and mixed document applicability.
@@ -755,37 +750,6 @@ both roles and form preservation. English screenshots were inspected; four Germa
 browser checks at 1440px/360px in light/dark passed without overflow or script errors.
 Remaining initial components and later ORT expansion are separate follow-up work.
 
-## ORT Implementation Checklist
-
-- Evaluate and pin an ORT distribution and its prerequisites. Record a tested,
-  reproducible invocation here before adding CI automation. Do not use an
-  unpinned image or introduce a mandatory scan into normal application builds.
-- Analyze the replacement web and backend projects, including resolved npm and
-  NuGet transitives. Exclude legacy Azure projects from the replacement report;
-  preserve dependency relationships across the replacement backend projects.
-- Produce a readable report with package identity, exact version, dependency
-  relationships, declared/detected licenses and unresolved findings. Keep raw
-  results reproducible and generated, not manually maintained. Verify missing or
-  unknown licenses remain visible, including on otherwise issue-free packages.
-- Triage exceptions and relevant changes rather than making every discovered
-  package a manual catalog task. Confirm that required accompanying material is
-  preserved; review gaps, contradictory terms and source-delivery duties.
-- Review build-only versus redistributed dependencies against actual outputs.
-  Explicitly account for native/embedded code, Node/.NET runtimes, OS packages,
-  fonts and copied assets. Do not claim that package-manager analysis finds all
-  these automatically. Record supplemental coverage and remaining gaps.
-- Keep review decisions and manually collected original license, copyright and
-  NOTICE files separate from generated reports. Associate them with exact
-  package identities/versions and upstream provenance. First exercise the manual
-  mapping contract above; later assess ORT output as an adapter for selected
-  additions or bundled notice output, not as the format the UI must consume.
-  Preserve already applicable upstream bundles/files without duplicating every
-  covered component into that contract. Do not build another dependency parser
-  or competing inventory. Automated download/scanning is optional.
-- Evaluate ORT reporting/notice output as a possible input adapter to the existing
-  assembly contract. Review required text, copyright, NOTICE,
-  compatibility and source/source-offer/relinking duties. A scan is not approval.
-
 ## Retained Delivery
 
 The root [THIRD-PARTY-NOTICES.txt](../THIRD-PARTY-NOTICES.txt) remains the
@@ -797,8 +761,8 @@ must not be edited. Preserve upstream runtime and OS notices supplied in the
 image. Project-license generation and build/source metadata are independent of
 ORT and remain unchanged.
 
-Extend the partial proof through reviewed inputs, regenerate the document,
-bundle it before image verification, and publish only the tested artifact.
+Maintain reviewed inputs, regenerate the document, bundle it before image
+verification, and publish only the tested artifact.
 Incomplete distribution notices and unresolved source obligations remain public
 image/release blockers; the source-only publication checks above remain separate.
 About's curated component rows are not an ORT report or a completed review.
@@ -810,9 +774,5 @@ About's curated component rows are not an ORT report or a completed review.
   asset license or establish a legal name; attribution/license coverage still
   needs documenting. Do not ask for the same authorship confirmation again.
 
-No ORT version, successful scan, complete coverage or license approval is claimed
-yet. The curated manual notice set may be delivered before tooling; automated
-discovery and targeted distribution review remain deferred until release
-preparation after source-only public development can begin. An exhaustive About
-list is not required. This does not waive
-rights/notices for the published repository contents.
+The curated list is not an exhaustive dependency inventory. GitHub reporting
+does not replace targeted distribution review or applicable rights and notices.

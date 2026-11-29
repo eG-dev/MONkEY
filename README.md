@@ -124,7 +124,7 @@ Imports never merge or overwrite existing financial state. Bootstrap a new Manag
 afterward, then recreate other users in user administration. Exports exclude users,
 passwords, authentication keys and images; they are **not full backups**. For a full
 backup, stop the app and preserve the complete `/data` volume and configuration. See
-[financial recovery details](docs/development.md#portable-financial-recovery).
+[financial recovery details](docs/wiki/operators/Backup-Restore-and-Upgrades.md).
 
 ## Project Background
 
@@ -135,7 +135,8 @@ keeping responsibility for the project's direction and decisions.
 
 ## Development
 
-Builds, local development and detailed operations: [technical guide](docs/development.md).
+Builds and local development: [Development and Testing](docs/wiki/contributors/Development-and-Testing.md).
+Operations: [operator guides](docs/wiki/Home.md#for-operators).
 This is a spare-time hobby project, and I do not depend on outside code
 contributions to move it forward. Bug reports, feedback and suggestions are
 welcome through GitHub Issues. Please read the [contribution guide](CONTRIBUTING.md)

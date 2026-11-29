@@ -24,6 +24,6 @@ If you would like to contribute code, please open an issue to discuss the change
 before investing time in a pull request. This helps us agree on whether it fits
 the project's scope and avoids work that I may not be able to accept or maintain.
 
-For agreed changes, follow the [development guide](docs/development.md) and the
+For agreed changes, follow [Development and Testing](docs/wiki/contributors/Development-and-Testing.md) and the
 applicable repository instructions and architecture decisions. Keep the change
 focused and include the relevant verification results with the pull request.

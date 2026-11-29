@@ -127,7 +127,11 @@ node scripts/check-docs.mjs
 node scripts/check-wiki.mjs
 node scripts/test-migration-layout.mjs
 node scripts/verify-workflows.mjs
+node --test tests/scripts/migration-layout.test.mjs tests/scripts/prerelease.test.mjs
 ```
+
+The script tests use disposable local Git repositories and a simulated GitHub
+response; they do not publish or push to GitHub.
 
 If the wiki check fails with `safe.bareRepository is 'explicit'`, its local Git
 fixtures cannot open their temporary bare repository. In a separate PowerShell
@@ -147,6 +151,19 @@ integration scenarios. It is not a production HTTP testing interface. Runtime
 checks and browser tooling remain outside the shipped application image. CI
 builds RuntimeChecks again on the image job's separate runner before browser
 tests, rather than relying on another job's local build output.
+
+For an EF schema change, inspect the existing migrations and snapshot first,
+then generate the migration using the pinned tool:
+
+```powershell
+dotnet tool restore
+dotnet ef migrations add <Name> --project app/backend/PocketMonkey.Storage --startup-project app/backend/PocketMonkey.Host --context PocketMonkeyDbContext --output-dir Migrations --namespace PocketMonkey.Storage.Migrations
+node scripts/test-migration-layout.mjs
+```
+
+Keep migration artifacts and the single snapshot directly in the Storage
+`Migrations` directory. Preserve migration IDs and operations, and verify
+upgrades against populated data.
 
 ## Test the Actual Image
 
@@ -194,18 +211,16 @@ for each language or currency. Catalog checks and focused localization/layout
 review remain necessary.
 
 PRs run the bounded smoke suite plus builds, audits, type checks and catalog
-validation. Repository checks and application builds run in parallel; production
-image verification follows only when both succeed. The `full-e2e` PR label
+validation. Repository checks, script tests and application builds run in parallel;
+production image verification follows only when all succeed. The `full-e2e` PR label
 requests full coverage. Pushes to `main`, manual verification, release verification
 and image-export runs use the full suite. See the
 [E2E-first decision](../../ADR/ADR-0005-e2e-first-verification.md).
 
-Repository administrators must update branch protection or rulesets to require
-all three new CI checks: **Repository checks**, **Application builds**, and
-**Build and verify app image**. Requiring only the image check is insufficient:
-GitHub can mark it skipped when a prerequisite fails. Update the old required
-check after the new checks are available; this repository cannot change the
-ruleset through the workflow.
+Branch protection should require **Repository checks**, **Application builds**,
+both **Script tests** matrix checks, and **Build and verify app image**.
+Requiring only the image check is insufficient: GitHub can mark it skipped when
+a prerequisite fails.
 
 ## Investigate Failures
 
@@ -222,9 +237,26 @@ enabled controls and completed navigation rather than assuming hydration is done
 On native Linux, concurrent fixture networking can cause a host browser's
 `ERR_NETWORK_CHANGED`. CI isolates Chromium in a pinned Playwright browser-server
 container and connects through `PW_TEST_CONNECT_WS_ENDPOINT` with
-`PW_TEST_CONNECT_EXPOSE_NETWORK=<loopback>`. Follow the
-[isolated-browser procedure](../../development.md#build-and-verify) when reproducing
-that setup; keep the server version equal to the locked Playwright version.
+`PW_TEST_CONNECT_EXPOSE_NETWORK=<loopback>`. To reproduce in PowerShell, use the
+same Playwright version as the locked dependency and CI image:
+
+```powershell
+docker run --detach --rm --init --name playwright-browser --publish 127.0.0.1:3000:3000 --workdir /home/pwuser --user pwuser mcr.microsoft.com/playwright:v1.63.0-noble /bin/sh -c "npx -y playwright@1.63.0 run-server --port 3000 --host 0.0.0.0"
+```
+
+Wait for the server to report `Listening on` in its Docker logs before running
+the tests. Then connect and stop only the browser container you started:
+
+```powershell
+$env:PW_TEST_CONNECT_WS_ENDPOINT = 'ws://127.0.0.1:3000/'
+$env:PW_TEST_CONNECT_EXPOSE_NETWORK = '<loopback>'
+npm --prefix tests/e2e test
+docker stop playwright-browser
+```
+
+The [synthetic financial scenario catalog](../../../tests/fixtures/financial-snapshots/README.md)
+describes isolated test instances and the explicitly confirmed destructive
+development-volume reset.
 
 Use fixture-scoped cleanup. Do not run broad Docker pruning or remove development
 volumes to repair a test. Keep credentials and private financial data out of logs,

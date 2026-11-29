@@ -1,11 +1,11 @@
 ---
-description: "Use when writing replacement C# backend or integration code: explicit properties, null validation, lambda naming, and readable method chains."
+description: "Use when writing C# backend or integration code: explicit properties, null validation, lambda naming, and readable method chains."
 applyTo: "app/backend/**/*.cs,tests/integration/**/*.cs"
 ---
 
 # C# Style
 
-- Follow Microsoft C# conventions and the repository EditorConfig. Keep these rules scoped to the replacement; do not retrofit legacy projects incidentally.
+- Follow Microsoft C# conventions and the repository EditorConfig.
 - Use meaningful names, focused methods, composition over inheritance, and dependency injection for service dependencies. Define interfaces in their own files.
 - Always use braces for block statements, including single-line returns. Do not use regions. Prefer short, self-explanatory functions over inline comments.
 - Prefer conditional `?:` expressions for selecting or returning values, including nested conditions when readable. For multiline expressions, put `?` and `:` branches on separate lines and indent nested conditions as shown below. Use `if/else` when long conditions, multiple actions, or complex branching remain easier to understand that way; do not expand a ternary merely because it is nested.

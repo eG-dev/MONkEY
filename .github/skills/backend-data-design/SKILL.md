@@ -1,25 +1,24 @@
 ---
 name: backend-data-design
-description: "Combined backend, database, and API design review for POCKET MONkEY's replacement backend. Use when designing or changing models, DB schemas, entities, relationships, constraints, indexes, migrations, endpoint routes/contracts, DTOs, authorization visibility, or service responsibilities; also use for backend design proposals and related ADR decisions before implementation."
+description: "Combined backend, database, and API design review for POCKET MONkEY's backend. Use when designing or changing models, DB schemas, entities, relationships, constraints, indexes, migrations, endpoint routes/contracts, DTOs, authorization visibility, or service responsibilities; also use for backend design proposals and related ADR decisions before implementation."
 ---
 
 # Backend and Data Design Workflow
 
 Follow the [backend instructions](../../instructions/backend.instructions.md#design-review-gate).
 This is one combined review workflow, not separate database and API approvals.
-It applies to the replacement backend, not the legacy Azure application.
+It applies to the application backend.
 
 ## 1. Understand the Change
 
-1. Read the [ADR index](../../../docs/ADR/README.md), applicable records, the [migration overview](../../../plans/migration/README.md), and the affected phase plan.
+1. Read the [ADR index](../../../docs/ADR/README.md), applicable records, and any relevant task-specific plan.
 2. Inspect the owning entity, context mapping, application service, endpoint/contract, and nearest real-stack check as needed for the requested scope. Keep exploration local; do not inventory the entire backend.
 3. Identify the requested behavior, current invariants, and unresolved policies. Do not invent financial, retention, authorization, or scheduling policies. Identify conflicts with existing ADRs explicitly.
 
 ## 2. Write the Review Proposal
 
-Add a concise draft section to the applicable plan, with a stable proposal title and
-revision identifier. Reuse the existing plan; create a supporting plan only when
-there is no suitable home. Include the following where relevant, marking items
+Add a concise draft to a task-specific plan, with a stable proposal title and
+revision identifier. Reuse a relevant plan or create one when needed. Include the following where relevant, marking items
 unaffected or not applicable rather than expanding the scope to fill a template:
 
 | Review Area | Expected Summary |

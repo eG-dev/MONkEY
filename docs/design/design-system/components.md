@@ -62,8 +62,7 @@ package names/titles/links. Keep one dialog content scroller, not nested legal-t
 scroll boxes. Preserve expansion during search and tab changes, resetting only
 on dialog close. The [prototype notes](../prototypes/README.md#about)
 describe the current dialog. Angular maps this pattern into its About SCSS and
-renders complete original
-legal bodies; see the [production verification](../../development.md#grouped-notice-documents-r6-2026-10-24).
+renders complete original legal bodies.
 
 ## View Headers
 

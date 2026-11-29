@@ -1,5 +1,5 @@
 ---
-description: "Use when writing replacement Angular, TypeScript, or web scripts: logical spacing, braces, readable control flow, method chains, and modern Angular conventions."
+description: "Use when writing Angular, TypeScript, or web scripts: logical spacing, braces, readable control flow, method chains, and modern Angular conventions."
 applyTo: "app/web/**/*.ts,app/web/**/*.mjs,tests/e2e/**/*.ts"
 ---
 # Angular and TypeScript Style

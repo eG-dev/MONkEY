@@ -87,8 +87,8 @@ only when an older version needs fixes independently of ongoing development.
 	authoritative in the application repository. The Wiki does not replace
 	release-specific deployment assets or establish production readiness.
 - Evaluate publication tooling and Wiki-write authentication separately. The
-	[documentation proposal](../../plans/migration/wiki-documentation.md) records
-	unresolved publishing choices and the proposed content extraction.
+	[maintainer guide](../wiki/maintainers/Builds-and-Releases.md#wiki-publication) describes the
+	current publication process.
 
 ## Change History
 
