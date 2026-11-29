@@ -296,7 +296,11 @@
         </section>
 
         @if (current.balance !== null) {
-          <app-account-allowance [account]="current" />
+          <app-account-allowance [account]="current" (viewChange)="allowanceView.set($event)" />
+        }
+
+        @if (auth.isManager()) {
+          <app-account-members [account]="current" />
         }
 
         @if (auth.isManager() && !current.purgeAtUtc) {
@@ -363,89 +367,93 @@
       </div>
 
       @if (current.balance !== null) {
-        <section class="panel" aria-labelledby="account-details-history-title">
-          <h2 class="panel-title" id="account-details-history-title">{{ t('accounts.history') }}</h2>
+        <div class="main">
+          <app-account-credit-runs [account]="current" [view]="allowanceView()" (retry)="reloadAllowance()" />
 
-          @if (historyError()) {
-            <div class="message message-danger" id="account-details-history-error" role="alert">
-              <span class="icon icon-circle-alert" aria-hidden="true"></span>
-              <div class="message-body">{{ t(historyError()) }}</div>
-            </div>
-          }
+          <section class="panel" aria-labelledby="account-details-history-title">
+            <h2 class="panel-title" id="account-details-history-title">{{ t('accounts.history') }}</h2>
 
-          @if (historyLoading()) {
-            <p class="muted" id="account-details-history-loading" role="status">{{ t('accounts.historyLoading') }}</p>
-          } @else if (history().length) {
-            <div class="table-wrap">
-              <table class="table history" id="account-details-history">
-                <thead>
-                  <tr>
-                    <th class="numeric">{{ t('accounts.amount') }}</th>
-                    <th>{{ t('accounts.type') }}</th>
-                    <th>{{ t('accounts.commentHeader') }}</th>
-                    <th>{{ t('accounts.postedBy') }}</th>
-                    <th>{{ t('accounts.postedAt') }}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  @for (entry of history(); track entry.id) {
-                    <tr data-testid="ledger-entry">
-                      <td class="numeric" [class]="entry.amount | amountTone">
-                        {{ entry.amount | currencyAmount: language.locale() : entry.currency : true }}
-                      </td>
-                      <td class="type">{{ t('accounts.sources.' + entry.source) }}</td>
-                      <td class="comment">
-                        @if (entry.source === 'allowance' && entry.allowanceMonth) {
-                          {{ t('accounts.allowancePeriod', { month: entry.allowanceMonth }) }}
-                        } @else if (entry.comment) {
-                          {{ entry.comment }}
-                        } @else {
-                          <span class="wide-only muted">—</span>
-                          <span class="phone-only">{{ t('accounts.sources.' + entry.source) }}</span>
-                        }
-                      </td>
-                      <td class="by">{{ entry.source === 'allowance' ? t('accounts.automatic') : entry.actorDisplayName }}</td>
-                      <td class="meta">{{ historyDate(entry.occurredAtUtc, false) }} · {{ entry.source === 'allowance' ? t('accounts.automatic') : entry.actorDisplayName }}</td>
-                      <td class="date">
-                        <time [attr.datetime]="entry.occurredAtUtc">{{ historyDate(entry.occurredAtUtc) }}</time>
-                      </td>
+            @if (historyError()) {
+              <div class="message message-danger" id="account-details-history-error" role="alert">
+                <span class="icon icon-circle-alert" aria-hidden="true"></span>
+                <div class="message-body">{{ t(historyError()) }}</div>
+              </div>
+            }
+
+            @if (historyLoading()) {
+              <p class="muted" id="account-details-history-loading" role="status">{{ t('accounts.historyLoading') }}</p>
+            } @else if (history().length) {
+              <div class="table-wrap">
+                <table class="table history" id="account-details-history">
+                  <thead>
+                    <tr>
+                      <th class="numeric">{{ t('accounts.amount') }}</th>
+                      <th>{{ t('accounts.type') }}</th>
+                      <th>{{ t('accounts.commentHeader') }}</th>
+                      <th>{{ t('accounts.postedBy') }}</th>
+                      <th>{{ t('accounts.postedAt') }}</th>
                     </tr>
-                  }
-                </tbody>
-              </table>
-            </div>
-          } @else {
-            <div class="empty" id="account-details-history-empty">{{ t('accounts.historyEmpty') }}</div>
-          }
-          <nav class="pager" [attr.aria-label]="t('accounts.historyPages')">
-            <button
-              tuiButton
-              appearance="secondary"
-              size="s"
-              type="button"
-              id="account-details-history-previous"
-              [disabled]="historyPage() === 0 || historyLoading() || busy()"
-              (click)="previousHistory()"
-            >
-              <span class="icon icon-chevron-left" aria-hidden="true"></span>
-              {{ t('accounts.previousPage') }}
-            </button>
-            <span id="account-details-history-page">{{ t('accounts.page', { page: historyPage() + 1 }) }}</span>
+                  </thead>
+                  <tbody>
+                    @for (entry of history(); track entry.id) {
+                      <tr data-testid="ledger-entry">
+                        <td class="numeric" [class]="entry.amount | amountTone">
+                          {{ entry.amount | currencyAmount: language.locale() : entry.currency : true }}
+                        </td>
+                        <td class="type">{{ t('accounts.sources.' + entry.source) }}</td>
+                        <td class="comment">
+                          @if (entry.source === 'allowance' && entry.allowanceMonth) {
+                            {{ t('accounts.allowancePeriod', { month: entry.allowanceMonth }) }}
+                          } @else if (entry.comment) {
+                            {{ entry.comment }}
+                          } @else {
+                            <span class="wide-only muted">—</span>
+                            <span class="phone-only">{{ t('accounts.sources.' + entry.source) }}</span>
+                          }
+                        </td>
+                        <td class="by">{{ entry.source === 'allowance' ? t('accounts.automatic') : entry.actorDisplayName }}</td>
+                        <td class="meta">{{ historyDate(entry.occurredAtUtc, false) }} · {{ entry.source === 'allowance' ? t('accounts.automatic') : entry.actorDisplayName }}</td>
+                        <td class="date">
+                          <time [attr.datetime]="entry.occurredAtUtc">{{ historyDate(entry.occurredAtUtc) }}</time>
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            } @else {
+              <div class="empty" id="account-details-history-empty">{{ t('accounts.historyEmpty') }}</div>
+            }
+            <nav class="pager" [attr.aria-label]="t('accounts.historyPages')">
+              <button
+                tuiButton
+                appearance="secondary"
+                size="s"
+                type="button"
+                id="account-details-history-previous"
+                [disabled]="historyPage() === 0 || historyLoading() || busy()"
+                (click)="previousHistory()"
+              >
+                <span class="icon icon-chevron-left" aria-hidden="true"></span>
+                {{ t('accounts.previousPage') }}
+              </button>
+              <span id="account-details-history-page">{{ t('accounts.page', { page: historyPage() + 1 }) }}</span>
 
-            <button
-              tuiButton
-              appearance="secondary"
-              size="s"
-              type="button"
-              id="account-details-history-next"
-              [disabled]="!nextCursor() || historyLoading() || busy()"
-              (click)="nextHistory()"
-            >
-              {{ t('accounts.nextPage') }}
-              <span class="icon icon-chevron-right" aria-hidden="true"></span>
-            </button>
-          </nav>
-        </section>
+              <button
+                tuiButton
+                appearance="secondary"
+                size="s"
+                type="button"
+                id="account-details-history-next"
+                [disabled]="!nextCursor() || historyLoading() || busy()"
+                (click)="nextHistory()"
+              >
+                {{ t('accounts.nextPage') }}
+                <span class="icon icon-chevron-right" aria-hidden="true"></span>
+              </button>
+            </nav>
+          </section>
+        </div>
       }
     </div>
 

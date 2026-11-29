@@ -134,6 +134,12 @@
   gap: var(--space-5);
 }
 
+.main {
+  display: grid;
+  gap: var(--space-5);
+  min-width: 0;
+}
+
 .balance {
   font: var(--type-display);
   font-weight: var(--weight-medium);

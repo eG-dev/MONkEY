@@ -129,16 +129,18 @@ test('manager schedules allowance changes and members read them without ledger c
   await expect(page.locator('#account-details-allowance-scheduled')).toHaveText(`Credits are posted automatically from ${month}.`);
   await expect(page.locator('#account-details-allowance-current')).toHaveText('No allowance this month yet.');
   await expect(page.locator('#account-details-balance')).toHaveText('0 €');
+  await expect(page.locator('#account-details-members-title')).toBeVisible();
 
   const panelStyles = await page.evaluate(() => {
     const titles = [
       'account-details-balance-label',
       'account-details-allowance-title',
+      'account-details-members-title',
       'account-details-history-title',
       'account-details-credit-runs-title',
     ];
     const allowance = document.querySelector('app-account-allowance .allowance')!.getBoundingClientRect();
-    const title = document.getElementById('account-details-allowance-title')!.getBoundingClientRect();
+    const header = document.querySelector('app-account-allowance .panel-header')!.getBoundingClientRect();
 
     return {
       titles: titles.map((id) => {
@@ -146,13 +148,14 @@ test('manager schedules allowance changes and members read them without ledger c
 
         return { size: style.fontSize, weight: style.fontWeight, color: style.color };
       }),
-      gap: allowance.top - title.bottom,
+      gap: allowance.top - header.bottom,
     };
   });
 
   expect(panelStyles.titles[1]).toEqual(panelStyles.titles[0]);
   expect(panelStyles.titles[2]).toEqual(panelStyles.titles[0]);
   expect(panelStyles.titles[3]).toEqual(panelStyles.titles[0]);
+  expect(panelStyles.titles[4]).toEqual(panelStyles.titles[0]);
   expect(panelStyles.gap).toBeCloseTo(16, 1);
 
   await page.goto('/accounts');
@@ -285,19 +288,19 @@ test('retired accounts pause scheduled allowance wording without changing saved 
   await expect(page.locator('#account-details-no-credits')).toHaveText('No credits yet');
 
   const notice = await page.locator('#account-details-allowance-paused-reason').evaluate((element) => {
-    const title = element.previousElementSibling;
+    const header = element.previousElementSibling;
 
-    if (!title) {
-      throw new Error('Missing allowance title before retirement info box');
+    if (!header) {
+      throw new Error('Missing allowance header before retirement info box');
     }
 
     const rect = element.getBoundingClientRect();
     const style = getComputedStyle(element);
 
     return {
-      titleId: title.id,
+      titleId: header.querySelector('.panel-title')?.id,
       beforeConfiguration: element.nextElementSibling?.classList.contains('allowance'),
-      gap: rect.top - title.getBoundingClientRect().bottom,
+      gap: rect.top - header.getBoundingClientRect().bottom,
       expectedGap: parseFloat(style.getPropertyValue('--space-4')) * parseFloat(getComputedStyle(document.documentElement).fontSize),
       fits: element.scrollWidth <= element.clientWidth,
     };
@@ -313,11 +316,21 @@ test('retired accounts pause scheduled allowance wording without changing saved 
   const creditPane = await page.locator('#account-details-credit-runs-title').evaluate((element) => {
     const pane = element.closest('section')!;
     const allowance = document.getElementById('account-details-allowance-title')!.closest('section')!;
+    const creditRect = pane.getBoundingClientRect();
+    const allowanceRect = allowance.getBoundingClientRect();
 
-    return { separate: pane !== allowance, below: pane.getBoundingClientRect().top >= allowance.getBoundingClientRect().bottom };
+    return {
+      separate: pane !== allowance,
+      rightOfAllowance: creditRect.left >= allowanceRect.right,
+      belowAllowance: creditRect.top >= allowanceRect.bottom,
+    };
   });
 
-  expect(creditPane).toEqual({ separate: true, below: true });
+  if ((page.viewportSize()?.width ?? 0) <= 899) {
+    expect(creditPane).toEqual({ separate: true, rightOfAllowance: false, belowAllowance: true });
+  } else {
+    expect(creditPane).toEqual({ separate: true, rightOfAllowance: true, belowAllowance: false });
+  }
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 
   const context = await browser.newContext({ ...test.info().project.use, baseURL: instance.origin, ignoreHTTPSErrors: true });

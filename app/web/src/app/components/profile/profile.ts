@@ -7,11 +7,12 @@ import { AuthenticationService } from '../../services/authentication/authenticat
 import { LanguageService } from '../../services/language/language.service';
 import { ThemeService } from '../../services/theme/theme.service';
 import { LANGUAGES, isLanguage } from '../../i18n/languages';
+import { AccountAvatar } from '../account-avatar/account-avatar';
 import { ModalDialog } from '../modal-dialog/modal-dialog';
 
 @Component({
   selector: 'app-profile',
-  imports: [FormsModule, TuiButton, TranslocoDirective, ModalDialog],
+  imports: [FormsModule, TuiButton, TranslocoDirective, AccountAvatar, ModalDialog],
   templateUrl: './profile.html',
   styleUrl: './profile.scss',
 })

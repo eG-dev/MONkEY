@@ -30,6 +30,7 @@
     refresh: '<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8M21 3v5h-5M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16M8 16H3v5"/>',
     right: '<path d="m9 18 6-6-6-6"/>',
     left: '<path d="m15 18-6-6 6-6"/>',
+    more: '<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>',
     info: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>',
     error: '<circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/>',
     success: '<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>',
@@ -61,8 +62,8 @@
   const REVIEW_VIEWS = {
     'accounts-overview': { title: 'Overview', wireframes: ['accounts-overview/accounts-overview-wireframe.drawio'], notes: ['Account cards with balances and allowance status. Members see only their assigned active accounts.'] },
     accounts: { title: 'Accounts', wireframes: ['accounts/accounts-wireframe.drawio'], notes: ['Manager account management, including retired accounts and deletion.'] },
-    'account-details': { title: 'Account details', wireframes: ['account-details/account-details-wireframe.drawio'], notes: ['Balance, transactions and allowance of one account; select it with ?account=<id>.'] },
-    administration: { title: 'Administration', wireframes: ['administration/administration-profile-wireframe.drawio', 'administration/administration-users-wireframe.drawio', 'administration/administration-account-assignments-wireframe.drawio'], notes: ['Profile for everyone; Users and Account assignments for Managers.'] },
+    'account-details': { title: 'Account details', wireframes: ['account-details/account-details-wireframe.drawio'], notes: ['Balance, transactions, allowance and the Manager-only assigned Members panel; pane-level actions sit at the upper-right of each pane. Select an account with ?account=<id>.'] },
+    administration: { title: 'Administration', wireframes: ['administration/administration-profile-wireframe.drawio', 'administration/administration-users-wireframe.drawio'], notes: ['Profile for everyone; Users for Managers. Member account assignments are managed in Account details.'] },
     'application-shell': { title: 'Application shell', wireframes: ['application-shell/application-shell-wireframe.drawio'], notes: ['Header, navigation drawer and user menu around an empty content area.'] },
     login: { title: 'Login', wireframes: ['login/login-wireframe.drawio', 'login/login-setup-wireframe.drawio'], notes: ['Every fictional user signs in with pocket-monkey: emma (Member), mara (Manager), lena (must change password). Five wrong passwords lock sign-in; add ?expired=1 for an expired session.', 'Setup is simulated: it does not create a user or retain the entered password. Use the existing sample credentials after setup.'] },
     about: { title: 'About', wireframes: ['about/about-wireframe.drawio', 'about/about-license-wireframe.drawio', 'about/about-notices-wireframe.drawio', 'about/about-legal-wireframe.drawio'], notes: ['Hosts the About dialog that the shell and login open.'] }
@@ -128,7 +129,10 @@
     }
   }
 
-  const avatarContent = item => item.image ? `<img src="${esc(item.image)}" alt="">` : esc(item.name[0]);
+  const avatarContent = item => {
+    const name = item.name ?? item.displayName ?? '';
+    return item.image ? `<img src="${esc(item.image)}" alt="">` : esc(name[0] ?? '');
+  };
   const avatar = (item, small = false) => `<span class="avatar${small ? ' avatar-small' : ''}" aria-hidden="true">${avatarContent(item)}</span>`;
 
   function money(minor, { signed = true } = {}) {
@@ -176,6 +180,7 @@
   const account = id => state.data.accounts.find(item => item.id === id && canReadAccount(item));
   const accountsByName = () => state.data.accounts.filter(item => !item.purgeAtUtc && canReadAccount(item)).sort((a, b) => a.name.localeCompare(b.name, locale()));
   const archivedAccountsByName = () => state.data.accounts.filter(item => isManager() && item.purgeAtUtc).sort((a, b) => a.name.localeCompare(b.name, locale()));
+  const membersForAccount = item => state.data.users.filter(user => user.role === 'Member' && (user.accountIds ?? []).includes(item.id)).sort((a, b) => a.displayName.localeCompare(b.displayName, locale()));
 
   function allowanceStatus(item) {
     if (!item.allowance.enabled || item.allowance.amount <= 0) {
@@ -635,6 +640,6 @@
 
   window.Proto = {
     init, t, esc, icon, avatar, money, amountHtml, parseAmount, date, businessMonth, balance, clone, allowanceStatus, request, toast, dialog, fieldError, openAbout,
-    get prefs() { return state.prefs; }, savePrefs, get data() { return state.data; }, saveData, currentUser, isManager, account, accountsByName, archivedAccountsByName, now: () => new Date(TODAY), render: refreshView
+    get prefs() { return state.prefs; }, savePrefs, get data() { return state.data; }, saveData, currentUser, isManager, account, accountsByName, archivedAccountsByName, membersForAccount, now: () => new Date(TODAY), render: refreshView
   };
 })();

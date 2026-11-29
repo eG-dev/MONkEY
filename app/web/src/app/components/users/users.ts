@@ -1,4 +1,4 @@
-import { afterNextRender, Component, computed, inject, signal } from '@angular/core';
+import { afterNextRender, Component, computed, HostListener, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { TuiButton } from '@taiga-ui/core';
 import { TranslocoDirective } from '@jsverse/transloco';
@@ -30,6 +30,7 @@ export class Users {
   protected readonly saved = signal('');
   protected readonly dialog = signal<Dialog>(null);
   protected readonly selected = signal<UserAccount | null>(null);
+  protected readonly openActionsId = signal<string | null>(null);
   protected readonly temporaryPassword = signal('');
   protected readonly copied = signal(false);
   protected readonly lastManager = computed(() => {
@@ -167,6 +168,35 @@ export class Users {
 
   protected toggleActive(): void {
     this.active = !this.active;
+  }
+
+  protected toggleActions(id: string, event: Event): void {
+    const isOpen = (event.currentTarget as HTMLDetailsElement).open;
+
+    if (isOpen) {
+      this.openActionsId.set(id);
+    } else if (this.openActionsId() === id) {
+      this.openActionsId.set(null);
+    }
+  }
+
+  protected closeActions(): void {
+    this.openActionsId.set(null);
+  }
+
+  @HostListener('document:click', ['$event'])
+  protected closeActionsOnOutsideClick(event: Event): void {
+    if (!this.openActionsId()) {
+      return;
+    }
+
+    const target = event.target;
+
+    if (target instanceof Element && target.closest('.user-actions')) {
+      return;
+    }
+
+    this.closeActions();
   }
 
   private open(dialog: Dialog): void {

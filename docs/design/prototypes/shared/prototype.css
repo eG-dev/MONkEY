@@ -52,7 +52,6 @@ h1, h2, h3, p { margin: 0; }
 .page-title { font: var(--type-h1); }
 .back-link { display: inline-flex; align-items: center; gap: 4px; margin-bottom: var(--space-3); }
 .back-link, .page-header > a, .empty > a, .message-body > a { font: var(--type-body-lg); text-decoration: none; }
-.name-cell > a { font: var(--type-body-lg); text-decoration: underline; }
 .page-header > a { display: inline-flex; align-items: center; gap: var(--space-2); }
 .button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: var(--control-md); padding: 0 16px; border: 1px solid transparent; border-radius: var(--radius-sm); font: var(--type-label); font-size: var(--fs-14); text-decoration: none; white-space: nowrap; }
 .button .icon { width: 18px; height: 18px; }
@@ -112,6 +111,27 @@ textarea.input { min-height: 72px; resize: vertical; }
 .table tbody tr.clickable { cursor: pointer; }
 .table tbody tr.clickable:hover { background: var(--surface-hover); }
 .table .row-actions { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.table .actions-column { width: 88px; }
+.table td.actions-cell { text-align: end; }
+/* Multi-line cell: optional leading avatar/icon, title line with optional badges, dimmed meta line, optional detail line. */
+.row-cell { display: flex; align-items: center; gap: var(--space-4); min-width: 0; color: inherit; text-decoration: none; }
+a.row-cell:hover { color: inherit; }
+.row-cell-leading { flex-shrink: 0; }
+.row-cell-leading.avatar { width: 44px; height: 44px; font: var(--type-label); font-size: var(--fs-16); }
+.row-cell-leading.icon { width: 24px; height: 24px; color: var(--icon-default); }
+.row-cell-content { display: grid; gap: var(--space-1); min-width: 0; }
+.row-cell-title { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); font: var(--type-body-lg); font-weight: var(--weight-medium); overflow-wrap: anywhere; }
+.row-cell-meta { color: var(--text-secondary); font: var(--type-caption); overflow-wrap: anywhere; }
+.row-cell-meta > :not(template) ~ :not(template)::before { content: "\00a0\00b7\00a0"; }
+.row-cell-detail { font: var(--type-caption); overflow-wrap: anywhere; }
+.row-cell-detail.is-error { color: var(--status-error-fg); }
+.row-cell-detail.is-warning { color: var(--status-warning-fg); }
+.row-cell-end { justify-content: flex-end; text-align: end; }
+.row-cell-end .row-cell-title { justify-content: flex-end; }
+.badge { display: inline-flex; align-items: center; gap: var(--space-1); padding: 2px var(--space-3); border-radius: var(--radius-pill); background: var(--count-bg); color: var(--count-fg); font: var(--type-caption); font-weight: var(--weight-regular); white-space: nowrap; }
+.badge .icon { width: 14px; height: 14px; flex-shrink: 0; }
+.badge-danger { background: var(--status-danger-bg); color: var(--status-danger-fg); }
+.badge-warning { background: var(--status-warning-bg); color: var(--status-warning-fg); }
 .segments { display: inline-flex; gap: var(--space-1); padding: var(--space-1); border: 0; border-radius: var(--radius-sm); background: var(--surface-sunken); overflow: hidden; }
 .segments label { position: relative; flex: 1; }
 .segments input { position: absolute; opacity: 0; width: 1px; height: 1px; }

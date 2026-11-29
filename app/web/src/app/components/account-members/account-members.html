@@ -1,0 +1,192 @@
+<ng-container *transloco="let t">
+  <section class="panel" id="account-details-members-panel" aria-labelledby="account-details-members-title" [attr.aria-busy]="loading()">
+    <div class="panel-header">
+      <h2 class="panel-title" id="account-details-members-title">{{ t('accounts.members') }}</h2>
+
+      @if (!account().purgeAtUtc) {
+        <button
+          tuiButton
+          appearance="secondary"
+          size="s"
+          id="account-details-members-assign"
+          type="button"
+          [disabled]="loading() || !!error() || saving() || !interactive()"
+          (click)="openAssign()"
+        >
+          <span class="icon icon-plus" aria-hidden="true"></span>
+          {{ t('accounts.assignMember') }}
+        </button>
+      }
+    </div>
+
+    @if (saved()) {
+      <div class="message message-success" id="account-details-members-saved" role="status">
+        <span class="icon icon-circle-check" aria-hidden="true"></span>
+        <div class="message-body">{{ t(saved(), { name: savedName(), account: account().name }) }}</div>
+      </div>
+    }
+
+    @if (loading()) {
+      <p class="muted" id="account-details-members-loading" role="status">{{ t('assignments.membersLoading') }}</p>
+    } @else if (error()) {
+      <div class="message message-danger" id="account-details-members-error" role="alert">
+        <span class="icon icon-circle-alert" aria-hidden="true"></span>
+        <div class="message-body">
+          <span>{{ t(error()) }}</span>
+          <div>
+            <button tuiButton appearance="secondary" size="s" id="account-details-members-retry" type="button" (click)="load()">
+              {{ t('tryAgain') }}
+            </button>
+          </div>
+        </div>
+      </div>
+    } @else if (assignedMembers().length) {
+      <ul class="members-list">
+        @for (row of assignedMembers(); track row.member.user.id) {
+          <li class="member-row" data-testid="account-detail-member" [attr.data-username]="row.member.user.username">
+            <span class="member-name">{{ memberName(row.member) }}</span>
+
+            @if (!account().purgeAtUtc) {
+              <button
+                tuiButton
+                appearance="flat"
+                size="s"
+                type="button"
+                data-testid="account-detail-member-remove"
+                [disabled]="saving() || !interactive()"
+                [attr.aria-label]="t('accounts.removeMemberNamed', { name: memberName(row.member) })"
+                [title]="t('accounts.removeMemberNamed', { name: memberName(row.member) })"
+                (click)="openRemove(row.member)"
+              >
+                {{ t('accounts.removeMember') }}
+              </button>
+            }
+          </li>
+        }
+      </ul>
+    } @else {
+      <p class="muted" id="account-details-members-empty">{{ t('accounts.noAssignedMembers') }}</p>
+    }
+  </section>
+
+  <app-modal-dialog
+    dialogId="account-details-members-dialog"
+    [open]="assigning()"
+    [heading]="t('accounts.assignMembersNamed', { name: account().name })"
+    [dismissible]="!saving()"
+    (closed)="closeAssign()"
+  >
+    <form class="form" id="account-details-members-form" (ngSubmit)="saveAssignments()">
+      @if (dialogError()) {
+        <div class="message message-danger" id="account-details-members-dialog-error" role="alert">
+          <span class="icon icon-circle-alert" aria-hidden="true"></span>
+          <div class="message-body">
+            <span>{{ t(dialogError()) }}</span>
+            <div>
+              <button tuiButton appearance="secondary" size="s" id="account-details-members-reload" type="button" [disabled]="loading() || saving()" (click)="reloadAssignments()">
+                <span class="icon icon-refresh-cw" aria-hidden="true"></span>
+                {{ t('assignments.reload') }}
+              </button>
+            </div>
+          </div>
+        </div>
+      }
+
+      @if (loading()) {
+        <p id="account-details-members-dialog-loading" role="status">{{ t('assignments.membersLoading') }}</p>
+      } @else if (rows().length) {
+        <fieldset class="assignment-options">
+          <legend>{{ t('accounts.selectMembers') }}</legend>
+          @for (row of rows(); track row.member.user.id) {
+            <label class="assignment-option">
+              <input
+                type="checkbox"
+                name="memberIds"
+                data-testid="account-details-member-option"
+                [value]="row.member.user.id"
+                [checked]="selectedIds().includes(row.member.user.id)"
+                [disabled]="saving()"
+                (change)="toggleMember(row.member.user.id, $event)"
+              />
+              <span>{{ memberName(row.member) }}</span>
+              @if (!row.member.isActive) {
+                <span class="badge badge-neutral">{{ t('accounts.memberInactive') }}</span>
+              }
+            </label>
+          }
+        </fieldset>
+      } @else if (!loading()) {
+        <p id="account-details-members-none-available">{{ t('accounts.noMembersAvailable') }}</p>
+      }
+    </form>
+
+    <ng-container dialog-actions>
+      <button tuiButton appearance="secondary" size="m" id="account-details-members-cancel" type="button" [disabled]="saving()" (click)="closeAssign()">
+        {{ t('accounts.cancel') }}
+      </button>
+
+      <button
+        tuiButton
+        appearance="primary"
+        size="m"
+        id="account-details-members-save"
+        type="submit"
+        form="account-details-members-form"
+        [disabled]="loading() || !dialogReady() || !rows().length || saving()"
+      >
+        {{ t(saving() ? 'assignments.saving' : 'auth.save') }}
+      </button>
+    </ng-container>
+  </app-modal-dialog>
+
+  <app-modal-dialog
+    dialogId="account-details-member-remove-dialog"
+    [open]="removingMember() !== null"
+    [heading]="
+      t('accounts.removeMemberNamed', {
+        name: removingMember() ? memberName(removingMember()!) : '',
+      })
+    "
+    [dismissible]="!saving()"
+    (closed)="closeRemove()"
+  >
+    @if (removingMember(); as member) {
+      <p id="account-details-member-remove-confirmation">
+        {{ t('accounts.removeMemberConfirm', { name: memberName(member), account: account().name }) }}
+      </p>
+
+      @if (removalError()) {
+        <div class="message message-danger" id="account-details-member-remove-error" role="alert">
+          <span class="icon icon-circle-alert" aria-hidden="true"></span>
+          <div class="message-body">
+            <span>{{ t(removalError()) }}</span>
+            <div>
+              <button
+                tuiButton
+                appearance="secondary"
+                size="s"
+                id="account-details-member-remove-reload"
+                type="button"
+                [disabled]="loading() || saving()"
+                (click)="reloadRemoval()"
+              >
+                <span class="icon icon-refresh-cw" aria-hidden="true"></span>
+                {{ t('assignments.reload') }}
+              </button>
+            </div>
+          </div>
+        </div>
+      }
+    }
+
+    <ng-container dialog-actions>
+      <button tuiButton appearance="secondary" size="m" id="account-details-member-remove-cancel" type="button" [disabled]="saving()" (click)="closeRemove()">
+        {{ t('accounts.cancel') }}
+      </button>
+
+      <button tuiButton appearance="primary" size="m" id="account-details-member-remove-confirm" type="button" [disabled]="saving() || !interactive()" (click)="confirmRemove()">
+        {{ t(saving() ? 'assignments.saving' : 'accounts.removeMember') }}
+      </button>
+    </ng-container>
+  </app-modal-dialog>
+</ng-container>

@@ -3,16 +3,16 @@
     <section class="panel" aria-labelledby="profile-account-title">
       <h2 class="panel-title" id="profile-account-title">{{ t('profile.account') }}</h2>
 
-      <dl class="facts">
-        <dt>{{ t('auth.displayName') }}</dt>
-        <dd>{{ user.displayName }}</dd>
-
-        <dt>{{ t('auth.username') }}</dt>
-        <dd>{{ user.username }}</dd>
-
-        <dt>{{ t('auth.role') }}</dt>
-        <dd>{{ t('auth.' + user.role) }}</dd>
-      </dl>
+      <div class="profile-identity">
+        <app-account-avatar [name]="user.displayName" [imageUrl]="null" [small]="true" />
+        <div class="profile-identity-content">
+          <div class="profile-identity-title">
+            <h3>{{ user.displayName }}</h3>
+            <span class="badge badge-neutral">{{ t('auth.' + user.role) }}</span>
+          </div>
+          <span class="profile-identity-username">{{ user.username }}</span>
+        </div>
+      </div>
 
       <button tuiButton appearance="secondary" size="m" type="button" id="profile-change-password" [disabled]="!interactive()" (click)="openPasswordDialog()">
         <span class="icon icon-key-round" aria-hidden="true"></span>

@@ -7,125 +7,113 @@
   <link rel="stylesheet" href="../../design-system/styles.css">
   <link rel="stylesheet" href="../shared/prototype.css">
   <style>
-    .profile { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 560px)); gap: var(--space-7); align-items: start; }
-    .profile .panel + .panel { margin-top: 0; }
-    .facts { display: grid; grid-template-columns: max-content 1fr; gap: 12px 24px; margin: 0 0 var(--space-5); }
-    .facts dt { color: var(--text-secondary); }
-    .facts dd { margin: 0; }
+    .profile { max-width: 760px; }
+    .profile-identity { display: flex; align-items: center; gap: var(--space-5); padding: var(--space-6) 0 var(--space-7); }
+    .profile-identity .avatar { flex: 0 0 auto; }
+    .profile-name { margin: 0; font: var(--type-h2); overflow-wrap: anywhere; }
+    .profile-username { display: block; margin-top: var(--space-1); color: var(--text-secondary); }
+    .profile-name-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
+    .profile-role { padding: var(--space-1) var(--space-3); border-radius: var(--radius-pill); background: var(--count-bg); color: var(--count-fg); font: var(--type-caption); }
+    .setting-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-5); padding: var(--space-5) 0; border-top: 1px solid var(--border-subtle); }
+    .setting-row h2 { margin: 0; font: var(--type-h3); }
+    .setting-description { margin: var(--space-2) 0 0; color: var(--text-secondary); font: var(--type-body); }
+    .setting-control { min-width: 240px; margin: 0; padding: 0; border: 0; }
+    .setting-control .segments { justify-content: flex-end; }
+    .setting-control .segments label { min-width: 104px; }
     .temporary { display: flex; gap: var(--space-3); align-items: center; }
     .temporary code { flex: 1; padding: 8px 12px; border: 0; border-radius: var(--radius-sm); background: var(--surface-input); font: var(--type-h3); font-family: var(--font-mono); letter-spacing: .04em; }
-    .status-disabled, .status-mustChange { color: var(--text-secondary); }
     .users-table { table-layout: fixed; }
+    .users-table th:first-child { width: calc(100% - 88px); }
+    .users-table th:last-child { width: 88px; }
     .users-table th, .users-table td { overflow-wrap: anywhere; white-space: normal; }
-    .users-table th:nth-child(1) { width: 26%; }
-    .users-table th:nth-child(2) { width: 18%; }
-    .users-table th:nth-child(3) { width: 16%; }
-    .users-table th:nth-child(4) { width: 26%; }
-    .users-table th:nth-child(5) { width: 14%; }
-    .assignments-table { table-layout: fixed; }
-    .assignments-table th, .assignments-table td { overflow-wrap: anywhere; white-space: normal; }
-    .assignments-table th:nth-child(1) { width: 28%; }
-    .assignments-table th:nth-child(2) { width: 62%; }
-    .assignments-table th:nth-child(3) { width: 10%; }
-    .assignment-username { display: block; font: var(--type-caption); color: var(--text-secondary); }
-    .assignments-table td.actions-cell { text-align: right; }
-    .assignment-mobile-label { display: none; }
-    .assignment-dialog[open] { display: flex; flex-direction: column; }
-    .assignment-dialog .dialog-header, .assignment-dialog .dialog-footer { flex-shrink: 0; }
-    .assignment-dialog .dialog-header h2 { overflow-wrap: anywhere; min-width: 0; }
-    .assignment-dialog .dialog-body { overflow: auto; min-height: 0; }
-    .assignment-options { display: grid; gap: var(--space-2); max-height: calc(var(--control-lg) * 5); overflow: auto; padding: 0; border: 0; }
-    .assignment-options legend { font: var(--type-label); margin-bottom: var(--space-3); }
-    .assignment-option { display: flex; align-items: center; gap: var(--space-3); min-height: var(--control-md); padding: var(--space-2); border-radius: var(--radius-sm); overflow-wrap: anywhere; cursor: pointer; }
-    .assignment-option:hover { background: var(--surface-hover); }
-    .assignment-option:has(input:checked) { background: var(--surface-selected); color: var(--text-selected); }
-    .assignment-option input { appearance: none; display: grid; place-content: center; flex-shrink: 0; width: var(--space-5); height: var(--space-5); margin: 0; border: 2px solid var(--action-primary); border-radius: var(--radius-sm); background: var(--surface-input); cursor: inherit; }
-    .assignment-option input::before { content: ''; width: 6px; height: 10px; border: solid var(--action-primary-text); border-width: 0 2px 2px 0; transform: rotate(45deg) scale(0); }
-    .assignment-option input:checked { background: var(--action-primary); }
-    .assignment-option input:checked::before { transform: rotate(45deg) scale(1); }
-    .assignment-option input:focus-visible { outline: 2px solid var(--border-focus); outline-offset: 3px; }
-    .assignment-option:has(input:disabled) { color: var(--text-disabled); cursor: not-allowed; }
-    .assignment-option input:disabled { border-color: var(--text-disabled); background: var(--surface-sunken); }
-    .assignment-option input:disabled::before { border-color: var(--text-disabled); }
-    @media (forced-colors: active) {
-      .assignment-option input { appearance: auto; }
-      .assignment-option input::before { content: none; }
-    }
+    .users-table-wrap { overflow: visible; }
+    .user-actions { position: relative; }
+    .user-actions summary { list-style: none; }
+    .user-actions summary::-webkit-details-marker { display: none; }
+    .user-row-menu { position: absolute; z-index: 2; inset-inline-end: 0; inset-block-start: 100%; display: grid; min-width: 180px; padding: var(--space-1); border-radius: var(--radius-sm); background: var(--surface-raised); box-shadow: var(--shadow-2); }
+    .user-row-menu .button { justify-content: flex-start; }
     @media (max-width: 599px) {
-      .assignment-option { min-height: var(--control-lg); }
-      .table thead { display: none; }
-      .table tr { display: grid; grid-template-columns: 1fr auto; padding: 8px 0; }
-      .table td { border: 0; padding: 2px 4px; }
-      .table td.user-name { font-weight: var(--weight-medium); }
-      .table td.username, .table td.role, .table td.status-cell { grid-column: 1; font: var(--type-caption); color: var(--text-secondary); }
-      .table td.actions-cell { grid-column: 2; grid-row: 1 / 5; align-self: center; }
-      .table .row-actions { flex-direction: column; align-items: flex-end; }
-      .table td.assignments-cell { grid-column: 1; padding-top: var(--space-2); }
-      .assignment-mobile-label { display: block; font: var(--type-caption); color: var(--text-secondary); }
+      .profile-identity { flex-wrap: wrap; }
+      .setting-row { grid-template-columns: 1fr; }
+      .setting-control { min-width: 0; width: 100%; }
+      .setting-control .segments { justify-content: stretch; }
+      .setting-control .segments label { flex: 1; }
+      .users-table thead { display: none; }
+      .users-table tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: var(--space-2); padding: var(--space-3) 0; }
+      .users-table td { min-width: 0; padding: var(--space-2); border: 0; }
+      .users-table td:first-child { grid-column: 1; }
+      .users-table td.actions-cell { grid-column: 2; grid-row: 1; }
     }
   </style>
 </head>
 <body>
   <div id="view">
     <div class="page-header"><h1 class="page-title" x-text="Proto.t('administration')"></h1></div>
-    <nav class="tabs" :aria-label="Proto.t('administration')">
+    <nav class="tabs" :aria-label="Proto.t('administration')" x-show="Proto.isManager()">
       <a href="#profile" :aria-current="currentTab === 'profile' ? 'page' : null" x-text="Proto.t('profile')"></a>
       <a href="#users" x-show="Proto.isManager()" :aria-current="currentTab === 'users' ? 'page' : null" x-text="Proto.t('users')"></a>
-      <a href="#assignments" x-show="Proto.isManager()" :aria-current="currentTab === 'assignments' ? 'page' : null" x-text="Proto.t('assignedAccountsTab')"></a>
     </nav>
     <template x-if="currentTab === 'profile'">
       <div class="profile">
-        <section class="panel" aria-labelledby="account-title">
-          <h2 class="panel-title" id="account-title" x-text="Proto.t('account')"></h2>
-          <dl class="facts"><dt x-text="Proto.t('displayName')"></dt><dd x-text="user.displayName"></dd><dt x-text="Proto.t('username')"></dt><dd x-text="user.username"></dd><dt x-text="Proto.t('role')"></dt><dd x-text="Proto.t(user.role)"></dd></dl>
-          <button class="button button-secondary" type="button" @click="openPasswordChange()"><svg x-icon="key"></svg><span x-text="Proto.t('changePassword')"></span></button>
-        </section>
-        <section class="panel" aria-labelledby="preferences-title">
-          <h2 class="panel-title" id="preferences-title" x-text="Proto.t('preferences')"></h2>
-          <div class="form">
-            <div class="field"><label for="language" x-text="Proto.t('language')"></label><select class="select" id="language" x-ref="language" :value="Proto.prefs.language" @change="changeLanguage($event.target.value)"><option value="de">Deutsch</option><option value="en">English</option></select></div>
-            <div class="switch-row"><span class="field-label" id="dark-label" x-text="Proto.t('darkMode')"></span><button class="switch" type="button" role="switch" id="dark-switch" x-ref="darkSwitch" aria-labelledby="dark-label" :aria-checked="String(Proto.prefs.dark)" @click="toggleDark()"></button></div>
+        <header class="profile-identity">
+          <span class="avatar" x-avatar="user"></span>
+          <div>
+            <div class="profile-name-row"><h2 class="profile-name" x-text="user.displayName"></h2><span class="profile-role" x-text="Proto.t(user.role)"></span></div>
+            <span class="profile-username" x-text="user.username"></span>
           </div>
+        </header>
+        <section class="setting-row" aria-labelledby="language-title">
+          <div><h2 id="language-title" x-text="Proto.t('language')"></h2><p class="setting-description" x-text="Proto.t('languageDescription')"></p></div>
+          <fieldset class="setting-control"><legend class="visually-hidden" x-text="Proto.t('language')"></legend>
+            <div class="segments">
+              <label><input type="radio" name="profile-language" value="de" x-ref="languageGerman" :checked="Proto.prefs.language === 'de'" @change="changeLanguage('de')"><span>Deutsch</span></label>
+              <label><input type="radio" name="profile-language" value="en" x-ref="languageEnglish" :checked="Proto.prefs.language === 'en'" @change="changeLanguage('en')"><span>English</span></label>
+            </div>
+          </fieldset>
+        </section>
+        <section class="setting-row" aria-labelledby="appearance-title">
+          <div><h2 id="appearance-title" x-text="Proto.t('appearance')"></h2><p class="setting-description" x-text="Proto.t('appearanceDescription')"></p></div>
+          <fieldset class="setting-control"><legend class="visually-hidden" x-text="Proto.t('appearance')"></legend>
+            <div class="segments">
+              <label><input type="radio" name="profile-theme" value="light" x-ref="themeLight" :checked="!Proto.prefs.dark" @change="chooseTheme(false)"><span x-text="Proto.t('light')"></span></label>
+              <label><input type="radio" name="profile-theme" value="dark" x-ref="themeDark" :checked="Proto.prefs.dark" @change="chooseTheme(true)"><span x-text="Proto.t('dark')"></span></label>
+            </div>
+          </fieldset>
+        </section>
+        <section class="setting-row" aria-labelledby="password-title">
+          <div><h2 id="password-title" x-text="Proto.t('password')"></h2><p class="setting-description" x-text="Proto.t('passwordDescription')"></p></div>
+          <button class="button button-secondary" type="button" @click="openPasswordChange()" x-text="Proto.t('changePassword')"></button>
         </section>
       </div>
     </template>
     <template x-if="currentTab === 'users'">
       <section>
         <div class="page-header"><span></span><button class="button button-primary" type="button" @click="createUser()"><svg x-icon="plus"></svg><span x-text="Proto.t('createUser')"></span></button></div>
-        <div class="table-wrap">
+        <div class="table-wrap users-table-wrap">
           <table class="table users-table">
-            <thead><tr><th x-text="Proto.t('displayName')"></th><th x-text="Proto.t('username')"></th><th x-text="Proto.t('role')"></th><th x-text="Proto.t('status')"></th><th><span class="visually-hidden" x-text="Proto.t('actions')"></span></th></tr></thead>
+            <thead><tr><th x-text="Proto.t('user')"></th><th><span class="visually-hidden" x-text="Proto.t('actions')"></span></th></tr></thead>
             <tbody>
               <template x-for="user in users" :key="user.id">
                 <tr>
-                  <td class="user-name" x-text="user.displayName"></td><td class="username" x-text="user.username"></td><td class="role" x-text="Proto.t(user.role)"></td>
-                  <td class="status-cell" :class="`status-${user.status}`" x-text="Proto.t(`status_${user.status}`)"></td>
-                  <td class="actions-cell"><span class="row-actions">
-                    <button class="icon-button" type="button" @click="editUser(user)" :aria-label="Proto.t('editNamed', { name: user.displayName })" :title="Proto.t('editNamed', { name: user.displayName })"><svg x-icon="pencil"></svg></button>
-                    <button class="icon-button" type="button" @click="confirmReset(user)" :aria-label="Proto.t('resetNamed', { name: user.displayName })" :title="Proto.t('resetNamed', { name: user.displayName })"><svg x-icon="key"></svg></button>
-                  </span></td>
+                  <td><div class="row-cell"><div class="row-cell-content">
+                    <span class="row-cell-title"><span x-text="user.displayName"></span>
+                      <template x-if="user.status === 'disabled'"><span class="badge"><svg class="icon" x-icon="error"></svg><span x-text="Proto.t('status_disabled')"></span></span></template>
+                      <template x-if="user.status === 'mustChange'"><span class="badge badge-warning"><svg class="icon" x-icon="warning"></svg><span x-text="Proto.t('status_mustChange')"></span></span></template>
+                    </span>
+                    <span class="row-cell-meta"><span x-text="Proto.t(user.role)"></span><span x-text="user.username"></span></span>
+                  </div></div></td>
+                  <td class="actions-cell"><details class="user-actions">
+                    <summary class="icon-button" :aria-label="Proto.t('userActions', { name: user.displayName })" :title="Proto.t('actions')"><svg class="icon" x-icon="more"></svg></summary>
+                    <div class="user-row-menu">
+                      <button class="button button-link" type="button" @click="editUser(user); $el.closest('details').open = false" x-text="Proto.t('edit')"></button>
+                      <button class="button button-link" type="button" @click="confirmReset(user); $el.closest('details').open = false" x-text="Proto.t('resetPassword')"></button>
+                    </div>
+                  </details></td>
                 </tr>
               </template>
             </tbody>
           </table>
         </div>
-      </section>
-    </template>
-    <template x-if="currentTab === 'assignments'">
-      <section>
-        <template x-if="state === 'loading'"><div class="skeleton" style="height:240px" aria-busy="true" :aria-label="Proto.t('membersLoading')"></div></template>
-        <template x-if="state === 'error'"><div class="message message-error" role="alert"><svg x-icon="error"></svg><div class="message-body"><span x-text="Proto.t('membersLoadFailed')"></span><div><button class="button button-secondary" type="button" @click="retryMembers()" x-text="Proto.t('tryAgain')"></button></div></div></div></template>
-        <template x-if="state !== 'loading' && state !== 'error' && !members.length"><div class="empty"><strong x-text="Proto.t('noMembers')"></strong><a href="#users" x-text="Proto.t('noMembersLink')"></a></div></template>
-        <template x-if="state !== 'loading' && state !== 'error' && members.length">
-          <div class="table-wrap"><table class="table assignments-table">
-            <thead><tr><th x-text="Proto.t('displayName')"></th><th x-text="Proto.t('assignedAccounts')"></th><th><span class="visually-hidden" x-text="Proto.t('actions')"></span></th></tr></thead>
-            <tbody><template x-for="member in members" :key="member.id"><tr>
-              <td class="user-name"><span x-text="member.displayName"></span><span class="assignment-username" x-show="memberName(member) !== member.displayName" x-text="member.username"></span></td>
-              <td class="assignments-cell"><span class="assignment-mobile-label" x-text="Proto.t('assignedAccounts')"></span><span x-text="assignedAccountNames(member)"></span></td>
-              <td class="actions-cell"><button class="icon-button" type="button" @click="openAssignments(member)" :aria-label="Proto.t('assignmentsNamed', { name: memberName(member) })" :title="Proto.t('assignmentsNamed', { name: memberName(member) })"><svg x-icon="pencil"></svg></button></td>
-            </tr></template></tbody>
-          </table></div>
-        </template>
       </section>
     </template>
   </div>
@@ -137,17 +125,6 @@
       <div class="field"><label for="confirm-password" x-text="Proto.t('confirmPassword')"></label><input class="input" type="password" id="confirm-password" x-ref="confirmation" x-model="confirmation" x-field-error="Proto.t(confirmationError)" autocomplete="new-password" required></div>
       <div class="message message-info"><svg x-icon="info"></svg><div class="message-body" x-text="Proto.t('sessionsEnd')"></div></div>
       <footer data-dialog-footer><button class="button button-secondary" type="button" data-close :disabled="saving" x-text="Proto.t('cancel')"></button><button class="button button-primary" type="submit" form="password-form" :disabled="saving" x-text="Proto.t(saving ? 'saving' : 'changePassword')"></button></footer>
-    </form>
-  </template>
-  <template id="assignments-template">
-    <form class="form" id="assignments-form" @submit.prevent="submit()">
-      <div class="message message-error" role="alert" x-show="feedbackKey"><svg x-icon="error"></svg><div class="message-body"><span x-text="Proto.t(feedbackKey)"></span><div><button class="button button-secondary" type="button" @click="reload()"><svg x-icon="refresh"></svg><span x-text="Proto.t('reloadAssignments')"></span></button></div></div></div>
-      <p role="status" aria-busy="true" x-show="loading" x-text="Proto.t('assignmentsLoading')"></p>
-      <template x-if="loaded && accounts.length">
-        <fieldset class="assignment-options"><legend x-text="Proto.t('assignedAccounts')"></legend><template x-for="account in accounts" :key="account.id"><label class="assignment-option"><input type="checkbox" name="accountIds" :value="account.id" x-model="selectedIds" :disabled="saving"><span x-text="account.name"></span></label></template></fieldset>
-      </template>
-      <p x-show="loaded && ready && !accounts.length" x-text="Proto.t('noActiveAccounts')"></p>
-      <footer data-dialog-footer><button class="button button-secondary" type="button" data-close :disabled="saving" x-text="Proto.t('cancel')"></button><button class="button button-primary" type="submit" form="assignments-form" :disabled="!ready || saving" x-text="Proto.t(saving ? 'saving' : 'save')"></button></footer>
     </form>
   </template>
   <template id="user-create-template">

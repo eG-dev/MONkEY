@@ -1,32 +1,30 @@
-.name-cell > a {
+.page-actions {
   display: flex;
   align-items: center;
   gap: var(--space-4);
-  min-width: 0;
-  text-decoration: none;
 }
 
-.account-name {
+.member-filter {
+  width: min(15rem, 32vw);
+}
+
+.account,
+.members {
+  min-width: 0;
   overflow-wrap: anywhere;
 }
 
-.account-identity {
-  min-width: 0;
-}
-
-.name-cell app-account-avatar {
-  flex-shrink: 0;
+.members {
+  vertical-align: middle;
 }
 
 .table tbody tr:hover {
   background: var(--surface-hover);
 }
 
-.mobile-status {
-  display: none;
-}
-
 .row-actions {
+  width: 1%;
+  white-space: nowrap;
   text-align: end;
 }
 
@@ -39,82 +37,86 @@
     table-layout: fixed;
   }
 
-  .name-column {
-    width: var(--account-name-column-width);
+  .account-column {
+    width: 54%;
   }
 
-  .balance-column {
-    width: var(--account-balance-column-width);
-  }
-
-  .allowance-column {
-    width: var(--account-allowance-column-width);
+  .member-column {
+    width: 36%;
   }
 
   .actions-column {
-    width: var(--account-action-column-width);
+    width: 10%;
   }
 
-  .table td.numeric {
-    overflow-wrap: anywhere;
-    white-space: normal;
+  .archived-accounts .deletion-column {
+    width: 36%;
   }
 }
 
 @media (min-width: 600px) and (max-width: 1199px) {
-  .name-column,
-  .allowance-column {
-    width: 26%;
+  .account-column {
+    width: 57%;
   }
 
-  .balance-column {
-    width: 20%;
+  .member-column {
+    width: 33%;
   }
 }
 
 @media (max-width: 599px) {
-  .stack-table tr {
+  .page-actions {
+    flex-wrap: wrap;
+    width: 100%;
+    justify-content: flex-end;
+  }
+
+  .member-filter {
+    flex: 1;
+    width: auto;
+    min-width: 10rem;
+  }
+
+  #accounts-table tr {
     grid-template-columns: minmax(0, 1fr) minmax(0, 40%);
-    grid-template-rows: auto 1fr;
+    align-items: center;
   }
 
-  .stack-table td {
-    min-width: 0;
-  }
-
-  .stack-table td.name {
+  #accounts-table td.account {
     grid-column: 1;
-    grid-row: 1 / span 2;
-    align-self: start;
+    grid-row: 1;
   }
 
-  .name-cell > a {
-    min-height: 44px;
-    align-items: start;
-  }
-
-  .mobile-status {
-    display: block;
-    margin-top: var(--space-1);
-    font: var(--type-caption);
-    color: var(--text-secondary);
-  }
-
-  .numeric {
+  #accounts-table td.members {
     grid-column: 2;
     grid-row: 1;
+    font: var(--type-caption);
+    color: var(--text-secondary);
+    text-align: end;
+  }
+
+  #accounts-table .actions-cell {
+    display: none;
+  }
+
+  #accounts-archived-table tr {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 40%);
+  }
+
+  #accounts-archived-table td.account {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  #accounts-archived-table td:nth-child(2) {
+    grid-column: 2;
+    grid-row: 1;
+    text-align: end;
     overflow-wrap: anywhere;
     white-space: normal;
   }
 
-  .allowance {
-    grid-row: 2;
-    align-self: start;
-    font: var(--type-caption);
-  }
-
-  .status,
-  .row-actions {
+  #accounts-archived-table .actions-cell {
     display: none;
   }
 }

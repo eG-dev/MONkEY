@@ -13,7 +13,7 @@ interaction requirements. Review state is recorded in the
 | --- | --- |
 | Actions | Primary for the main action, secondary for alternatives, ghost for low emphasis, danger for destructive consequences. While submitting, prevent duplicate submission without implying success. |
 | Switch or checkbox | A switch applies a setting immediately; a checkbox is committed with a form. |
-| Panels | Borderless titled groups on `--surface-panel`, separated by spacing; optional header actions and footer. Do not nest decorative panel frames. |
+| Panels | Borderless titled groups on `--surface-panel`, separated by spacing; optional header actions and footer. Place pane-level actions at the upper-right of the pane header; keep actions for individual rows/items beside their target. Do not nest decorative panel frames. |
 | Account cards | Borderless `--surface-card` fill, `--surface-card-hover` on hover and at most `--shadow-1` hover elevation. Keep amount signs, colour and keyboard focus visible. |
 | Feedback | Show errors near their source and success only after confirmation. Inline messages use `--status-*-bg`, primary text and a `--status-*-fg` icon without a surrounding outline. A toast is supplementary. |
 | Count badges | `--count-bg`/`--count-fg` pill, or `--count-danger-bg` with white text when action is needed. |
@@ -101,7 +101,7 @@ renders complete original legal bodies.
 ## Navigation
 
 - Back/forward text navigation uses the matching Lucide `arrow-left` and `arrow-right` icons, never a text arrow. Icons are decorative beside the link label and share consistent spacing.
-- Regular links remain underlined. Text navigation links, including back/overview and account-management navigation, use `--type-body-lg` without underlines. Account-name links to account details use the same larger type; the Accounts view omits their underlines as described in Account Management Rows below. Sidebar, tab, and menu controls keep their established styling.
+- Regular links remain underlined. Text navigation links, including back/overview and account-management navigation, use `--type-body-lg` without underlines. Account-name links to account details use the same larger type; whole-cell row links omit underlines as described in Multi-line Table Cells below. Sidebar, tab, and menu controls keep their established styling.
 - Selected navigation uses `--surface-selected`, a 4px `--indicator-selected`
   start border, and `--text-selected` in Medium weight.
 - Administration is pinned to the bottom of the side navigation.
@@ -110,34 +110,49 @@ renders complete original legal bodies.
 - Confirm consequential departures, such as leaving an unsaved transaction form;
   cancelling preserves the entered data.
 
+## Multi-line Table Cells
+
+Use one shared cell pattern for table rows that identify an item
+(`.row-cell` in the prototype runtime):
+
+- An optional leading avatar (44px) or icon (24px), then a text block. Every
+  text line starts at the same position, `--space-4` after the leading element.
+- **Title line:** `--type-body-lg` in Medium weight, followed by optional badges
+  that wrap below the title when space is short. Short special or error states,
+  such as "Not initialized", "Credit run failed" or "Inactive", are badges with
+  an icon and text: neutral, warning or danger, using the status tokens.
+- **Meta line (optional):** caption size in `--text-secondary`; separate
+  secondary facts with middots inserted by the pattern, not typed in the text.
+  When a line holds more than one amount, keep the first as a bare amount and
+  introduce each further amount with a short leading word ("Receives +5 EUR
+  monthly"), so two amounts never stand side by side.
+- **Detail line (optional):** caption size for longer errors, warnings or
+  context, colored with the matching status text token.
+- An end-aligned variant right-aligns title and meta, for example a balance
+  with its allowance below.
+- When the whole cell is a link, it has no underline; row hover and visible
+  keyboard focus identify interaction. Phone tap targets stay at least 44px.
+- The Angular application uses the matching shared `.row-cell*` and `.badge*`
+  styles from [`_components.scss`](../../../app/web/src/styles/_components.scss);
+  prototypes remain framework-neutral.
+
 ## Account Management Rows
 
-In the Accounts view,
-Name is first with a capped width, followed directly by the right-aligned Balance
-and Allowance columns, then Status. Allowance shows the configured monthly
-amount or "No monthly allowance". Additional desktop width is allocated to
-Status; the trailing chevron has
-a bounded column. Desktop column tokens are `--account-name-column-width`
-(360px), `--account-balance-column-width` (220px),
-`--account-allowance-column-width` (240px), and
-`--account-action-column-width` (80px), identical in both themes. Name and Balance
-use 26% and 20% respectively between 600px and 1199px; Allowance uses 26%.
-Long names and amounts wrap.
-Account-name links in this view have no underline; row-hover feedback and visible
-keyboard focus identify interaction. Other link patterns are unchanged.
-
-## Mobile Account Rows
-
-- Below 600px, use two columns: identity on the left and balance on the right,
-  with allowance directly below the balance, also right-aligned.
-- Avatar and name share one link with a minimum 44px tap height. The Accounts
-  view uses names without underlines as described above.
-- Place muted caption-sized status beneath the name, aligned with the name rather
-  than the avatar. Long names wrap within the identity column.
-- Hide the duplicate chevron and separate status cells on phones. Desktop keeps
-  the status column and chevron action.
-- Bound the balance column so long amounts can wrap without overlapping names
-  or creating horizontal page overflow; never truncate a monetary value.
+- The Accounts header places the Member filter (240px desktop) directly left of
+  Create account, not full width.
+- Each row uses a multi-line cell: avatar, name with status badges, and a meta
+  line with the balance, then the allowance as a sentence: "+38.26 EUR · Receives
+  +5 EUR monthly" ("Erhält +5 EUR monatlich"). Uninitialized accounts omit the
+  balance (the badge explains it); the allowance reads "No monthly allowance"
+  when none is configured. A Members column on the right lists the assigned Members or
+  "No Members assigned" in secondary text. A bounded trailing column holds the
+  chevron.
+- Scheduled-for-deletion rows use the same name cell (avatar and name) and the
+  same column widths, with the deletion date in the Members column position.
+- Below 600px, both tables become two-column rows: identity left, Members (caption
+  size) or deletion date right; the chevron is hidden. Long names wrap, amounts are never
+  truncated and the page has no horizontal overflow.
+- The Angular table uses per-view column widths for this layout.
 
 ## Overview Allowance Execution
 

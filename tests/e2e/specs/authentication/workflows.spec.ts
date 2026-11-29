@@ -50,6 +50,7 @@ test('manager browser login, theme preference, and logout survive SSR', async ({
   await page.locator('#shell-user-menu-profile').click();
 
   await expect(page.locator('#administration-title')).toHaveText('Administration');
+  await expect(page.locator('.profile-identity-title .badge')).toHaveText('Manager');
   await expect(page.locator('#profile-dark-mode')).toHaveRole('switch');
   await expect(page.locator('#profile-dark-mode')).toHaveAccessibleName('Dark mode');
   await expect(page.locator('#profile-dark-mode')).toHaveAttribute('aria-checked', 'false');
@@ -140,7 +141,8 @@ test('manager browser creates a user and temporary password requires change', as
   const memberRow = page.locator('[data-testid="user-row"][data-username="member"]');
 
   await expect(passwordDialog).not.toBeVisible();
-  await expect(memberRow).toContainText('Password change required');
+  await expect(memberRow).toContainText('Must change password');
+  await memberRow.locator('.user-actions-trigger').click();
   await expect(memberRow.getByTestId('user-row-edit')).toHaveAccessibleName('Edit member');
 
   await memberRow.getByTestId('user-row-edit').click();
@@ -153,13 +155,15 @@ test('manager browser creates a user and temporary password requires change', as
   await page.locator('#users-edit-active').click();
   await page.locator('#users-edit-save').click();
 
-  await expect(memberRow).toContainText('Disabled');
+  await expect(memberRow).toContainText('Inactive');
 
+  await memberRow.locator('.user-actions-trigger').click();
   await memberRow.getByTestId('user-row-edit').click();
   await page.locator('#users-edit-active').click();
   await page.locator('#users-edit-save').click();
 
-  await expect(memberRow).not.toContainText('Disabled');
+  await expect(memberRow).not.toContainText('Inactive');
+  await memberRow.locator('.user-actions-trigger').click();
   await expect(memberRow.getByTestId('user-row-reset')).toHaveAccessibleName('Reset password for member');
 
   await memberRow.getByTestId('user-row-reset').click();
