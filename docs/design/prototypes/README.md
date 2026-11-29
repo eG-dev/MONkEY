@@ -43,17 +43,17 @@ plain JavaScript where it is clearer. The skill's reusable copy is at
 
 Header with navigation toggle, logo and user menu (Profile, Dark mode, Sign out).
 The drawer lists Overview, Manager-only Accounts and Administration (Profile is
-available to everyone; Users and Account assignments are Manager-only), with About
-anchored at the bottom above the version. Wide layouts pin the navigation;
+available to everyone; Users is Manager-only), with About anchored at the bottom
+above the version. Member assignments are managed from Account details. Wide layouts pin the navigation;
 compact layouts open a temporary drawer with backdrop and Escape dismissal.
 Surfaces use neutral tonal fills rather than decorative outlines.
 
 ### Overview
 
-Account cards show the name, a right-aligned Balance label directly above the
-signed amount, and the allowance summary. An enabled next-month configuration
-reads "{amount} monthly from {month}"; current execution status is dimmed when
-successful and uses the Error foreground when a credit failed, for both roles.
+Account cards show the name and a right-aligned balance and allowance summary;
+assigned Members are listed only in Accounts and Account details. Status badges sit in the card's upper-right corner. An
+uninitialized account card shows only its identity and a "Not initialized"
+badge; a failed allowance credit has an error badge. An enabled next-month configuration reads "{amount} monthly from {month}".
 Members see only their assigned active accounts and an informative empty state
 without a create action; Managers get a create-first state that opens the
 account creation dialog directly and then the new account's details. Retired
@@ -61,11 +61,13 @@ accounts are excluded. Review states: loading, empty and error with retry.
 
 ### Accounts
 
-Manager account management: non-underlined, width-capped name links, Balance,
-right-aligned Allowance ("No monthly allowance" when absent) and Status. On
-phones, Allowance sits below Balance on the right. Account creation validates
-input and keeps it after a failed save. A scheduled-deletion list shows retired
-accounts.
+Manager account management. The Member filter sits beside Create account and
+narrows the active accounts. Rows use the shared multi-line table cell: avatar,
+account name with status badges, and a dimmed line such as "+38.26 EUR · Receives +5 EUR
+monthly"; assigned Members have their own column on the right. Uninitialized
+accounts omit the balance and show a "Not initialized" badge; failed allowance credits have an error badge. Account
+creation validates input and keeps it after a failed save. A scheduled-deletion
+list uses the same name cell and columns for retired accounts.
 
 ### Account details
 
@@ -74,7 +76,7 @@ opening state, deposit/withdrawal forms and transaction history with
 "Recorded by" display names. The monthly allowance panel leads a scheduled
 change with a calendar-labelled message, states this month's allowance as a
 muted sentence, and shows a single message when disabled. A separate Credit
-runs panel below Monthly allowance on the left shows up to three runs, newest
+runs panel on the right above Transactions shows up to three runs, newest
 business month first, with amount-first messages; Managers also see attempt
 details and safe failure reasons. Failed runs use the shared error alert with
 an error icon and red amount; pending runs use the shared info alert.
@@ -84,27 +86,27 @@ independent of transaction retention. Retired accounts are read-only,
 show an info box below Monthly allowance, and offer deletion or reactivation
 with a credit/drop choice for outstanding months. Members can open only their
 assigned active accounts; other direct links show the same not-found message.
-Review states cover loading, error and the credit execution variants.
+Managers can view and update assigned Members in a dedicated Members panel
+whose small, dimmed title matches the other panel titles; the panel is hidden
+from Members. Pane-level actions, including Assign member and Set allowance,
+sit at the upper-right of their pane headers; Remove stays beside its Member row.
+Inactive Members remain selectable, and an empty selection removes every
+assignment. Removal requires confirmation. A failed save keeps the selection.
+Retirement and deletion clear assignments. Review states cover loading, error,
+empty Members, assignment loading/failure, and the credit execution variants.
 
 ### Administration
 
-- **Profile** (everyone): account facts, Change password with the key icon
-  (current, new and confirmation; all sessions end), language and dark mode.
+- **Profile** (everyone): identity with the role badge beside the display name, language and appearance settings,
+  and Change password (current, new and confirmation; all sessions end).
   Overlong passwords show an error without truncating the entered value.
-- **Users** (Managers): Display name, Username, Role, Status and icon-only edit
-  and reset-password actions. Create user and reset show a grouped, twelve-character
-  temporary password once. The last active Manager cannot be disabled or demoted.
-- **Account assignments** (Managers): Members only, including disabled Members,
-  with display name, assigned active accounts and an edit icon; no status
-  column. Duplicate display names show the username below the name and in the
-  edit label and dialog title. The dialog lists active accounts as compact
-  checkbox rows (selected rows use the navigation selection colors) and allows
-  an empty selection. An unconfirmed save keeps the selection, disables saving
-  and offers reloading the current assignments. List states: loading, error and
-  no Members; dialog states: loading, error, no active accounts, unavailable and
-  not a Member.
+- **Users** (Managers): shared multi-line cell with the display name and
+  Inactive or must-change-password badges, then role · username. A per-user actions disclosure
+  offers Edit and Reset password. Create user and reset show a grouped,
+  twelve-character temporary password once. The last active Manager cannot be
+  disabled or demoted. Account assignments are managed from Account details.
 
-Members see only Profile; `#users` and `#assignments` fall back to it.
+Members see only Profile; `#users` falls back to it.
 
 ### Login
 
@@ -236,7 +238,7 @@ Uninitialized account-details draft, VS Code Electron/Chromium, 2026-11-28:
 
 No page errors or horizontal overflow occurred. The Manager and Member German
 phone screens were inspected. These are simulated prototype interactions, not
-application or backend verification; the prototype draft awaits review.
+application or backend verification.
 
 Credit-runs panel draft, headless Microsoft Edge, 2026-11-28:
 
@@ -373,3 +375,32 @@ Credit-run alerts and review scenarios, VS Code Electron/Chromium, 2026-11-29:
 No page errors occurred. Desktop and phone credit-run alert screenshots and the
 icon-free review panel with its scenario description were inspected. These are
 prototype checks, not application/backend verification or design approval.
+
+## Current Prototype Draft Verification
+
+These checks cover the current drafts and do not constitute prototype approval.
+
+| Scope | Role | Language | Theme | Viewport | States/flows | Result |
+| --- | --- | --- | --- | --- | --- | --- |
+| Standalone, Overview | Manager | en | dark | 360 x 740 | Uninitialized-balance and failed-credit badges; no horizontal overflow | pass |
+| Standalone, Accounts | Manager | en | dark | 360 x 740 | Member filter selects Ben and Emma for Emma; no horizontal overflow | pass |
+| Standalone, Accounts | Manager | de | light | 360 x 740 | Filter and table labels translated; no horizontal overflow | pass |
+| Standalone, Account details | Manager, Member | en, de | light, dark | 1440 x 900; 360 x 900 | Members panel is Manager-only; pane actions remain upper-right, Remove stays beside its row; no horizontal overflow (16 combinations) | pass |
+| Standalone, Account details | Manager | en, de | dark, light | browser default; 360 x 740 | Assignment failure retains selection; disabled Member selectable; removal confirmation; retirement clears assignments; German dialog; no page errors or phone overflow | pass |
+| Standalone, Administration | Manager | en, de | dark | 360 x 740 | Profile language switch, user status badges and action disclosure; no assignments tab; no page errors or horizontal overflow | pass |
+| Standalone, Overview | Manager | en | dark | 1280 x 800; 360 x 740 | Uninitialized card shows only identity and "Not initialized"; status badges top-aligned at the upper right; no page errors or horizontal overflow | pass |
+| Standalone, Account details | Manager | en | dark | 1280 x 800; 360 x 740 | Credit runs on the right above Transactions; Members title matches the caption style of the other panel titles; no page errors or horizontal overflow | pass |
+| Standalone, Administration | Manager | en | dark | 1280 x 800; 360 x 740 | Profile role badge on the display-name row; Users badge reads Inactive; no page errors or horizontal overflow | pass |
+| Integrated | Manager | en | dark | browser default | Overview uninitialized card → Account details Credit runs order → Users Inactive badge; no page errors | pass |
+| Integrated | Manager, Member | en, de | dark, light | 360 x 740 | Manager navigates Overview → Accounts → Account details → Administration; Member sees assigned accounts and Profile but not Users; language/theme retained; no page errors or horizontal overflow | pass |
+| Integrated, Account details | Manager, Member | de | dark | 1440 x 900; 360 x 800 | Navigate Overview → Emma account; Members pane role visibility, pane-action placement and row-level Remove; no horizontal overflow | pass |
+
+`node --check` passed for the modified prototype JavaScript files, and
+`git diff --check` passed. These checks cover illustrative prototype behavior
+only, not application or backend implementation.
+| Standalone, Accounts | Manager | en, de | dark, light | 1440 x 900; 360 x 740 | Filter beside Create account; avatars, title/badge and Members lines aligned; no row underlines; scheduled-deletion table uses the same name cell and two-column phone layout; no page errors or horizontal overflow | pass |
+| Standalone, Administration and Overview | Manager | en, de | dark, light | 1440 x 800; 360 x 800 | Users cells use the shared pattern with a middot-separated role · username line; Overview cards use the shared badges; no page errors or horizontal overflow | pass |
+| Integrated | Manager | en | dark | 1440 x 800 | Navigate to Accounts: six row avatars, scheduled-deletion avatar, no horizontal overflow | pass |
+| Standalone, Accounts | Manager | en, de | dark, light | 1440 x 800; 360 x 800 | Balance · allowance line below the name without stray spacing; Members column on the right; uninitialized row omits the balance; no page errors or horizontal overflow | pass |
+| Standalone, Accounts | Manager | en, de | light | 1440 x 800; 360 x 800 | Allowance reads "Receives/Erhält +X EUR monthly/monatlich" after the balance middot; no page errors or horizontal overflow | pass |
+| Standalone, Administration | Manager | de | light, dark | 1280 x 800 | Must-change-password badge uses the warning colours; Inactive stays neutral | pass |

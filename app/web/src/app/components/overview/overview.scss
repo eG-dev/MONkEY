@@ -50,9 +50,23 @@
 }
 
 .card-name {
+  flex: 1;
   min-width: 0;
   font: var(--type-h2);
   overflow-wrap: anywhere;
+}
+
+.card-badges {
+  display: flex;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-self: flex-start;
+  margin-inline-start: auto;
+}
+
+.card-head app-account-avatar {
+  flex-shrink: 0;
 }
 
 .card-balance-group {

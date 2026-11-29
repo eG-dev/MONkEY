@@ -1,13 +1,30 @@
 function accountsView() {
   return {
+    selectedMember: 'all',
     get accounts() {
-      return Proto.accountsByName();
+      const accounts = Proto.accountsByName();
+      return this.selectedMember === 'all'
+        ? accounts
+        : accounts.filter(account => Proto.membersForAccount(account).some(member => member.id === this.selectedMember));
     },
     get archivedAccounts() {
       return Proto.archivedAccountsByName();
     },
-    statusKey(account) {
-      return Proto.balance(account) === null ? 'notInitialized' : 'active';
+    get members() {
+      return Proto.data.users.filter(user => user.role === 'Member').sort((first, second) => first.displayName.localeCompare(second.displayName));
+    },
+    memberName(member) {
+      const duplicate = this.members.some(other => other.id !== member.id
+        && other.displayName.trim().toLowerCase() === member.displayName.trim().toLowerCase());
+      return duplicate ? `${member.displayName} (${member.username})` : member.displayName;
+    },
+    memberSummary(account) {
+      const names = Proto.membersForAccount(account).map(member => member.displayName).join(', ');
+      return names || Proto.t('noMembersAssigned');
+    },
+    failedCredit(account) {
+      const status = Proto.allowanceStatus(account);
+      return status.configured && !status.credited && status.failed;
     },
     openRow(event, accountId) {
       if (!event.target.closest('a, button')) {
@@ -27,7 +44,7 @@ Proto.init({
   title: 'accounts',
   view: accountsView,
   strings: {
-    en: { ...PMAccountCreate.strings.en, scheduledDeletion: 'Scheduled for deletion', deletionDate: 'Deletion date', openNamed: 'Open account {name}', managersOnly: 'Only Managers can manage accounts.', toOverview: 'Go to the overview', balance: 'Balance', allowance: 'Allowance', monthly: 'monthly', noAllowance: 'No monthly allowance', status: 'Status', actions: 'Actions', active: 'Active', notInitialized: 'Not initialized', created: 'Account {name} created.' },
-    de: { ...PMAccountCreate.strings.de, scheduledDeletion: 'Zur Löschung vorgemerkt', deletionDate: 'Löschdatum', openNamed: 'Konto {name} öffnen', managersOnly: 'Nur Manager können Konten verwalten.', toOverview: 'Zur Übersicht', balance: 'Kontostand', allowance: 'Taschengeld', monthly: 'monatlich', noAllowance: 'Kein monatliches Taschengeld', status: 'Status', actions: 'Aktionen', active: 'Aktiv', notInitialized: 'Nicht initialisiert', created: 'Konto {name} angelegt.' }
+    en: { ...PMAccountCreate.strings.en, scheduledDeletion: 'Scheduled for deletion', deletionDate: 'Deletion date', openNamed: 'Open account {name}', managersOnly: 'Only Managers can manage accounts.', toOverview: 'Go to the overview', account: 'Account', balance: 'Balance', allowance: 'Allowance', monthly: 'monthly', receives: 'Receives', noAllowance: 'No monthly allowance', actions: 'Actions', notInitialized: 'Not initialized', creditRunFailed: 'Credit run failed', member: 'Member', allMembers: 'All Members', filterByMember: 'Filter by Member', members: 'Members', noMembersAssigned: 'No Members assigned', created: 'Account {name} created.' },
+    de: { ...PMAccountCreate.strings.de, scheduledDeletion: 'Zur Löschung vorgemerkt', deletionDate: 'Löschdatum', openNamed: 'Konto {name} öffnen', managersOnly: 'Nur Manager können Konten verwalten.', toOverview: 'Zur Übersicht', account: 'Konto', balance: 'Kontostand', allowance: 'Taschengeld', monthly: 'monatlich', receives: 'Erhält', noAllowance: 'Kein monatliches Taschengeld', actions: 'Aktionen', notInitialized: 'Nicht initialisiert', creditRunFailed: 'Taschengeldgutschrift fehlgeschlagen', member: 'Mitglied', allMembers: 'Alle Mitglieder', filterByMember: 'Nach Mitglied filtern', members: 'Mitglieder', noMembersAssigned: 'Keine Mitglieder zugewiesen', created: 'Konto {name} angelegt.' }
   }
 });

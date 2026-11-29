@@ -29,6 +29,15 @@ test.describe('opening workflow', () => {
     await expect(page.locator('#account-details-history-title')).toHaveCount(0);
     await expect(page.locator('#account-details-record-transaction')).toHaveCount(0);
 
+    await page.goto('/');
+
+    const accountCard = page.getByTestId('account-card');
+    await expect(accountCard).toContainText('Uninitialized pocket');
+    await expect(accountCard.getByTestId('account-card-status')).toHaveText('Not initialized');
+    await expect(accountCard.getByTestId('card-balance-label')).toHaveCount(0);
+    await expect(accountCard.getByTestId('card-balance')).toHaveCount(0);
+    await expect(accountCard.getByTestId('card-allowance')).toHaveCount(0);
+
     const context = await browser.newContext({
       ...test.info().project.use,
       baseURL: instance.origin,

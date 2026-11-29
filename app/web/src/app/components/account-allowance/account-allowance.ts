@@ -1,16 +1,21 @@
-import { afterNextRender, Component, effect, inject, input, signal } from '@angular/core';
+import { afterNextRender, Component, effect, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { TuiButton } from '@taiga-ui/core';
 import { TranslocoDirective } from '@jsverse/transloco';
 
 import { SharedAccount } from '../../models/accounts/shared-account';
 import { AllowanceState } from '../../models/accounts/allowance-state';
-import { AllowanceExecution } from '../../models/accounts/allowance-execution';
 import { AccountsService } from '../../services/accounts/accounts.service';
 import { AuthenticationService } from '../../services/authentication/authentication.service';
 import { LanguageService } from '../../services/language/language.service';
 import { CurrencyAmountPipe } from '../../pipes/currency-amount/currency-amount.pipe';
 import { ModalDialog } from '../modal-dialog/modal-dialog';
+
+export interface AllowancePanelView {
+  state: AllowanceState | null;
+  loading: boolean;
+  error: string;
+}
 
 @Component({
   selector: 'app-account-allowance',
@@ -20,6 +25,7 @@ import { ModalDialog } from '../modal-dialog/modal-dialog';
 })
 export class AccountAllowance {
   readonly account = input.required<SharedAccount>();
+  readonly viewChange = output<AllowancePanelView>();
   protected readonly auth = inject(AuthenticationService);
   protected readonly language = inject(LanguageService);
   private readonly service = inject(AccountsService);
@@ -46,15 +52,18 @@ export class AccountAllowance {
     });
   }
 
-  protected async load(id = this.account().id): Promise<void> {
+  async load(id = this.account().id): Promise<void> {
     this.loading.set(true);
     this.error.set('');
+    this.state.set(null);
+    this.publishView();
 
     try {
       const state = await this.service.allowance(id);
 
       if (this.account().id === id) {
         this.state.set(state);
+        this.publishView();
       }
     } catch (failure: unknown) {
       if (this.account().id === id) {
@@ -63,6 +72,7 @@ export class AccountAllowance {
     } finally {
       if (this.account().id === id) {
         this.loading.set(false);
+        this.publishView();
       }
     }
   }
@@ -73,30 +83,6 @@ export class AccountAllowance {
       year: 'numeric',
       timeZone: 'UTC',
     }).format(new Date(`${value}-01T12:00:00Z`));
-  }
-
-  protected timestamp(value: string): string {
-    return new Intl.DateTimeFormat(this.language.locale(), {
-      dateStyle: 'medium',
-      timeStyle: 'short',
-      timeZone: this.state()?.timezone ?? 'UTC',
-    }).format(new Date(value));
-  }
-
-  protected isCatchUp(execution: AllowanceExecution): boolean {
-    if (!execution.creditedAtUtc) {
-      return false;
-    }
-
-    const parts = new Intl.DateTimeFormat('en-US', {
-      year: 'numeric',
-      month: '2-digit',
-      timeZone: this.state()?.timezone ?? 'UTC',
-    }).formatToParts(new Date(execution.creditedAtUtc));
-    const year = parts.find((part) => part.type === 'year')?.value;
-    const month = parts.find((part) => part.type === 'month')?.value;
-
-    return execution.businessMonth !== `${year}-${month}`;
   }
 
   protected open(): void {
@@ -134,6 +120,7 @@ export class AccountAllowance {
 
       if (this.account().id === id) {
         this.state.set(state);
+        this.publishView();
         this.saved.set(true);
         this.editing.set(false);
       }
@@ -142,5 +129,13 @@ export class AccountAllowance {
     } finally {
       this.busy.set(false);
     }
+  }
+
+  private publishView(): void {
+    this.viewChange.emit({
+      state: this.state(),
+      loading: this.loading(),
+      error: this.error(),
+    });
   }
 }

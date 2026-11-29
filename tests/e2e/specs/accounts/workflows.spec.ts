@@ -1,4 +1,4 @@
-import { test, expect, bootstrapManager, csrfWrite, login, signIn } from '../../fixtures';
+import { test, expect, bootstrapManager, createUser, csrfWrite, login, signIn } from '../../fixtures';
 import { createMember } from '../../helpers/accounts';
 
 test.use({ ignoreHTTPSErrors: true });
@@ -142,15 +142,14 @@ test('manager account creation/editing and member read-only workflow', async ({ 
   await page.goto('/accounts');
 
   await expect(page.getByTestId('account-row')).toHaveCount(1);
-  await expect(page.getByTestId('account-row-link')).toHaveAccessibleName('N'.repeat(40));
+  await expect(page.getByTestId('account-row-link')).toHaveAccessibleName(`Open ${'N'.repeat(40)}`);
   await expect(page.getByTestId('account-row-link')).toBeVisible();
-  await expect(page.getByTestId('account-row-allowance')).toHaveText('No monthly allowance');
+  await expect(page.getByTestId('account-row')).toContainText('No monthly allowance');
 
   await page.reload();
 
   await expect(page.getByTestId('account-row-link')).toBeVisible();
   await expect(page.getByTestId('account-row-link')).toHaveCSS('text-decoration-line', 'none');
-  await expect(page.getByTestId('account-row-link').locator('.account-name')).toHaveCSS('text-decoration-line', 'none');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 
   if (test.info().project.name === 'desktop') {
@@ -164,21 +163,18 @@ test('manager account creation/editing and member read-only workflow', async ({ 
         .poll(async () => {
           return row.evaluate((element) => {
             const cells = element.querySelectorAll('td');
-            const name = cells[0].getBoundingClientRect();
-            const balance = cells[1].getBoundingClientRect();
-            const allowance = cells[2].getBoundingClientRect();
-            const status = cells[3].getBoundingClientRect();
+            const account = cells[0].getBoundingClientRect();
+            const members = cells[1].getBoundingClientRect();
+            const actions = cells[2].getBoundingClientRect();
 
             return {
-              cappedName: name.width <= 360,
-              adjacentBalance: Math.abs(name.right - balance.left) < 1,
-              balanceBeforeAllowance: Math.abs(balance.right - allowance.left) < 1,
-              allowanceBeforeStatus: Math.abs(allowance.right - status.left) < 1,
+              accountBeforeMembers: Math.abs(account.right - members.left) < 1,
+              membersBeforeActions: Math.abs(members.right - actions.left) < 1,
               noOverflow: document.documentElement.scrollWidth <= innerWidth,
             };
           });
         })
-        .toEqual({ cappedName: true, adjacentBalance: true, balanceBeforeAllowance: true, allowanceBeforeStatus: true, noOverflow: true });
+        .toEqual({ accountBeforeMembers: true, membersBeforeActions: true, noOverflow: true });
     }
 
     await page.setViewportSize(originalViewport!);
@@ -194,32 +190,26 @@ test('manager account creation/editing and member read-only workflow', async ({ 
       const accountLink = row.getByTestId('account-row-link');
 
       await expect(row.getByTestId('account-row-open')).toBeHidden();
-      await expect(accountLink.locator('.avatar')).toBeVisible();
+      await expect(row.locator('.account .avatar')).toBeVisible();
 
       const layout = await row.evaluate((element) => {
-        const link = element.querySelector('.name-cell > a')!.getBoundingClientRect();
-        const name = element.querySelector('.account-name')!.getBoundingClientRect();
-        const status = element.querySelector('.mobile-status')!.getBoundingClientRect();
-        const balance = element.querySelector('.numeric')!.getBoundingClientRect();
-        const allowance = element.querySelector('.allowance')!.getBoundingClientRect();
+        const link = element.querySelector('.row-cell-link')!.getBoundingClientRect();
+        const account = element.querySelector('td.account')!.getBoundingClientRect();
+        const title = element.querySelector('.row-cell-title')!.getBoundingClientRect();
+        const meta = element.querySelector('.row-cell-meta')!.getBoundingClientRect();
+        const members = element.querySelector('td.members')!.getBoundingClientRect();
 
         return {
           targetHeight: link.height,
-          statusBelowName: status.top >= name.bottom,
-          statusAlignedWithName: Math.abs(status.left - name.left) < 1,
-          noOverlap: link.right <= balance.left,
-          allowanceBelowBalance: allowance.top >= balance.bottom,
-          allowanceAlignedWithBalance: Math.abs(allowance.right - balance.right) < 1,
+          metaBelowTitle: meta.top >= title.bottom,
+          membersOnRight: Math.abs(account.right - members.left) < 1,
           noOverflow: document.documentElement.scrollWidth <= innerWidth,
         };
       });
 
       expect(layout.targetHeight).toBeGreaterThanOrEqual(44);
-      expect(layout.statusBelowName).toBe(true);
-      expect(layout.statusAlignedWithName).toBe(true);
-      expect(layout.noOverlap).toBe(true);
-      expect(layout.allowanceBelowBalance).toBe(true);
-      expect(layout.allowanceAlignedWithBalance).toBe(true);
+      expect(layout.metaBelowTitle).toBe(true);
+      expect(layout.membersOnRight).toBe(true);
       expect(layout.noOverflow).toBe(true);
 
       await page.screenshot({ path: test.info().outputPath(`accounts-${width}.png`), fullPage: true });
@@ -317,4 +307,36 @@ test('manager account creation/editing and member read-only workflow', async ({ 
   }
 
   expect(errors).toEqual([]);
+});
+
+test('managers can filter account rows by assigned Member', async ({ page, request, instance }) => {
+  const manager = bootstrapManager(instance);
+  await login(request, manager);
+
+  const assigned = await (await csrfWrite(request, 'POST', '/api/accounts', { name: 'Assigned account' })).json();
+  await csrfWrite(request, 'POST', '/api/accounts', { name: 'Unassigned account' });
+  const member = await createUser(request, 'filter-member', 'Filter member', 'Member');
+
+  expect(
+    (
+      await csrfWrite(request, 'PUT', `/api/users/${member.profile.id}/account-assignments`, {
+        accountIds: [assigned.id],
+      })
+    ).status(),
+  ).toBe(200);
+
+  await signIn(page, manager, '/accounts');
+
+  const filter = page.locator('#accounts-member-filter');
+  await expect(page.getByTestId('account-row')).toHaveCount(2);
+  await expect(filter.locator('option')).toHaveCount(2);
+  await filter.selectOption(member.profile.id);
+
+  await expect(page.getByTestId('account-row')).toHaveCount(1);
+  await expect(page.getByTestId('account-row')).toContainText('Assigned account');
+  await expect(page.getByTestId('account-row')).not.toContainText('Unassigned account');
+  await expect(page.getByTestId('account-row').locator('td.members')).toContainText('Filter member');
+
+  await filter.selectOption('');
+  await expect(page.getByTestId('account-row')).toHaveCount(2);
 });

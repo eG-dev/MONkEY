@@ -12,6 +12,9 @@
     .card:hover { background: var(--surface-card-hover); box-shadow: var(--shadow-1); color: var(--text-primary); }
     .card-head { display: flex; align-items: center; gap: var(--space-5); }
     .card-name { font: var(--type-h2); overflow-wrap: anywhere; }
+    .card { align-content: start; }
+    .card-badges { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-2); align-self: flex-start; margin-inline-start: auto; }
+    .card-body { display: grid; gap: var(--space-4); }
     .card-balance-group { display: grid; gap: var(--space-2); text-align: end; }
     .card-label { font: var(--type-caption); color: var(--text-secondary); }
     .card-balance { font: var(--type-h1); font-size: var(--fs-32); text-align: end; font-variant-numeric: tabular-nums; }
@@ -53,8 +56,19 @@
             <template x-for="account in accounts" :key="account.id">
               <li>
                 <a class="card" :href="`../account-details/index.html?account=${encodeURIComponent(account.id)}`">
-                  <span class="card-head"><span class="avatar" x-avatar="account"></span><span class="card-name" x-text="account.name"></span></span>
-                  <span class="card-balance-group"><span class="card-label" x-text="Proto.t('balance')"></span><span class="card-balance" x-amount="Proto.balance(account)"></span></span>
+                  <span class="card-head">
+                    <span class="avatar" x-avatar="account"></span><span class="card-name" x-text="account.name"></span>
+                    <span class="card-badges">
+                      <template x-if="Proto.balance(account) === null"><span class="badge"><svg class="icon" x-icon="info"></svg><span x-text="Proto.t('notInitialized')"></span></span></template>
+                      <template x-if="creditFailed(account)"><span class="badge badge-danger"><svg class="icon" x-icon="error"></svg><span x-text="Proto.t('creditFailed')"></span></span></template>
+                    </span>
+                  </span>
+                  <template x-if="Proto.balance(account) !== null">
+                  <span class="card-body">
+                  <span class="card-balance-group">
+                    <span class="card-label" x-text="Proto.t('balance')"></span>
+                    <span class="card-balance"><template x-if="Proto.balance(account) === null"><span>–</span></template><template x-if="Proto.balance(account) !== null"><span x-amount="Proto.balance(account)"></span></template></span>
+                  </span>
                   <span class="card-allowance">
                     <template x-if="allowanceStatus(account).configured">
                       <span>
@@ -77,6 +91,8 @@
                       </span>
                     </template>
                   </span>
+                  </span>
+                  </template>
                 </a>
               </li>
             </template>

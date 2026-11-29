@@ -7,36 +7,25 @@
   <link rel="stylesheet" href="../../design-system/styles.css">
   <link rel="stylesheet" href="../shared/prototype.css">
   <style>
-    .name-cell > a { display: flex; align-items: center; gap: var(--space-4); text-decoration: none; min-width: 0; }
-    .account-name { overflow-wrap: anywhere; }
-    .account-identity { min-width: 0; }
-    .name-cell .avatar { flex-shrink: 0; }
-    .mobile-status { display: none; }
+    .page-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--space-3); margin-inline-start: auto; }
+    .page-actions .select { width: 240px; max-width: 100%; }
+    .account-table, .archived-table { table-layout: fixed; }
+    .account-table .members-column, .archived-table .members-column { width: 36%; }
+    .account-members { color: var(--text-secondary); overflow-wrap: anywhere; }
+    .row-cell-meta [x-amount] { font-variant-numeric: tabular-nums; }
     .archived-heading { margin-top: var(--space-7); }
-    @media (min-width: 600px) {
-      .table { table-layout: fixed; }
-      .name-column { width: var(--account-name-column-width); }
-      .balance-column { width: var(--account-balance-column-width); }
-      .allowance-column { width: var(--account-allowance-column-width); }
-      .actions-column { width: var(--account-action-column-width); }
-      .table td.numeric { overflow-wrap: anywhere; white-space: normal; }
-      .table td.status { overflow-wrap: anywhere; }
-    }
-    @media (min-width: 600px) and (max-width: 1199px) {
-      .name-column, .allowance-column { width: 26%; }
-      .balance-column { width: 20%; }
-    }
     @media (max-width: 599px) {
-      .table thead { display: none; }
-      .table tr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 40%); grid-template-rows: auto 1fr; padding: var(--space-3) 0; }
-      .table td { border: 0; padding: var(--space-1) var(--space-2); min-width: 0; }
-      .table td:first-child { grid-column: 1; grid-row: 1 / span 2; align-self: start; }
-      .name-cell > a { min-height: 44px; align-items: start; }
-      .mobile-status { display: block; margin-top: var(--space-1); color: var(--text-secondary); font: var(--type-caption); }
-      .table td.numeric { grid-column: 2; grid-row: 1; overflow-wrap: anywhere; white-space: normal; }
-      .table td.allowance { grid-row: 2; align-self: start; font: var(--type-caption); }
-      .table td.status, .table td.actions-cell { display: none; }
-      .archived-table td.archive-date { grid-column: 2; grid-row: 1; text-align: end; overflow-wrap: anywhere; }
+      .page-actions { width: 100%; }
+      .page-actions .select { flex: 1; width: auto; }
+      .account-table, .archived-table, .account-table tbody, .archived-table tbody { display: block; }
+      .account-table colgroup, .archived-table colgroup, .account-table thead, .archived-table thead { display: none; }
+      .account-table tr, .archived-table tr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 40%); align-items: center; gap: var(--space-2); padding: var(--space-3) 0; }
+      .account-table td, .archived-table td { border: 0; padding: var(--space-1) var(--space-2); min-width: 0; }
+      .account-table td:first-child, .archived-table td:first-child { grid-column: 1; grid-row: 1; }
+      .account-table td:nth-child(2), .archived-table td:nth-child(2) { grid-column: 2; grid-row: 1; text-align: end; overflow-wrap: anywhere; white-space: normal; }
+      .account-members { font: var(--type-caption); }
+      .account-table td.actions-cell, .archived-table td.actions-cell { display: none; }
+      .row-cell { min-height: 44px; }
     }
   </style>
 </head>
@@ -47,18 +36,38 @@
     </template>
     <template x-if="Proto.isManager()">
       <div>
-        <div class="page-header"><h1 class="page-title" x-text="Proto.t('accounts')"></h1><button class="button button-primary" type="button" @click="createAccount()"><svg x-icon="plus"></svg><span x-text="Proto.t('create')"></span></button></div>
+        <div class="page-header">
+          <h1 class="page-title" x-text="Proto.t('accounts')"></h1>
+          <div class="page-actions">
+            <label class="visually-hidden" for="member-filter" x-text="Proto.t('filterByMember')"></label>
+            <select class="select" id="member-filter" x-model="selectedMember">
+              <option value="all" x-text="Proto.t('allMembers')"></option>
+              <template x-for="member in members" :key="member.id"><option :value="member.id" x-text="memberName(member)"></option></template>
+            </select>
+            <button class="button button-primary" type="button" @click="createAccount()"><svg x-icon="plus"></svg><span x-text="Proto.t('create')"></span></button>
+          </div>
+        </div>
         <div class="table-wrap">
-          <table class="table">
-            <colgroup><col class="name-column"><col class="balance-column"><col class="allowance-column"><col><col class="actions-column"></colgroup>
-            <thead><tr><th x-text="Proto.t('name')"></th><th class="numeric" x-text="Proto.t('balance')"></th><th class="numeric" x-text="Proto.t('allowance')"></th><th x-text="Proto.t('status')"></th><th><span class="visually-hidden" x-text="Proto.t('actions')"></span></th></tr></thead>
+          <table class="table account-table">
+            <colgroup><col><col class="members-column"><col class="actions-column"></colgroup>
+            <thead><tr><th x-text="Proto.t('account')"></th><th x-text="Proto.t('members')"></th><th><span class="visually-hidden" x-text="Proto.t('actions')"></span></th></tr></thead>
             <tbody>
               <template x-for="account in accounts" :key="account.id">
                 <tr class="clickable" @click="openRow($event, account.id)">
-                  <td><span class="name-cell"><a :href="`../account-details/index.html?account=${encodeURIComponent(account.id)}`" :aria-label="account.name"><span class="avatar avatar-small" x-avatar="account"></span><span class="account-identity"><span class="account-name" x-text="account.name"></span><span class="mobile-status" x-text="Proto.t(statusKey(account))"></span></span></a></span></td>
-                  <td class="numeric"><template x-if="Proto.balance(account) === null"><span>–</span></template><template x-if="Proto.balance(account) !== null"><span x-amount="Proto.balance(account)"></span></template></td>
-                  <td class="numeric allowance"><template x-if="Proto.allowanceStatus(account).configured"><span><span x-amount="Proto.allowanceStatus(account).amount"></span><span x-text="` ${Proto.t('monthly')}`"></span></span></template><template x-if="!Proto.allowanceStatus(account).configured"><span x-text="Proto.t('noAllowance')"></span></template></td>
-                  <td class="status" x-text="Proto.t(statusKey(account))"></td>
+                  <td>
+                    <a class="row-cell" :href="`../account-details/index.html?account=${encodeURIComponent(account.id)}`">
+                      <span class="row-cell-leading avatar" x-avatar="account"></span>
+                      <span class="row-cell-content">
+                        <span class="row-cell-title"><span x-text="account.name"></span>
+                          <template x-if="Proto.balance(account) === null"><span class="badge"><svg class="icon" x-icon="info"></svg><span x-text="Proto.t('notInitialized')"></span></span></template>
+                          <template x-if="failedCredit(account)"><span class="badge badge-danger"><svg class="icon" x-icon="error"></svg><span x-text="Proto.t('creditRunFailed')"></span></span></template>
+                        </span>
+                        <span class="row-cell-meta"><template x-if="Proto.balance(account) !== null"><span x-amount="Proto.balance(account)"></span></template><template x-if="Proto.allowanceStatus(account).configured"><span><span x-text="`${Proto.t('receives')} `"></span><span x-amount="Proto.allowanceStatus(account).amount"></span><span x-text="` ${Proto.t('monthly')}`"></span></span></template><template x-if="!Proto.allowanceStatus(account).configured"><span x-text="Proto.t('noAllowance')"></span></template>
+                        </span>
+                      </span>
+                    </a>
+                  </td>
+                  <td class="account-members" x-text="memberSummary(account)"></td>
                   <td class="actions-cell"><a class="icon-button" :href="`../account-details/index.html?account=${encodeURIComponent(account.id)}`" :aria-label="Proto.t('openNamed', { name: account.name })" :title="Proto.t('openNamed', { name: account.name })"><svg x-icon="right"></svg></a></td>
                 </tr>
               </template>
@@ -70,13 +79,13 @@
             <h2 class="archived-heading" x-text="Proto.t('scheduledDeletion')"></h2>
             <div class="table-wrap">
               <table class="table archived-table">
-                <colgroup><col class="name-column"><col><col class="actions-column"></colgroup>
+                <colgroup><col><col class="members-column"><col class="actions-column"></colgroup>
                 <thead><tr><th x-text="Proto.t('name')"></th><th x-text="Proto.t('deletionDate')"></th><th><span class="visually-hidden" x-text="Proto.t('actions')"></span></th></tr></thead>
                 <tbody>
                   <template x-for="account in archivedAccounts" :key="account.id">
                     <tr class="clickable" @click="openRow($event, account.id)">
-                      <td><span class="name-cell"><a :href="`../account-details/index.html?account=${encodeURIComponent(account.id)}`"><span class="avatar avatar-small" x-avatar="account"></span><span class="account-name" x-text="account.name"></span></a></span></td>
-                      <td class="archive-date" x-text="Proto.date(account.purgeAtUtc, false)"></td>
+                      <td><a class="row-cell" :href="`../account-details/index.html?account=${encodeURIComponent(account.id)}`"><span class="row-cell-leading avatar" x-avatar="account"></span><span class="row-cell-content"><span class="row-cell-title" x-text="account.name"></span></span></a></td>
+                      <td x-text="Proto.date(account.purgeAtUtc, false)"></td>
                       <td class="actions-cell"><a class="icon-button" :href="`../account-details/index.html?account=${encodeURIComponent(account.id)}`" :aria-label="Proto.t('openNamed', { name: account.name })" :title="Proto.t('openNamed', { name: account.name })"><svg x-icon="right"></svg></a></td>
                     </tr>
                   </template>

@@ -34,61 +34,84 @@
             <span class="card-head">
               <app-account-avatar [name]="account.name" [imageUrl]="account.imageUrl" />
               <span class="card-name">{{ account.name }}</span>
-            </span>
-            <span class="card-balance-group">
-              <span class="label" data-testid="card-balance-label">{{ t('accounts.balance') }}</span>
-              <span class="card-balance" data-testid="card-balance" [class]="account.balance | amountTone">
-                {{ account.balance === null ? t('accounts.uninitialized') : (account.balance | currencyAmount: language.locale() : account.currency : true) }}
+              <span class="card-badges">
+                @if (account.balance === null) {
+                  <span class="badge badge-neutral" data-testid="account-card-status">
+                    <span class="icon icon-info" aria-hidden="true"></span>
+                    {{ t('accounts.uninitialized') }}
+                  </span>
+                } @else if (account.allowance.current?.enabled && account.allowance.outstandingExecution; as execution) {
+                  @if (execution.status === 'failed') {
+                    <span class="badge badge-danger" data-testid="account-card-status">
+                      <span class="icon icon-circle-alert" aria-hidden="true"></span>
+                      {{ t('accounts.creditRunFailedBadge') }}
+                    </span>
+                  }
+                }
               </span>
             </span>
-
-            @let scheduled = account.allowance.scheduled;
-
-            <span class="card-allowance" data-testid="card-allowance">
-              @if (account.allowance.current?.enabled && account.allowance.current?.amount; as amount) {
-                <span class="amount-positive">
-                  {{ t('accounts.allowancePerMonth', { amount: amount | currencyAmount: language.locale() : account.currency : true }) }}
+            @if (account.balance !== null) {
+              <span class="card-balance-group">
+                <span class="label" data-testid="card-balance-label">{{ t('accounts.balance') }}</span>
+                <span class="card-balance" data-testid="card-balance" [class]="account.balance | amountTone">
+                  {{ account.balance | currencyAmount: language.locale() : account.currency : true }}
                 </span>
+              </span>
 
-                @if (account.allowance.outstandingExecution; as execution) {
-                  <span class="allowance-execution" data-testid="card-allowance-execution" [class.allowance-execution-failed]="execution.status === 'failed'">
-                    {{ t(execution.status === 'failed' ? 'accounts.creditFailed' : 'accounts.creditPending', { month: execution.businessMonth }) }}
-                  </span>
-                } @else if (account.allowance.latestExecution?.creditedAtUtc; as creditedAt) {
-                  <span class="allowance-execution" data-testid="card-allowance-execution">
-                    {{ t('accounts.lastCredit', { date: creditDate(creditedAt, account.allowance.timezone) }) }}
-                  </span>
-                } @else {
-                  <span class="allowance-execution" data-testid="card-allowance-execution">
-                    {{ t('accounts.nextCredit', { month: account.allowance.nextEffectiveMonth }) }}
-                  </span>
-                }
+              @let scheduled = account.allowance.scheduled;
 
-                @if (scheduled) {
-                  <span class="allowance-execution" data-testid="card-allowance-scheduled">
-                    @if (scheduled.enabled && scheduled.amount; as amount) {
-                      @let formattedAmount = amount | currencyAmount: language.locale() : account.currency : true;
-                      @let sentence = t('accounts.allowanceScheduled', { month: month(scheduled.effectiveMonth), amount: formattedAmount });
-                      @let amountStart = sentence.indexOf(formattedAmount);
+              <span class="card-allowance" data-testid="card-allowance">
+                @if (account.allowance.current?.enabled && account.allowance.current?.amount; as amount) {
+                  <span class="amount-positive">
+                    {{ t('accounts.allowancePerMonth', { amount: amount | currencyAmount: language.locale() : account.currency : true }) }}
+                  </span>
 
-                      {{ sentence.slice(0, amountStart) }}<span class="amount-positive">{{ formattedAmount }}</span
-                      >{{ sentence.slice(amountStart + formattedAmount.length) }}
+                  @if (account.allowance.outstandingExecution; as execution) {
+                    @if (execution.status === 'failed') {
+                      <span class="allowance-execution allowance-execution-failed" data-testid="card-allowance-execution">
+                        {{ t('accounts.creditFailed', { month: execution.businessMonth }) }}
+                      </span>
                     } @else {
-                      {{ t('accounts.allowanceScheduledStop', { month: month(scheduled.effectiveMonth) }) }}
+                      <span class="allowance-execution" data-testid="card-allowance-execution">
+                        {{ t('accounts.creditPending', { month: execution.businessMonth }) }}
+                      </span>
                     }
-                  </span>
-                }
-              } @else if (scheduled?.enabled && scheduled?.amount; as amount) {
-                @let formattedAmount = amount | currencyAmount: language.locale() : account.currency : true;
-                @let sentence = t('accounts.allowanceScheduledMonthly', { amount: formattedAmount, month: month(scheduled.effectiveMonth) });
-                @let amountStart = sentence.indexOf(formattedAmount);
+                  } @else if (account.allowance.latestExecution?.creditedAtUtc; as creditedAt) {
+                    <span class="allowance-execution" data-testid="card-allowance-execution">
+                      {{ t('accounts.lastCredit', { date: creditDate(creditedAt, account.allowance.timezone) }) }}
+                    </span>
+                  } @else {
+                    <span class="allowance-execution" data-testid="card-allowance-execution">
+                      {{ t('accounts.nextCredit', { month: account.allowance.nextEffectiveMonth }) }}
+                    </span>
+                  }
 
-                {{ sentence.slice(0, amountStart) }}<span class="amount-positive">{{ formattedAmount }}</span
-                >{{ sentence.slice(amountStart + formattedAmount.length) }}
-              } @else {
-                {{ t('accounts.noAllowance') }}
-              }
-            </span>
+                  @if (scheduled) {
+                    <span class="allowance-execution" data-testid="card-allowance-scheduled">
+                      @if (scheduled.enabled && scheduled.amount; as amount) {
+                        @let formattedAmount = amount | currencyAmount: language.locale() : account.currency : true;
+                        @let sentence = t('accounts.allowanceScheduled', { month: month(scheduled.effectiveMonth), amount: formattedAmount });
+                        @let amountStart = sentence.indexOf(formattedAmount);
+
+                        {{ sentence.slice(0, amountStart) }}<span class="amount-positive">{{ formattedAmount }}</span
+                        >{{ sentence.slice(amountStart + formattedAmount.length) }}
+                      } @else {
+                        {{ t('accounts.allowanceScheduledStop', { month: month(scheduled.effectiveMonth) }) }}
+                      }
+                    </span>
+                  }
+                } @else if (scheduled?.enabled && scheduled?.amount; as amount) {
+                  @let formattedAmount = amount | currencyAmount: language.locale() : account.currency : true;
+                  @let sentence = t('accounts.allowanceScheduledMonthly', { amount: formattedAmount, month: month(scheduled.effectiveMonth) });
+                  @let amountStart = sentence.indexOf(formattedAmount);
+
+                  {{ sentence.slice(0, amountStart) }}<span class="amount-positive">{{ formattedAmount }}</span
+                  >{{ sentence.slice(amountStart + formattedAmount.length) }}
+                } @else {
+                  {{ t('accounts.noAllowance') }}
+                }
+              </span>
+            }
           </a>
         </li>
       }

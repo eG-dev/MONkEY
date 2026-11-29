@@ -1,4 +1,4 @@
-import { afterNextRender, Component, DestroyRef, effect, inject, signal } from '@angular/core';
+import { afterNextRender, Component, DestroyRef, effect, inject, signal, ViewChild } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
@@ -15,9 +15,11 @@ import { LedgerHistory } from '../../models/accounts/ledger-history';
 import { MissedAllowancePolicy } from '../../models/accounts/missed-allowance-policy';
 import { CurrencyAmountPipe } from '../../pipes/currency-amount/currency-amount.pipe';
 import { AmountTonePipe } from '../../pipes/amount-tone/amount-tone.pipe';
+import { AccountAllowance, type AllowancePanelView } from '../account-allowance/account-allowance';
 import { ModalDialog } from '../modal-dialog/modal-dialog';
 import { AccountAvatar } from '../account-avatar/account-avatar';
-import { AccountAllowance } from '../account-allowance/account-allowance';
+import { AccountCreditRuns } from '../account-credit-runs/account-credit-runs';
+import { AccountMembers } from '../account-members/account-members';
 
 @Component({
   selector: 'app-account-details',
@@ -32,11 +34,14 @@ import { AccountAllowance } from '../account-allowance/account-allowance';
     ModalDialog,
     AccountAvatar,
     AccountAllowance,
+    AccountCreditRuns,
+    AccountMembers,
   ],
   templateUrl: './account-details.html',
   styleUrl: './account-details.scss',
 })
 export class AccountDetails {
+  @ViewChild(AccountAllowance) private allowanceComponent?: AccountAllowance;
   protected readonly auth = inject(AuthenticationService);
   protected readonly language = inject(LanguageService);
   private readonly service = inject(AccountsService);
@@ -75,6 +80,7 @@ export class AccountDetails {
   protected readonly historyError = signal('');
   protected readonly historyPage = signal(0);
   protected readonly nextCursor = signal<string | null>(null);
+  protected readonly allowanceView = signal<AllowancePanelView>({ state: null, loading: true, error: '' });
 
   protected amount = '';
   protected comment = '';
@@ -472,8 +478,13 @@ export class AccountDetails {
     }
   }
 
+  protected reloadAllowance(): void {
+    void this.allowanceComponent?.load();
+  }
+
   private async load(id: string): Promise<void> {
     this.account.set(null);
+    this.allowanceView.set({ state: null, loading: true, error: '' });
     this.loading.set(true);
     this.history.set([]);
     this.historyError.set('');

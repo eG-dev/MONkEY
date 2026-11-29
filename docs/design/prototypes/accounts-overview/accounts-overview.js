@@ -9,6 +9,10 @@ function accountsOverview() {
     get manager() {
       return Proto.isManager();
     },
+    creditFailed(account) {
+      const status = Proto.allowanceStatus(account);
+      return status.configured && !status.credited && status.failed;
+    },
     formatMonth(month) {
       return new Intl.DateTimeFormat(Proto.prefs.language === 'de' ? 'de-DE' : 'en-US', {
         month: 'long',
@@ -26,10 +30,6 @@ function accountsOverview() {
         : status.failed
           ? Proto.t('creditFailed')
           : Proto.t('nextOn', { date: Proto.date(status.next, false) });
-    },
-    creditFailed(account) {
-      const status = Proto.allowanceStatus(account);
-      return !status.credited && status.failed;
     },
     retry() {
       Proto.savePrefs({ viewState: 'normal' });
@@ -53,7 +53,7 @@ Proto.init({
   ],
   view: accountsOverview,
   strings: {
-    en: { ...PMAccountCreate.strings.en, memberEmpty: 'No accounts to show', memberEmptyBody: 'No active accounts are assigned to you. Ask a Manager if you need access to an account.', manageAccounts: 'Manage accounts', manage: 'Manage', balance: 'Balance', loading: 'Loading accounts', loadFailed: 'Accounts could not be loaded.', empty: 'No accounts yet', createFirst: 'Create first account', noAllowance: 'No monthly allowance', monthly: 'monthly', fromMonth: 'from {month}', fromMonthPrefix: 'From {month}: ', creditedOn: 'credited {date}', nextOn: 'next on {date}', creditFailed: 'credit failed', scheduledMonthly: 'monthly from {month}', scheduledAllowance: 'From {month}: ', stopsFrom: 'Automatic allowance disabled from {month}' },
+    en: { ...PMAccountCreate.strings.en, memberEmpty: 'No accounts to show', memberEmptyBody: 'No active accounts are assigned to you. Ask a Manager if you need access to an account.', manageAccounts: 'Manage accounts', manage: 'Manage', balance: 'Balance', loading: 'Loading accounts', loadFailed: 'Accounts could not be loaded.', empty: 'No accounts yet', createFirst: 'Create first account', noAllowance: 'No monthly allowance', monthly: 'monthly', fromMonth: 'from {month}', fromMonthPrefix: 'From {month}: ', creditedOn: 'credited {date}', nextOn: 'next on {date}', creditFailed: 'Credit run failed', scheduledMonthly: 'monthly from {month}', scheduledAllowance: 'From {month}: ', stopsFrom: 'Automatic allowance disabled from {month}' },
     de: { ...PMAccountCreate.strings.de, memberEmpty: 'Keine Konten anzuzeigen', memberEmptyBody: 'Dir sind keine aktiven Konten zugewiesen. Bitte einen Manager, wenn du Zugriff auf ein Konto brauchst.', manageAccounts: 'Konten verwalten', manage: 'Verwalten', balance: 'Kontostand', loading: 'Konten werden geladen', loadFailed: 'Die Konten konnten nicht geladen werden.', empty: 'Noch keine Konten', createFirst: 'Erstes Konto anlegen', noAllowance: 'Kein monatliches Taschengeld', monthly: 'monatlich', fromMonth: 'ab {month}', fromMonthPrefix: 'Ab {month}: ', creditedOn: 'gutgeschrieben am {date}', nextOn: 'nächste Gutschrift am {date}', creditFailed: 'Gutschrift fehlgeschlagen', scheduledMonthly: 'monatlich ab {month}', scheduledAllowance: 'Ab {month}: ', stopsFrom: 'Automatisches Taschengeld deaktiviert ab {month}' }
   }
 });

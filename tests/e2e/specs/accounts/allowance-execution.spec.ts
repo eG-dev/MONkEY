@@ -102,12 +102,21 @@ test('hosted allowance worker resumes interrupted credits after a crash without 
     const credits = document.getElementById('account-details-credit-runs-title')!.closest('section')!.getBoundingClientRect();
     const history = document.getElementById('account-details-history-title')!.closest('section')!.getBoundingClientRect();
 
-    return { balanceTop: balance.top, allowanceBottom: allowance.bottom, creditTop: credits.top, creditRight: credits.right, historyTop: history.top, historyLeft: history.left };
+    return {
+      balanceTop: balance.top,
+      allowanceRight: allowance.right,
+      creditTop: credits.top,
+      creditLeft: credits.left,
+      creditBottom: credits.bottom,
+      historyTop: history.top,
+      historyLeft: history.left,
+    };
   });
 
-  expect(panels.creditTop).toBeGreaterThanOrEqual(panels.allowanceBottom);
-  expect(panels.historyLeft).toBeGreaterThan(panels.creditRight);
-  expect(panels.historyTop).toBeCloseTo(panels.balanceTop, 0);
+  expect(panels.creditLeft).toBeGreaterThan(panels.allowanceRight);
+  expect(panels.creditTop).toBeCloseTo(panels.balanceTop, 0);
+  expect(panels.historyTop).toBeGreaterThanOrEqual(panels.creditBottom);
+  expect(panels.historyLeft).toBeCloseTo(panels.creditLeft, 0);
   await expect(page.getByTestId('ledger-entry').filter({ hasText: 'Allowance' })).toHaveCount(3);
   await expect(page.getByTestId('ledger-entry').filter({ hasText: 'Allowance' }).first()).toContainText(
     `Monthly allowance for ${state.businessMonth}`,
@@ -411,13 +420,19 @@ for (const activeAllowance of [false, true]) {
       const allowance = document.getElementById('account-details-allowance-title')!.closest('section')!.getBoundingClientRect();
       const history = document.getElementById('account-details-history-title')!.closest('section')!.getBoundingClientRect();
 
-      return { belowAllowance: credits.top >= allowance.bottom, historyBelow: history.top >= credits.bottom };
+      return {
+        rightOfAllowance: credits.left >= allowance.right,
+        belowAllowance: credits.top >= allowance.bottom,
+        historyBelow: history.top >= credits.bottom,
+      };
     });
 
-    expect(panePlacement.belowAllowance).toBe(true);
     if (isMobile) {
-      expect(panePlacement.historyBelow).toBe(true);
+      expect(panePlacement.belowAllowance).toBe(true);
+    } else {
+      expect(panePlacement.rightOfAllowance).toBe(true);
     }
+    expect(panePlacement.historyBelow).toBe(true);
 
     const historicalTimestamp = new Intl.DateTimeFormat('en-US', {
       timeZone: state.timezone,
@@ -458,10 +473,12 @@ for (const activeAllowance of [false, true]) {
 
         const response = await page.goto('/');
 
-        expect(await response!.text()).toContain(`Credit for ${state.outstandingExecution.businessMonth} failed.`);
-        await expect(page.getByTestId('card-allowance-execution')).toContainText(
-          `Credit for ${state.outstandingExecution.businessMonth} failed.`,
+        expect(await response!.text()).toContain('Credit run failed');
+        await expect(page.getByTestId('account-card-status')).toHaveText('Credit run failed');
+        await expect(page.getByTestId('card-allowance-execution')).toHaveText(
+          `Credit for ${state.outstandingExecution.businessMonth} failed. Automatic retry pending.`,
         );
+        await expect(page.getByTestId('account-card-status')).toHaveCSS('color', color);
         await expect(page.getByTestId('card-allowance-execution')).toHaveCSS('color', color);
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
         await page.screenshot({ path: test.info().outputPath(`overview-failed-${theme}.png`), fullPage: true });
@@ -510,7 +527,9 @@ for (const activeAllowance of [false, true]) {
       if (activeAllowance) {
         const failureText = `Credit for ${state.outstandingExecution.businessMonth} failed. Automatic retry pending.`;
 
-        expect(await memberOverview!.text()).toContain(failureText);
+        expect(await memberOverview!.text()).toContain('Credit run failed');
+        await expect(memberPage.getByTestId('account-card-status')).toHaveText('Credit run failed');
+        await expect(memberPage.getByTestId('account-card-status')).toHaveCSS('color', 'rgb(196, 53, 43)');
         await expect(memberPage.getByTestId('card-allowance-execution')).toHaveText(failureText);
         await expect(memberPage.getByTestId('card-allowance-execution')).toHaveCSS('color', 'rgb(196, 53, 43)');
         await expect(memberPage.locator('#account-details-credit-attempt')).toHaveCount(0);
