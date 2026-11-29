@@ -1,9 +1,11 @@
 // Shared click-prototype runtime: preferences, fictional data, formatting, dialogs, and the application shell.
+// Views are Alpine.js components; preferences and data are reactive once Alpine starts.
 (() => {
   const runtimeUrl = document.currentScript.src;
   let aboutLoader;
-  const PREFS_KEY = 'pm-prototype-preferences';
-  const DATA_KEY = 'pm-prototype-data';
+  const STORAGE_NAMESPACE = 'pocket-monkey-prototype';
+  const PREFS_KEY = `${STORAGE_NAMESPACE}-preferences`;
+  const DATA_KEY = `${STORAGE_NAMESPACE}-data`;
   const TODAY = new Date('2026-10-10T12:00:00+02:00');
   const TIME_ZONE = 'Europe/Berlin';
   const CURRENCY = 'EUR';
@@ -68,30 +70,49 @@
   const REVIEW_NOTE = 'Fictional local-storage data with the business date fixed to 10 Oct 2026. The prototype illustrates behavior; it enforces no security.';
 
   const defaults = { language: 'en', dark: matchMedia('(prefers-color-scheme: dark)').matches, layout: 'auto', user: 'mara', viewState: 'normal', failNext: false };
-  let prefs = { ...defaults, ...JSON.parse(localStorage.getItem(PREFS_KEY) || '{}') };
-  let data = JSON.parse(localStorage.getItem(DATA_KEY) || 'null') || window.PM_SEED();
-  for (const user of data.users) {
+  const seed = () => {
+    const value = window.PROTO_SEED();
+
+    for (const user of value.users) {
+      user.accountIds ??= [];
+    }
+
+    return value;
+  };
+  const stored = JSON.parse(localStorage.getItem(DATA_KEY) || 'null');
+  let pageView;
+
+  for (const user of stored?.users ?? []) {
     user.accountIds ??= [];
   }
+
+  // Replaced by its reactive proxy on alpine:init; helpers always read through it.
+  let state = { prefs: { ...defaults, ...JSON.parse(localStorage.getItem(PREFS_KEY) || '{}') }, data: stored || seed() };
   let pageStrings = { en: {}, de: {} };
   let options = {};
 
   const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const icon = (name, cls = 'icon') => `<svg class="${cls}" aria-hidden="true" viewBox="0 0 24 24">${ICONS[name]}</svg>`;
-  const locale = () => prefs.language === 'de' ? 'de-DE' : 'en-US';
+  const locale = () => state.prefs.language === 'de' ? 'de-DE' : 'en-US';
 
   function t(key, params = {}) {
-    const text = pageStrings[prefs.language][key] ?? shellStrings[prefs.language][key] ?? pageStrings.en[key] ?? shellStrings.en[key] ?? key;
+    const language = state.prefs.language;
+    const text = pageStrings[language][key] ?? shellStrings[language][key] ?? pageStrings.en[key] ?? shellStrings.en[key] ?? key;
     return text.replace(/\{(\w+)\}/g, (_, name) => params[name] ?? '');
   }
 
   function savePrefs(changes) {
-    prefs = { ...prefs, ...changes };
-    localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
-    applyPrefs();
+    state.prefs = { ...state.prefs, ...changes };
+    localStorage.setItem(PREFS_KEY, JSON.stringify(state.prefs));
+
+    if (Object.keys(changes).some(key => !['failNext', 'layout'].includes(key))) {
+      refreshView();
+    }
   }
 
   function saveData() {
+    const data = state.data;
+
     for (const user of data.users) {
       const activeIds = (user.accountIds ?? []).filter(id => data.accounts.some(item => item.id === id && !item.purgeAtUtc));
 
@@ -107,7 +128,8 @@
     }
   }
 
-  const avatar = (item, small = false) => `<span class="avatar${small ? ' avatar-small' : ''}" aria-hidden="true">${item.image ? `<img src="${item.image}" alt="">` : esc(item.name[0])}</span>`;
+  const avatarContent = item => item.image ? `<img src="${esc(item.image)}" alt="">` : esc(item.name[0]);
+  const avatar = (item, small = false) => `<span class="avatar${small ? ' avatar-small' : ''}" aria-hidden="true">${avatarContent(item)}</span>`;
 
   function money(minor, { signed = true } = {}) {
     if (minor === null || minor === undefined) {
@@ -147,12 +169,13 @@
   }
 
   const balance = account => account.history.some(item => item.type === 'opening') ? account.history.reduce((sum, item) => sum + item.amount, 0) : null;
-  const currentUser = () => data.users.find(user => user.id === prefs.user) ?? data.users[0];
+  const clone = value => structuredClone(window.Alpine ? window.Alpine.raw(value) : value);
+  const currentUser = () => state.data.users.find(user => user.id === state.prefs.user) ?? state.data.users[0];
   const isManager = () => currentUser().role === 'Manager' && currentUser().status !== 'disabled';
   const canReadAccount = item => currentUser().status !== 'disabled' && (isManager() || (!item.purgeAtUtc && (currentUser().accountIds ?? []).includes(item.id)));
-  const account = id => data.accounts.find(item => item.id === id && canReadAccount(item));
-  const accountsByName = () => data.accounts.filter(item => !item.purgeAtUtc && canReadAccount(item)).sort((a, b) => a.name.localeCompare(b.name, locale()));
-  const archivedAccountsByName = () => data.accounts.filter(item => isManager() && item.purgeAtUtc).sort((a, b) => a.name.localeCompare(b.name, locale()));
+  const account = id => state.data.accounts.find(item => item.id === id && canReadAccount(item));
+  const accountsByName = () => state.data.accounts.filter(item => !item.purgeAtUtc && canReadAccount(item)).sort((a, b) => a.name.localeCompare(b.name, locale()));
+  const archivedAccountsByName = () => state.data.accounts.filter(item => isManager() && item.purgeAtUtc).sort((a, b) => a.name.localeCompare(b.name, locale()));
 
   function allowanceStatus(item) {
     if (!item.allowance.enabled || item.allowance.amount <= 0) {
@@ -168,10 +191,9 @@
   // Simulated backend call; "Next save fails" in the review panel makes exactly one call fail.
   function request(delay = 600) {
     return new Promise((resolve, reject) => setTimeout(() => {
-      if (prefs.failNext) {
-        prefs = { ...prefs, failNext: false };
-        localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
-        refreshReview();
+      if (state.prefs.failNext) {
+        state.prefs.failNext = false;
+        localStorage.setItem(PREFS_KEY, JSON.stringify(state.prefs));
         reject(new Error('simulated'));
       } else {
         resolve();
@@ -198,14 +220,32 @@
 
   let dialogCount = 0;
 
-  function dialog({ title, body, footer = '', onClose, dismissible = true }) {
+  // Body and footer come from strings or a <template> whose top-level <footer> holds the actions.
+  // Directives inside them run against `scope`, which also receives `close()` and Alpine magics.
+  function dialog({ title, body = '', footer = '', template, scope, onClose, dismissible = true }) {
     const trigger = document.activeElement;
     const element = document.createElement('dialog');
     const titleId = `dialog-title-${++dialogCount}`;
     element.className = 'dialog';
     element.setAttribute('aria-labelledby', titleId);
     const closeButton = dismissible ? `<button class="icon-button" type="button" data-close aria-label="${esc(t('close'))}" title="${esc(t('close'))}">${icon('close')}</button>` : '';
-    element.innerHTML = `<div class="dialog-header"><h2 id="${titleId}">${esc(title)}</h2>${closeButton}</div><div class="dialog-body">${body}</div>${footer ? `<div class="dialog-footer actions">${footer}</div>` : ''}`;
+    element.innerHTML = `<div class="dialog-header"><h2 id="${titleId}">${esc(title)}</h2>${closeButton}</div><div class="dialog-body">${body}</div>`;
+
+    if (template) {
+      const content = document.getElementById(template).content.cloneNode(true);
+      const templateFooter = content.querySelector('[data-dialog-footer]') ?? [...content.children].find(child => child.localName === 'footer');
+      templateFooter?.remove();
+      element.querySelector('.dialog-body').append(content);
+
+      if (templateFooter) {
+        const actions = document.createElement('div');
+        actions.className = 'dialog-footer actions';
+        actions.append(...templateFooter.childNodes);
+        element.append(actions);
+      }
+    } else if (footer) {
+      element.insertAdjacentHTML('beforeend', `<div class="dialog-footer actions">${footer}</div>`);
+    }
 
     if (!dismissible) {
       element.addEventListener('cancel', event => event.preventDefault());
@@ -235,7 +275,16 @@
       }
     });
     element.addEventListener('close', cleanup);
+
+    if (scope) {
+      const reactiveScope = window.Alpine.reactive(scope);
+      reactiveScope.close = () => element.close();
+      window.Alpine.injectMagics(reactiveScope, element);
+      window.Alpine.addScopeToNode(element, reactiveScope);
+    }
+
     document.body.append(element);
+    window.Alpine?.initTree(element);
     element.showModal();
     return element;
   }
@@ -269,7 +318,7 @@
         document.head.append(script);
       })));
       await aboutLoader;
-      window.PM_ABOUT.open();
+      window.PROTO_ABOUT.open();
     } catch {
       aboutLoader = null;
       toast(t('aboutUnavailable'), 'error');
@@ -288,146 +337,130 @@
 
   // ---------- Shell ----------
   let shell;
-  let wideViewport = matchMedia('(min-width: 1440px)');
-  let pinnedNavigation = true;
-  let temporaryNavigation = false;
+  const wideViewport = matchMedia('(min-width: 1440px)');
+  // Shared by the shell, its backdrop and the user menu; becomes reactive on alpine:init.
+  let navigation = { wideMedia: wideViewport.matches, pinned: true, temporary: false, menuOpen: false };
 
-  const isWide = () => prefs.layout === 'wide' || (prefs.layout === 'auto' && wideViewport.matches);
+  const isWide = () => state.prefs.layout === 'wide' || (state.prefs.layout === 'auto' && navigation.wideMedia);
+  const isNavigationOpen = () => isWide() ? navigation.pinned : navigation.temporary;
+
+  function shellScope() {
+    return {
+      get wide() {
+        return isWide();
+      },
+      get open() {
+        return isNavigationOpen();
+      },
+      get toggleLabel() {
+        return isNavigationOpen() ? t('hideNavigation') : t('showNavigation');
+      },
+      get userLabel() {
+        const user = currentUser();
+        return `${user.displayName}, ${t(user.role)}`;
+      },
+      get menuOpen() {
+        return navigation.menuOpen;
+      },
+      current(name) {
+        return options.active === name ? 'page' : null;
+      },
+      toggleNavigation() {
+        if (isWide()) {
+          navigation.pinned = !navigation.pinned;
+        } else {
+          navigation.temporary = !navigation.temporary;
+        }
+      },
+      dismissDrawer() {
+        navigation.temporary = false;
+        document.getElementById('navigation-toggle').focus();
+      },
+      escape(event) {
+        if (!isWide() && navigation.temporary && !document.getElementById('user-menu').matches(':popover-open') && !document.querySelector('dialog[open]')) {
+          event.preventDefault();
+          this.dismissDrawer();
+        }
+      },
+      menuToggled(event) {
+        const userMenu = event.target;
+        const userToggle = document.getElementById('user-toggle');
+        navigation.menuOpen = event.newState === 'open';
+
+        if (navigation.menuOpen) {
+          const bounds = userToggle.getBoundingClientRect();
+          const width = userMenu.getBoundingClientRect().width;
+          userMenu.style.left = Math.max(12, Math.min(bounds.right - width, innerWidth - width - 12)) + 'px';
+          userMenu.style.top = bounds.bottom + 4 + 'px';
+          userMenu.querySelector('[role^="menuitem"]').focus();
+        }
+      },
+      menuKeydown(event) {
+        const userMenu = event.currentTarget;
+        const items = [...userMenu.querySelectorAll('[role^="menuitem"]')];
+        const index = items.indexOf(document.activeElement);
+
+        if (event.key === 'Escape') {
+          event.preventDefault();
+          userMenu.hidePopover();
+          document.getElementById('user-toggle').focus();
+        } else if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) {
+          event.preventDefault();
+          const target = event.key === 'Home' ? 0 : event.key === 'End' ? items.length - 1 : (index + (event.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length;
+          items[target].focus();
+        }
+      }
+    };
+  }
 
   function buildShell() {
     const content = document.getElementById('view');
     shell = document.createElement('div');
     shell.className = 'shell';
+    shell.setAttribute('x-data', 'pmShell');
+    shell.setAttribute(':data-layout', "wide ? 'wide' : 'compact'");
+    shell.setAttribute(':data-navigation', "open ? 'open' : 'closed'");
+    shell.setAttribute('@keydown.escape.window', 'escape($event)');
+    shell.setAttribute('x-cloak', '');
     shell.innerHTML = `
       <header class="header">
-        <button class="header-button" id="navigation-toggle" type="button" aria-controls="primary-drawer">${icon('menu')}</button>
+        <button class="header-button" id="navigation-toggle" type="button" aria-controls="primary-drawer" :aria-expanded="String(open)" :aria-label="toggleLabel" :title="toggleLabel" @click="toggleNavigation()"><svg x-icon="menu"></svg></button>
         <a href="../accounts-overview/index.html"><img class="logo" src="../../assets/images/monkey.png" alt="POCKET MONkEY"></a>
         <span class="header-spacer"></span>
-        <button class="header-button" id="user-toggle" type="button" popovertarget="user-menu" aria-haspopup="menu" aria-expanded="false">${icon('user')}</button>
+        <button class="header-button" id="user-toggle" type="button" popovertarget="user-menu" aria-haspopup="menu" :aria-expanded="String(menuOpen)" :aria-label="userLabel" :title="userLabel"><svg x-icon="user"></svg></button>
       </header>
-      <aside class="drawer" id="primary-drawer">
-        <nav class="navigation" id="main-navigation">
-          <a href="../accounts-overview/index.html" data-nav="overview">${icon('overview')}<span data-t="overview"></span></a>
-          <a href="../accounts/index.html" data-nav="accounts" data-manager>${icon('wallet')}<span data-t="accounts"></span></a>
-          <a class="administration" href="../administration/index.html" data-nav="administration">${icon('administration')}<span data-t="administration"></span></a>
-          <button class="about-navigation" type="button" data-about aria-haspopup="dialog">${icon('info')}<span data-t="about"></span></button>
+      <aside class="drawer" id="primary-drawer" :hidden="!open" :aria-label="Proto.t('drawer')">
+        <nav class="navigation" id="main-navigation" :aria-label="Proto.t('mainNavigation')">
+          <a href="../accounts-overview/index.html" data-nav="overview" :aria-current="current('overview')"><svg x-icon="overview"></svg><span x-text="Proto.t('overview')"></span></a>
+          <a href="../accounts/index.html" data-nav="accounts" data-manager :hidden="!Proto.isManager()" :aria-current="current('accounts')"><svg x-icon="wallet"></svg><span x-text="Proto.t('accounts')"></span></a>
+          <a class="administration" href="../administration/index.html" data-nav="administration" :aria-current="current('administration')"><svg x-icon="administration"></svg><span x-text="Proto.t('administration')"></span></a>
+          <button class="about-navigation" type="button" data-about aria-haspopup="dialog"><svg x-icon="info"></svg><span x-text="Proto.t('about')"></span></button>
         </nav>
-        <div class="application-info"><span class="application-name">POCKET MONkEY</span><span class="application-version" data-t="version"></span></div>
+        <div class="application-info"><span class="application-name">POCKET MONkEY</span><span class="application-version" x-text="Proto.t('version')"></span></div>
       </aside>
       <main class="workspace" id="workspace"><div class="content"></div></main>`;
     shell.querySelector('.content').append(content);
     document.body.prepend(shell);
     document.body.insertAdjacentHTML('beforeend', `
-      <div class="backdrop" id="drawer-backdrop" hidden></div>
-      <div class="popover user-menu" id="user-menu" popover role="menu">
-        <div class="menu-user"><span class="menu-user-name" id="menu-user-name"></span><span class="menu-user-role" id="menu-user-role"></span></div>
+      <div class="backdrop" id="drawer-backdrop" x-data="pmShell" :hidden="wide || !open" @click="dismissDrawer()" hidden></div>
+      <div class="popover user-menu" id="user-menu" popover role="menu" x-data="pmShell" :aria-label="Proto.t('userMenu')" @toggle="menuToggled($event)" @keydown="menuKeydown($event)">
+        <div class="menu-user"><span class="menu-user-name" id="menu-user-name" x-text="Proto.currentUser().displayName"></span><span class="menu-user-role" id="menu-user-role" x-text="Proto.t(Proto.currentUser().role)"></span></div>
         <div class="menu-divider" role="separator"></div>
-        <a class="menu-item" role="menuitem" href="../administration/index.html#profile">${icon('profile')}<span data-t="profile"></span></a>
-        <button class="menu-item" type="button" role="menuitemcheckbox" id="dark-mode">${icon('moon')}<span data-t="darkMode"></span><span class="switch" aria-hidden="true"></span></button>
-        <a class="menu-item" role="menuitem" href="../login/index.html?signedout=1">${icon('signout')}<span data-t="signOut"></span></a>
+        <a class="menu-item" role="menuitem" href="../administration/index.html#profile"><svg x-icon="profile"></svg><span x-text="Proto.t('profile')"></span></a>
+        <button class="menu-item" type="button" role="menuitemcheckbox" id="dark-mode" :aria-checked="String(Proto.prefs.dark)" @click="Proto.savePrefs({ dark: !Proto.prefs.dark })"><svg x-icon="moon"></svg><span x-text="Proto.t('darkMode')"></span><span class="switch" aria-hidden="true"></span></button>
+        <a class="menu-item" role="menuitem" href="../login/index.html?signedout=1"><svg x-icon="signout"></svg><span x-text="Proto.t('signOut')"></span></a>
       </div>`);
-
-    const toggle = document.getElementById('navigation-toggle');
-    const backdrop = document.getElementById('drawer-backdrop');
-    const userMenu = document.getElementById('user-menu');
-    const userToggle = document.getElementById('user-toggle');
-    const dismissDrawer = () => {
-      temporaryNavigation = false;
-      renderShell();
-      toggle.focus();
-    };
-
-    toggle.addEventListener('click', () => {
-      if (isWide()) {
-        pinnedNavigation = !pinnedNavigation;
-      } else {
-        temporaryNavigation = !temporaryNavigation;
-      }
-
-      renderShell();
-    });
-    backdrop.addEventListener('click', dismissDrawer);
-    document.addEventListener('keydown', event => {
-      if (event.key === 'Escape' && !isWide() && temporaryNavigation && !userMenu.matches(':popover-open') && !document.querySelector('dialog[open]')) {
-        event.preventDefault();
-        dismissDrawer();
-      }
-    });
-    userMenu.addEventListener('toggle', event => {
-      const open = event.newState === 'open';
-      userToggle.setAttribute('aria-expanded', String(open));
-
-      if (open) {
-        const bounds = userToggle.getBoundingClientRect();
-        const width = userMenu.getBoundingClientRect().width;
-        userMenu.style.left = Math.max(12, Math.min(bounds.right - width, innerWidth - width - 12)) + 'px';
-        userMenu.style.top = bounds.bottom + 4 + 'px';
-        userMenu.querySelector('[role^="menuitem"]').focus();
-      }
-    });
-    userMenu.addEventListener('keydown', event => {
-      const items = [...userMenu.querySelectorAll('[role^="menuitem"]')];
-      const index = items.indexOf(document.activeElement);
-
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        userMenu.hidePopover();
-        userToggle.focus();
-      } else if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) {
-        event.preventDefault();
-        const target = event.key === 'Home' ? 0 : event.key === 'End' ? items.length - 1 : (index + (event.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length;
-        items[target].focus();
-      }
-    });
-    document.getElementById('dark-mode').addEventListener('click', () => savePrefs({ dark: !prefs.dark }));
     wideViewport.addEventListener('change', () => {
-      temporaryNavigation = false;
-      renderShell();
+      navigation.wideMedia = wideViewport.matches;
+      navigation.temporary = false;
     });
-  }
-
-  function renderShell() {
-    if (!shell) {
-      return;
-    }
-
-    const wide = isWide();
-    const open = wide ? pinnedNavigation : temporaryNavigation;
-    const toggle = document.getElementById('navigation-toggle');
-    const label = open ? t('hideNavigation') : t('showNavigation');
-    const user = currentUser();
-    shell.dataset.layout = wide ? 'wide' : 'compact';
-    shell.dataset.navigation = open ? 'open' : 'closed';
-    document.getElementById('primary-drawer').hidden = !open;
-    document.getElementById('drawer-backdrop').hidden = wide || !open;
-    toggle.setAttribute('aria-expanded', String(open));
-    toggle.setAttribute('aria-label', label);
-    toggle.title = label;
-    document.querySelectorAll('[data-t]').forEach(element => element.textContent = t(element.dataset.t));
-    document.querySelectorAll('[data-nav]').forEach(link => {
-      link.hidden = link.hasAttribute('data-manager') && !isManager();
-
-      if (link.dataset.nav === options.active) {
-        link.setAttribute('aria-current', 'page');
-      } else {
-        link.removeAttribute('aria-current');
-      }
-    });
-    document.getElementById('main-navigation').setAttribute('aria-label', t('mainNavigation'));
-    document.getElementById('primary-drawer').setAttribute('aria-label', t('drawer'));
-    document.getElementById('user-menu').setAttribute('aria-label', t('userMenu'));
-    document.getElementById('menu-user-name').textContent = user.displayName;
-    document.getElementById('menu-user-role').textContent = t(user.role);
-    document.getElementById('dark-mode').setAttribute('aria-checked', String(prefs.dark));
-    const userLabel = `${user.displayName}, ${t(user.role)}`;
-    document.getElementById('user-toggle').setAttribute('aria-label', userLabel);
-    document.getElementById('user-toggle').title = userLabel;
   }
 
   // ---------- Review panel (review tooling, not part of the design) ----------
   let review;
 
   function reviewConfig() {
+    const prefs = state.prefs;
     const folder = location.pathname.split('/').slice(-2, -1)[0];
     const view = REVIEW_VIEWS[folder] ?? { title: document.title, wireframes: [], notes: [] };
     const choice = (name, label, group, value, entries) => ({ name, label, group, type: 'select', value, options: entries.map(([optionValue, optionLabel]) => ({ value: optionValue, label: optionLabel })) });
@@ -445,7 +478,7 @@
     }
 
     if (states.length) {
-      controls.push(choice('viewState', 'View state', 'States', prefs.viewState, states.map(state => [state, state[0].toUpperCase() + state.slice(1)])));
+      controls.push({ name: 'viewState', label: 'Preview scenario', group: 'States', type: 'select', value: prefs.viewState, options: states });
     }
 
     controls.push(
@@ -468,21 +501,23 @@
   function changeReview(name, value) {
     if (name === 'reset') {
       localStorage.removeItem(DATA_KEY);
-      data = window.PM_SEED();
-      render();
+      state.data = seed();
+      refreshView();
       toast('Prototype data reset.', 'info');
       return;
     }
 
     if (name === 'layout') {
-      temporaryNavigation = false;
+      navigation.temporary = false;
     }
 
     savePrefs(name === 'theme' ? { dark: value === 'dark' } : { [name]: value });
   }
 
+  // Runs as an Alpine effect, so it must read the configuration even before the panel has loaded.
   function refreshReview() {
-    review?.update({ ...reviewConfig(), onChange: changeReview });
+    const config = reviewConfig();
+    review?.update({ ...config, onChange: changeReview });
   }
 
   // Every page owns its shell, so it hosts its own panel; the integrated entry is a chrome-less frame.
@@ -499,37 +534,107 @@
     document.head.append(script);
   }
 
-  function applyPrefs() {
-    document.documentElement.lang = prefs.language;
-    document.documentElement.dataset.theme = prefs.dark ? 'dark' : 'light';
-    render();
-  }
-
-  function render() {
-    renderShell();
+  function applyDocument() {
+    document.documentElement.lang = state.prefs.language;
+    document.documentElement.dataset.theme = state.prefs.dark ? 'dark' : 'light';
 
     if (options.title) {
       document.title = `${t(options.title)} – POCKET MONkEY`;
     }
-
-    options.render?.();
-    refreshReview();
   }
 
+  // ---------- Alpine.js integration ----------
+  function registerDirectives(Alpine) {
+    // x-icon="name" uses a literal icon name; any other value is evaluated as an expression.
+    Alpine.directive('icon', (el, { expression }, { evaluateLater, effect }) => {
+      const apply = name => {
+        el.setAttribute('class', el.getAttribute('class') || 'icon');
+        el.setAttribute('aria-hidden', 'true');
+        el.setAttribute('viewBox', '0 0 24 24');
+        el.innerHTML = ICONS[name] ?? '';
+      };
+
+      if (ICONS[expression]) {
+        apply(expression);
+        return;
+      }
+
+      const read = evaluateLater(expression);
+      effect(() => read(apply));
+    });
+
+    // x-amount="minor": signed, colored amount text from integer cents.
+    Alpine.directive('amount', (el, { expression }, { evaluateLater, effect }) => {
+      const read = evaluateLater(expression);
+      effect(() => read(minor => {
+        const value = money(minor);
+        el.classList.remove('amount-positive', 'amount-negative', 'amount-zero', 'muted');
+        el.classList.add(value.cls);
+        el.textContent = value.text;
+      }));
+    });
+
+    // x-avatar="item": image or initial inside an .avatar element.
+    Alpine.directive('avatar', (el, { expression }, { evaluateLater, effect }) => {
+      const read = evaluateLater(expression);
+      el.setAttribute('aria-hidden', 'true');
+      effect(() => read(item => {
+        el.innerHTML = item ? avatarContent(item) : '';
+      }));
+    });
+
+    // x-field-error="message": accessible error below an input inside .field; empty clears it.
+    Alpine.directive('field-error', (el, { expression }, { evaluateLater, effect }) => {
+      const read = evaluateLater(expression);
+      effect(() => read(message => fieldError(el, message)));
+    });
+  }
+
+  function startAlpine() {
+    document.addEventListener('alpine:init', () => {
+      const Alpine = window.Alpine;
+      state = Alpine.reactive(state);
+      navigation = Alpine.reactive(navigation);
+      registerDirectives(Alpine);
+      Alpine.data('pmShell', shellScope);
+      Alpine.data('view', () => {
+        const component = options.view();
+        const initialize = component.init;
+        component.init = function () {
+          pageView = this;
+          initialize?.call(this);
+        };
+        return component;
+      });
+      Alpine.effect(applyDocument);
+      Alpine.effect(refreshReview);
+    }, { once: true });
+    const script = document.createElement('script');
+    script.src = new URL('vendor/alpinejs/alpine.min.js', runtimeUrl).href;
+    document.head.append(script);
+  }
+
+  function refreshView() {
+    pageView?.refresh?.();
+  }
+
+  // config: { view: () => component, title, active, states, strings, shell }; the page root receives x-data="view".
   function init(config) {
     options = config;
     pageStrings = { en: {}, de: {}, ...config.strings };
+    document.getElementById('view').setAttribute('x-data', 'view');
 
     if (config.shell !== false) {
       buildShell();
     }
 
-    applyPrefs();
+    applyDocument();
+    startAlpine();
     loadReview();
   }
 
-  window.PM = {
-    init, t, esc, icon, avatar, money, amountHtml, parseAmount, date, businessMonth, balance, allowanceStatus, request, toast, dialog, fieldError, openAbout,
-    get prefs() { return prefs; }, savePrefs, get data() { return data; }, saveData, currentUser, isManager, account, accountsByName, archivedAccountsByName, now: () => new Date(TODAY), render
+  window.Proto = {
+    init, t, esc, icon, avatar, money, amountHtml, parseAmount, date, businessMonth, balance, clone, allowanceStatus, request, toast, dialog, fieldError, openAbout,
+    get prefs() { return state.prefs; }, savePrefs, get data() { return state.data; }, saveData, currentUser, isManager, account, accountsByName, archivedAccountsByName, now: () => new Date(TODAY), render: refreshView
   };
 })();

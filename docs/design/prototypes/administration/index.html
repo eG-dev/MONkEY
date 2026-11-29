@@ -66,477 +66,126 @@
   </style>
 </head>
 <body>
-  <div id="view"></div>
-  <script src="../shared/data.js"></script>
-  <script src="../shared/prototype.js"></script>
-  <script>
-    const view = document.getElementById('view');
-    const statusLabel = user => PM.t(`status_${user.status}`);
-    const activeManagers = () => PM.data.users.filter(user => user.role === 'Manager' && user.status !== 'disabled');
-    const isLastManager = user => user.role === 'Manager' && user.status !== 'disabled' && activeManagers().length === 1;
-
-    function tab() {
-      const requested = location.hash.slice(1);
-      return PM.isManager() && ['users', 'assignments'].includes(requested) ? requested : 'profile';
-    }
-
-    function render() {
-      const current = tab();
-      const link = (id, key) => `<a href="#${id}" ${current === id ? 'aria-current="page"' : ''}>${PM.esc(PM.t(key))}</a>`;
-      const tabs = `<nav class="tabs" aria-label="${PM.esc(PM.t('administration'))}">${link('profile', 'profile')}${PM.isManager() ? `${link('users', 'users')}${link('assignments', 'assignedAccountsTab')}` : ''}</nav>`;
-      const content = { profile, users, assignments }[current]();
-      view.innerHTML = `<div class="page-header"><h1 class="page-title">${PM.esc(PM.t('administration'))}</h1></div>${tabs}${content}`;
-      ({ profile: bindProfile, users: bindUsers, assignments: bindAssignments })[current]();
-    }
-
-    // ---------- Profile ----------
-    function profile() {
-      const user = PM.currentUser();
-      return `<div class="profile">
-        <section class="panel" aria-labelledby="account-title"><h2 class="panel-title" id="account-title">${PM.esc(PM.t('account'))}</h2>
-          <dl class="facts"><dt>${PM.esc(PM.t('displayName'))}</dt><dd>${PM.esc(user.displayName)}</dd><dt>${PM.esc(PM.t('username'))}</dt><dd>${PM.esc(user.username)}</dd><dt>${PM.esc(PM.t('role'))}</dt><dd>${PM.esc(PM.t(user.role))}</dd></dl>
-          <button class="button button-secondary" type="button" id="change-password">${PM.icon('key')}${PM.esc(PM.t('changePassword'))}</button>
+  <div id="view">
+    <div class="page-header"><h1 class="page-title" x-text="Proto.t('administration')"></h1></div>
+    <nav class="tabs" :aria-label="Proto.t('administration')">
+      <a href="#profile" :aria-current="currentTab === 'profile' ? 'page' : null" x-text="Proto.t('profile')"></a>
+      <a href="#users" x-show="Proto.isManager()" :aria-current="currentTab === 'users' ? 'page' : null" x-text="Proto.t('users')"></a>
+      <a href="#assignments" x-show="Proto.isManager()" :aria-current="currentTab === 'assignments' ? 'page' : null" x-text="Proto.t('assignedAccountsTab')"></a>
+    </nav>
+    <template x-if="currentTab === 'profile'">
+      <div class="profile">
+        <section class="panel" aria-labelledby="account-title">
+          <h2 class="panel-title" id="account-title" x-text="Proto.t('account')"></h2>
+          <dl class="facts"><dt x-text="Proto.t('displayName')"></dt><dd x-text="user.displayName"></dd><dt x-text="Proto.t('username')"></dt><dd x-text="user.username"></dd><dt x-text="Proto.t('role')"></dt><dd x-text="Proto.t(user.role)"></dd></dl>
+          <button class="button button-secondary" type="button" @click="openPasswordChange()"><svg x-icon="key"></svg><span x-text="Proto.t('changePassword')"></span></button>
         </section>
-        <section class="panel" aria-labelledby="preferences-title"><h2 class="panel-title" id="preferences-title">${PM.esc(PM.t('preferences'))}</h2>
+        <section class="panel" aria-labelledby="preferences-title">
+          <h2 class="panel-title" id="preferences-title" x-text="Proto.t('preferences')"></h2>
           <div class="form">
-            <div class="field"><label for="language">${PM.esc(PM.t('language'))}</label><select class="select" id="language"><option value="de" ${PM.prefs.language === 'de' ? 'selected' : ''}>Deutsch</option><option value="en" ${PM.prefs.language === 'en' ? 'selected' : ''}>English</option></select></div>
-            <div class="switch-row"><span class="field-label" id="dark-label">${PM.esc(PM.t('darkMode'))}</span><button class="switch" type="button" role="switch" id="dark-switch" aria-labelledby="dark-label" aria-checked="${PM.prefs.dark}"></button></div>
+            <div class="field"><label for="language" x-text="Proto.t('language')"></label><select class="select" id="language" x-ref="language" :value="Proto.prefs.language" @change="changeLanguage($event.target.value)"><option value="de">Deutsch</option><option value="en">English</option></select></div>
+            <div class="switch-row"><span class="field-label" id="dark-label" x-text="Proto.t('darkMode')"></span><button class="switch" type="button" role="switch" id="dark-switch" x-ref="darkSwitch" aria-labelledby="dark-label" :aria-checked="String(Proto.prefs.dark)" @click="toggleDark()"></button></div>
           </div>
         </section>
-      </div>`;
-    }
-
-    function bindProfile() {
-      document.getElementById('language').addEventListener('change', event => {
-        PM.savePrefs({ language: event.target.value });
-        document.getElementById('language').focus();
-        PM.toast(PM.t('preferencesSaved'));
-      });
-      document.getElementById('dark-switch').addEventListener('click', () => {
-        PM.savePrefs({ dark: !PM.prefs.dark });
-        document.getElementById('dark-switch').focus();
-      });
-      document.getElementById('change-password').addEventListener('click', openChangePassword);
-    }
-
-    function openChangePassword() {
-      const editor = PM.dialog({
-        title: PM.t('changePassword'),
-        body: `<form class="form" id="password-form" novalidate>
-          <div class="field"><label for="current-password">${PM.esc(PM.t('currentPassword'))}</label><input class="input" type="password" id="current-password" autocomplete="current-password"></div>
-          <div class="field"><label for="new-password">${PM.esc(PM.t('newPassword'))}</label><input class="input" type="password" id="new-password" autocomplete="new-password"><span class="hint">${PM.esc(PM.t('passwordHint'))}</span></div>
-          <div class="field"><label for="confirm-password">${PM.esc(PM.t('confirmPassword'))}</label><input class="input" type="password" id="confirm-password" autocomplete="new-password" required></div>
-          <div class="message message-info">${PM.icon('info')}<div class="message-body">${PM.esc(PM.t('sessionsEnd'))}</div></div>
-        </form>`,
-        footer: `<button class="button button-secondary" type="button" data-close>${PM.esc(PM.t('cancel'))}</button><button class="button button-primary" type="submit" form="password-form" id="password-save">${PM.esc(PM.t('changePassword'))}</button>`
-      });
-      const current = editor.querySelector('#current-password');
-      const next = editor.querySelector('#new-password');
-      const confirmation = editor.querySelector('#confirm-password');
-      const save = editor.querySelector('#password-save');
-      current.focus();
-      editor.querySelector('form').addEventListener('submit', async event => {
-        event.preventDefault();
-        const currentOk = PM.fieldError(current, !current.value ? PM.t('required') : current.value.length > 32 ? PM.t('passwordLong') : current.value === 'wrong' ? PM.t('currentWrong') : '');
-        const nextOk = PM.fieldError(next, next.value.length < 12 ? PM.t('passwordShort') : next.value.length > 32 ? PM.t('passwordLong') : '');
-        const confirmationOk = PM.fieldError(confirmation, !confirmation.value ? PM.t('required') : confirmation.value !== next.value ? PM.t('passwordMismatch') : '');
-
-        if (!currentOk || !nextOk || !confirmationOk) {
-          (!currentOk ? current : !nextOk ? next : confirmation).focus();
-          return;
-        }
-
-        save.disabled = true;
-        save.textContent = PM.t('saving');
-
-        try {
-          await PM.request();
-          location.href = '../login/index.html?signedout=password';
-        } catch {
-          editor.querySelector('.dialog-body').insertAdjacentHTML('afterbegin', `<div class="message message-error" role="alert">${PM.icon('error')}<div class="message-body">${PM.esc(PM.t('saveFailed'))}</div></div>`);
-          save.disabled = false;
-          save.textContent = PM.t('changePassword');
-        }
-      });
-    }
-
-    // ---------- Users ----------
-    function users() {
-      const rows = [...PM.data.users].sort((a, b) => a.displayName.localeCompare(b.displayName)).map(user => `<tr>
-        <td class="user-name">${PM.esc(user.displayName)}</td><td class="username">${PM.esc(user.username)}</td><td class="role">${PM.esc(PM.t(user.role))}</td>
-        <td class="status-cell status-${user.status}">${PM.esc(statusLabel(user))}</td>
-        <td class="actions-cell"><span class="row-actions"><button class="icon-button" type="button" data-edit="${user.id}" aria-label="${PM.esc(PM.t('editNamed', { name: user.displayName }))}" title="${PM.esc(PM.t('editNamed', { name: user.displayName }))}">${PM.icon('pencil')}</button><button class="icon-button" type="button" data-reset="${user.id}" aria-label="${PM.esc(PM.t('resetNamed', { name: user.displayName }))}" title="${PM.esc(PM.t('resetNamed', { name: user.displayName }))}">${PM.icon('key')}</button></span></td>
-      </tr>`).join('');
-      return `<div class="page-header"><span></span><button class="button button-primary" type="button" id="create-user">${PM.icon('plus')}${PM.esc(PM.t('createUser'))}</button></div>
-        <div class="table-wrap"><table class="table users-table"><thead><tr><th>${PM.esc(PM.t('displayName'))}</th><th>${PM.esc(PM.t('username'))}</th><th>${PM.esc(PM.t('role'))}</th><th>${PM.esc(PM.t('status'))}</th><th><span class="visually-hidden">${PM.esc(PM.t('actions'))}</span></th></tr></thead><tbody>${rows}</tbody></table></div>`;
-    }
-
-    // ---------- Account assignments ----------
-    function assignments() {
-      const state = PM.prefs.viewState;
-
-      if (state === 'loading') {
-        return `<div class="skeleton" style="height:240px" aria-busy="true" aria-label="${PM.esc(PM.t('membersLoading'))}"></div>`;
-      }
-
-      if (state === 'error') {
-        return `<div class="message message-error" role="alert">${PM.icon('error')}<div class="message-body"><span>${PM.esc(PM.t('membersLoadFailed'))}</span><div><button class="button button-secondary" type="button" id="retry">${PM.esc(PM.t('tryAgain'))}</button></div></div></div>`;
-      }
-
-      const members = state === 'no-members' ? [] : PM.data.users.filter(user => user.role === 'Member').sort((a, b) => a.displayName.localeCompare(b.displayName));
-
-      if (!members.length) {
-        return `<div class="empty"><strong>${PM.esc(PM.t('noMembers'))}</strong><a href="#users">${PM.esc(PM.t('noMembersLink'))}</a></div>`;
-      }
-
-      const rows = members.map(user => `<tr>
-        <td class="user-name">${PM.esc(user.displayName)}${assignmentMemberName(user) !== user.displayName ? `<span class="assignment-username">${PM.esc(user.username)}</span>` : ''}</td>
-        <td class="assignments-cell"><span class="assignment-mobile-label">${PM.esc(PM.t('assignedAccounts'))}</span>${PM.esc(assignedAccountNames(user))}</td>
-        <td class="actions-cell"><button class="icon-button" type="button" data-assignments="${PM.esc(user.id)}" aria-label="${PM.esc(PM.t('assignmentsNamed', { name: assignmentMemberName(user) }))}" title="${PM.esc(PM.t('assignmentsNamed', { name: assignmentMemberName(user) }))}">${PM.icon('pencil')}</button></td>
-      </tr>`).join('');
-      return `<div class="table-wrap"><table class="table assignments-table"><thead><tr><th>${PM.esc(PM.t('displayName'))}</th><th>${PM.esc(PM.t('assignedAccounts'))}</th><th><span class="visually-hidden">${PM.esc(PM.t('actions'))}</span></th></tr></thead><tbody>${rows}</tbody></table></div>`;
-    }
-
-    function assignmentMemberName(user) {
-      const name = user.displayName.trim().toLowerCase();
-      const duplicate = PM.data.users.some(other => other.role === 'Member' && other.id !== user.id && other.displayName.trim().toLowerCase() === name);
-      return duplicate ? `${user.displayName} (${user.username})` : user.displayName;
-    }
-
-    function bindAssignments() {
-      document.getElementById('retry')?.addEventListener('click', () => PM.savePrefs({ viewState: 'normal' }));
-      view.querySelectorAll('[data-assignments]').forEach(button => button.addEventListener('click', () => openAssignments(button.dataset.assignments)));
-    }
-
-    function assignedAccountNames(user) {
-      return PM.data.accounts.filter(account => !account.purgeAtUtc && (user.accountIds ?? []).includes(account.id))
-        .sort((first, second) => first.name.localeCompare(second.name))
-        .map(account => account.name).join(', ') || PM.t('noAssignedAccounts');
-    }
-
-    function bindUsers() {
-      document.getElementById('create-user').addEventListener('click', openCreateUser);
-      view.querySelectorAll('[data-edit]').forEach(button => button.addEventListener('click', () => openEditUser(PM.data.users.find(user => user.id === button.dataset.edit))));
-      view.querySelectorAll('[data-reset]').forEach(button => button.addEventListener('click', () => confirmReset(PM.data.users.find(user => user.id === button.dataset.reset))));
-    }
-
-    function openAssignments(userId) {
-      const target = () => PM.data.users.find(user => user.id === userId);
-      let submitting = false;
-      let ready = false;
-      let reviewState = PM.prefs.viewState;
-      const editor = PM.dialog({
-        title: PM.t('assignmentsNamed', { name: assignmentMemberName(target()) }),
-        body: '<form class="form" id="assignments-form"><div id="assignments-feedback"></div><div id="assignments-list"></div></form>',
-        footer: `<button class="button button-secondary" type="button" data-close>${PM.esc(PM.t('cancel'))}</button><button class="button button-primary" type="submit" form="assignments-form" id="assignments-save" disabled>${PM.esc(PM.t('save'))}</button>`
-      });
-      editor.classList.add('assignment-dialog');
-      const save = editor.querySelector('#assignments-save');
-      const list = editor.querySelector('#assignments-list');
-      const feedback = editor.querySelector('#assignments-feedback');
-
-      function showError(key) {
-        ready = false;
-        save.disabled = true;
-        feedback.innerHTML = `<div class="message message-error" role="alert">${PM.icon('error')}<div class="message-body"><span>${PM.esc(PM.t(key))}</span><button class="button button-secondary" type="button" id="assignments-reload">${PM.icon('refresh')}${PM.esc(PM.t('reloadAssignments'))}</button></div></div>`;
-        feedback.querySelector('button').addEventListener('click', () => {
-          if (key === 'assignmentsNotMember') {
-            editor.close();
-            render();
-            return;
-          }
-
-          reviewState = 'normal';
-          loadAssignments();
-        });
-      }
-
-      async function loadAssignments() {
-        ready = false;
-        save.disabled = true;
-        feedback.innerHTML = '';
-        list.innerHTML = `<p role="status" aria-busy="true">${PM.esc(PM.t('assignmentsLoading'))}</p>`;
-
-        if (reviewState === 'dialog-loading') {
-          return;
-        }
-
-        await new Promise(resolve => setTimeout(resolve, 200));
-
-        if (!editor.isConnected) {
-          return;
-        }
-
-        if (reviewState === 'dialog-error') {
-          list.innerHTML = '';
-          showError('assignmentsLoadFailed');
-          return;
-        }
-
-        if (!PM.isManager() || !target() || target().role !== 'Member') {
-          list.innerHTML = '';
-          showError('assignmentsNotMember');
-          return;
-        }
-
-        const accounts = reviewState === 'no-active-accounts' ? [] : PM.accountsByName();
-        list.innerHTML = accounts.length ? `<fieldset class="assignment-options"><legend>${PM.esc(PM.t('assignedAccounts'))}</legend>${accounts.map(account => `<label class="assignment-option"><input type="checkbox" name="accountIds" value="${PM.esc(account.id)}" ${(target().accountIds ?? []).includes(account.id) ? 'checked' : ''}><span>${PM.esc(account.name)}</span></label>`).join('')}</fieldset>` : `<p>${PM.esc(PM.t('noActiveAccounts'))}</p>`;
-        ready = true;
-        save.disabled = false;
-      }
-
-      editor.addEventListener('cancel', event => {
-        if (submitting) {
-          event.preventDefault();
-        }
-      });
-      editor.querySelector('form').addEventListener('submit', async event => {
-        event.preventDefault();
-
-        if (!ready || submitting) {
-          return;
-        }
-
-        const selected = [...editor.querySelectorAll('[name="accountIds"]:checked')].map(input => input.value).sort();
-        submitting = true;
-        save.disabled = true;
-        save.textContent = PM.t('saving');
-        editor.querySelectorAll('input, [data-close]').forEach(control => control.disabled = true);
-
-        try {
-          await PM.request();
-
-          if (!PM.isManager() || !target() || target().role !== 'Member' || reviewState === 'not-member') {
-            showError('assignmentsNotMember');
-          } else if (selected.some(id => !PM.data.accounts.some(account => account.id === id && !account.purgeAtUtc)) || reviewState === 'unavailable') {
-            showError('assignmentUnavailable');
-          } else {
-            target().accountIds = selected;
-            PM.saveData();
-            editor.close();
-            render();
-            [...view.querySelectorAll('[data-assignments]')].find(button => button.dataset.assignments === userId)?.focus();
-            PM.toast(PM.t('assignmentsSaved'));
-          }
-        } catch {
-          showError('assignmentsSaveFailed');
-        } finally {
-          submitting = false;
-          save.textContent = PM.t('save');
-          editor.querySelectorAll('input, [data-close]').forEach(control => control.disabled = false);
-          save.disabled = !ready;
-        }
-      });
-      loadAssignments();
-    }
-
-    const roleSegments = (selected, disableMember = false) => `<fieldset class="field"><legend class="field-label">${PM.esc(PM.t('role'))}</legend><div class="segments">
-      <label><input type="radio" name="role" value="Member" ${selected === 'Member' ? 'checked' : ''} ${disableMember ? 'disabled' : ''}><span>${PM.esc(PM.t('Member'))}</span></label>
-      <label><input type="radio" name="role" value="Manager" ${selected === 'Manager' ? 'checked' : ''}><span>${PM.esc(PM.t('Manager'))}</span></label></div></fieldset>`;
-
-    function failure(editor, button, label) {
-      editor.querySelector('.dialog-body').insertAdjacentHTML('afterbegin', `<div class="message message-error" role="alert">${PM.icon('error')}<div class="message-body">${PM.esc(PM.t('saveFailed'))}</div></div>`);
-      button.disabled = false;
-      button.textContent = label;
-    }
-
-    function openCreateUser() {
-      const editor = PM.dialog({
-        title: PM.t('createUser'),
-        body: `<form class="form" id="user-form" novalidate>
-          <div class="field"><label for="new-username">${PM.esc(PM.t('username'))}</label><input class="input" id="new-username" autocomplete="off" autocapitalize="none"><span class="hint">${PM.esc(PM.t('usernameHint'))}</span></div>
-          <div class="field"><label for="new-display">${PM.esc(PM.t('displayName'))}</label><input class="input" id="new-display" maxlength="120"><span class="hint">${PM.esc(PM.t('displayHint'))}</span></div>
-          ${roleSegments('Member')}
-        </form>`,
-        footer: `<button class="button button-secondary" type="button" data-close>${PM.esc(PM.t('cancel'))}</button><button class="button button-primary" type="submit" form="user-form" id="user-save">${PM.esc(PM.t('createUser'))}</button>`
-      });
-      const username = editor.querySelector('#new-username');
-      const display = editor.querySelector('#new-display');
-      const save = editor.querySelector('#user-save');
-      username.focus();
-      editor.querySelector('form').addEventListener('submit', async event => {
-        event.preventDefault();
-        const name = username.value.trim().toLowerCase();
-        const usernameOk = PM.fieldError(username, !/^[a-z0-9._-]{3,32}$/.test(name) ? PM.t('usernameInvalid') : PM.data.users.some(user => user.username === name) ? PM.t('usernameTaken') : '');
-        const displayOk = PM.fieldError(display, !display.value.trim() || display.value.trim().length > 100 ? PM.t('displayInvalid') : '');
-
-        if (!usernameOk || !displayOk) {
-          (usernameOk ? display : username).focus();
-          return;
-        }
-
-        save.disabled = true;
-        save.textContent = PM.t('saving');
-
-        try {
-          await PM.request();
-          const user = { id: `user-${Date.now()}`, username: name, displayName: display.value.trim(), role: editor.querySelector('[name="role"]:checked').value, status: 'mustChange', accountIds: [] };
-          PM.data.users.push(user);
-          PM.saveData();
-          editor.close();
-          render();
-          showTemporaryPassword(user);
-        } catch {
-          failure(editor, save, PM.t('createUser'));
-        }
-      });
-    }
-
-    function openEditUser(user) {
-      const last = isLastManager(user);
-      let active = user.status !== 'disabled';
-      const editor = PM.dialog({
-        title: PM.t('editNamed', { name: user.displayName }),
-        body: `<form class="form" id="user-form" novalidate>
-          ${last ? `<div class="message message-info">${PM.icon('info')}<div class="message-body">${PM.esc(PM.t('lastManager', { name: user.displayName }))}</div></div>` : ''}
-          <div class="field"><label for="edit-display">${PM.esc(PM.t('displayName'))}</label><input class="input" id="edit-display" maxlength="120" value="${PM.esc(user.displayName)}"><span class="hint">${PM.esc(PM.t('displayHint'))}</span></div>
-          ${roleSegments(user.role, last)}
-          <div class="switch-row"><span class="field-label" id="active-label">${PM.esc(PM.t('active'))}</span><button class="switch" type="button" role="switch" id="active-switch" aria-labelledby="active-label" aria-checked="${active}" ${last ? 'disabled' : ''}></button></div>
-          <div class="message message-warning">${PM.icon('warning')}<div class="message-body">${PM.esc(PM.t('sessionsRevoked'))}</div></div>
-        </form>`,
-        footer: `<button class="button button-secondary" type="button" data-close>${PM.esc(PM.t('cancel'))}</button><button class="button button-primary" type="submit" form="user-form" id="user-save">${PM.esc(PM.t('save'))}</button>`
-      });
-      const display = editor.querySelector('#edit-display');
-      const toggle = editor.querySelector('#active-switch');
-      const save = editor.querySelector('#user-save');
-      display.focus();
-      toggle.addEventListener('click', () => {
-        active = !active;
-        toggle.setAttribute('aria-checked', String(active));
-      });
-      editor.querySelector('form').addEventListener('submit', async event => {
-        event.preventDefault();
-
-        if (!PM.fieldError(display, !display.value.trim() || display.value.trim().length > 100 ? PM.t('displayInvalid') : '')) {
-          display.focus();
-          return;
-        }
-
-        save.disabled = true;
-        save.textContent = PM.t('saving');
-
-        try {
-          await PM.request();
-          user.displayName = display.value.trim();
-          user.role = editor.querySelector('[name="role"]:checked').value;
-          user.status = active ? (user.status === 'disabled' ? 'active' : user.status) : 'disabled';
-          PM.saveData();
-          editor.close();
-          render();
-          PM.toast(PM.t('userSaved', { name: user.displayName }));
-        } catch {
-          failure(editor, save, PM.t('save'));
-        }
-      });
-    }
-
-    function confirmReset(user) {
-      const confirm = PM.dialog({
-        title: PM.t('resetNamed', { name: user.displayName }),
-        body: `<p>${PM.esc(PM.t('resetConfirm', { name: user.displayName }))}</p>`,
-        footer: `<button class="button button-secondary" type="button" data-close>${PM.esc(PM.t('cancel'))}</button><button class="button button-primary" type="button" id="reset-confirm">${PM.esc(PM.t('resetPassword'))}</button>`
-      });
-      const button = confirm.querySelector('#reset-confirm');
-      button.focus();
-      button.addEventListener('click', async () => {
-        button.disabled = true;
-        button.textContent = PM.t('saving');
-
-        try {
-          await PM.request();
-
-          if (user.status !== 'disabled') {
-            user.status = 'mustChange';
-          }
-
-          PM.saveData();
-          confirm.close();
-          render();
-          showTemporaryPassword(user);
-        } catch {
-          failure(confirm, button, PM.t('resetPassword'));
-        }
-      });
-    }
-
-    function showTemporaryPassword(user) {
-      const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
-      const limit = 2 ** 32 - (2 ** 32 % alphabet.length);
-      const values = crypto.getRandomValues(new Uint32Array(12));
-      const password = [...values].map(value => {
-        while (value >= limit) {
-          value = crypto.getRandomValues(new Uint32Array(1))[0];
-        }
-
-        return alphabet[value % alphabet.length];
-      }).join('').replace(/(.{4})(?=.)/g, '$1-');
-      const result = PM.dialog({
-        title: PM.t('temporaryPassword'),
-        dismissible: false,
-        body: `<p>${PM.esc(PM.t('temporaryFor', { name: user.displayName }))}</p>
-          <div class="temporary"><code id="temporary-value">${password}</code><button class="button button-secondary" type="button" id="copy">${PM.icon('copy')}${PM.esc(PM.t('copy'))}</button></div>
-          <div class="message message-warning">${PM.icon('warning')}<div class="message-body">${PM.esc(PM.t('temporaryOnce', { name: user.displayName }))}</div></div>`,
-        footer: `<button class="button button-primary" type="button" data-close>${PM.esc(PM.t('done'))}</button>`
-      });
-      const copy = result.querySelector('#copy');
-      copy.focus();
-      copy.addEventListener('click', async () => {
-        try {
-          await navigator.clipboard.writeText(password);
-          PM.toast(PM.t('copied'), 'info');
-        } catch {
-          getSelection().selectAllChildren(result.querySelector('#temporary-value'));
-        }
-      });
-    }
-
-    addEventListener('hashchange', render);
-    PM.init({
-      active: 'administration',
-      title: 'administration',
-      states: ['normal', 'loading', 'error', 'no-members', 'dialog-loading', 'dialog-error', 'no-active-accounts', 'unavailable', 'not-member'],
-      render,
-      strings: {
-        en: {
-          assignedAccountsTab: 'Account assignments', membersLoading: 'Loading Members…', membersLoadFailed: 'Members could not be loaded. Please try again.',
-          noMembers: 'No Members yet', noMembersLink: 'Create a Member in Users',
-          assignedAccounts: 'Assigned accounts', noAssignedAccounts: 'No accounts', assignmentsNamed: 'Assigned accounts for {name}',
-          assignmentsLoading: 'Loading assigned accounts…', noActiveAccounts: 'No active accounts available.', reloadAssignments: 'Reload',
-          assignmentsLoadFailed: 'Assigned accounts could not be loaded. Please try again.', assignmentsSaveFailed: 'The save could not be confirmed. Reload the current assignments before deciding whether to save again.',
-          assignmentUnavailable: 'An account is no longer available for assignment. Reload the account list and check your selection.',
-          assignmentsNotMember: 'Accounts can only be assigned to Members. Reload the user list.', assignmentsSaved: 'Assigned accounts saved.',
-          users: 'Users', account: 'Account', displayName: 'Display name', username: 'Username', role: 'Role', status: 'Status', actions: 'Actions', changePassword: 'Change password', preferences: 'Preferences',
-          language: 'Language', preferencesSaved: 'Preferences saved.', currentPassword: 'Current password', newPassword: 'New password', passwordHint: '12 to 32 characters',
-          confirmPassword: 'Confirm new password', passwordMismatch: 'The passwords do not match.',
-          sessionsEnd: 'After the change, all your sessions end and you sign in again with the new password.', currentWrong: 'The current password is incorrect.', passwordShort: 'Use at least 12 characters.', passwordLong: 'Use no more than 32 characters.',
-          status_active: 'Active', status_disabled: 'Disabled', status_mustChange: 'Must change password', edit: 'Edit', editNamed: 'Edit {name}', resetPassword: 'Reset password', resetNamed: 'Reset password for {name}',
-          createUser: 'Create user', usernameHint: 'Used to sign in; cannot be changed later', displayHint: 'Up to 100 characters', usernameInvalid: 'Use 3–32 lowercase letters, digits, dots, hyphens, or underscores.',
-          usernameTaken: 'This username is already taken.', displayInvalid: 'Enter a display name with 1–100 characters.', active: 'Active',
-          lastManager: '{name} is the last active Manager, so the role cannot be changed to Member and the user cannot be disabled.', sessionsRevoked: 'Changing the role or disabling the user ends their sessions.',
-          userSaved: '{name} saved.', resetConfirm: 'Reset the password for {name}? Their sessions end, and they must choose a new password at the next sign-in.',
-          temporaryPassword: 'Temporary password', temporaryFor: 'Temporary password for {name}:', temporaryOnce: 'This password is shown only once. {name} must change it at the first sign-in.', copy: 'Copy', copied: 'Copied to the clipboard.', done: 'Done'
-        },
-        de: {
-          assignedAccountsTab: 'Kontozuweisungen', membersLoading: 'Mitglieder werden geladen…', membersLoadFailed: 'Die Mitglieder konnten nicht geladen werden. Bitte versuche es erneut.',
-          noMembers: 'Noch keine Mitglieder', noMembersLink: 'Mitglied unter Benutzer anlegen',
-          assignedAccounts: 'Zugewiesene Konten', noAssignedAccounts: 'Keine Konten', assignmentsNamed: 'Zugewiesene Konten für {name}',
-          assignmentsLoading: 'Zugewiesene Konten werden geladen…', noActiveAccounts: 'Keine aktiven Konten verfügbar.', reloadAssignments: 'Neu laden',
-          assignmentsLoadFailed: 'Die zugewiesenen Konten konnten nicht geladen werden. Bitte versuche es erneut.', assignmentsSaveFailed: 'Das Speichern konnte nicht bestätigt werden. Lade die aktuellen Zuweisungen neu, bevor du entscheidest, ob du erneut speicherst.',
-          assignmentUnavailable: 'Ein Konto kann nicht mehr zugewiesen werden. Lade die Kontenliste neu und prüfe deine Auswahl.',
-          assignmentsNotMember: 'Konten können nur Mitgliedern zugewiesen werden. Lade die Benutzerliste neu.', assignmentsSaved: 'Zugewiesene Konten gespeichert.',
-          users: 'Benutzer', account: 'Konto', displayName: 'Anzeigename', username: 'Benutzername', role: 'Rolle', status: 'Status', actions: 'Aktionen', changePassword: 'Passwort ändern', preferences: 'Einstellungen',
-          language: 'Sprache', preferencesSaved: 'Einstellungen gespeichert.', currentPassword: 'Aktuelles Passwort', newPassword: 'Neues Passwort', passwordHint: '12 bis 32 Zeichen',
-          confirmPassword: 'Neues Passwort bestätigen', passwordMismatch: 'Die Passwörter stimmen nicht überein.',
-          sessionsEnd: 'Nach der Änderung enden alle deine Sitzungen und du meldest dich mit dem neuen Passwort erneut an.', currentWrong: 'Das aktuelle Passwort ist falsch.', passwordShort: 'Mindestens 12 Zeichen verwenden.', passwordLong: 'Höchstens 32 Zeichen verwenden.',
-          status_active: 'Aktiv', status_disabled: 'Deaktiviert', status_mustChange: 'Muss Passwort ändern', edit: 'Bearbeiten', editNamed: '{name} bearbeiten', resetPassword: 'Passwort zurücksetzen', resetNamed: 'Passwort für {name} zurücksetzen',
-          createUser: 'Benutzer anlegen', usernameHint: 'Zum Anmelden; kann später nicht geändert werden', displayHint: 'Bis zu 100 Zeichen', usernameInvalid: '3–32 Kleinbuchstaben, Ziffern, Punkte, Binde- oder Unterstriche verwenden.',
-          usernameTaken: 'Dieser Benutzername ist bereits vergeben.', displayInvalid: 'Einen Anzeigenamen mit 1–100 Zeichen eingeben.', active: 'Aktiv',
-          lastManager: '{name} ist der letzte aktive Manager. Die Rolle kann daher nicht auf Mitglied geändert und der Benutzer nicht deaktiviert werden.', sessionsRevoked: 'Eine Rollenänderung oder Deaktivierung beendet die Sitzungen des Benutzers.',
-          userSaved: '{name} gespeichert.', resetConfirm: 'Passwort für {name} zurücksetzen? Die Sitzungen enden, und bei der nächsten Anmeldung muss ein neues Passwort gewählt werden.',
-          temporaryPassword: 'Vorläufiges Passwort', temporaryFor: 'Vorläufiges Passwort für {name}:', temporaryOnce: 'Dieses Passwort wird nur einmal angezeigt. {name} muss es bei der ersten Anmeldung ändern.', copy: 'Kopieren', copied: 'In die Zwischenablage kopiert.', done: 'Fertig'
-        }
-      }
-    });
-  </script>
+      </div>
+    </template>
+    <template x-if="currentTab === 'users'">
+      <section>
+        <div class="page-header"><span></span><button class="button button-primary" type="button" @click="createUser()"><svg x-icon="plus"></svg><span x-text="Proto.t('createUser')"></span></button></div>
+        <div class="table-wrap">
+          <table class="table users-table">
+            <thead><tr><th x-text="Proto.t('displayName')"></th><th x-text="Proto.t('username')"></th><th x-text="Proto.t('role')"></th><th x-text="Proto.t('status')"></th><th><span class="visually-hidden" x-text="Proto.t('actions')"></span></th></tr></thead>
+            <tbody>
+              <template x-for="user in users" :key="user.id">
+                <tr>
+                  <td class="user-name" x-text="user.displayName"></td><td class="username" x-text="user.username"></td><td class="role" x-text="Proto.t(user.role)"></td>
+                  <td class="status-cell" :class="`status-${user.status}`" x-text="Proto.t(`status_${user.status}`)"></td>
+                  <td class="actions-cell"><span class="row-actions">
+                    <button class="icon-button" type="button" @click="editUser(user)" :aria-label="Proto.t('editNamed', { name: user.displayName })" :title="Proto.t('editNamed', { name: user.displayName })"><svg x-icon="pencil"></svg></button>
+                    <button class="icon-button" type="button" @click="confirmReset(user)" :aria-label="Proto.t('resetNamed', { name: user.displayName })" :title="Proto.t('resetNamed', { name: user.displayName })"><svg x-icon="key"></svg></button>
+                  </span></td>
+                </tr>
+              </template>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </template>
+    <template x-if="currentTab === 'assignments'">
+      <section>
+        <template x-if="state === 'loading'"><div class="skeleton" style="height:240px" aria-busy="true" :aria-label="Proto.t('membersLoading')"></div></template>
+        <template x-if="state === 'error'"><div class="message message-error" role="alert"><svg x-icon="error"></svg><div class="message-body"><span x-text="Proto.t('membersLoadFailed')"></span><div><button class="button button-secondary" type="button" @click="retryMembers()" x-text="Proto.t('tryAgain')"></button></div></div></div></template>
+        <template x-if="state !== 'loading' && state !== 'error' && !members.length"><div class="empty"><strong x-text="Proto.t('noMembers')"></strong><a href="#users" x-text="Proto.t('noMembersLink')"></a></div></template>
+        <template x-if="state !== 'loading' && state !== 'error' && members.length">
+          <div class="table-wrap"><table class="table assignments-table">
+            <thead><tr><th x-text="Proto.t('displayName')"></th><th x-text="Proto.t('assignedAccounts')"></th><th><span class="visually-hidden" x-text="Proto.t('actions')"></span></th></tr></thead>
+            <tbody><template x-for="member in members" :key="member.id"><tr>
+              <td class="user-name"><span x-text="member.displayName"></span><span class="assignment-username" x-show="memberName(member) !== member.displayName" x-text="member.username"></span></td>
+              <td class="assignments-cell"><span class="assignment-mobile-label" x-text="Proto.t('assignedAccounts')"></span><span x-text="assignedAccountNames(member)"></span></td>
+              <td class="actions-cell"><button class="icon-button" type="button" @click="openAssignments(member)" :aria-label="Proto.t('assignmentsNamed', { name: memberName(member) })" :title="Proto.t('assignmentsNamed', { name: memberName(member) })"><svg x-icon="pencil"></svg></button></td>
+            </tr></template></tbody>
+          </table></div>
+        </template>
+      </section>
+    </template>
+  </div>
+  <template id="password-change-template">
+    <form class="form" id="password-form" @submit.prevent="submit()" novalidate>
+      <div class="message message-error" role="alert" x-show="error"><svg x-icon="error"></svg><div class="message-body" x-text="Proto.t(error)"></div></div>
+      <div class="field"><label for="current-password" x-text="Proto.t('currentPassword')"></label><input class="input" type="password" id="current-password" x-ref="current" x-model="current" x-field-error="Proto.t(currentError)" autocomplete="current-password"></div>
+      <div class="field"><label for="new-password" x-text="Proto.t('newPassword')"></label><input class="input" type="password" id="new-password" x-ref="next" x-model="next" x-field-error="Proto.t(nextError)" autocomplete="new-password"><span class="hint" x-text="Proto.t('passwordHint')"></span></div>
+      <div class="field"><label for="confirm-password" x-text="Proto.t('confirmPassword')"></label><input class="input" type="password" id="confirm-password" x-ref="confirmation" x-model="confirmation" x-field-error="Proto.t(confirmationError)" autocomplete="new-password" required></div>
+      <div class="message message-info"><svg x-icon="info"></svg><div class="message-body" x-text="Proto.t('sessionsEnd')"></div></div>
+      <footer data-dialog-footer><button class="button button-secondary" type="button" data-close :disabled="saving" x-text="Proto.t('cancel')"></button><button class="button button-primary" type="submit" form="password-form" :disabled="saving" x-text="Proto.t(saving ? 'saving' : 'changePassword')"></button></footer>
+    </form>
+  </template>
+  <template id="assignments-template">
+    <form class="form" id="assignments-form" @submit.prevent="submit()">
+      <div class="message message-error" role="alert" x-show="feedbackKey"><svg x-icon="error"></svg><div class="message-body"><span x-text="Proto.t(feedbackKey)"></span><div><button class="button button-secondary" type="button" @click="reload()"><svg x-icon="refresh"></svg><span x-text="Proto.t('reloadAssignments')"></span></button></div></div></div>
+      <p role="status" aria-busy="true" x-show="loading" x-text="Proto.t('assignmentsLoading')"></p>
+      <template x-if="loaded && accounts.length">
+        <fieldset class="assignment-options"><legend x-text="Proto.t('assignedAccounts')"></legend><template x-for="account in accounts" :key="account.id"><label class="assignment-option"><input type="checkbox" name="accountIds" :value="account.id" x-model="selectedIds" :disabled="saving"><span x-text="account.name"></span></label></template></fieldset>
+      </template>
+      <p x-show="loaded && ready && !accounts.length" x-text="Proto.t('noActiveAccounts')"></p>
+      <footer data-dialog-footer><button class="button button-secondary" type="button" data-close :disabled="saving" x-text="Proto.t('cancel')"></button><button class="button button-primary" type="submit" form="assignments-form" :disabled="!ready || saving" x-text="Proto.t(saving ? 'saving' : 'save')"></button></footer>
+    </form>
+  </template>
+  <template id="user-create-template">
+    <form class="form" id="user-form" @submit.prevent="submit()" novalidate>
+      <div class="field"><label for="new-username" x-text="Proto.t('username')"></label><input class="input" id="new-username" x-ref="username" x-model="username" x-field-error="Proto.t(usernameError)" autocomplete="off" autocapitalize="none"><span class="hint" x-text="Proto.t('usernameHint')"></span></div>
+      <div class="field"><label for="new-display" x-text="Proto.t('displayName')"></label><input class="input" id="new-display" x-ref="displayName" x-model="displayName" x-field-error="Proto.t(displayError)" maxlength="120"><span class="hint" x-text="Proto.t('displayHint')"></span></div>
+      <fieldset class="field"><legend class="field-label" x-text="Proto.t('role')"></legend><div class="segments"><label><input type="radio" name="role" value="Member" x-model="role"><span x-text="Proto.t('Member')"></span></label><label><input type="radio" name="role" value="Manager" x-model="role"><span x-text="Proto.t('Manager')"></span></label></div></fieldset>
+      <footer data-dialog-footer><button class="button button-secondary" type="button" data-close :disabled="saving" x-text="Proto.t('cancel')"></button><button class="button button-primary" type="submit" form="user-form" :disabled="saving" x-text="Proto.t(saving ? 'saving' : 'createUser')"></button></footer>
+    </form>
+  </template>
+  <template id="user-edit-template">
+    <form class="form" id="user-form" @submit.prevent="submit()" novalidate>
+      <div class="message message-info" x-show="last"><svg x-icon="info"></svg><div class="message-body" x-text="Proto.t('lastManager', { name: user.displayName })"></div></div>
+      <div class="message message-error" role="alert" x-show="error"><svg x-icon="error"></svg><div class="message-body" x-text="Proto.t(error)"></div></div>
+      <div class="field"><label for="edit-display" x-text="Proto.t('displayName')"></label><input class="input" id="edit-display" x-ref="displayName" x-model="displayName" x-field-error="Proto.t(displayError)" maxlength="120"><span class="hint" x-text="Proto.t('displayHint')"></span></div>
+      <fieldset class="field"><legend class="field-label" x-text="Proto.t('role')"></legend><div class="segments"><label><input type="radio" name="role" value="Member" x-model="role" :disabled="last"><span x-text="Proto.t('Member')"></span></label><label><input type="radio" name="role" value="Manager" x-model="role"><span x-text="Proto.t('Manager')"></span></label></div></fieldset>
+      <div class="switch-row"><span class="field-label" id="active-label" x-text="Proto.t('active')"></span><button class="switch" type="button" role="switch" aria-labelledby="active-label" :aria-checked="String(active)" :disabled="last" @click="toggleActive()"></button></div>
+      <div class="message message-warning"><svg x-icon="warning"></svg><div class="message-body" x-text="Proto.t('sessionsRevoked')"></div></div>
+      <footer data-dialog-footer><button class="button button-secondary" type="button" data-close :disabled="saving" x-text="Proto.t('cancel')"></button><button class="button button-primary" type="submit" form="user-form" :disabled="saving" x-text="Proto.t(saving ? 'saving' : 'save')"></button></footer>
+    </form>
+  </template>
+  <template id="user-reset-template">
+    <div>
+      <div class="message message-error" role="alert" x-show="error"><svg x-icon="error"></svg><div class="message-body" x-text="Proto.t(error)"></div></div>
+      <p x-text="Proto.t('resetConfirm', { name: user.displayName })"></p>
+      <footer data-dialog-footer><button class="button button-secondary" type="button" data-close :disabled="saving" x-text="Proto.t('cancel')"></button><button class="button button-primary" id="reset-confirm" type="button" :disabled="saving" @click="submit()" x-text="Proto.t(saving ? 'saving' : 'resetPassword')"></button></footer>
+    </div>
+  </template>
+  <template id="temporary-password-template">
+    <div>
+      <p x-text="Proto.t('temporaryFor', { name })"></p>
+      <div class="temporary"><code id="temporary-value" x-ref="value" x-text="password"></code><button class="button button-secondary" id="copy-password" type="button" @click="copy()"><svg x-icon="copy"></svg><span x-text="Proto.t('copy')"></span></button></div>
+      <div class="message message-warning"><svg x-icon="warning"></svg><div class="message-body" x-text="Proto.t('temporaryOnce', { name })"></div></div>
+      <footer data-dialog-footer><button class="button button-primary" type="button" data-close x-text="Proto.t('done')"></button></footer>
+    </div>
+  </template>
+  <script src="../shared/data.js"></script>
+  <script src="../shared/prototype.js"></script>
+  <script src="administration.js"></script>
 </body>
 </html>

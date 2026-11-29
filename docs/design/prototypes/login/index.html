@@ -27,318 +27,67 @@
   </style>
 </head>
 <body>
-  <div id="view"></div>
+  <div id="view">
+    <div class="languages" role="group" aria-label="Language">
+      <button type="button" lang="de" x-ref="language-de" :aria-pressed="String(Proto.prefs.language === 'de')" :disabled="busy && mode === 'setup'" @click="changeLanguage('de')">Deutsch</button>
+      <button type="button" lang="en" x-ref="language-en" :aria-pressed="String(Proto.prefs.language === 'en')" :disabled="busy && mode === 'setup'" @click="changeLanguage('en')">English</button>
+    </div>
+    <div class="page">
+      <div class="login-main">
+        <main class="card">
+          <img class="card-logo" src="../../assets/images/monkey.png" alt="POCKET MONkEY">
+          <template x-if="notice">
+            <div class="message" :class="`message-${notice.tone}`" :role="notice.tone === 'error' ? 'alert' : 'status'"><svg x-icon="notice.tone"></svg><div class="message-body" x-text="Proto.t(notice.key)"></div></div>
+          </template>
+          <template x-if="mode === 'setup'">
+            <section>
+              <h1 x-text="Proto.t('setupTitle')"></h1>
+              <div class="message message-info" role="status" x-show="state !== 'setup-loading' && state !== 'setup-error'"><svg x-icon="info"></svg><div class="message-body" x-text="Proto.t('setupIntro')"></div></div>
+              <template x-if="state === 'setup-loading'">
+                <div class="message message-info" role="status"><svg x-icon="info"></svg><div class="message-body" x-text="Proto.t('setupLoading')"></div></div>
+              </template>
+              <template x-if="state === 'setup-error'">
+                <div><div class="message message-error" role="alert"><svg x-icon="error"></svg><div class="message-body" x-text="Proto.t('setupStatusError')"></div></div><button class="button button-secondary" type="button" @click="retrySetup()" x-text="Proto.t('tryAgain')"></button></div>
+              </template>
+              <form class="form" x-show="state !== 'setup-loading' && state !== 'setup-error'" @submit.prevent="createManager()" novalidate>
+                <div class="field"><label for="setup-username" x-text="Proto.t('username')"></label><input class="input" id="setup-username" x-ref="setupUsername" x-model="setupUsername" x-field-error="errorText('setupUsername')" autocomplete="username" autocapitalize="none" required></div>
+                <div class="field"><label for="setup-display-name" x-text="Proto.t('displayName')"></label><input class="input" id="setup-display-name" x-ref="setupDisplayName" x-model="setupDisplayName" x-field-error="errorText('setupDisplayName')" autocomplete="name" required></div>
+                <div class="field"><label for="setup-password" x-text="Proto.t('password')"></label><input class="input" type="password" id="setup-password" x-ref="setupPassword" x-model="setupPassword" x-field-error="errorText('setupPassword')" autocomplete="new-password" :aria-describedby="errorText('setupPassword') ? 'setup-password-hint setup-password-error' : 'setup-password-hint'" required><span class="hint" id="setup-password-hint" x-text="Proto.t('setupPasswordHint')"></span></div>
+                <div class="field"><label for="setup-confirm" x-text="Proto.t('confirmPassword')"></label><input class="input" type="password" id="setup-confirm" x-ref="setupConfirm" x-model="setupConfirm" x-field-error="errorText('setupConfirm')" autocomplete="new-password" required></div>
+                <button class="button button-primary button-block" type="submit" :disabled="busy" x-text="Proto.t(busy ? 'creatingManager' : 'createManager')"></button>
+              </form>
+            </section>
+          </template>
+          <template x-if="mode === 'signin'">
+            <section>
+              <h1 x-text="Proto.t('signIn')"></h1>
+              <form class="form" @submit.prevent="signIn()" novalidate>
+                <div class="field"><label for="username" x-text="Proto.t('username')"></label><input class="input" id="username" x-ref="signinUsername" x-model="username" x-field-error="errorText('username')" autocomplete="username" autocapitalize="none"></div>
+                <div class="field"><label for="password" x-text="Proto.t('password')"></label><input class="input" type="password" id="password" x-ref="signinPassword" x-model="password" x-field-error="errorText('password')" autocomplete="current-password"></div>
+                <button class="button button-primary button-block" type="submit" :disabled="busy" x-text="Proto.t(busy ? 'signingIn' : 'signIn')"></button>
+              </form>
+              <p class="hint hint-center" x-text="Proto.t('forgot')"></p>
+            </section>
+          </template>
+          <template x-if="mode === 'change'">
+            <section>
+              <h1 x-text="Proto.t('changeTitle')"></h1>
+              <form class="form" @submit.prevent="changePassword()" novalidate>
+                <div class="field"><label for="current" x-text="Proto.t('currentPassword')"></label><input class="input" type="password" id="current" x-ref="currentPassword" x-model="currentPassword" x-field-error="errorText('currentPassword')" autocomplete="current-password"></div>
+                <div class="field"><label for="new" x-text="Proto.t('newPassword')"></label><input class="input" type="password" id="new" x-ref="newPassword" x-model="newPassword" x-field-error="errorText('newPassword')" autocomplete="new-password"><span class="hint" x-text="Proto.t('passwordHint')"></span></div>
+                <div class="field"><label for="confirm" x-text="Proto.t('confirmPassword')"></label><input class="input" type="password" id="confirm" x-ref="confirmPassword" x-model="confirmPassword" x-field-error="errorText('confirmPassword')" autocomplete="new-password" required></div>
+                <button class="button button-primary button-block" type="submit" :disabled="busy" x-text="Proto.t(busy ? 'saving' : 'changePassword')"></button>
+              </form>
+              <button class="button button-link hint-center" type="button" @click="cancelChange()" x-text="Proto.t('signOut')"></button>
+            </section>
+          </template>
+        </main>
+      </div>
+      <footer class="login-footer"><span x-text="Proto.t('version')"></span><span aria-hidden="true">|</span><button class="repository-link" type="button" data-about aria-haspopup="dialog"><span x-text="Proto.t('about')"></span></button></footer>
+    </div>
+  </div>
   <script src="../shared/data.js"></script>
   <script src="../shared/prototype.js"></script>
-  <script>
-    const view = document.getElementById('view');
-    const params = new URLSearchParams(location.search);
-    const PASSWORD = 'pocket-monkey';
-    const failures = {};
-    let mode = 'signin';
-    let pendingUser = null;
-    let notice = params.has('expired') ? ['info', 'expired'] : params.get('signedout') === 'password' ? ['info', 'passwordChanged'] : params.has('signedout') ? ['info', 'signedOut'] : null;
-    let username = '';
-    let lastViewState;
-    let setupBusy = false;
-
-    function message() {
-      if (!notice) {
-        return '';
-      }
-
-      const [tone, key] = notice;
-      return `<div class="message message-${tone}" role="${tone === 'error' ? 'alert' : 'status'}">${PM.icon(tone)}<div class="message-body">${PM.esc(PM.t(key))}</div></div>`;
-    }
-
-    function render() {
-      if (PM.prefs.viewState !== lastViewState) {
-        if (lastViewState !== undefined) {
-          notice = null;
-        }
-
-        lastViewState = PM.prefs.viewState;
-        mode = lastViewState.startsWith('setup') ? 'setup' : 'signin';
-      }
-
-      const languages = `<div class="languages" role="group" aria-label="${PM.esc(PM.t('language'))}"><button type="button" data-language="de" aria-pressed="${PM.prefs.language === 'de'}" lang="de" ${setupBusy ? 'disabled' : ''}>Deutsch</button><button type="button" data-language="en" aria-pressed="${PM.prefs.language === 'en'}" lang="en" ${setupBusy ? 'disabled' : ''}>English</button></div>`;
-      const setupForm = `<h1>${PM.esc(PM.t('setupTitle'))}</h1>${message()}
-          <div class="message message-info" role="status">${PM.icon('info')}<div class="message-body">${PM.esc(PM.t('setupIntro'))}</div></div>
-          <form class="form" id="setup-form" novalidate>
-            <div class="field"><label for="setup-username">${PM.esc(PM.t('username'))}</label><input class="input" id="setup-username" autocomplete="username" autocapitalize="none" required></div>
-            <div class="field"><label for="setup-display-name">${PM.esc(PM.t('displayName'))}</label><input class="input" id="setup-display-name" autocomplete="name" required></div>
-            <div class="field"><label for="setup-password">${PM.esc(PM.t('password'))}</label><input class="input" type="password" id="setup-password" autocomplete="new-password" aria-describedby="setup-password-hint" required><span class="hint" id="setup-password-hint">${PM.esc(PM.t('setupPasswordHint'))}</span></div>
-            <div class="field"><label for="setup-confirm">${PM.esc(PM.t('confirmPassword'))}</label><input class="input" type="password" id="setup-confirm" autocomplete="new-password" required></div>
-            <button class="button button-primary button-block" type="submit" id="submit" ${setupBusy ? 'disabled' : ''}>${PM.esc(PM.t(setupBusy ? 'creatingManager' : 'createManager'))}</button>
-          </form>`;
-      const form = mode === 'setup'
-        ? PM.prefs.viewState === 'setup-loading'
-          ? `<h1>${PM.esc(PM.t('setupTitle'))}</h1><div class="message message-info" role="status">${PM.icon('info')}<div class="message-body">${PM.esc(PM.t('setupLoading'))}</div></div>`
-          : PM.prefs.viewState === 'setup-error'
-            ? `<h1>${PM.esc(PM.t('setupTitle'))}</h1><div class="message message-error" role="alert">${PM.icon('error')}<div class="message-body">${PM.esc(PM.t('setupStatusError'))}</div></div><button class="button button-secondary" type="button" id="setup-retry">${PM.esc(PM.t('tryAgain'))}</button>`
-            : setupForm
-        : mode === 'signin'
-        ? `<h1>${PM.esc(PM.t('signIn'))}</h1>${message()}
-          <form class="form" id="signin-form" novalidate>
-            <div class="field"><label for="username">${PM.esc(PM.t('username'))}</label><input class="input" id="username" autocomplete="username" autocapitalize="none" value="${PM.esc(username)}"></div>
-            <div class="field"><label for="password">${PM.esc(PM.t('password'))}</label><input class="input" type="password" id="password" autocomplete="current-password"></div>
-            <button class="button button-primary button-block" type="submit" id="submit">${PM.esc(PM.t('signIn'))}</button>
-          </form>
-          <p class="hint hint-center">${PM.esc(PM.t('forgot'))}</p>`
-        : `<h1>${PM.esc(PM.t('changeTitle'))}</h1>${message()}
-          <form class="form" id="change-form" novalidate>
-            <div class="field"><label for="current">${PM.esc(PM.t('currentPassword'))}</label><input class="input" type="password" id="current" autocomplete="current-password"></div>
-            <div class="field"><label for="new">${PM.esc(PM.t('newPassword'))}</label><input class="input" type="password" id="new" autocomplete="new-password"><span class="hint">${PM.esc(PM.t('passwordHint'))}</span></div>
-            <div class="field"><label for="confirm">${PM.esc(PM.t('confirmPassword'))}</label><input class="input" type="password" id="confirm" autocomplete="new-password" required></div>
-            <button class="button button-primary button-block" type="submit" id="submit">${PM.esc(PM.t('changePassword'))}</button>
-          </form>
-          <button class="button button-link hint-center" type="button" id="cancel-change">${PM.esc(PM.t('signOut'))}</button>`;
-      view.innerHTML = `${languages}<div class="page"><div class="login-main"><main class="card"><img class="card-logo" src="../../assets/images/monkey.png" alt="POCKET MONkEY">${form}</main></div><footer class="login-footer"><span>${PM.esc(PM.t('version'))}</span><span aria-hidden="true">|</span><button class="repository-link" type="button" data-about aria-haspopup="dialog">${PM.esc(PM.t('about'))}</button></footer></div>`;
-      document.title = `${PM.t(mode === 'signin' ? 'signIn' : mode === 'setup' ? 'setupTitle' : 'changeTitle')} – POCKET MONkEY`;
-      view.querySelectorAll('[data-language]').forEach(button => button.addEventListener('click', () => {
-        const ids = mode === 'change' ? ['current', 'new', 'confirm'] : mode === 'setup' && document.getElementById('setup-form') ? ['setup-username', 'setup-display-name', 'setup-password', 'setup-confirm'] : [];
-        const fields = ids.map(id => {
-          const input = document.getElementById(id);
-          return { id, value: input.value, invalid: input.getAttribute('aria-invalid') === 'true' };
-        });
-
-        PM.savePrefs({ language: button.dataset.language });
-        fields.forEach(({ id, value }) => { document.getElementById(id).value = value; });
-        fields.filter(field => field.invalid).forEach(({ id }) => {
-          const input = document.getElementById(id);
-          if (mode === 'setup') {
-            validateSetupField(input);
-          } else {
-            PM.fieldError(input, passwordFieldError(id));
-          }
-        });
-        view.querySelector(`[data-language="${button.dataset.language}"]`).focus();
-      }));
-      document.getElementById('signin-form')?.addEventListener('submit', signIn);
-      document.getElementById('change-form')?.addEventListener('submit', changePassword);
-      document.getElementById('setup-form')?.addEventListener('submit', createManager);
-      document.getElementById('setup-retry')?.addEventListener('click', () => PM.savePrefs({ viewState: 'setup' }));
-      document.getElementById('cancel-change')?.addEventListener('click', () => {
-        mode = 'signin';
-        notice = ['info', 'signedOut'];
-        render();
-      });
-    }
-
-    function setupFieldError(id) {
-      const input = document.getElementById(id);
-      const value = input.value;
-
-      if (!value.trim()) {
-        return PM.t('required');
-      }
-
-      if (id === 'setup-username' || id === 'setup-display-name') {
-        if (value.trim().length > 100) {
-          return PM.t('nameLong');
-        }
-
-        return id === 'setup-username' && !/^[a-zA-Z0-9._@+-]+$/.test(value.trim()) ? PM.t('usernameInvalid') : '';
-      }
-
-      if (id === 'setup-confirm') {
-        return value !== document.getElementById('setup-password').value ? PM.t('passwordMismatch') : '';
-      }
-
-      return value.length < 12 ? PM.t('passwordShort')
-        : value.length > 32 ? PM.t('passwordLong')
-          : !/[A-Z]/.test(value) || !/[a-z]/.test(value) || !/[0-9]/.test(value) ? PM.t('passwordComplexity') : '';
-    }
-
-    function validateSetupField(input) {
-      const valid = PM.fieldError(input, setupFieldError(input.id));
-
-      if (input.id === 'setup-password') {
-        input.setAttribute('aria-describedby', valid ? 'setup-password-hint' : 'setup-password-hint setup-password-error');
-      }
-
-      return valid;
-    }
-
-    async function createManager(event) {
-      event.preventDefault();
-      if (setupBusy) {
-        return;
-      }
-
-      const ids = ['setup-username', 'setup-display-name', 'setup-password', 'setup-confirm'];
-      const inputs = ids.map(id => document.getElementById(id));
-      const results = inputs.map(validateSetupField);
-      const firstInvalid = results.indexOf(false);
-
-      if (firstInvalid !== -1) {
-        inputs[firstInvalid].focus();
-        return;
-      }
-
-      const submit = document.getElementById('submit');
-      setupBusy = true;
-      submit.disabled = true;
-      submit.textContent = PM.t('creatingManager');
-      view.querySelectorAll('[data-language]').forEach(button => { button.disabled = true; });
-
-      try {
-        await PM.request();
-      } catch {
-        setupBusy = false;
-        notice = ['error', 'saveFailed'];
-        const values = inputs.map(input => input.value);
-        render();
-        inputs.forEach((input, index) => { document.getElementById(input.id).value = values[index]; });
-        document.getElementById('submit').focus();
-        return;
-      }
-
-      setupBusy = false;
-      const taken = PM.prefs.viewState === 'setup-taken';
-      lastViewState = 'normal';
-      mode = 'signin';
-      notice = [taken ? 'info' : 'success', taken ? 'setupTaken' : 'setupCreated'];
-      PM.savePrefs({ viewState: 'normal' });
-      document.getElementById('username').focus();
-    }
-
-    async function signIn(event) {
-      event.preventDefault();
-      const nameInput = document.getElementById('username');
-      const passwordInput = document.getElementById('password');
-      const submit = document.getElementById('submit');
-      username = nameInput.value.trim().toLowerCase();
-      const nameOk = PM.fieldError(nameInput, username ? '' : PM.t('required'));
-      const passwordOk = PM.fieldError(passwordInput, !passwordInput.value ? PM.t('required') : passwordInput.value.length > 32 ? PM.t('passwordLong') : '');
-
-      if (!nameOk || !passwordOk) {
-        (nameOk ? passwordInput : nameInput).focus();
-        return;
-      }
-
-      submit.disabled = true;
-      submit.textContent = PM.t('signingIn');
-
-      try {
-        await PM.request(500);
-      } catch {
-        notice = ['error', 'unavailable'];
-        render();
-        return;
-      }
-
-      const user = PM.data.users.find(item => item.username === username);
-
-      if ((failures[username] ?? 0) >= 5) {
-        notice = ['error', 'locked'];
-      } else if (!user || user.status === 'disabled' || passwordInput.value !== PASSWORD) {
-        failures[username] = (failures[username] ?? 0) + 1;
-        notice = ['error', failures[username] >= 5 ? 'locked' : 'invalid'];
-      } else if (user.status === 'mustChange') {
-        pendingUser = user;
-        mode = 'change';
-        notice = ['info', 'mustChange'];
-      } else {
-        PM.savePrefs({ user: user.id, language: PM.prefs.language });
-        location.href = '../accounts-overview/index.html';
-        return;
-      }
-
-      render();
-      document.getElementById(mode === 'signin' ? 'password' : 'current').focus();
-    }
-
-    function passwordFieldError(id) {
-      const current = document.getElementById('current');
-      const next = document.getElementById('new');
-      const confirmation = document.getElementById('confirm');
-
-      if (id === 'current') {
-        return !current.value ? PM.t('required') : current.value.length > 32 ? PM.t('passwordLong') : '';
-      }
-
-      if (id === 'new') {
-        return next.value.length < 12 ? PM.t('passwordShort') : next.value.length > 32 ? PM.t('passwordLong') : '';
-      }
-
-      return !confirmation.value ? PM.t('required') : confirmation.value !== next.value ? PM.t('passwordMismatch') : '';
-    }
-
-    async function changePassword(event) {
-      event.preventDefault();
-      const current = document.getElementById('current');
-      const next = document.getElementById('new');
-      const confirmation = document.getElementById('confirm');
-      const submit = document.getElementById('submit');
-      const currentOk = PM.fieldError(current, passwordFieldError('current'));
-      const nextOk = PM.fieldError(next, passwordFieldError('new'));
-      const confirmationOk = PM.fieldError(confirmation, passwordFieldError('confirm'));
-
-      if (!currentOk || !nextOk || !confirmationOk) {
-        (!currentOk ? current : !nextOk ? next : confirmation).focus();
-        return;
-      }
-
-      submit.disabled = true;
-      submit.textContent = PM.t('saving');
-
-      try {
-        await PM.request();
-        pendingUser.status = 'active';
-        PM.saveData();
-        mode = 'signin';
-        notice = ['success', 'passwordChanged'];
-      } catch {
-        notice = ['error', 'saveFailed'];
-        const currentValue = current.value;
-        const nextValue = next.value;
-        const confirmationValue = confirmation.value;
-        render();
-        document.getElementById('current').value = currentValue;
-        document.getElementById('new').value = nextValue;
-        document.getElementById('confirm').value = confirmationValue;
-        return;
-      }
-
-      render();
-    }
-
-    PM.init({
-      shell: false,
-      states: ['normal', 'setup', 'setup-loading', 'setup-error', 'setup-taken'],
-      render,
-      strings: {
-        en: {
-          signIn: 'Sign in', signingIn: 'Signing in…', language: 'Language', username: 'Username', password: 'Password', forgot: 'Forgot your password? Ask a Manager to reset it.',
-          invalid: 'Username or password is incorrect.', locked: 'Too many failed attempts. Try again in 15 minutes.', unavailable: 'Sign-in is temporarily unavailable. Please try again later.',
-          expired: 'Your session has expired. Please sign in again.', signedOut: 'You have been signed out.', passwordChanged: 'Password changed. Please sign in again.',
-          changeTitle: 'Change your password', mustChange: 'Your password was set by a Manager. Choose a new one to continue.', currentPassword: 'Current password', newPassword: 'New password',
-          passwordHint: '12 to 32 characters', passwordShort: 'Use at least 12 characters.', passwordLong: 'Use no more than 32 characters.',
-          confirmPassword: 'Confirm new password', passwordMismatch: 'The passwords do not match.', changePassword: 'Change password',
-          setupTitle: 'Create the first Manager', setupIntro: 'Set up the first Manager for this instance.', displayName: 'Display name',
-          setupPasswordHint: '12 to 32 characters, including an uppercase letter, a lowercase letter and a number.',
-          passwordComplexity: 'Include an uppercase letter, a lowercase letter and a number.', nameLong: 'Use no more than 100 characters.',
-          usernameInvalid: 'Use letters, numbers, and . _ @ + or - only.', createManager: 'Create Manager', creatingManager: 'Creating Manager…',
-          setupLoading: 'Checking whether setup is available…', setupStatusError: 'Setup availability could not be checked. Please try again.',
-          setupCreated: 'Manager created. Please sign in.', setupTaken: 'Setup has already been completed. Please sign in.'
-        },
-        de: {
-          signIn: 'Anmelden', signingIn: 'Anmeldung läuft…', language: 'Sprache', username: 'Benutzername', password: 'Passwort', forgot: 'Passwort vergessen? Bitte einen Manager, es zurückzusetzen.',
-          invalid: 'Benutzername oder Passwort ist falsch.', locked: 'Zu viele Fehlversuche. Bitte in 15 Minuten erneut versuchen.', unavailable: 'Die Anmeldung ist vorübergehend nicht möglich. Bitte später erneut versuchen.',
-          expired: 'Deine Sitzung ist abgelaufen. Bitte melde dich erneut an.', signedOut: 'Du wurdest abgemeldet.', passwordChanged: 'Passwort geändert. Bitte erneut anmelden.',
-          changeTitle: 'Passwort ändern', mustChange: 'Dein Passwort wurde von einem Manager festgelegt. Wähle ein neues, um fortzufahren.', currentPassword: 'Aktuelles Passwort', newPassword: 'Neues Passwort',
-          passwordHint: '12 bis 32 Zeichen', passwordShort: 'Mindestens 12 Zeichen verwenden.', passwordLong: 'Höchstens 32 Zeichen verwenden.',
-          confirmPassword: 'Neues Passwort bestätigen', passwordMismatch: 'Die Passwörter stimmen nicht überein.', changePassword: 'Passwort ändern',
-          setupTitle: 'Ersten Manager erstellen', setupIntro: 'Richte den ersten Manager für diese Instanz ein.', displayName: 'Anzeigename',
-          setupPasswordHint: '12 bis 32 Zeichen, darunter ein Großbuchstabe, ein Kleinbuchstabe und eine Zahl.',
-          passwordComplexity: 'Verwende einen Großbuchstaben, einen Kleinbuchstaben und eine Zahl.', nameLong: 'Höchstens 100 Zeichen verwenden.',
-          usernameInvalid: 'Verwende nur Buchstaben, Zahlen und . _ @ + oder -.', createManager: 'Manager erstellen', creatingManager: 'Manager wird erstellt…',
-          setupLoading: 'Es wird geprüft, ob die Einrichtung verfügbar ist…', setupStatusError: 'Die Verfügbarkeit der Einrichtung konnte nicht geprüft werden. Bitte versuche es erneut.',
-          setupCreated: 'Manager erstellt. Bitte melde dich an.', setupTaken: 'Die Einrichtung wurde bereits abgeschlossen. Bitte melde dich an.'
-        }
-      }
-    });
-  </script>
+  <script src="login.js"></script>
 </body>
 </html>

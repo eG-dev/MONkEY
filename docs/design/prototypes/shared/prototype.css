@@ -1,5 +1,6 @@
 /* Shared click-prototype styles: application shell plus common view components. */
 [hidden] { display: none !important; }
+[x-cloak] { display: none !important; }
 html, body { height: 100%; }
 body { overflow: hidden; }
 button, select, input { font: inherit; }

@@ -281,17 +281,10 @@
   ];
   const tabNames = ['overview', 'license', 'notices', 'legal'];
   let activeDialog;
+  let template;
 
   function text(key, params = {}) {
-    return strings[PM.prefs.language][key].replace(/\{(\w+)\}/g, (_, name) => params[name] ?? '');
-  }
-
-  function html(key) {
-    return PM.esc(text(key));
-  }
-
-  function reviewMessage(key) {
-    return `<div class="message message-info">${PM.icon('info')}<p class="message-body">${html(key)}</p></div>`;
+    return strings[Proto.prefs.language][key].replace(/\{(\w+)\}/g, (_, name) => params[name] ?? '');
   }
 
   function memberMetadata(member) {
@@ -302,26 +295,149 @@
     return [...new Set(group.members.map(memberMetadata))];
   }
 
-  function renderGroup(component, group, expandedDocuments) {
-    const groupId = `about-group-${component.id}-${group.id}`;
-    const metadata = groupMetadata(group);
-    const name = group.title ? html(group.title) : group.name === 'runtime' ? html('runtime') : PM.esc(group.name);
+  function createTemplate() {
+    if (template) {
+      return;
+    }
 
-    return `<section class="about-package-group" aria-labelledby="${groupId}-title" data-about-group="${group.id}">
-      <header class="about-group-heading"><h4 id="${groupId}-title">${name}</h4><span class="about-notice-meta">${metadata.length === 1 ? PM.esc(metadata[0]) : html('mixedMetadata')}</span></header>
-      <p class="about-package-label">${html(group.id === 'engine' ? 'component' : 'packages')}</p>
-      <ul class="about-package-list" data-about-members>${group.members.map(member => `<li><span class="about-package-name">${PM.esc(member.name)}</span>${metadata.length > 1 ? `<span class="about-notice-meta">${PM.esc(memberMetadata(member))}</span>` : ''}<a href="${PM.esc(member.source)}" target="_blank" rel="noopener">${html('componentSource')}</a></li>`).join('')}</ul>
-      <div class="about-documents">${group.documents.map(document => {
-        const key = `${groupId}-${document.id}`;
-        const expanded = expandedDocuments.has(key);
-        const original = new URL(`../../../../revamp/notices/originals/${document.path}`, assetUrl).href;
+    template = document.createElement('template');
+    template.id = 'about-template';
+    template.innerHTML = `<div>
+      <div class="about-tabs" role="tablist" :aria-label="Proto.t('about')">
+        <template x-for="(name, index) in tabNames" :key="name"><button type="button" role="tab" :id="'about-tab-' + name" :aria-controls="'about-panel-' + name" :aria-selected="String(activeTab === name)" :tabindex="activeTab === name ? 0 : -1" x-text="text(name)" @click="selectTab(name, true)" @keydown="tabKeydown($event, index)"></button></template>
+      </div>
+      <div class="about-content" x-ref="content">
+        <div id="about-panel-overview" role="tabpanel" aria-labelledby="about-tab-overview" tabindex="0" x-show="activeTab === 'overview'">
+          <section class="about-section" aria-labelledby="about-product"><div class="about-brand"><img :src="logoUrl" alt=""><h3 id="about-product">POCKET MONkEY</h3></div>
+            <p class="muted"><span x-text="Proto.t('version')"></span> &middot; <span x-text="text('revision')"></span></p>
+            <div class="about-links"><span role="link" aria-disabled="true"><svg x-icon="github"></svg><span x-text="text('repository')"></span></span><span role="link" aria-disabled="true"><svg x-icon="info"></svg><span x-text="text('source')"></span></span></div><p class="hint" x-text="text('sourcePending')"></p>
+          </section>
+        </div>
+        <div id="about-panel-license" role="tabpanel" aria-labelledby="about-tab-license" tabindex="0" x-show="activeTab === 'license'">
+          <section class="about-section" aria-labelledby="about-license-title"><h3 id="about-license-title"><span x-text="text('projectLicense')"></span> &middot; AGPL-3.0-only</h3>
+            <a :href="licenseUrl" target="_blank" rel="noopener" x-text="text('openLicense')"></a>
+            <pre class="about-license-text" id="about-license-text" tabindex="0" :aria-label="text('licenseText')" x-text="licenseText"></pre>
+          </section>
+        </div>
+        <div id="about-panel-notices" role="tabpanel" aria-labelledby="about-tab-notices" tabindex="0" x-show="activeTab === 'notices'">
+          <section class="about-section" aria-labelledby="about-notices-title"><h3 id="about-notices-title" x-text="text('notices')"></h3>
+            <div class="message message-info"><svg x-icon="info"></svg><p class="message-body" x-text="text('inventoryDraft')"></p></div>
+            <div class="field about-search"><label for="about-search" x-text="text('search')"></label><input class="input" type="search" id="about-search" autocomplete="off" x-model="search"></div>
+            <p class="hint about-results" id="about-search-status" role="status" aria-live="polite" x-text="text('count', { count: filteredComponents.length })"></p>
+            <template x-if="filteredComponents.length">
+              <div id="about-components">
+                <template x-for="component in filteredComponents" :key="component.id">
+                  <details class="about-notice" :data-component="component.id" :open="Boolean(expandedComponents[component.id])" @toggle="expandedComponents = { ...expandedComponents, [component.id]: $el.open }">
+                    <summary><svg x-icon="right"></svg><span class="about-notice-name" x-text="componentName(component)"></span><span class="about-notice-meta" x-text="componentMetadata(component)"></span></summary>
+                    <div class="about-notice-content">
+                      <template x-for="group in component.groups" :key="group.id">
+                        <section class="about-package-group" :aria-labelledby="groupId(component, group) + '-title'" :data-about-group="group.id">
+                          <header class="about-group-heading"><h4 :id="groupId(component, group) + '-title'" x-text="groupName(group)"></h4><span class="about-notice-meta" x-text="groupMetadata(group).length === 1 ? groupMetadata(group)[0] : text('mixedMetadata')"></span></header>
+                          <p class="about-package-label" x-text="text(group.id === 'engine' ? 'component' : 'packages')"></p>
+                          <ul class="about-package-list" data-about-members><template x-for="member in group.members" :key="member.name"><li><span class="about-package-name" x-text="member.name"></span><span class="about-notice-meta" x-show="groupMetadata(group).length > 1" x-text="memberMetadata(member)"></span><a :href="member.source" target="_blank" rel="noopener" x-text="text('componentSource')"></a></li></template></ul>
+                          <div class="about-documents">
+                            <template x-for="document in group.documents" :key="document.id">
+                              <div class="about-document" :data-about-document="document.id">
+                                <div class="about-document-heading"><button class="about-document-toggle" type="button" :id="documentKey(component, group, document) + '-toggle'" :aria-expanded="String(Boolean(expandedDocuments[documentKey(component, group, document)]))" :aria-controls="documentKey(component, group, document) + '-body'" @click="toggleDocument(component, group, document)"><svg x-icon="right"></svg><span x-text="text(document.title)"></span></button><a :href="originalUrl(document)" target="_blank" rel="noopener" :aria-label="text('openOriginal') + ': ' + text(document.title)" x-text="text('openOriginal')"></a></div>
+                                <div class="about-document-text" :id="documentKey(component, group, document) + '-body'" role="region" :aria-labelledby="documentKey(component, group, document) + '-toggle'" tabindex="0" x-show="expandedDocuments[documentKey(component, group, document)]"><p x-text="text('noticeText')"></p></div>
+                              </div>
+                            </template>
+                          </div>
+                        </section>
+                      </template>
+                    </div>
+                  </details>
+                </template>
+              </div>
+            </template>
+            <div class="empty" x-show="!filteredComponents.length"><p x-text="text('noResults')"></p></div>
+          </section>
+        </div>
+        <div id="about-panel-legal" role="tabpanel" aria-labelledby="about-tab-legal" tabindex="0" x-show="activeTab === 'legal'">
+          <div class="message message-info"><svg x-icon="info"></svg><p class="message-body" x-text="text('legalContext')"></p></div>
+          <template x-for="section in legalSections" :key="section.id"><section class="about-section" :aria-labelledby="'about-' + section.id"><h3 :id="'about-' + section.id" x-text="section.title"></h3><template x-for="(paragraph, index) in section.paragraphs" :key="index"><p x-text="paragraph"></p></template></section></template>
+        </div>
+      </div>
+    </div>`;
+    document.body.append(template);
+  }
 
-        return `<div class="about-document" data-about-document="${document.id}">
-          <div class="about-document-heading"><button class="about-document-toggle" id="${key}-toggle" type="button" data-document-toggle="${key}" aria-expanded="${expanded}" aria-controls="${key}-body">${PM.icon('right')}<span>${html(document.title)}</span></button><a href="${PM.esc(original)}" target="_blank" rel="noopener" aria-label="${PM.esc(`${text('openOriginal')}: ${text(document.title)}`)}">${html('openOriginal')}</a></div>
-          <div class="about-document-text" id="${key}-body" role="region" aria-labelledby="${key}-toggle" tabindex="0" data-about-document-text ${expanded ? '' : 'hidden'}><p>${html('noticeText')}</p></div>
-        </div>`;
-      }).join('')}</div>
-    </section>`;
+  function createScope() {
+    return {
+      tabNames,
+      strings,
+      components,
+      logoUrl,
+      licenseUrl,
+      licenseText: window.PROTO_PROJECT_LICENSE,
+      activeTab: 'overview',
+      search: '',
+      expandedComponents: {},
+      expandedDocuments: {},
+      text,
+      memberMetadata,
+      groupMetadata,
+      get filteredComponents() {
+        const query = this.search.trim().toLocaleLowerCase(Proto.prefs.language);
+        return components.filter(component => [
+          this.componentName(component),
+          ...component.groups.flatMap(group => [
+            this.groupName(group),
+            ...group.members.flatMap(member => [member.name, memberMetadata(member)])
+          ])
+        ].join(' ').toLocaleLowerCase(Proto.prefs.language).includes(query));
+      },
+      get legalSections() {
+        return ['operator', 'warranty', 'privacy'].map(name => ({
+          id: name,
+          title: text(name),
+          paragraphs: text(`${name}Text`).split('\n\n')
+        }));
+      },
+      componentName(component) {
+        return component.name === 'runtime' ? text('runtime') : component.name;
+      },
+      componentMetadata(component) {
+        return component.groups.length > 1
+          ? text('groupCount', { count: component.groups.length })
+          : groupMetadata(component.groups[0]).join(' | ');
+      },
+      groupName(group) {
+        return group.title ? text(group.title) : group.name === 'runtime' ? text('runtime') : group.name;
+      },
+      groupId(component, group) {
+        return `about-group-${component.id}-${group.id}`;
+      },
+      documentKey(component, group, document) {
+        return `${this.groupId(component, group)}-${document.id}`;
+      },
+      originalUrl(document) {
+        return new URL(`../../../../revamp/notices/originals/${document.path}`, assetUrl).href;
+      },
+      toggleDocument(component, group, document) {
+        const key = this.documentKey(component, group, document);
+        this.expandedDocuments = { ...this.expandedDocuments, [key]: !this.expandedDocuments[key] };
+      },
+      selectTab(name, focus = false) {
+        this.activeTab = name;
+        this.$nextTick(() => {
+          document.querySelector('.about-dialog .about-content').scrollTop = 0;
+
+          if (focus) {
+            document.getElementById(`about-tab-${name}`).focus({ preventScroll: true });
+          }
+        });
+      },
+      tabKeydown(event, index) {
+        if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) {
+          return;
+        }
+
+        event.preventDefault();
+        const next = event.key === 'Home' ? 0 : event.key === 'End' ? tabNames.length - 1 : (index + (event.key === 'ArrowRight' ? 1 : -1) + tabNames.length) % tabNames.length;
+        this.selectTab(tabNames[next], true);
+      }
+    };
   }
 
   function open() {
@@ -330,130 +446,28 @@
       return;
     }
 
+    createTemplate();
     const opener = document.activeElement;
-    const body = `<div class="about-tabs" role="tablist" aria-label="${PM.esc(PM.t('about'))}">${tabNames.map((name, index) => `<button id="about-tab-${name}" type="button" role="tab" data-tab="${name}" aria-controls="about-panel-${name}" aria-selected="${index === 0}" tabindex="${index === 0 ? '0' : '-1'}">${html(name)}</button>`).join('')}</div>
-      <div class="about-content">
-        <div id="about-panel-overview" role="tabpanel" aria-labelledby="about-tab-overview" tabindex="0">
-          <section class="about-section" aria-labelledby="about-product"><div class="about-brand"><img src="${PM.esc(logoUrl)}" alt=""><h3 id="about-product">POCKET MONkEY</h3></div>
-            <p class="muted">${PM.esc(PM.t('version'))} &middot; ${html('revision')}</p>
-            <div class="about-links"><span role="link" aria-disabled="true">${PM.icon('github')}${html('repository')}</span><span role="link" aria-disabled="true">${PM.icon('info')}${html('source')}</span></div><p class="hint">${html('sourcePending')}</p>
-          </section>
-        </div>
-        <div id="about-panel-license" role="tabpanel" aria-labelledby="about-tab-license" tabindex="0" hidden>
-          <section class="about-section" aria-labelledby="about-license-title"><h3 id="about-license-title">${html('projectLicense')} &middot; AGPL-3.0-only</h3>
-            <a href="${PM.esc(licenseUrl)}" target="_blank" rel="noopener">${html('openLicense')}</a>
-            <pre class="about-license-text" id="about-license-text" tabindex="0" aria-label="${html('licenseText')}"></pre>
-          </section>
-        </div>
-        <div id="about-panel-notices" role="tabpanel" aria-labelledby="about-tab-notices" tabindex="0" hidden>
-          <section class="about-section" aria-labelledby="about-notices-title"><h3 id="about-notices-title">${html('notices')}</h3>${reviewMessage('inventoryDraft')}
-            <div class="field about-search"><label for="about-search">${html('search')}</label><input class="input" type="search" id="about-search" autocomplete="off"></div>
-            <p class="hint about-results" id="about-search-status" role="status" aria-live="polite"></p><div id="about-components"></div>
-          </section>
-        </div>
-        <div id="about-panel-legal" role="tabpanel" aria-labelledby="about-tab-legal" tabindex="0" hidden>
-          ${reviewMessage('legalContext')}
-          ${['operator', 'warranty', 'privacy'].map(name => `<section class="about-section" aria-labelledby="about-${name}"><h3 id="about-${name}">${html(name)}</h3>${text(`${name}Text`).split('\n\n').map(paragraph => `<p>${PM.esc(paragraph)}</p>`).join('')}</section>`).join('')}
-        </div>
-      </div>`;
-    const dialog = PM.dialog({
-      title: PM.t('about'),
-      body,
+    activeDialog = Proto.dialog({
+      title: Proto.t('about'),
+      template: 'about-template',
+      scope: createScope(),
       onClose: () => {
         activeDialog = null;
         opener?.scrollIntoView({ block: 'nearest' });
       }
     });
-    activeDialog = dialog;
-    dialog.classList.add('about-dialog');
-    dialog.setAttribute('aria-modal', 'true');
-    dialog.addEventListener('keydown', event => {
+    activeDialog.classList.add('about-dialog');
+    activeDialog.setAttribute('aria-modal', 'true');
+    activeDialog.addEventListener('keydown', event => {
       if (event.key === 'Escape') {
         event.preventDefault();
         event.stopPropagation();
-        dialog.close();
+        activeDialog.close();
       }
     });
-    const tabButtons = [...dialog.querySelectorAll('[role="tab"]')];
-    const expanded = new Set();
-    const expandedDocuments = new Set();
-
-    function selectTab(name, focus = false) {
-      tabButtons.forEach(button => {
-        const selected = button.dataset.tab === name;
-        button.setAttribute('aria-selected', String(selected));
-        button.tabIndex = selected ? 0 : -1;
-        dialog.querySelector(`#about-panel-${button.dataset.tab}`).hidden = !selected;
-
-        if (selected && focus) {
-          button.focus({ preventScroll: true });
-          button.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-        }
-      });
-      dialog.querySelector('.about-content').scrollTop = 0;
-    }
-
-    function renderComponents() {
-      const query = dialog.querySelector('#about-search').value.trim().toLocaleLowerCase(PM.prefs.language);
-      const filtered = components.filter(({ name, groups }) =>
-        [name === 'runtime' ? text('runtime') : name, ...groups.flatMap(group =>
-          [group.title ? text(group.title) : group.name, ...group.members.flatMap(member => [member.name, memberMetadata(member)])])]
-          .join(' ').toLocaleLowerCase(PM.prefs.language).includes(query));
-      dialog.querySelector('#about-search-status').textContent = text('count', { count: filtered.length });
-      const list = dialog.querySelector('#about-components');
-      list.querySelectorAll('details[data-component]').forEach(details => {
-        if (details.open) {
-          expanded.add(details.dataset.component);
-        } else {
-          expanded.delete(details.dataset.component);
-        }
-      });
-      list.innerHTML = filtered.length ? filtered.map(component => {
-        const metadata = component.groups.length > 1
-          ? text('groupCount', { count: component.groups.length })
-          : groupMetadata(component.groups[0]).join(' | ');
-
-        return `<details class="about-notice" data-component="${component.id}" ${expanded.has(component.id) ? 'open' : ''}><summary>${PM.icon('right')}<span class="about-notice-name">${component.name === 'runtime' ? html('runtime') : PM.esc(component.name)}</span><span class="about-notice-meta">${PM.esc(metadata)}</span></summary><div class="about-notice-content">${component.groups.map(group => renderGroup(component, group, expandedDocuments)).join('')}</div></details>`;
-      }).join('') : `<div class="empty"><p>${html('noResults')}</p></div>`;
-    }
-
-    dialog.querySelector('#about-components').addEventListener('click', event => {
-      const button = event.target.closest('[data-document-toggle]');
-
-      if (!button) {
-        return;
-      }
-
-      const key = button.dataset.documentToggle;
-      const open = !expandedDocuments.has(key);
-
-      if (open) {
-        expandedDocuments.add(key);
-      } else {
-        expandedDocuments.delete(key);
-      }
-
-      button.setAttribute('aria-expanded', String(open));
-      dialog.querySelector(`#${key}-body`).hidden = !open;
-    });
-
-    tabButtons.forEach((button, index) => {
-      button.addEventListener('click', () => selectTab(button.dataset.tab, true));
-      button.addEventListener('keydown', event => {
-        if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) {
-          return;
-        }
-
-        event.preventDefault();
-        const next = event.key === 'Home' ? 0 : event.key === 'End' ? tabNames.length - 1 : (index + (event.key === 'ArrowRight' ? 1 : -1) + tabNames.length) % tabNames.length;
-        selectTab(tabNames[next], true);
-      });
-    });
-    dialog.querySelector('#about-search').addEventListener('input', renderComponents);
-    dialog.querySelector('#about-license-text').textContent = window.PM_PROJECT_LICENSE;
-    renderComponents();
-    dialog.querySelector('[data-close]').focus();
+    activeDialog.querySelector('[data-close]').focus();
   }
 
-  window.PM_ABOUT = { open };
+  window.PROTO_ABOUT = { open };
 })();

@@ -11,6 +11,50 @@ test.describe('opening workflow', () => {
 
   test.use({ currency });
 
+  test('uninitialized accounts show only opening details until posted', async ({ page, browser, request, instance }) => {
+    const manager = bootstrapManager(instance);
+
+    await login(request, manager);
+    const account = await createAccount(request, 'Uninitialized pocket');
+    const reader = await createReader(request);
+    const errors: string[] = [];
+
+    page.on('pageerror', (error) => errors.push(error.message));
+
+    await signIn(page, manager, `/accounts/${account.id}`);
+
+    await expect(page.locator('#account-details-opening-form')).toBeVisible();
+    await expect(page.locator('#account-details-allowance-title')).toHaveCount(0);
+    await expect(page.locator('#account-details-credit-runs-title')).toHaveCount(0);
+    await expect(page.locator('#account-details-history-title')).toHaveCount(0);
+    await expect(page.locator('#account-details-record-transaction')).toHaveCount(0);
+
+    const context = await browser.newContext({
+      ...test.info().project.use,
+      baseURL: instance.origin,
+      ignoreHTTPSErrors: true,
+    });
+
+    try {
+      const memberPage = await context.newPage();
+
+      memberPage.on('pageerror', (error) => errors.push(error.message));
+      await signIn(memberPage, reader, `/accounts/${account.id}`);
+
+      await expect(memberPage.locator('#account-details-no-opening')).toBeVisible();
+      await expect(memberPage.locator('#account-details-opening-form')).toHaveCount(0);
+      await expect(memberPage.locator('#account-details-allowance-title')).toHaveCount(0);
+      await expect(memberPage.locator('#account-details-credit-runs-title')).toHaveCount(0);
+      await expect(memberPage.locator('#account-details-history-title')).toHaveCount(0);
+      await expect(memberPage.locator('#account-details-record-transaction')).toHaveCount(0);
+      expect(await memberPage.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    } finally {
+      await context.close();
+    }
+
+    expect(errors).toEqual([]);
+  });
+
   test('opening entry, exact display and Member read-only workflow', async ({ page, request, browser, instance }) => {
     const manager = bootstrapManager(instance);
 
@@ -81,6 +125,10 @@ test.describe('opening workflow', () => {
     await expect(balance).toHaveText(labels.money);
     await expect(balance).toHaveClass(/amount-positive/);
     await expect(submit).toHaveCount(0);
+    await expect(page.locator('#account-details-allowance-title')).toBeVisible();
+    await expect(page.locator('#account-details-credit-runs-title')).toBeVisible();
+    await expect(page.locator('#account-details-history-title')).toBeVisible();
+    await expect(page.locator('#account-details-record-transaction')).toBeVisible();
     await expect(page.getByTestId('ledger-entry').first()).toContainText(comment);
 
     await page.reload();
@@ -104,7 +152,10 @@ test.describe('opening workflow', () => {
     const recordedAt = new Date(persisted.openingEntry.occurredAtUtc);
     const history = await (await request.get(`/api/accounts/${account.id}/transactions`)).json();
     expect(history.timezone).toBe('Europe/Berlin');
-    const englishDate = new Intl.DateTimeFormat('en-US', { timeZone: history.timezone, dateStyle: 'medium' }).format(recordedAt);
+    const englishDate = new Intl.DateTimeFormat('en-US', {
+      timeZone: history.timezone,
+      dateStyle: 'medium',
+    }).format(recordedAt);
     const englishTime = new Intl.DateTimeFormat('en-US', {
       timeZone: history.timezone,
       hour: 'numeric',
@@ -140,6 +191,10 @@ test.describe('opening workflow', () => {
 
       await expect(memberPage.locator('#account-details-balance')).toHaveText(labels.money);
       await expect(memberPage.locator('#account-details-opening-submit')).toHaveCount(0);
+      await expect(memberPage.locator('#account-details-allowance-title')).toBeVisible();
+      await expect(memberPage.locator('#account-details-credit-runs-title')).toBeVisible();
+      await expect(memberPage.locator('#account-details-history-title')).toBeVisible();
+      await expect(memberPage.locator('#account-details-record-transaction')).toHaveCount(0);
     } finally {
       await context.close();
     }

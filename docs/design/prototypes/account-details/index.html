@@ -42,9 +42,7 @@
     .credit-runs-list { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
     .allowance-credit { display: flex; align-items: center; gap: var(--space-2); margin: 0; }
     .allowance-credit > .icon { flex-shrink: 0; }
-    .credit-run-failed { display: flex; align-items: flex-start; gap: var(--space-2); }
-    .credit-run-failed > .icon { flex-shrink: 0; }
-    .allowance-failed, .allowance-failed > .icon { color: var(--status-error-fg); }
+    .allowance-failed { color: var(--status-error-fg); }
     .pager { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4); margin-top: var(--space-5); }
     .type-label { white-space: nowrap; }
     .transaction-form .segments span { gap: 6px; }
@@ -75,552 +73,389 @@
   </style>
 </head>
 <body>
-  <div id="view"></div>
-  <script src="../shared/data.js"></script>
-  <script src="../shared/prototype.js"></script>
-  <script>
-    const view = document.getElementById('view');
-    const id = new URLSearchParams(location.search).get('account') ?? 'noah';
-    const PAGE_SIZE = 20;
-    const PROTOTYPE_NOW = PM.now();
-    let page = 0;
-    let draft = { type: 'deposit', amount: '', comment: '' };
+  <div id="view" x-cloak>
+    <a class="back-link" href="../accounts-overview/index.html"><svg class="icon" x-icon="back"></svg><span x-text="Proto.t('overview')"></span></a>
 
-    function back() {
-      return `<a class="back-link" href="../accounts-overview/index.html">${PM.icon('back')}${PM.esc(PM.t('overview'))}</a>`;
-    }
+    <template x-if="state === 'loading'">
+      <div class="layout" aria-busy="true">
+        <div class="skeleton" style="height:320px"></div>
+        <div class="skeleton" style="height:480px"></div>
+      </div>
+    </template>
 
-    function allowanceReviewAccount(account, state) {
-      const reviewStates = ['no-credit-this-month-planned-next', 'credited-this-month-disabled-next', 'credited-this-month-changed-next'];
+    <template x-if="state === 'error' || !account">
+      <div class="message message-error" role="alert">
+        <svg class="icon" x-icon="error"></svg>
+        <div class="message-body">
+          <span x-text="Proto.t(account ? 'loadFailed' : 'accountNotFound')"></span>
+          <div>
+            <button class="button button-secondary" type="button" x-show="account" @click="retry()" x-text="Proto.t('tryAgain')"></button>
+          </div>
+        </div>
+      </div>
+    </template>
 
-      if (!account || !reviewStates.includes(state)) {
-        return account;
-      }
+    <template x-if="state !== 'loading' && state !== 'error' && account">
+      <div>
+        <div class="details-head">
+          <template x-if="editable">
+            <button class="avatar-button" type="button" id="edit-image" @click="openImage()" :aria-label="Proto.t('changeImage', { name: account.name })" :title="Proto.t('changeImage', { name: account.name })">
+              <span class="avatar" x-avatar="account"></span>
+              <span class="avatar-badge" aria-hidden="true"><svg class="icon" x-icon="pencil"></svg></span>
+            </button>
+          </template>
+          <template x-if="!editable">
+            <span class="avatar" x-avatar="account"></span>
+          </template>
+          <h1 class="page-title" x-text="account.name"></h1>
+          <button class="icon-button" type="button" id="edit-name" x-show="editable" @click="openRename()" :aria-label="Proto.t('editNamed', { name: account.name })" :title="Proto.t('editNamed', { name: account.name })">
+            <svg class="icon" x-icon="pencil"></svg>
+          </button>
+          <div class="view-actions">
+            <button class="icon-button delete-action" type="button" id="delete-account" x-show="editable" @click="openDelete()" :aria-label="Proto.t('deleteAccount')" :title="Proto.t('deleteAccount')">
+              <svg class="icon" x-icon="delete"></svg>
+            </button>
+            <button class="icon-button" type="button" id="refresh-view" @click="refresh()" :aria-label="Proto.t('refresh')" :title="Proto.t('refresh')">
+              <svg class="icon" x-icon="refresh"></svg>
+            </button>
+            <button class="button button-primary" type="button" id="record-transaction" x-show="editable && initialized" @click="openTransaction()">
+              <svg class="icon" x-icon="plus"></svg><span x-text="Proto.t('recordTransaction')"></span>
+            </button>
+          </div>
+        </div>
 
-      const reviewAccount = structuredClone(account);
-      const credited = state !== 'no-credit-this-month-planned-next';
-      const nextEnabled = state !== 'credited-this-month-disabled-next';
-      const nextAmount = state === 'credited-this-month-changed-next' ? 3000 : 2000;
-      reviewAccount.allowance = { enabled: credited, amount: 2000 };
-      reviewAccount.allowanceScheduled = { enabled: nextEnabled, amount: nextAmount, effectiveMonth: '2026-11' };
-      reviewAccount.history = reviewAccount.history.filter(entry => entry.type !== 'allowance' || PM.businessMonth(entry.at) < '2026-10');
+        <div class="message message-warning retired-banner" role="status" x-show="retired">
+          <svg class="icon" x-icon="warning"></svg>
+          <div class="message-body" x-text="Proto.t('scheduledForDeletion', { date: account.purgeAtUtc ? Proto.date(account.purgeAtUtc, false) : '' })"></div>
+          <button class="button button-secondary" type="button" id="reactivate-account" x-show="Proto.isManager()" @click="openReactivate()" x-text="Proto.t('reactivate')"></button>
+        </div>
 
-      if (!reviewAccount.history.some(entry => entry.type === 'opening')) {
-        reviewAccount.history.push({ at: '2026-09-01T08:00:00+02:00', type: 'opening', amount: 0, comment: '', by: 'Mara Example' });
-      }
-
-      if (credited) {
-        reviewAccount.history.push({ at: '2026-10-01T00:00:00+02:00', type: 'allowance', amount: 2000, comment: '', by: 'automatic', allowanceMonth: '2026-10' });
-      }
-
-      return reviewAccount;
-    }
-
-    function render() {
-      const state = PM.prefs.viewState;
-      const account = allowanceReviewAccount(PM.account(id), state);
-
-      if (state === 'loading') {
-        view.innerHTML = `${back()}<div class="layout" aria-busy="true"><div class="skeleton" style="height:320px"></div><div class="skeleton" style="height:480px"></div></div>`;
-        return;
-      }
-
-      if (state === 'error' || !account) {
-        view.innerHTML = `${back()}<div class="message message-error" role="alert">${PM.icon('error')}<div class="message-body"><span>${PM.esc(PM.t(account ? 'loadFailed' : 'accountNotFound'))}</span>${account ? `<div><button class="button button-secondary" type="button" id="retry">${PM.esc(PM.t('tryAgain'))}</button></div>` : ''}</div></div>`;
-        document.getElementById('retry')?.addEventListener('click', () => PM.savePrefs({ viewState: 'normal' }));
-        return;
-      }
-
-      const balance = PM.balance(account);
-      const money = PM.money(balance);
-      const retired = Boolean(account.purgeAtUtc);
-      const manager = PM.isManager();
-      const editable = manager && !retired;
-      view.innerHTML = `${back()}
-        <div class="details-head">${editable ? `<button class="avatar-button" type="button" id="edit-image" aria-label="${PM.esc(PM.t('changeImage', { name: account.name }))}" title="${PM.esc(PM.t('changeImage', { name: account.name }))}">${PM.avatar(account)}<span class="avatar-badge" aria-hidden="true">${PM.icon('pencil')}</span></button>` : PM.avatar(account)}<h1 class="page-title">${PM.esc(account.name)}</h1>${editable ? `<button class="icon-button" type="button" id="edit-name" aria-label="${PM.esc(PM.t('editNamed', { name: account.name }))}" title="${PM.esc(PM.t('editNamed', { name: account.name }))}">${PM.icon('pencil')}</button>` : ''}<div class="view-actions">${editable ? `<button class="icon-button delete-action" type="button" id="delete-account" aria-label="${PM.esc(PM.t('deleteAccount'))}" title="${PM.esc(PM.t('deleteAccount'))}">${PM.icon('delete')}</button>` : ''}<button class="icon-button" type="button" id="refresh-view" aria-label="${PM.esc(PM.t('refresh'))}" title="${PM.esc(PM.t('refresh'))}">${PM.icon('refresh')}</button>${editable && balance !== null ? `<button class="button button-primary" type="button" id="record-transaction">${PM.icon('plus')}${PM.esc(PM.t('recordTransaction'))}</button>` : ''}</div></div>
-        ${retired ? `<div class="message message-warning retired-banner" role="status">${PM.icon('warning')}<div class="message-body">${PM.esc(PM.t('scheduledForDeletion', { date: PM.date(account.purgeAtUtc, false) }))}</div>${manager ? `<button class="button button-secondary" type="button" id="reactivate-account">${PM.esc(PM.t('reactivate'))}</button>` : ''}</div>` : ''}
         <div class="layout">
           <div class="side">
-            <section class="panel" aria-labelledby="balance-label"><div class="label" id="balance-label">${PM.esc(PM.t('balance'))}</div><div class="balance ${money.cls}">${PM.esc(money.text)}</div></section>
-            <section class="panel" aria-labelledby="allowance-label">${allowancePanel(account)}</section>
-            <section class="panel" aria-labelledby="credit-runs-title"><h2 class="panel-title" id="credit-runs-title">${PM.esc(PM.t('creditRuns'))}</h2>${creditRuns(account)}</section>
-            ${formSection(account, balance)}
+            <section class="panel" aria-labelledby="balance-label">
+              <div class="label" id="balance-label" x-text="Proto.t('balance')"></div>
+              <div class="balance" x-amount="balance"></div>
+            </section>
+
+            <template x-if="initialized">
+              <div>
+                <section class="panel" aria-labelledby="allowance-label">
+                  <div class="label" id="allowance-label" x-text="Proto.t('monthlyAllowance')"></div>
+                  <div class="message message-info allowance-paused-notice" role="status" x-show="retired">
+                    <svg class="icon" x-icon="info"></svg>
+                    <div class="message-body" x-text="Proto.t('allowancePausedReason')"></div>
+                  </div>
+                  <div class="allowance">
+                    <div>
+                      <div class="allowance-state" x-show="allowance.status.configured || allowance.scheduled?.enabled">
+                        <svg class="icon" x-icon="calendar"></svg>
+                        <span x-text="Proto.t(allowance.title, allowance.title === 'allowanceStops' ? { month: allowance.messageAmount } : {})"></span>
+                      </div>
+                      <p class="muted" id="allowance-disabled" x-show="!allowance.status.configured && !allowance.scheduled?.enabled" x-text="Proto.t('allowanceDisabled')"></p>
+                      <div class="allowance-amount" x-show="allowance.status.configured || allowance.scheduled?.enabled" x-html="Proto.t('perMonth', { amount: Proto.amountHtml(allowance.amount) })"></div>
+                      <p id="allowance-scheduled" x-show="allowance.message && allowance.scheduled?.enabled" x-text="Proto.t(allowance.message, { month: allowance.messageAmount })"></p>
+                      <p class="muted" id="allowance-current" x-show="allowance.currentAmount !== null">
+                        <span x-show="allowance.scheduled?.enabled && !allowance.status.configured" x-text="Proto.t('noAllowance')"></span>
+                        <span x-show="allowance.currentAmount !== null" x-html="allowance.currentAmount === null ? '' : Proto.t('allowanceCurrent', { amount: Proto.amountHtml(allowance.currentAmount) })"></span>
+                      </p>
+                    </div>
+                    <button class="button button-secondary" type="button" id="set-allowance" x-show="Proto.isManager() && !retired" @click="openAllowance()">
+                      <svg class="icon" x-icon="calendar"></svg><span x-text="Proto.t('setAllowance')"></span>
+                    </button>
+                  </div>
+                </section>
+
+                <section class="panel" aria-labelledby="credit-runs-title">
+                  <h2 class="panel-title" id="credit-runs-title" x-text="Proto.t('creditRuns')"></h2>
+                  <ul class="credit-runs-list" x-show="creditRuns.length">
+                    <template x-for="run in creditRuns" :key="`${run.month}-${run.type}`">
+                      <li>
+                        <template x-if="run.type === 'credited'">
+                          <p class="allowance-credit">
+                            <svg class="icon" x-icon="success"></svg>
+                            <span>
+                              <span x-html="Proto.t('creditedAmount', { amount: Proto.amountHtml(run.amount), date: Proto.esc(run.date) })"></span>
+                              <span x-show="run.forMonth" x-text="` ${Proto.t('creditForMonth', { month: run.month })}`"></span>
+                            </span>
+                          </p>
+                        </template>
+                        <template x-if="run.type !== 'credited'">
+                          <div class="message" :class="run.type === 'failed' ? 'message-error' : 'message-info'" :role="run.type === 'failed' ? 'alert' : 'status'">
+                            <svg class="icon" x-icon="run.type === 'failed' ? 'error' : 'info'"></svg>
+                            <div class="message-body">
+                              <span x-html="Proto.t(run.statusKey, { amount: run.type === 'failed' ? `<span class='allowance-failed'>${Proto.esc(Proto.money(run.amount).text)}</span>` : Proto.amountHtml(run.amount), month: Proto.esc(run.month) })"></span>
+                              <template x-if="Proto.isManager()">
+                                <div>
+                                  <p id="allowance-attempt-details" x-text="Proto.t('creditAttempt', { date: run.date, attempts: run.attempts })"></p>
+                                  <p id="allowance-failure-reason" x-show="run.type === 'failed'" x-text="Proto.t(run.reasonKey)"></p>
+                                </div>
+                              </template>
+                            </div>
+                          </div>
+                        </template>
+                      </li>
+                    </template>
+                  </ul>
+                  <p class="muted" id="allowance-no-credits" x-show="!creditRuns.length" x-text="Proto.t('noCredits')"></p>
+                </section>
+              </div>
+            </template>
+
+            <template x-if="!retired && !Proto.isManager() && !initialized">
+              <div class="message message-info">
+                <svg class="icon" x-icon="info"></svg>
+                <div class="message-body" x-text="Proto.t('noOpeningMember')"></div>
+              </div>
+            </template>
+
+            <template x-if="!retired && Proto.isManager() && !initialized">
+              <section class="panel" aria-labelledby="opening-title">
+                <h2 class="panel-title" id="opening-title" x-text="Proto.t('openingAmount')"></h2>
+                <form class="form" id="opening-form" novalidate @submit.prevent="submitOpening()">
+                  <p class="muted" x-text="Proto.t('openingIntro')"></p>
+                  <div class="message message-error" role="alert" x-show="openingSaveError">
+                    <svg class="icon" x-icon="error"></svg><div class="message-body" x-text="openingSaveError"></div>
+                  </div>
+                  <div class="field">
+                    <label for="opening-amount" x-text="Proto.t('openingAmount')"></label>
+                    <div class="input-wrap">
+                      <input class="input" id="opening-amount" x-model="openingAmount" x-field-error="openingError" @input="openingError = ''; openingSaveError = ''" inputmode="decimal" autocomplete="off">
+                      <span class="input-suffix">EUR</span>
+                    </div>
+                    <span class="hint" x-text="Proto.t('openingHint')"></span>
+                  </div>
+                  <div class="field">
+                    <label for="opening-comment" x-text="Proto.t('comment')"></label>
+                    <input class="input" id="opening-comment" x-model="openingComment" maxlength="500">
+                  </div>
+                  <button class="button button-primary button-block" type="submit" x-text="Proto.t('postOpening')"></button>
+                </form>
+              </section>
+            </template>
           </div>
-          <div class="main">
-            <section class="panel" aria-labelledby="history-title"><h2 class="panel-title" id="history-title">${PM.esc(PM.t('transactions'))}</h2>${history(account)}</section>
+
+          <template x-if="initialized">
+            <div class="main">
+              <section class="panel" aria-labelledby="history-title">
+                <h2 class="panel-title" id="history-title" x-text="Proto.t('transactions')"></h2>
+                <template x-if="historyEntries.length">
+                  <div>
+                    <div class="table-wrap">
+                      <table class="table">
+                        <thead>
+                          <tr>
+                            <th class="numeric" x-text="Proto.t('amount')"></th>
+                            <th x-text="Proto.t('type')"></th>
+                            <th x-text="Proto.t('commentHeader')"></th>
+                            <th x-text="Proto.t('postedBy')"></th>
+                            <th x-text="Proto.t('date')"></th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          <template x-for="(entry, index) in visibleHistory" :key="`${entry.at}-${entry.type}-${index}`">
+                            <tr>
+                              <td class="numeric" x-amount="entry.amount"></td>
+                              <td class="type"><span class="type-label" x-text="Proto.t(entry.type)"></span></td>
+                              <td class="comment">
+                                <span x-show="entry.comment" x-text="entry.comment"></span>
+                                <span x-show="!entry.comment && entry.type === 'allowance'" x-text="Proto.t('allowanceComment')"></span>
+                                <span class="wide-only muted" x-show="!entry.comment && entry.type !== 'allowance'">—</span>
+                                <span class="phone-only" x-show="!entry.comment && entry.type !== 'allowance'" x-text="Proto.t(entry.type)"></span>
+                              </td>
+                              <td class="by" x-text="entry.by === 'automatic' ? Proto.t('automatic') : entry.by"></td>
+                              <td class="meta" x-text="`${Proto.date(entry.at, false)} · ${entry.by === 'automatic' ? Proto.t('automatic') : entry.by}`"></td>
+                              <td class="date"><time :datetime="entry.at" x-text="Proto.date(entry.at)"></time></td>
+                            </tr>
+                          </template>
+                        </tbody>
+                      </table>
+                    </div>
+                    <nav class="pager" :aria-label="Proto.t('pages')">
+                      <button class="button button-secondary" type="button" id="previous" @click="previousPage()" :disabled="currentPage === 0">
+                        <svg class="icon" x-icon="left"></svg><span x-text="Proto.t('previous')"></span>
+                      </button>
+                      <span x-text="Proto.t('pageOf', { page: currentPage + 1, pages: historyPages })"></span>
+                      <button class="button button-secondary" type="button" id="next" @click="nextPage()" :disabled="currentPage >= historyPages - 1">
+                        <span x-text="Proto.t('next')"></span><svg class="icon" x-icon="right"></svg>
+                      </button>
+                    </nav>
+                  </div>
+                </template>
+                <div class="empty" x-show="!historyEntries.length" x-text="Proto.t('noTransactions')"></div>
+              </section>
+            </div>
+          </template>
+        </div>
+      </div>
+    </template>
+
+    <template id="account-rename-template">
+      <form class="form" id="rename-form" @submit.prevent="submit()">
+        <div class="message message-error" role="alert" x-show="error === Proto.t('saveFailed')">
+          <svg class="icon" x-icon="error"></svg><div class="message-body" x-text="error"></div>
+        </div>
+        <div class="field">
+          <label for="account-name" x-text="Proto.t('name')"></label>
+          <input class="input" id="account-name" x-ref="name" x-model="name" x-field-error="error !== Proto.t('saveFailed') ? error : ''" maxlength="40">
+          <span class="hint" x-text="Proto.t('nameHint')"></span>
+        </div>
+        <footer data-dialog-footer>
+          <button class="button button-secondary" type="button" data-close x-text="Proto.t('cancel')"></button>
+          <button class="button button-primary" type="submit" form="rename-form" :disabled="saving" x-text="Proto.t(saving ? 'saving' : 'save')"></button>
+        </footer>
+      </form>
+    </template>
+
+    <template id="account-delete-template">
+      <div>
+        <div class="message message-error" role="alert" x-show="error">
+          <svg class="icon" x-icon="error"></svg><div class="message-body" x-text="error"></div>
+        </div>
+        <p x-text="Proto.t('deleteExplanation', { name })"></p>
+      </div>
+      <footer data-dialog-footer>
+        <button class="button button-secondary" type="button" data-close x-text="Proto.t('cancel')"></button>
+        <button class="button button-danger" type="button" @click="submit()" :disabled="saving" x-text="Proto.t(saving ? 'saving' : 'deleteAccount')"></button>
+      </footer>
+    </template>
+
+    <template id="account-reactivate-template">
+      <form class="form" id="reactivate-form" @submit.prevent="submit()">
+        <div class="message message-error" role="alert" x-show="error">
+          <svg class="icon" x-icon="error"></svg><div class="message-body" x-text="error"></div>
+        </div>
+        <p x-text="Proto.t(expired ? 'reactivationExpired' : 'reactivateExplanation', { name })"></p>
+        <fieldset class="field" x-show="hasOutstanding && !expired">
+          <legend x-text="Proto.t('missedAllowance')"></legend>
+          <div class="segments segments-block">
+            <label><input id="credit-missed" x-ref="creditMissed" type="radio" name="missed-policy" value="credit" x-model="policy"><span x-text="Proto.t('creditMissed')"></span></label>
+            <label><input type="radio" name="missed-policy" value="drop" x-model="policy"><span x-text="Proto.t('dropMissed')"></span></label>
           </div>
-        </div>`;
-      bind(account, balance);
-      document.getElementById('edit-name')?.addEventListener('click', () => renameAccount(account));
-      document.getElementById('delete-account')?.addEventListener('click', () => deleteAccount(account));
-      document.getElementById('reactivate-account')?.addEventListener('click', () => reactivateAccount(account));
-      document.getElementById('refresh-view').addEventListener('click', render);
-    }
+        </fieldset>
+        <footer data-dialog-footer>
+          <button class="button button-secondary" type="button" data-close x-text="Proto.t('cancel')"></button>
+          <button class="button button-primary" type="submit" form="reactivate-form" x-show="!expired" :disabled="saving" x-text="Proto.t(saving ? 'saving' : 'reactivate')"></button>
+        </footer>
+      </form>
+    </template>
 
-    function deleteAccount(account) {
-      const confirm = PM.dialog({
-        title: PM.t('deleteAccount'),
-        body: `<p>${PM.esc(PM.t('deleteExplanation', { name: account.name }))}</p>`,
-        footer: `<button class="button button-secondary" type="button" data-close>${PM.esc(PM.t('cancel'))}</button><button class="button button-danger" type="button" id="confirm-delete">${PM.esc(PM.t('deleteAccount'))}</button>`
-      });
-      const button = confirm.querySelector('#confirm-delete');
-      button.addEventListener('click', async () => {
-        button.disabled = true;
-        button.textContent = PM.t('saving');
-        confirm.querySelector('.message-error')?.remove();
+    <template id="account-image-template">
+      <div class="message message-error" role="alert" x-show="error">
+        <svg class="icon" x-icon="error"></svg><div class="message-body" x-text="error"></div>
+      </div>
+      <div class="image-field">
+        <span class="avatar" x-avatar="preview"></span>
+        <div class="actions">
+          <label class="button button-secondary">
+            <svg class="icon" x-icon="plus"></svg><span x-text="Proto.t('upload')"></span>
+            <input class="visually-hidden" type="file" accept="image/png, image/jpeg, image/webp" id="image-input" x-ref="file" @change="chooseImage($event)">
+          </label>
+          <button class="button button-link" type="button" x-show="image" @click="removeImage()" x-text="Proto.t('removeImage')"></button>
+        </div>
+      </div>
+      <span class="hint" x-text="Proto.t('imageHint')"></span>
+      <footer data-dialog-footer>
+        <button class="button button-secondary" type="button" data-close x-text="Proto.t('cancel')"></button>
+        <button class="button button-primary" type="button" @click="submit()" :disabled="saving" x-text="Proto.t(saving ? 'saving' : 'save')"></button>
+      </footer>
+    </template>
 
-        try {
-          await PM.request();
-          const hasActivity = account.history.some(entry => ['deposit', 'withdrawal', 'allowance'].includes(entry.type));
-
-          if (hasActivity) {
-            account.purgeAtUtc = new Date(PROTOTYPE_NOW.getTime() + 30 * 24 * 60 * 60 * 1000).toISOString();
-            const status = PM.allowanceStatus(account);
-            const currentMonth = PM.businessMonth(PROTOTYPE_NOW);
-            const completedMonths = new Set([
-              ...(account.droppedAllowanceMonths ?? []),
-              ...account.history.filter(entry => entry.type === 'allowance').map(entry => entry.allowanceMonth ?? PM.businessMonth(entry.at))
-            ]);
-            const failedPeriod = account.allowance.failedPeriod;
-            const missedMonths = failedPeriod && !completedMonths.has(failedPeriod) ? [failedPeriod] : [];
-
-            if (status.configured && !status.credited && !completedMonths.has(currentMonth) && !missedMonths.includes(currentMonth)) {
-              missedMonths.push(currentMonth);
-            }
-
-            account.missedAllowanceMonths = missedMonths.map(month => ({ month, amount: account.allowance.amount }));
-          } else {
-            PM.data.accounts = PM.data.accounts.filter(item => item.id !== account.id);
-          }
-
-          PM.saveData();
-          confirm.close();
-          location.href = '../accounts/index.html';
-        } catch {
-          confirm.querySelector('.dialog-body').insertAdjacentHTML('afterbegin', `<div class="message message-error" role="alert">${PM.icon('error')}<div class="message-body">${PM.esc(PM.t('saveFailed'))}</div></div>`);
-          button.disabled = false;
-          button.textContent = PM.t('deleteAccount');
-        }
-      });
-    }
-
-    function reactivateAccount(account) {
-      const outstanding = account.missedAllowanceMonths ?? [];
-      const expired = new Date(account.purgeAtUtc) <= PROTOTYPE_NOW;
-      const choices = outstanding.length ? `<fieldset class="field"><legend>${PM.esc(PM.t('missedAllowance'))}</legend><div class="segments segments-block"><label><input id="credit-missed" type="radio" name="missed-policy" value="credit"><span>${PM.esc(PM.t('creditMissed'))}</span></label><label><input type="radio" name="missed-policy" value="drop"><span>${PM.esc(PM.t('dropMissed'))}</span></label></div></fieldset>` : '';
-      const confirm = PM.dialog({
-        title: PM.t('reactivate'),
-        body: `<form id="reactivate-form" class="form" novalidate><p>${PM.esc(PM.t(expired ? 'reactivationExpired' : 'reactivateExplanation', { name: account.name }))}</p>${expired ? '' : choices}</form>`,
-        footer: `<button class="button button-secondary" type="button" data-close>${PM.esc(PM.t('cancel'))}</button>${expired ? '' : `<button class="button button-primary" type="submit" form="reactivate-form" id="confirm-reactivate">${PM.esc(PM.t('reactivate'))}</button>`}`
-      });
-      const form = confirm.querySelector('#reactivate-form');
-      const button = confirm.querySelector('#confirm-reactivate');
-      form.addEventListener('submit', async event => {
-        event.preventDefault();
-        const policy = form.querySelector('[name="missed-policy"]:checked')?.value;
-
-        if (outstanding.length && !PM.fieldError(form.querySelector('#credit-missed'), policy ? '' : PM.t('chooseMissed'))) {
-          return;
-        }
-
-        button.disabled = true;
-        button.textContent = PM.t('saving');
-        form.querySelector('.message-error')?.remove();
-
-        try {
-          await PM.request();
-
-          if (policy === 'credit') {
-            outstanding.forEach(item => account.history.push({ at: PROTOTYPE_NOW.toISOString(), type: 'allowance', amount: item.amount, allowanceMonth: item.month, by: 'automatic' }));
-          } else if (policy === 'drop') {
-            account.droppedAllowanceMonths = [...new Set([...(account.droppedAllowanceMonths ?? []), ...outstanding.map(item => item.month)])];
-          }
-
-          const failedPeriod = account.allowance.failedPeriod;
-          const failedPeriodResolved = failedPeriod && (
-            outstanding.some(item => item.month === failedPeriod) ||
-            (account.droppedAllowanceMonths ?? []).includes(failedPeriod) ||
-            account.history.some(entry => entry.type === 'allowance' && (entry.allowanceMonth ?? PM.businessMonth(entry.at)) === failedPeriod)
-          );
-
-          if (failedPeriodResolved) {
-            delete account.allowance.failedPeriod;
-          }
-
-          delete account.purgeAtUtc;
-          delete account.missedAllowanceMonths;
-          PM.saveData();
-          confirm.close();
-          render();
-          PM.toast(PM.t('reactivated', { name: account.name }));
-        } catch {
-          form.insertAdjacentHTML('afterbegin', `<div class="message message-error" role="alert">${PM.icon('error')}<div class="message-body">${PM.esc(PM.t('saveFailed'))}</div></div>`);
-          button.disabled = false;
-          button.textContent = PM.t('reactivate');
-        }
-      });
-    }
-
-    function renameAccount(account) {
-      const editor = PM.dialog({
-        title: PM.t('editNamed', { name: account.name }),
-        body: `<form class="form" id="rename-form"><div class="field"><label for="account-name">${PM.esc(PM.t('name'))}</label><input class="input" id="account-name" maxlength="40" value="${PM.esc(account.name)}"><span class="hint">${PM.esc(PM.t('nameHint'))}</span></div></form>`,
-        footer: `<button class="button button-secondary" type="button" data-close>${PM.esc(PM.t('cancel'))}</button><button class="button button-primary" type="submit" form="rename-form">${PM.esc(PM.t('save'))}</button>`
-      });
-      const input = editor.querySelector('#account-name');
-      const save = editor.querySelector('[type="submit"]');
-      editor.querySelector('form').addEventListener('submit', async event => {
-        event.preventDefault();
-        const name = input.value.trim();
-        const taken = PM.data.accounts.some(item => item.id !== account.id && item.name.toLowerCase() === name.toLowerCase());
-
-        if (!PM.fieldError(input, !name || name.length > 40 ? PM.t('nameInvalid') : taken ? PM.t('nameTaken') : '')) {
-          return;
-        }
-
-        save.disabled = true;
-        input.disabled = true;
-        editor.querySelector('.message')?.remove();
-
-        try {
-          await PM.request();
-          account.name = name;
-          PM.saveData();
-          editor.close();
-          render();
-          PM.toast(PM.t('nameSaved', { name }));
-        } catch {
-          editor.querySelector('.dialog-body').insertAdjacentHTML('afterbegin', `<div class="message message-error" role="alert">${PM.esc(PM.t('saveFailed'))}</div>`);
-          save.disabled = false;
-          input.disabled = false;
-        }
-      });
-    }
-
-    function allowancePanel(account) {
-      const status = PM.allowanceStatus(account);
-      const retired = Boolean(account.purgeAtUtc);
-      let text = `<p class="muted" id="allowance-disabled">${PM.esc(PM.t('allowanceDisabled'))}</p>`;
-
-      if (status.configured) {
-        text = `<div class="allowance-state">${PM.icon('calendar')}<span>${PM.esc(PM.t(retired ? 'allowancePaused' : 'allowanceActive'))}</span></div><div class="allowance-amount">${PM.t('perMonth', { amount: PM.amountHtml(status.amount) })}</div>`;
-      }
-
-      const scheduled = account.allowanceScheduled;
-
-      if (scheduled) {
-        const month = new Intl.DateTimeFormat(PM.prefs.language === 'de' ? 'de-DE' : 'en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${scheduled.effectiveMonth ?? '2026-11'}-01T12:00:00Z`));
-
-        if (scheduled.enabled) {
-          const current = status.configured ? PM.t('allowanceCurrent', { amount: PM.amountHtml(status.amount) }) : PM.esc(PM.t('noAllowance'));
-          text = `<div class="allowance-state">${PM.icon('calendar')}<span>${PM.esc(PM.t(retired ? 'allowancePaused' : 'allowanceScheduledTitle'))}</span></div><div class="allowance-amount">${PM.t('perMonth', { amount: PM.amountHtml(scheduled.amount) })}</div><p id="allowance-scheduled">${PM.esc(PM.t(retired ? 'allowanceSavedFrom' : 'allowanceStarts', { month }))}</p><p class="muted" id="allowance-current">${current}</p>`;
-        } else if (status.configured) {
-          text = `<div class="allowance-state" id="allowance-scheduled">${PM.icon('calendar')}<span>${PM.esc(PM.t('allowanceStops', { month }))}</span></div><p class="muted" id="allowance-current">${PM.t('allowanceCurrent', { amount: PM.amountHtml(status.amount) })}</p>`;
-        }
-      }
-
-      const pausedNotice = retired
-        ? `<div class="message message-info allowance-paused-notice" id="allowance-paused-reason" role="status">${PM.icon('info')}<div class="message-body">${PM.esc(PM.t('allowancePausedReason'))}</div></div>`
-        : '';
-
-      return `<div class="label" id="allowance-label">${PM.esc(PM.t('monthlyAllowance'))}</div>${pausedNotice}<div class="allowance"><div>${text}</div>${PM.isManager() && !account.purgeAtUtc ? `<button class="button button-secondary" type="button" id="set-allowance">${PM.icon('calendar')}${PM.esc(PM.t('setAllowance'))}</button>` : ''}</div>`;
-    }
-
-    function creditRuns(account) {
-      const status = PM.allowanceStatus(account);
-      const reviewState = PM.prefs.viewState;
-      const credited = [...account.history].filter(entry => entry.type === 'allowance').sort((first, second) => new Date(second.at) - new Date(first.at));
-      const runs = reviewState === 'no-credits' ? [] : credited.map((entry, index) => {
-        const month = reviewState === 'credit-catch-up' && index === 0 ? '2026-09' : entry.allowanceMonth ?? PM.businessMonth(entry.at);
-        const periodNote = month !== PM.businessMonth(entry.at) ? ` ${PM.esc(PM.t('creditForMonth', { month }))}` : '';
-        const text = PM.t('creditedAmount', { amount: PM.amountHtml(entry.amount), date: PM.esc(PM.date(entry.at)) });
-        return { month, html: `<p class="allowance-credit">${PM.icon('success')}<span>${text}${periodNote}</span></p>` };
-      });
-
-      if (reviewState === 'credit-catch-up' && runs.length > 1) {
-        const catchUpMonth = runs[0].month;
-        const duplicate = runs.findIndex((run, index) => index > 0 && run.month === catchUpMonth);
-
-        if (duplicate !== -1) {
-          runs.splice(duplicate, 1);
-        }
-      }
-
-      const fixtureFailed = reviewState === 'normal' && status.configured && !status.credited && status.failed;
-
-      if (fixtureFailed || reviewState === 'credit-pending' || reviewState === 'credit-failed' || reviewState === 'credit-failure-detail') {
-        const failed = reviewState !== 'credit-pending';
-        const month = fixtureFailed ? account.allowance.failedPeriod : '2026-11';
-        const statusKey = account.purgeAtUtc ? (failed ? 'creditFailedAmountPaused' : 'creditPendingAmountPaused') : (failed ? 'creditFailedAmount' : 'creditPendingAmount');
-        const reasonKey = reviewState === 'credit-failure-detail' ? 'creditFailureExample' : account.purgeAtUtc ? 'creditStoragePaused' : 'creditStorageFailed';
-        const amount = account.allowance.amount > 0 ? account.allowance.amount : 500;
-        const text = PM.t(statusKey, { amount: failed ? PM.esc(PM.money(amount).text) : PM.amountHtml(amount), month: PM.esc(month) });
-        runs.push({ month, html: `<div class="${failed ? 'credit-run-failed allowance-failed' : 'message message-info'}" id="allowance-outstanding" role="status">${PM.icon(failed ? 'error' : 'info')}<div class="message-body"><span>${text}</span>${PM.isManager() ? `<p id="allowance-attempt-details">${PM.esc(PM.t('creditAttempt', { date: PM.date(`${month}-01T00:03:00Z`), attempts: 2 }))}</p>${failed ? `<p id="allowance-failure-reason">${PM.esc(PM.t(reasonKey))}</p>` : ''}` : ''}</div></div>` });
-      }
-
-      runs.sort((first, second) => second.month.localeCompare(first.month));
-      return runs.length
-        ? `<ul class="credit-runs-list">${runs.slice(0, 3).map(run => `<li>${run.html}</li>`).join('')}</ul>`
-        : `<p class="muted" id="allowance-no-credits">${PM.esc(PM.t('noCredits'))}</p>`;
-    }
-
-    function formSection(account, balance) {
-      if (account.purgeAtUtc) {
-        return '';
-      }
-
-      if (!PM.isManager()) {
-        return balance === null ? `<div class="message message-info">${PM.icon('info')}<div class="message-body">${PM.esc(PM.t('noOpeningMember'))}</div></div>` : '';
-      }
-
-      if (balance === null) {
-        return `<section class="panel" aria-labelledby="opening-title"><h2 class="panel-title" id="opening-title">${PM.esc(PM.t('openingAmount'))}</h2>
-          <form class="form" id="opening-form" novalidate>
-            <p class="muted">${PM.esc(PM.t('openingIntro'))}</p>
-            <div class="field"><label for="opening-amount">${PM.esc(PM.t('openingAmount'))}</label><div class="input-wrap"><input class="input" id="opening-amount" inputmode="decimal" autocomplete="off"><span class="input-suffix">EUR</span></div><span class="hint">${PM.esc(PM.t('openingHint'))}</span></div>
-            <div class="field"><label for="opening-comment">${PM.esc(PM.t('comment'))}</label><input class="input" id="opening-comment" maxlength="500"></div>
-            <button class="button button-primary button-block" type="submit">${PM.esc(PM.t('postOpening'))}</button>
-          </form></section>`;
-      }
-
-      return '';
-    }
-
-    function transactionForm(prefix) {
-      const typeOption = type => `<label><input type="radio" name="${prefix}-type" value="${type}" ${draft.type === type ? 'checked' : ''}><span>${PM.icon(type === 'deposit' ? 'plus' : 'minus')}${PM.esc(PM.t(type))}</span></label>`;
-      return `<form class="form transaction-form" data-prefix="${prefix}" data-mode="${draft.type}" novalidate>
-        <fieldset class="field"><legend class="visually-hidden">${PM.esc(PM.t('type'))}</legend><div class="segments segments-block">${typeOption('deposit')}${typeOption('withdrawal')}</div></fieldset>
-        <div class="field"><label for="${prefix}-amount">${PM.esc(PM.t('amount'))}</label><div class="input-wrap"><span class="input-prefix" aria-hidden="true">${draft.type === 'deposit' ? '+' : '−'}</span><input class="input" id="${prefix}-amount" inputmode="decimal" autocomplete="off" value="${PM.esc(draft.amount)}"><span class="input-suffix">EUR</span></div><span class="hint">${PM.esc(PM.t('amountHint'))}</span></div>
-        <div class="field"><label for="${prefix}-comment">${PM.esc(PM.t('comment'))}</label><textarea class="input" id="${prefix}-comment" maxlength="500">${PM.esc(draft.comment)}</textarea><span class="hint">${PM.esc(PM.t('commentHint'))}</span></div>
-        <button class="button button-block mode-submit" type="submit">${submitLabel()}</button>
-      </form>`;
-    }
-
-    function submitLabel() {
-      return `${PM.icon(draft.type === 'deposit' ? 'plus' : 'minus')}${PM.esc(PM.t(draft.type === 'deposit' ? 'recordDeposit' : 'recordWithdrawal'))}`;
-    }
-
-    function history(account) {
-      const entries = [...account.history].sort((a, b) => new Date(b.at) - new Date(a.at));
-
-      if (!entries.length) {
-        return `<div class="empty">${PM.esc(PM.t('noTransactions'))}</div>`;
-      }
-
-      const pages = Math.ceil(entries.length / PAGE_SIZE);
-      page = Math.min(page, pages - 1);
-      const rows = entries.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE).map(entry => {
-        const by = entry.by === 'automatic' ? PM.t('automatic') : entry.by;
-        const comment = entry.comment ? PM.esc(entry.comment) : entry.type === 'allowance' ? PM.esc(PM.t('allowanceComment')) : `<span class="wide-only muted">—</span><span class="phone-only">${PM.esc(PM.t(entry.type))}</span>`;
-        return `<tr><td class="numeric">${PM.amountHtml(entry.amount)}</td><td class="type"><span class="type-label">${PM.esc(PM.t(entry.type))}</span></td><td class="comment">${comment}</td><td class="by">${PM.esc(by)}</td><td class="meta">${PM.esc(PM.date(entry.at, false))} · ${PM.esc(by)}</td><td class="date">${PM.esc(PM.date(entry.at))}</td></tr>`;
-      }).join('');
-      return `<div class="table-wrap"><table class="table"><thead><tr><th class="numeric">${PM.esc(PM.t('amount'))}</th><th>${PM.esc(PM.t('type'))}</th><th>${PM.esc(PM.t('commentHeader'))}</th><th>${PM.esc(PM.t('postedBy'))}</th><th>${PM.esc(PM.t('date'))}</th></tr></thead><tbody>${rows}</tbody></table></div>
-        <nav class="pager" aria-label="${PM.esc(PM.t('pages'))}"><button class="button button-secondary" type="button" id="previous" ${page === 0 ? 'disabled' : ''}>${PM.icon('left')}${PM.esc(PM.t('previous'))}</button><span>${PM.esc(PM.t('pageOf', { page: page + 1, pages }))}</span><button class="button button-secondary" type="button" id="next" ${page >= pages - 1 ? 'disabled' : ''}>${PM.esc(PM.t('next'))}${PM.icon('right')}</button></nav>`;
-    }
-
-    function bind(account, balance) {
-      document.getElementById('previous')?.addEventListener('click', () => { page--; render(); document.getElementById('history-title').scrollIntoView(); });
-      document.getElementById('next')?.addEventListener('click', () => { page++; render(); document.getElementById('history-title').scrollIntoView(); });
-      document.getElementById('set-allowance')?.addEventListener('click', () => openAllowance(account));
-      document.getElementById('edit-image')?.addEventListener('click', () => openImage(account));
-      document.getElementById('opening-form')?.addEventListener('submit', event => submitOpening(event, account));
-      document.getElementById('record-transaction')?.addEventListener('click', () => {
-        const recordDialog = PM.dialog({ title: PM.t('recordTransaction'), body: transactionForm('dialog') });
-        bindTransaction(recordDialog.querySelector('form'), account, recordDialog);
-      });
-    }
-
-    function bindTransaction(form, account, container) {
-      const prefix = form.dataset.prefix;
-      const amount = form.querySelector(`#${prefix}-amount`);
-      const comment = form.querySelector(`#${prefix}-comment`);
-      const submit = form.querySelector('[type="submit"]');
-      form.addEventListener('input', () => {
-        draft = { type: form.querySelector(`[name="${prefix}-type"]:checked`).value, amount: amount.value, comment: comment.value };
-        form.dataset.mode = draft.type;
-        form.querySelector('.input-prefix').textContent = draft.type === 'deposit' ? '+' : '\u2212';
-        submit.innerHTML = submitLabel();
-      });
-      form.addEventListener('submit', async event => {
-        event.preventDefault();
-        const minor = PM.parseAmount(amount.value);
-
-        if (!PM.fieldError(amount, minor === null || minor === 0 ? PM.t('amountInvalid') : '')) {
-          amount.focus();
-          return;
-        }
-
-        submit.disabled = true;
-        submit.textContent = PM.t('saving');
-        form.querySelector('.message')?.remove();
-
-        try {
-          await PM.request();
-          const signed = draft.type === 'withdrawal' ? -minor : minor;
-          account.history.push({ at: new Date().toISOString(), type: draft.type, amount: signed, comment: comment.value.trim(), by: PM.currentUser().displayName });
-          PM.saveData();
-          const type = draft.type;
-          draft = { type, amount: '', comment: '' };
-          container?.close();
-          page = 0;
-          render();
-          PM.toast(PM.t(type === 'deposit' ? 'deposited' : 'withdrawn', { amount: PM.money(minor, { signed: false }).text, name: account.name }));
-        } catch {
-          form.insertAdjacentHTML('afterbegin', `<div class="message message-error" role="alert">${PM.icon('error')}<div class="message-body">${PM.esc(PM.t('saveFailed'))}</div></div>`);
-          submit.disabled = false;
-          submit.innerHTML = submitLabel();
-        }
-      });
-    }
-
-    function submitOpening(event, account) {
-      event.preventDefault();
-      const form = event.currentTarget;
-      const amount = form.querySelector('#opening-amount');
-      const comment = form.querySelector('#opening-comment');
-      const minor = PM.parseAmount(amount.value, { signed: true });
-
-      if (!PM.fieldError(amount, minor === null ? PM.t('openingInvalid') : '')) {
-        amount.focus();
-        return;
-      }
-
-      const confirm = PM.dialog({
-        title: PM.t('confirmOpeningTitle'),
-        body: `<p>${PM.t('confirmOpening', { amount: PM.amountHtml(minor), name: PM.esc(account.name) })}</p>`,
-        footer: `<button class="button button-secondary" type="button" data-close>${PM.esc(PM.t('cancel'))}</button><button class="button button-primary" type="button" id="confirm-opening">${PM.esc(PM.t('postOpening'))}</button>`
-      });
-      const button = confirm.querySelector('#confirm-opening');
-      button.focus();
-      button.addEventListener('click', async () => {
-        button.disabled = true;
-        button.textContent = PM.t('saving');
-
-        try {
-          await PM.request();
-          account.history.push({ at: new Date().toISOString(), type: 'opening', amount: minor, comment: comment.value.trim(), by: PM.currentUser().displayName });
-          PM.saveData();
-          confirm.close();
-          render();
-          PM.toast(PM.t('openingPosted'));
-        } catch {
-          confirm.close();
-          form.insertAdjacentHTML('afterbegin', `<div class="message message-error" role="alert">${PM.icon('error')}<div class="message-body">${PM.esc(PM.t('saveFailed'))}</div></div>`);
-        }
-      });
-    }
-
-    function openImage(account) {
-      let image = account.image ?? null;
-      const editor = PM.dialog({
-        title: PM.t('accountImage'),
-        body: `<div class="image-field"><span id="image-preview"></span><div class="actions"><label class="button button-secondary">${PM.icon('plus')}${PM.esc(PM.t('upload'))}<input class="visually-hidden" type="file" accept="image/png, image/jpeg, image/webp" id="image-input"></label><button class="button button-link" type="button" id="image-remove">${PM.esc(PM.t('removeImage'))}</button></div></div><span class="hint">${PM.esc(PM.t('imageHint'))}</span>`,
-        footer: `<button class="button button-secondary" type="button" data-close>${PM.esc(PM.t('cancel'))}</button><button class="button button-primary" type="button" id="image-save">${PM.esc(PM.t('save'))}</button>`
-      });
-      const save = editor.querySelector('#image-save');
-      const show = () => {
-        editor.querySelector('#image-preview').innerHTML = PM.avatar({ name: account.name, image });
-        editor.querySelector('#image-remove').hidden = !image;
-      };
-      show();
-      editor.querySelector('#image-input').focus();
-      editor.querySelector('#image-input').addEventListener('change', event => {
-        const file = event.target.files[0];
-
-        if (file) {
-          const reader = new FileReader();
-          reader.addEventListener('load', () => {
-            image = reader.result;
-            show();
-          });
-          reader.readAsDataURL(file);
-        }
-      });
-      editor.querySelector('#image-remove').addEventListener('click', () => {
-        image = null;
-        show();
-      });
-      save.addEventListener('click', async () => {
-        save.disabled = true;
-        save.textContent = PM.t('saving');
-        editor.querySelector('.message-error')?.remove();
-
-        try {
-          await PM.request();
-          account.image = image;
-          PM.saveData();
-          editor.close();
-          render();
-          PM.toast(PM.t('imageSaved', { name: account.name }));
-        } catch {
-          editor.querySelector('.dialog-body').insertAdjacentHTML('afterbegin', `<div class="message message-error" role="alert">${PM.icon('error')}<div class="message-body">${PM.esc(PM.t('saveFailed'))}</div></div>`);
-          save.disabled = false;
-          save.textContent = PM.t('save');
-        }
-      });
-    }
-
-    function openAllowance(account) {
-      const latest = account.allowanceScheduled ?? account.allowance;
-      let enabled = latest.enabled;
-      const editor = PM.dialog({
-        title: PM.t('setAllowance'),
-        body: `<form class="form" id="allowance-form" novalidate>
-          <div class="switch-row"><span class="field-label" id="allowance-enabled-label">${PM.esc(PM.t('allowanceEnabled'))}</span><button class="switch" type="button" role="switch" id="allowance-enabled" aria-labelledby="allowance-enabled-label" aria-checked="${enabled}"></button></div>
-          <div id="allowance-settings"${enabled ? '' : ' hidden'}>
-            <div class="field"><label for="allowance-amount">${PM.esc(PM.t('amountPerMonth'))}</label><div class="input-wrap"><input class="input" id="allowance-amount" inputmode="decimal" autocomplete="off" value="${latest.amount ? (latest.amount / 100).toFixed(2) : ''}"><span class="input-suffix">EUR</span></div><span class="hint">${PM.esc(PM.t('allowanceHint'))}</span></div>
-            <div class="message message-info">${PM.icon('info')}<div class="message-body">${PM.esc(PM.t('allowanceInfo'))}</div></div>
+    <template id="account-allowance-template">
+      <form class="form" id="allowance-form" @submit.prevent="submit()">
+        <div class="message message-error" role="alert" x-show="error">
+          <svg class="icon" x-icon="error"></svg><div class="message-body" x-text="error"></div>
+        </div>
+        <div class="switch-row">
+          <span class="field-label" id="allowance-enabled-label" x-text="Proto.t('allowanceEnabled')"></span>
+          <button class="switch" type="button" role="switch" id="allowance-enabled" aria-labelledby="allowance-enabled-label" :aria-checked="String(enabled)" @click="enabled = !enabled"></button>
+        </div>
+        <div id="allowance-settings" x-show="enabled">
+          <div class="field">
+            <label for="allowance-amount" x-text="Proto.t('amountPerMonth')"></label>
+            <div class="input-wrap">
+              <input class="input" id="allowance-amount" x-ref="amount" x-model="amount" x-field-error="error && error !== Proto.t('saveFailed') ? error : ''" inputmode="decimal" autocomplete="off" :disabled="!enabled">
+              <span class="input-suffix">EUR</span>
+            </div>
+            <span class="hint" x-text="Proto.t('allowanceHint')"></span>
           </div>
-        </form>`,
-        footer: `<button class="button button-secondary" type="button" data-close>${PM.esc(PM.t('cancel'))}</button><button class="button button-primary" type="submit" form="allowance-form" id="allowance-save">${PM.esc(PM.t('save'))}</button>`
-      });
-      const toggle = editor.querySelector('#allowance-enabled');
-      const amount = editor.querySelector('#allowance-amount');
-      const save = editor.querySelector('#allowance-save');
-      const sync = () => {
-        toggle.setAttribute('aria-checked', String(enabled));
-        editor.querySelector('#allowance-settings').hidden = !enabled;
-        amount.disabled = !enabled;
-      };
-      sync();
-      toggle.focus();
-      toggle.addEventListener('click', () => {
-        enabled = !enabled;
-        sync();
-      });
-      editor.querySelector('form').addEventListener('submit', async event => {
-        event.preventDefault();
-        const minor = enabled ? PM.parseAmount(amount.value) : latest.amount;
+          <div class="message message-info">
+            <svg class="icon" x-icon="info"></svg><div class="message-body" x-text="Proto.t('allowanceInfo')"></div>
+          </div>
+        </div>
+        <footer data-dialog-footer>
+          <button class="button button-secondary" type="button" data-close x-text="Proto.t('cancel')"></button>
+          <button class="button button-primary" type="submit" form="allowance-form" :disabled="saving" x-text="Proto.t(saving ? 'saving' : 'save')"></button>
+        </footer>
+      </form>
+    </template>
 
-        if (enabled && !PM.fieldError(amount, minor === null || minor === 0 ? PM.t('allowanceInvalid') : '')) {
-          amount.focus();
-          return;
-        }
+    <template id="account-transaction-template">
+      <form class="form transaction-form" id="transaction-form" :data-mode="draft.type" @submit.prevent="submit()" novalidate>
+        <div class="message message-error" role="alert" x-show="error">
+          <svg class="icon" x-icon="error"></svg><div class="message-body" x-text="error"></div>
+        </div>
+        <fieldset class="field">
+          <legend class="visually-hidden" x-text="Proto.t('type')"></legend>
+          <div class="segments segments-block">
+            <label><input type="radio" name="transaction-type" value="deposit" x-model="draft.type"><span><svg class="icon" x-icon="plus"></svg><span x-text="Proto.t('deposit')"></span></span></label>
+            <label><input type="radio" name="transaction-type" value="withdrawal" x-model="draft.type"><span><svg class="icon" x-icon="minus"></svg><span x-text="Proto.t('withdrawal')"></span></span></label>
+          </div>
+        </fieldset>
+        <div class="field">
+          <label for="transaction-amount" x-text="Proto.t('amount')"></label>
+          <div class="input-wrap">
+            <span class="input-prefix" aria-hidden="true" x-text="draft.type === 'deposit' ? '+' : '−'"></span>
+            <input class="input" id="transaction-amount" x-ref="amount" x-model="draft.amount" x-field-error="error && error !== Proto.t('saveFailed') ? error : ''" inputmode="decimal" autocomplete="off">
+            <span class="input-suffix">EUR</span>
+          </div>
+          <span class="hint" x-text="Proto.t('amountHint')"></span>
+        </div>
+        <div class="field">
+          <label for="transaction-comment" x-text="Proto.t('comment')"></label>
+          <textarea class="input" id="transaction-comment" x-model="draft.comment" maxlength="500"></textarea>
+          <span class="hint" x-text="Proto.t('commentHint')"></span>
+        </div>
+        <footer data-dialog-footer>
+          <button class="button mode-submit button-block" type="submit" form="transaction-form" :disabled="saving">
+            <svg class="icon" x-icon="draft.type === 'deposit' ? 'plus' : 'minus'"></svg>
+            <span x-text="Proto.t(saving ? 'saving' : draft.type === 'deposit' ? 'recordDeposit' : 'recordWithdrawal')"></span>
+          </button>
+        </footer>
+      </form>
+    </template>
 
-        save.disabled = true;
-        save.textContent = PM.t('saving');
-        editor.querySelector('.message-error')?.remove();
-
-        try {
-          await PM.request();
-          account.allowanceScheduled = { enabled, amount: minor };
-          PM.saveData();
-          editor.close();
-          render();
-          PM.toast(PM.t(enabled ? 'allowanceSaved' : 'allowanceOff', { name: account.name }));
-        } catch {
-          editor.querySelector('.dialog-body').insertAdjacentHTML('afterbegin', `<div class="message message-error" role="alert">${PM.icon('error')}<div class="message-body">${PM.esc(PM.t('saveFailed'))}</div></div>`);
-          save.disabled = false;
-          save.textContent = PM.t('save');
-        }
-      });
-    }
-
-    PM.init({
+    <template id="account-opening-confirm-template">
+      <div class="message message-error" role="alert" x-show="error">
+        <svg class="icon" x-icon="error"></svg><div class="message-body" x-text="error"></div>
+      </div>
+      <p x-html="Proto.t('confirmOpening', { amount: Proto.amountHtml(amount), name: Proto.esc(name) })"></p>
+      <footer data-dialog-footer>
+        <button class="button button-secondary" type="button" data-close x-text="Proto.t('cancel')"></button>
+        <button class="button button-primary" type="button" id="confirm-opening" @click="submit()" :disabled="saving" x-text="Proto.t(saving ? 'saving' : 'postOpening')"></button>
+      </footer>
+    </template>
+  </div>
+  <script src="../shared/data.js"></script>
+  <script src="../shared/prototype.js"></script>
+  <script src="account-details.js"></script>
+  <script>
+    Proto.init({
       active: 'accounts',
       title: 'accountDetails',
-      states: ['normal', 'loading', 'error', 'no-credits', 'no-credit-this-month-planned-next', 'credited-this-month-disabled-next', 'credited-this-month-changed-next', 'credit-pending', 'credit-failed', 'credit-failure-detail', 'credit-catch-up'],
-      render,
+      states: [
+        { value: 'normal', label: 'Current account data', description: 'Show the selected account with its saved fictional balance, allowance and credit history.' },
+        { value: 'loading', label: 'Account details loading', description: 'Replace account content with loading placeholders.' },
+        { value: 'error', label: 'Account details could not load', description: 'Show the account-load error and retry action instead of account content.' },
+        { value: 'no-credits', label: 'No recorded allowance credits', description: 'On an initialized account, show the empty Credit runs panel without changing the transaction history.' },
+        { value: 'no-credit-this-month-planned-next', label: 'Allowance starts next month', description: 'On an initialized account, show no allowance this month and a scheduled allowance starting next month.' },
+        { value: 'credited-this-month-disabled-next', label: 'Allowance stops next month', description: 'On an initialized account, show this month as credited and automatic allowance disabled from next month.' },
+        { value: 'credited-this-month-changed-next', label: 'Allowance amount changes next month', description: 'On an initialized account, show this month as credited and a different allowance amount scheduled for next month.' },
+        { value: 'credit-pending', label: 'Allowance credit pending', description: 'On an initialized account, add a pending run to Credit runs. Managers also see the last attempt and attempt count.' },
+        { value: 'credit-failed', label: 'Allowance credit failed', description: 'On an initialized account, show a failed Credit run in an error alert. Managers also see attempt details and the failure reason.' },
+        { value: 'credit-failure-detail', label: 'Failed credit with example reason', description: 'On an initialized account, show a failed Credit run with an example failure reason visible to Managers.' },
+        { value: 'credit-catch-up', label: 'Allowance credited for an earlier month', description: 'On an initialized account with recorded allowance credits, show a catch-up entry labelled with the earlier business month it covers.' }
+      ],
+      view: accountDetails,
       strings: {
         en: {
           deleteAccount: 'Delete account', deleteExplanation: 'Delete {name}? Accounts without deposits, withdrawals, or credited allowances are deleted immediately. Otherwise, deletion is scheduled in 30 days.', scheduledForDeletion: 'Scheduled for deletion on {date}', reactivate: 'Reactivate', reactivateExplanation: 'Reactivate {name}? Allowance settings remain unchanged.', reactivationExpired: 'The deletion deadline has passed. This account can no longer be reactivated.', missedAllowance: 'Outstanding allowance', creditMissed: 'Credit outstanding', dropMissed: 'Drop permanently', chooseMissed: 'Choose what to do with outstanding allowance.', reactivated: 'Account {name} reactivated.',

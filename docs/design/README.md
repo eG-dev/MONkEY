@@ -22,6 +22,11 @@ Review draft wireframes as draw.io sources. PNG previews are exported only after
 source approval and marker cleanup, so a preview may show an earlier version
 while its source is a draft.
 
+Every product view requires a current, approved wireframe before prototype work.
+Update each affected aspect its drawing or notes describe, including small
+changes; address existing gaps and mismatches when the affected view is next
+worked on. The integrated entry composes views rather than adding a new one.
+
 ## Views
 
 | View | Wireframe sources | Previews | Prototype |

@@ -11,6 +11,19 @@ implementation, enforce no security and define no business rules or API
 contracts. Amounts are integer cents and the business date is fixed to
 10 Oct 2026 for repeatable reviews.
 
+## Interaction Engine
+
+The shared runtime uses Alpine.js 3.17.5 from the locally stored classic-script
+build in `shared/vendor/alpinejs/`. It runs without a build step or network
+access, including when a prototype is opened from `file://`. Its MIT license
+and exact source/version/hash are recorded beside the asset. Alpine is
+prototype-only; it is not shipped with the application.
+
+Alpine provides behavior only. Keep the prototypes' markup and styles neutral
+to the production framework, use this project's own design tokens, and use
+plain JavaScript where it is clearer. The skill's reusable copy is at
+`.github/skills/ui-ux-design/assets/interaction-engine/alpinejs/`.
+
 ## Views
 
 | Prototype | Wireframes |
@@ -29,7 +42,8 @@ contracts. Amounts are integer cents and the business date is fixed to
 ### Application shell
 
 Header with navigation toggle, logo and user menu (Profile, Dark mode, Sign out).
-The drawer lists Overview, Manager-only Accounts and Administration, with About
+The drawer lists Overview, Manager-only Accounts and Administration (Profile is
+available to everyone; Users and Account assignments are Manager-only), with About
 anchored at the bottom above the version. Wide layouts pin the navigation;
 compact layouts open a temporary drawer with backdrop and Escape dismissal.
 Surfaces use neutral tonal fills rather than decorative outlines.
@@ -62,8 +76,9 @@ change with a calendar-labelled message, states this month's allowance as a
 muted sentence, and shows a single message when disabled. A separate Credit
 runs panel below Monthly allowance on the left shows up to three runs, newest
 business month first, with amount-first messages; Managers also see attempt
-details and safe failure reasons. Failed runs use an error icon and red text without an alert
-background. The prototype derives illustrative credited entries from
+details and safe failure reasons. Failed runs use the shared error alert with
+an error icon and red amount; pending runs use the shared info alert.
+The prototype derives illustrative credited entries from
 fictional transaction history; durable production execution records are
 independent of transaction retention. Retired accounts are read-only,
 show an info box below Monthly allowance, and offer deletion or reactivation
@@ -134,17 +149,35 @@ complete originals.
 
 ## Review Panel
 
-Prototype-only controls live in one review panel, not in the reviewed layout.
-The round button in a page corner opens it; drag the button or use its arrow
-keys to move it to another corner, for example away from a toast. Alt+Shift+R
-hides or shows the button for clean screenshots. The runtime registers:
+Prototype-only controls live in one non-modal review panel, not in the reviewed
+layout. The round button in a page corner opens it; drag the button or use its
+arrow keys to move it to another corner. Drag the panel header independently,
+or focus the **Prototype review** title and use arrow keys (Shift+arrow moves farther).
+The title has no separate move icon.
+Its position is retained when closed and reopened, clamped after movement or
+resizing, and reset on reload. Long content scrolls inside the panel.
+Alt+Shift+R hides or shows the button for clean screenshots; Escape or the close
+button closes the panel and returns focus to the launcher.
+The launcher stays reachable above an overlapping panel on short screens.
+
+The runtime registers three accessible tabs:
 
 - **Settings:** language, theme and, on shell pages, the signed-in sample user
   (Manager Mara or Member Emma) and navigation mode (auto, compact, wide).
-- **States:** the view's sample states where it has any, **Next save fails** to
+- **States:** **Preview scenario** where the view has sample states, **Next save fails** to
   exercise error and retry handling once, and **Reset prototype data**.
 - **About this view:** its purpose, simulation boundaries and links to its
   wireframes, this README and the approval register.
+
+Scenario names identify the affected area. A short description below the
+selector explains what changes and any required tab, dialog or submission.
+For example, Administration's **Assigned account unavailable on save** explains
+that the response appears after editing a Member under Account assignments and
+saving; it does not change the Users list. Internal scenario IDs remain stable.
+
+Only the selected category is visible. Left/Right moves between tabs in visual
+order; Home/End selects the first/last tab. Switching tabs preserves settings,
+sample states and the current prototype view.
 
 Each page owns its shell and therefore hosts its own panel. The integrated
 entry is a chrome-less frame without a panel, so exactly one panel is visible
@@ -165,6 +198,25 @@ Verify changed views standalone first, then through the integrated entry and
 actual navigation, using the skill's verification matrix. Record standalone and
 integrated evidence separately; passing checks are not approval.
 
+Review-panel update, offline VS Code Electron/Chromium browser, 2026-11-28:
+
+| Scope | Role | Language | Theme | Viewport | States/flows | Result |
+| --- | --- | --- | --- | --- | --- | --- |
+| Standalone, all seven views | Manager, Member on shell pages | en, de | light, dark | 360 x 740, 1440 x 900 | Settings, sample states, failure flag and context tabs retain values; panel containment and page overflow (112 combinations) | pass |
+| Integrated | Manager, Member | en, de | light, dark | 360 x 740, 1440 x 900 | Overview to account details to Administration; one panel, retained preferences and states, containment and overflow (16 combinations) | pass |
+| Integrated | Manager, Member | en, de | light, dark | 360 x 740, 1440 x 900 | About, sign out, setup error/retry, About and sign in; retained review settings (16 combinations) | pass |
+| Standalone and integrated, Overview | Manager → Member | en → de | light → dark | 1440 x 900 | Change settings, retain sample state across tabs and navigate to account details | pass |
+| Standalone and integrated, Overview | Manager | en | light | 1440 x 900 | Switch tabs, simulate a failed account save, retain the name and retry to the new account | pass |
+| Starter, standalone and embedded | — | en | light | 320 x 480, 360 x 320, 1000 x 800 | Twenty controls scroll; launcher remains draggable when overlapped; host and active-view controls, messaging and retained values | pass |
+
+Pointer and keyboard movement, resize clamping, tab/tabpanel relationships,
+Left/Right and Home/End navigation (including RTL), focus restoration and the
+shortcut passed. The German dark phone and integrated English desktop
+screenshots were inspected. No page errors occurred in the matrices; an
+eight-entry smoke check found no console errors or external requests. The local
+Edge Playwright launch was blocked by an administrator policy; it is not
+claimed as an Edge run. These checks are not design approval.
+
 Credit-runs left-column placement, headless Microsoft Edge, 2026-11-28:
 
 | Scope | Role | Language | Theme | Viewport | States/flows | Result |
@@ -175,6 +227,17 @@ Credit-runs left-column placement, headless Microsoft Edge, 2026-11-28:
 No page errors occurred. The standalone phone and integrated desktop
 screenshots were inspected.
 
+Uninitialized account-details draft, VS Code Electron/Chromium, 2026-11-28:
+
+| Scope | Role | Language | Theme | Viewport | States/flows | Result |
+| --- | --- | --- | --- | --- | --- | --- |
+| Standalone, Account details | Manager, Member | en, de | light, dark | 360, 1440 | Uninitialized account: opening form on the left for Manager, explanatory note for Member; Monthly allowance, Credit runs and Transactions hidden. Initialized account retains all panes (16 combinations) | pass |
+| Integrated | Manager, Member | en, de | light, dark | 360, 1440 | Navigate Overview to the uninitialized account and verify the same role-specific content; initialized account remains unchanged (16 combinations) | pass |
+
+No page errors or horizontal overflow occurred. The Manager and Member German
+phone screens were inspected. These are simulated prototype interactions, not
+application or backend verification; the prototype draft awaits review.
+
 Credit-runs panel draft, headless Microsoft Edge, 2026-11-28:
 
 | Scope | Role | Language | Theme | Viewport | States/flows | Result |
@@ -182,7 +245,7 @@ Credit-runs panel draft, headless Microsoft Edge, 2026-11-28:
 | Standalone, Account details | Manager, Member | en, de | light, dark | 360, 1440 | Three amount-first entries and order, failed/pending visibility, Manager-only details, catch-up, empty state, keyboard dialog and no horizontal overflow (16 combinations) | pass |
 | Integrated | Manager, Member | en, de | light, dark | 360, 1440 | Navigate Overview to Account details and exercise the same states and checks (16 combinations) | pass |
 | Standalone, Account details | Manager, Member | en | light | 360 | Failed sample, zero/one/two runs, loading/error retry, retired paused state and Manager-only details | pass |
-| Standalone and integrated | Manager, Member | en, de | light, dark | 360, 1440 | Revised failed run: error icon, red amount and text without alert background; role restrictions, pending state and no horizontal overflow (32 combinations) | pass |
+| Standalone and integrated | Manager, Member | en, de | light, dark | 360, 1440 | Prior failed-run styling, superseded by the 2026-11-29 alert checks: error icon, red amount and text without alert background; role restrictions, pending state and no horizontal overflow (32 combinations) | pass |
 
 No page errors occurred. The German dark phone, integrated English desktop, and
 revised failed-credit desktop screenshots were inspected. These are simulated
@@ -259,3 +322,54 @@ Review panel, ordinary headless Chromium, 2026-10-31:
 
 No page errors occurred. Panel screenshots of Overview (English, light, 1440px),
 Administration (German, dark, 360px) and the integrated entry were inspected.
+
+Account details Alpine-native rewrite, VS Code Electron/Chromium, 2026-11-28:
+
+| Scope | Role | Language | Theme | Viewport | States/flows | Result |
+| --- | --- | --- | --- | --- | --- | --- |
+| Standalone, Account details | Manager, Member | en, de | light, dark | 360 x 740 | 88 role/language/theme/state combinations across normal, loading, error, empty, allowance and credit-run states; no horizontal overflow or console errors | pass |
+| Standalone, Account details | Manager | en | light | 360 x 740, 1440 x 900 | Opening, transaction, rename and allowance failure/retry; transaction modes, image preview, delete failure, missed-allowance reactivation, history paging and desktop columns | pass |
+| Integrated | Manager | en | light | 360 x 740 | Navigate Overview to account details; preserve shell and account content | pass |
+| Integrated | Member | de | dark | 360 x 740 | Navigate Overview to uninitialized account; retain language/theme, show Member notice, hide Manager actions and show one review panel | pass |
+
+The German dark phone screenshot for the uninitialized Member view matched its
+pre-rewrite rendering on inspection. No browser errors or warnings occurred in
+the recorded checks. These are simulated prototype interactions, not application
+or backend verification.
+
+Remaining page-body Alpine rewrite, VS Code Electron/Chromium, 2026-11-28:
+
+The Application shell, Overview, Accounts, Administration and Login bodies use
+static Alpine templates with component factories. The shared About dialog uses
+an Alpine template and scope. Existing designs and simulated behavior are
+preserved; page rendering no longer depends on page-body render functions.
+
+| Scope | Role | Language | Theme | Viewport | States/flows | Result |
+| --- | --- | --- | --- | --- | --- | --- |
+| Standalone, Application shell | Manager | en | browser default | 1316 x 803 | Neutral placeholder body renders with shared shell | pass |
+| Standalone, Overview | Manager, Member | en | light | 1316 x 803 | Loading, error/retry, role-specific empty state; failed create retains name, retry opens new account details | pass |
+| Standalone, Accounts | Manager, Member | en | browser default | 1316 x 803 | Failed create retains name, retry creates account; Member is shown the Manager-only notice | pass |
+| Standalone, Administration | Manager | en, de | light | 1316 x 803 | Language switch; failed password and user saves retain input; user retry shows temporary password; assignments load and save | pass |
+| Standalone, Login | Anonymous | en, de | light | 1316 x 803 | Setup mismatch validation, language switch retains input, failed save/retry, return to sign-in; sample sign-in opens Overview | pass |
+| Standalone, About | Guest | en | browser default | 1316 x 803 | Four tabs, complete license, notice search and expansion, legal text, Escape closes dialog | pass |
+| Standalone, all six converted views | Manager; anonymous Login; guest About | en, de | light, dark | 360 x 740 | Language and theme changes; no horizontal overflow (12 combinations) | pass |
+| Integrated | Manager, Member | de | light and dark | 360 x 740, 1316 x 803 | Member sees Profile but not Users/Assignments; Manager navigates Accounts → Overview → Account details; one review panel and no horizontal overflow | pass |
+
+No page errors occurred in these checks. These are simulated prototype
+interactions, not application or backend verification and do not constitute
+prototype approval.
+
+Credit-run alerts and review scenarios, VS Code Electron/Chromium, 2026-11-29:
+
+| Scope | Role | Language | Theme | Viewport | States/flows | Result |
+| --- | --- | --- | --- | --- | --- | --- |
+| Standalone, Account details | Manager, Member | en, de | light, dark | 360, 1440 | Failed/error and pending/info alerts, ARIA roles, alert backgrounds, red failed amount, Manager-only details and no horizontal overflow (32 combinations) | pass |
+| Standalone, Overview, Account details, Administration and Login | Manager; anonymous Login | en | light | 1440 | All 29 scenario IDs, descriptive labels and explanations; selection retains focus | pass |
+| Standalone, Administration | Manager | en | dark | 1440 x 900, 360 x 480 | Icon-free title; pointer and keyboard movement, independent launcher position, tab/value retention, close/reopen position and resize containment | pass |
+| Integrated | Manager, Member | en, de | light, dark | 360, 1440 | Navigate Overview to Account details; failed/error and pending/info alerts, Manager-only details and no horizontal overflow (32 combinations) | pass |
+| Integrated, Administration | Manager | en | light | 1440 x 900, 360 x 740 | Select unavailable-on-save while viewing Users; follow description to Account assignments, edit Emma and save; failure keeps selection; phone panel has no horizontal overflow | pass |
+| Reusable starter, standalone and embedded | — | en | default | 1316 x 803 | Optional descriptions, immediate changes without re-registration, plain-text rendering, 600-character bound and embedded callback | pass |
+
+No page errors occurred. Desktop and phone credit-run alert screenshots and the
+icon-free review panel with its scenario description were inspected. These are
+prototype checks, not application/backend verification or design approval.

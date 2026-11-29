@@ -6,6 +6,11 @@ window.PrototypeReview = (() => {
   const targetOrigin = frameOrigin === 'null' ? '*' : frameOrigin;
   const types = ['select', 'checkbox', 'button'];
   const groups = ['Settings', 'States'];
+  const tabs = [
+    { id: 'settings', label: 'Settings' },
+    { id: 'states', label: 'States' },
+    { id: 'about', label: 'About this view' }
+  ];
   const dragThreshold = 24;
   const icons = {
     review: '<line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/>',
@@ -31,7 +36,7 @@ window.PrototypeReview = (() => {
       if (!control || !types.includes(control.type) || typeof control.name !== 'string' || !/^[a-z][\w-]{0,40}$/i.test(control.name)) return [];
       const options = control.type !== 'select' ? [] : (Array.isArray(control.options) ? control.options : []).slice(0, 20)
         .filter(option => option && typeof option.value === 'string')
-        .map(option => ({ value: limit(option.value, 60), label: limit(option.label, 80) || limit(option.value, 80) }));
+        .map(option => ({ value: limit(option.value, 60), label: limit(option.label, 80) || limit(option.value, 80), description: limit(option.description, 600) }));
       if (control.type === 'select' && !options.length) return [];
       const value = control.type === 'checkbox' ? control.value === true
         : control.type === 'select' ? (options.some(option => option.value === control.value) ? control.value : options[0].value) : null;
@@ -50,6 +55,8 @@ window.PrototypeReview = (() => {
   let toggle;
   let body;
   let content;
+  let selectedTab = 'settings';
+  let panelPosition = null;
   let corner = { block: 'end', inline: 'end' };
   let frames = () => [];
   let activeFrame = () => null;
@@ -57,7 +64,37 @@ window.PrototypeReview = (() => {
   function setOpen(open) {
     body.hidden = !open;
     toggle.setAttribute('aria-expanded', String(open));
-    if (open) element.querySelector('.prototype-review-close').focus();
+    if (open) {
+      const bounds = body.getBoundingClientRect();
+      movePanel(panelPosition?.left ?? (innerWidth - bounds.width) / 2, panelPosition?.top ?? bounds.top);
+      element.querySelector('.prototype-review-close').focus();
+    }
+  }
+
+  function movePanel(left, top) {
+    const bounds = body.getBoundingClientRect();
+    panelPosition = {
+      left: Math.max(0, Math.min(left, innerWidth - bounds.width)),
+      top: Math.max(0, Math.min(top, innerHeight - bounds.height))
+    };
+    body.style.left = `${panelPosition.left}px`;
+    body.style.top = `${panelPosition.top}px`;
+  }
+
+  function selectTab(id, focus = false) {
+    const changed = selectedTab !== id;
+    selectedTab = id;
+    for (const tab of tabs) {
+      const button = element.querySelector(`#prototype-review-tab-${tab.id}`);
+      const panel = element.querySelector(`#prototype-review-panel-${tab.id}`);
+      const active = tab.id === id;
+      button.setAttribute('aria-selected', String(active));
+      button.tabIndex = active ? 0 : -1;
+      panel.hidden = !active;
+      if (active && focus) button.focus();
+    }
+    if (changed) content.scrollTop = 0;
+    if (!body.hidden && panelPosition) movePanel(panelPosition.left, panelPosition.top);
   }
 
   function place() {
@@ -110,6 +147,42 @@ window.PrototypeReview = (() => {
     });
   }
 
+  function enablePanelDragging() {
+    const header = element.querySelector('.prototype-review-header');
+    const handle = element.querySelector('.prototype-review-move');
+    let drag = null;
+    header.addEventListener('pointerdown', event => {
+      if (drag || event.button !== 0 || event.target.closest('.prototype-review-close')) return;
+      const bounds = body.getBoundingClientRect();
+      drag = { id: event.pointerId, x: event.clientX, y: event.clientY, left: bounds.left, top: bounds.top };
+      header.setPointerCapture(event.pointerId);
+      header.classList.add('is-dragging');
+    });
+    header.addEventListener('pointermove', event => {
+      if (!drag || event.pointerId !== drag.id) return;
+      movePanel(drag.left + event.clientX - drag.x, drag.top + event.clientY - drag.y);
+    });
+    const finish = event => {
+      if (!drag || event.pointerId !== drag.id) return;
+      drag = null;
+      header.classList.remove('is-dragging');
+    };
+    header.addEventListener('pointerup', finish);
+    header.addEventListener('pointercancel', finish);
+    header.addEventListener('lostpointercapture', finish);
+    handle.addEventListener('keydown', event => {
+      const moves = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+      if (!moves[event.key] || event.altKey || event.ctrlKey || event.metaKey) return;
+      event.preventDefault();
+      const bounds = body.getBoundingClientRect();
+      const step = event.shiftKey ? 40 : 16;
+      movePanel(bounds.left + moves[event.key][0] * step, bounds.top + moves[event.key][1] * step);
+    });
+    window.addEventListener('resize', () => {
+      if (!body.hidden && panelPosition) movePanel(panelPosition.left, panelPosition.top);
+    });
+  }
+
   function toggleHidden() {
     if (!element) return;
     element.hidden = !element.hidden;
@@ -121,13 +194,31 @@ window.PrototypeReview = (() => {
     element = document.createElement('div');
     element.className = 'prototype-review';
     element.innerHTML = `<button type="button" class="prototype-review-toggle" aria-expanded="false" aria-controls="prototype-review-body" aria-label="Prototype review" title="Prototype review: drag or use arrow keys to move it to another corner; Alt+Shift+R hides it">${icon('review')}</button>`
-      + `<section class="prototype-review-body" id="prototype-review-body" aria-labelledby="prototype-review-title" hidden><header class="prototype-review-header"><h2 id="prototype-review-title">Prototype review</h2>`
+      + '<section class="prototype-review-body" id="prototype-review-body" aria-labelledby="prototype-review-title" hidden><header class="prototype-review-header"><h2 id="prototype-review-title"><button type="button" class="prototype-review-move" aria-describedby="prototype-review-hint" title="Drag the title bar or focus the title and use arrow keys to move the panel">Prototype review</button></h2>'
       + `<button type="button" class="prototype-review-close" aria-label="Close prototype review" title="Close">${icon('close')}</button></header>`
-      + '<p class="prototype-review-hint">Review tooling, not part of the design. Drag the round button, or use arrow keys on it, to move it to another corner; Alt+Shift+R hides or shows it.</p><div class="prototype-review-content"></div></section>';
+      + '<p class="prototype-review-hint" id="prototype-review-hint">Review tooling, not part of the design. Drag the title bar or focus the title and use arrow keys to move the panel. Drag the round button or use its arrow keys to move it to a corner; Alt+Shift+R hides or shows it.</p>'
+      + `<div class="prototype-review-tabs" role="tablist" aria-label="Prototype review sections">${tabs.map((tab, index) => `<button type="button" role="tab" id="prototype-review-tab-${tab.id}" aria-controls="prototype-review-panel-${tab.id}" aria-selected="${index === 0}" tabindex="${index === 0 ? 0 : -1}" data-prototype-review-tab="${tab.id}">${tab.label}</button>`).join('')}</div>`
+      + `<div class="prototype-review-content">${tabs.map((tab, index) => `<div class="prototype-review-panel" role="tabpanel" id="prototype-review-panel-${tab.id}" aria-labelledby="prototype-review-tab-${tab.id}" tabindex="0"${index === 0 ? '' : ' hidden'}></div>`).join('')}</div></section>`;
     toggle = element.querySelector('.prototype-review-toggle');
     body = element.querySelector('.prototype-review-body');
     content = element.querySelector('.prototype-review-content');
     enableDragging();
+    enablePanelDragging();
+    const tablist = element.querySelector('.prototype-review-tabs');
+    tablist.addEventListener('click', event => {
+      const tab = event.target.closest('[data-prototype-review-tab]');
+      if (tab) selectTab(tab.dataset.prototypeReviewTab);
+    });
+    tablist.addEventListener('keydown', event => {
+      const tab = event.target.closest('[data-prototype-review-tab]');
+      if (!tab || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key) || event.altKey || event.ctrlKey || event.metaKey) return;
+      event.preventDefault();
+      const index = tabs.findIndex(item => item.id === tab.dataset.prototypeReviewTab);
+      const direction = getComputedStyle(tablist).direction === 'rtl' ? -1 : 1;
+      const offset = event.key === 'ArrowRight' ? direction : -direction;
+      const next = event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 : (index + offset + tabs.length) % tabs.length;
+      selectTab(tabs[next].id, true);
+    });
     element.querySelector('.prototype-review-close').addEventListener('click', () => { setOpen(false); toggle.focus(); });
     body.addEventListener('keydown', event => {
       if (event.key !== 'Escape') return;
@@ -156,18 +247,24 @@ window.PrototypeReview = (() => {
   function emit(control, value) {
     const source = sources.get(control.dataset.prototypeReviewSource);
     const definition = source?.config.controls.find(item => item.name === control.dataset.prototypeReviewControl);
-    if (definition && !definition.disabled && valid(definition, value)) source.change(definition.name, value);
+    if (definition && !definition.disabled && valid(definition, value)) {
+      const descriptionId = control.getAttribute('aria-describedby');
+      if (descriptionId) document.getElementById(descriptionId).textContent = definition.options.find(option => option.value === value)?.description ?? '';
+      source.change(definition.name, value);
+    }
   }
 
-  function renderSource(key, config) {
+  function renderSource(key, config, group) {
+    const controls = config.controls.filter(control => control.group === group);
+    const isAbout = group === 'About this view';
+    if (isAbout ? !config.notes.length && !config.links.length : !controls.length) return null;
     const section = document.createElement('section');
     section.className = 'prototype-review-source';
+    section.setAttribute('aria-label', config.title);
     const heading = document.createElement('h3');
     heading.textContent = config.title;
     section.append(heading);
-    for (const group of groups) {
-      const controls = config.controls.filter(control => control.group === group);
-      if (!controls.length) continue;
+    if (!isAbout) {
       const fieldset = document.createElement('fieldset');
       fieldset.className = 'prototype-review-group';
       const legend = document.createElement('legend');
@@ -202,15 +299,19 @@ window.PrototypeReview = (() => {
         input.dataset.prototypeReviewControl = control.name;
         input.disabled = control.disabled;
         fieldset.append(wrapper);
+        if (control.options.some(option => option.description)) {
+          const description = document.createElement('p');
+          description.className = 'prototype-review-description';
+          description.id = `prototype-review-description-${key}-${control.name}`;
+          description.textContent = control.options.find(option => option.value === control.value)?.description ?? '';
+          input.setAttribute('aria-describedby', description.id);
+          fieldset.append(description);
+        }
       }
       section.append(fieldset);
-    }
-    if (config.notes.length || config.links.length) {
+    } else {
       const about = document.createElement('div');
       about.className = 'prototype-review-about';
-      const title = document.createElement('h4');
-      title.textContent = 'About this view';
-      about.append(title);
       for (const note of config.notes) {
         const paragraph = document.createElement('p');
         paragraph.textContent = note;
@@ -241,8 +342,22 @@ window.PrototypeReview = (() => {
     const restore = focused && content.contains(focused) ? [focused.dataset.prototypeReviewSource, focused.dataset.prototypeReviewControl] : null;
     const active = activeFrame();
     const keys = ['self', active?.id].filter(key => key && sources.has(key));
-    content.replaceChildren(...keys.map(key => renderSource(key, sources.get(key).config)));
-    if (restore) content.querySelector(`[data-prototype-review-source="${restore[0]}"][data-prototype-review-control="${restore[1]}"]`)?.focus();
+    for (const tab of tabs) {
+      const panel = element.querySelector(`#prototype-review-panel-${tab.id}`);
+      const sections = keys.map(key => renderSource(key, sources.get(key).config, tab.label)).filter(Boolean);
+      if (!sections.length) {
+        const empty = document.createElement('p');
+        empty.className = 'prototype-review-empty';
+        empty.textContent = tab.id === 'about' ? 'No information available for this view.' : `No ${tab.label.toLowerCase()} available for this view.`;
+        sections.push(empty);
+      }
+      panel.replaceChildren(...sections);
+    }
+    if (restore) {
+      [...content.querySelectorAll('[data-prototype-review-control]')]
+        .find(control => control.dataset.prototypeReviewSource === restore[0] && control.dataset.prototypeReviewControl === restore[1])?.focus();
+    }
+    if (!body.hidden && panelPosition) movePanel(panelPosition.left, panelPosition.top);
   }
 
   function register(config) {
