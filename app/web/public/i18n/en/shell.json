@@ -81,8 +81,13 @@
     "askManager": "No active accounts are assigned to you. Ask a Manager if you need access to an account."
   },
   "profile": {
-    "account": "Account",
-    "preferences": "Preferences",
+    "languageDescription": "Used across the application",
+    "appearance": "Appearance",
+    "appearanceDescription": "Light or dark display",
+    "light": "Light",
+    "dark": "Dark",
+    "password": "Password",
+    "passwordDescription": "Change your sign-in password",
     "sessionsEnd": "After the change, all sessions end and you sign in again with the new password."
   },
   "users": {
@@ -219,6 +224,7 @@
     "empty": "No accounts yet",
     "balance": "Balance",
     "uninitialized": "Not initialized",
+    "uninitializedHint": "Set the opening balance to initialize this account first.",
     "openingTitle": "Opening balance",
     "openingIntro": "This account has no opening balance yet. Post it once to start the ledger.",
     "openingHint": "Can be negative. At most two decimal places.",

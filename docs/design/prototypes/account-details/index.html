@@ -222,7 +222,7 @@
               </section>
             </template>
 
-            <template x-if="Proto.isManager()">
+            <template x-if="Proto.isManager() && membersPanelVisible">
               <section class="panel" aria-labelledby="members-title">
                 <div class="panel-header">
                   <h2 class="panel-title" id="members-title" x-text="Proto.t('members')"></h2>
@@ -547,7 +547,7 @@
         { value: 'error', label: 'Account details could not load', description: 'Show the account-load error and retry action instead of account content.' },
         { value: 'members-loading', label: 'Assigned Members loading', description: 'Show the Members panel loading on the selected account details page.' },
         { value: 'members-error', label: 'Assigned Members could not load', description: 'Show a Members panel error and retry action on the selected account details page.' },
-        { value: 'no-members', label: 'No Members available to assign', description: 'Open Assign member on an active account; show no Members in the assignment dialog.' },
+        { value: 'no-members', label: 'No Members in the application', description: 'Hide the Members panel on the selected account details page, as when only Managers exist.' },
         { value: 'dialog-loading', label: 'Member assignment list loading', description: 'Open Assign member; keep the dialog in its Members-loading state.' },
         { value: 'dialog-error', label: 'Member assignment list could not load', description: 'Open Assign member to see a list error and retry action.' },
         { value: 'no-active-accounts', label: 'No Members available in assignment dialog', description: 'Open Assign member to see an empty list of selectable Members.' },

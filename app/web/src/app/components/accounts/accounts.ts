@@ -36,6 +36,7 @@ export class Accounts {
   protected readonly archivedError = signal('');
   protected readonly membersLoading = signal(true);
   protected readonly membersError = signal('');
+  protected readonly showMembers = computed(() => this.members().length > 0 || !!this.membersError());
   protected readonly loading = signal(false);
   protected readonly interactive = signal(false);
   protected readonly error = signal('');

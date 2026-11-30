@@ -144,7 +144,7 @@ test('manager account creation/editing and member read-only workflow', async ({ 
   await expect(page.getByTestId('account-row')).toHaveCount(1);
   await expect(page.getByTestId('account-row-link')).toHaveAccessibleName(`Open ${'N'.repeat(40)}`);
   await expect(page.getByTestId('account-row-link')).toBeVisible();
-  await expect(page.getByTestId('account-row')).toContainText('No monthly allowance');
+  await expect(page.getByTestId('account-row')).toContainText('Set the opening balance to initialize this account first.');
 
   await page.reload();
 
@@ -155,6 +155,8 @@ test('manager account creation/editing and member read-only workflow', async ({ 
   if (test.info().project.name === 'desktop') {
     const originalViewport = page.viewportSize();
     const row = page.getByTestId('account-row');
+
+    await expect(row.locator('td.members')).toBeVisible();
 
     for (const width of [600, 899, 900, 1440, 1920]) {
       await page.setViewportSize({ width, height: 900 });
@@ -189,6 +191,7 @@ test('manager account creation/editing and member read-only workflow', async ({ 
       const row = page.getByTestId('account-row');
       const accountLink = row.getByTestId('account-row-link');
 
+      await expect(row.locator('td.members')).toBeVisible();
       await expect(row.getByTestId('account-row-open')).toBeHidden();
       await expect(row.locator('.account .avatar')).toBeVisible();
 

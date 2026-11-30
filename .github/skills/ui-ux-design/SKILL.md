@@ -198,6 +198,8 @@ Open confirmation full-screen.
 ### Drawing and review
 
 - Consolidate notes about one area into one note with one arrow. In user-edited sources, change only affected cells.
+- Draw every user-visible message, hint or text a change introduces in the drawing itself (in the affected component's position); a note alone is not enough.
+- Give a distinct state, variant or exception of an existing component (for example one row or card in a special state) its own dedicated note, linked by its own arrow to that specific element. Do not fold it into the existing note of the generic component, even when a fitting note exists; create a new note and link it to the affected element.
 - Mark new or changed notes with the [review marker](references/drawio-conventions.md#review-markers) instead of revision labels in their text.
 - Give notes an initial non-overlapping position outside the viewport, then ask the user to arrange them in draw.io, on any side. Do not optimize or overwrite their placement. Arrangement confirmation is not approval.
 - Review the draw.io source, never a preview, while the wireframe is a draft. Do not export during creation, revision or arrangement; identify any existing preview as potentially stale. Run the [source checks](references/drawio-conventions.md#source-checks) before presenting the draft.
@@ -261,9 +263,14 @@ verification. Passing checks are not design approval.
 
 Use the approved prototype to preserve workflows, dynamic states, edge cases,
 accessibility and responsive layout intent, not as a pixel-perfect specification.
-For production styling, follow the project's design system, approved component
-patterns and chosen UI library or framework, if any. Do not reproduce incidental
-prototype spacing, borders or other visual details merely to match the prototype.
+Derive the layout (structure, column count, grouping, ordering, alignment) from
+the approved prototype; do not substitute a different arrangement. Derive styling
+and fine details (colors, borders, spacing, badges, controls) from the existing
+application implementation and its design system, approved component patterns and
+chosen UI library or framework, if any. When no related component exists in the
+application yet, clarify the styling with the user before implementing. Do not
+reproduce incidental prototype spacing, borders or other visual details merely to
+match the prototype.
 Preserve explicitly approved design-system rules and product-specific visual
 requirements, and verify the resulting workflows in the application.
 

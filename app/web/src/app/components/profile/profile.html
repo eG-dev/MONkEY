@@ -1,61 +1,75 @@
 <div class="profile" *transloco="let t">
   @if (auth.user(); as user) {
-    <section class="panel" aria-labelledby="profile-account-title">
-      <h2 class="panel-title" id="profile-account-title">{{ t('profile.account') }}</h2>
-
-      <div class="profile-identity">
-        <app-account-avatar [name]="user.displayName" [imageUrl]="null" [small]="true" />
-        <div class="profile-identity-content">
-          <div class="profile-identity-title">
-            <h3>{{ user.displayName }}</h3>
-            <span class="badge badge-neutral">{{ t('auth.' + user.role) }}</span>
-          </div>
-          <span class="profile-identity-username">{{ user.username }}</span>
+    <header class="profile-identity">
+      <app-account-avatar [name]="user.displayName" [imageUrl]="null" />
+      <div class="profile-identity-content">
+        <div class="profile-identity-title">
+          <h2>{{ user.displayName }}</h2>
+          <span class="badge badge-neutral">{{ t('auth.' + user.role) }}</span>
         </div>
+        <span class="profile-identity-username">{{ user.username }}</span>
+      </div>
+    </header>
+
+    @if (preferenceError()) {
+      <div class="message message-danger" id="profile-preference-error" role="alert">
+        <span class="icon icon-circle-alert" aria-hidden="true"></span>
+        <div class="message-body">{{ t(preferenceError()) }}</div>
+      </div>
+    }
+
+    <section class="setting-row" aria-labelledby="profile-language-title">
+      <div>
+        <h3 id="profile-language-title">{{ t('language') }}</h3>
+        <p class="setting-description">{{ t('profile.languageDescription') }}</p>
+      </div>
+
+      <fieldset class="setting-control" [disabled]="!interactive()">
+        <legend class="visually-hidden">{{ t('language') }}</legend>
+
+        <div class="segments">
+          @for (entry of languages; track entry.id) {
+            <label>
+              <input type="radio" name="profile-language" [id]="'profile-language-' + entry.id" [value]="entry.id" [checked]="language.current() === entry.id" (change)="chooseLanguage(entry.id)" />
+              <span>{{ entry.name }}</span>
+            </label>
+          }
+        </div>
+      </fieldset>
+    </section>
+
+    <section class="setting-row" aria-labelledby="profile-appearance-title">
+      <div>
+        <h3 id="profile-appearance-title">{{ t('profile.appearance') }}</h3>
+        <p class="setting-description">{{ t('profile.appearanceDescription') }}</p>
+      </div>
+
+      <fieldset class="setting-control" [disabled]="!interactive()">
+        <legend class="visually-hidden">{{ t('profile.appearance') }}</legend>
+
+        <div class="segments">
+          <label>
+            <input type="radio" name="profile-theme" id="profile-theme-light" value="light" [checked]="!theme.dark()" (change)="chooseTheme('light')" />
+            <span>{{ t('profile.light') }}</span>
+          </label>
+
+          <label>
+            <input type="radio" name="profile-theme" id="profile-theme-dark" value="dark" [checked]="theme.dark()" (change)="chooseTheme('dark')" />
+            <span>{{ t('profile.dark') }}</span>
+          </label>
+        </div>
+      </fieldset>
+    </section>
+
+    <section class="setting-row" aria-labelledby="profile-password-title">
+      <div>
+        <h3 id="profile-password-title">{{ t('profile.password') }}</h3>
+        <p class="setting-description">{{ t('profile.passwordDescription') }}</p>
       </div>
 
       <button tuiButton appearance="secondary" size="m" type="button" id="profile-change-password" [disabled]="!interactive()" (click)="openPasswordDialog()">
-        <span class="icon icon-key-round" aria-hidden="true"></span>
         {{ t('auth.changePassword') }}
       </button>
-    </section>
-
-    <section class="panel" aria-labelledby="profile-preferences-title">
-      <h2 class="panel-title" id="profile-preferences-title">{{ t('profile.preferences') }}</h2>
-
-      <div class="form">
-        @if (preferenceError()) {
-          <div class="message message-danger" id="profile-preference-error" role="alert">
-            <span class="icon icon-circle-alert" aria-hidden="true"></span>
-            <div class="message-body">{{ t(preferenceError()) }}</div>
-          </div>
-        }
-
-        <div class="field">
-          <label for="profile-language">{{ t('language') }}</label>
-
-          <select class="input" id="profile-language" [value]="language.current()" [disabled]="!interactive()" (change)="chooseLanguage($event)">
-            @for (entry of languages; track entry.id) {
-              <option [value]="entry.id">{{ entry.name }}</option>
-            }
-          </select>
-        </div>
-
-        <div class="switch-row">
-          <span class="field-label" id="profile-dark-label">{{ t('shell.darkMode') }}</span>
-
-          <button
-            class="switch"
-            id="profile-dark-mode"
-            type="button"
-            role="switch"
-            aria-labelledby="profile-dark-label"
-            [attr.aria-checked]="theme.dark()"
-            [disabled]="!interactive()"
-            (click)="toggleDark()"
-          ></button>
-        </div>
-      </div>
     </section>
   }
 

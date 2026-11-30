@@ -28,7 +28,7 @@ export class ThemeService {
     await this.choose(this.dark() ? 'light' : 'dark');
   }
 
-  private async choose(theme: ThemePreference): Promise<void> {
+  async choose(theme: ThemePreference): Promise<void> {
     const user = this.auth.user();
     this.preference.set(theme);
     this.apply(theme);

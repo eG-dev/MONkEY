@@ -17,6 +17,7 @@ import { ModalDialog } from '../modal-dialog/modal-dialog';
   imports: [FormsModule, TuiButton, TranslocoDirective, ModalDialog],
   templateUrl: './account-members.html',
   styleUrl: './account-members.scss',
+  host: { '[hidden]': '!visible()' },
 })
 export class AccountMembers {
   readonly account = input.required<SharedAccount>();
@@ -26,6 +27,7 @@ export class AccountMembers {
 
   protected readonly rows = signal<{ member: UserAccount; accountIds: string[] }[]>([]);
   protected readonly assignedMembers = computed(() => this.rows().filter((row) => row.accountIds.includes(this.account().id)));
+  protected readonly visible = computed(() => this.auth.isManager() && (!!this.error() || this.rows().length > 0));
   protected readonly loading = signal(true);
   protected readonly error = signal('');
   protected readonly interactive = signal(false);

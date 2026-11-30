@@ -1,20 +1,18 @@
 .profile {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18.75rem), 35rem));
-  gap: var(--space-7);
-  align-items: start;
+  max-width: 47.5rem;
 }
 
 .profile-identity {
   display: flex;
   align-items: center;
-  gap: var(--space-4);
-  margin-bottom: var(--space-5);
+  gap: var(--space-5);
+  padding: var(--space-5) 0 var(--space-7);
 }
 
 .profile-identity-content {
   display: grid;
-  gap: var(--space-1);
+  gap: var(--space-2);
   min-width: 0;
 }
 
@@ -22,17 +20,72 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-3);
+  gap: var(--space-2) var(--space-3);
 
-  h3 {
+  h2 {
     margin: 0;
     overflow-wrap: anywhere;
-    font: var(--type-body-lg);
-    font-weight: var(--weight-medium);
+    font: var(--type-h2);
   }
 }
 
 .profile-identity-username {
   color: var(--text-secondary);
-  font: var(--type-caption);
+}
+
+.setting-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-5);
+  padding: var(--space-5) 0;
+  border-top: 1px solid var(--border-subtle);
+
+  h3 {
+    margin: 0;
+    font: var(--type-h3);
+  }
+}
+
+.setting-description {
+  margin: var(--space-2) 0 0;
+  color: var(--text-secondary);
+}
+
+.setting-control {
+  min-width: 15rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+
+  .segments {
+    justify-content: flex-end;
+
+    label {
+      min-width: 6.5rem;
+    }
+  }
+}
+
+@media (max-width: 599px) {
+  .profile-identity {
+    flex-wrap: wrap;
+  }
+
+  .setting-row {
+    grid-template-columns: 1fr;
+  }
+
+  .setting-control {
+    min-width: 0;
+    width: 100%;
+
+    .segments {
+      justify-content: stretch;
+
+      label {
+        flex: 1;
+      }
+    }
+  }
 }

@@ -30,7 +30,6 @@ for (const role of ['Manager', 'Member'] as const) {
     const confirmation = page.locator('#profile-confirm-password');
     const confirmationError = page.locator('#profile-confirm-password-error');
     const submit = page.locator('#profile-password-submit');
-    const icon = trigger.locator('.icon-key-round');
     let passwordWrites = 0;
 
     page.on('request', (request) => {
@@ -40,8 +39,7 @@ for (const role of ['Manager', 'Member'] as const) {
     });
 
     await expect(trigger).toHaveAccessibleName('Change password');
-    await expect(icon).toBeVisible();
-    expect(await icon.evaluate((element) => getComputedStyle(element, '::before').content)).not.toBe('none');
+    await expect(trigger).toBeEnabled();
     await trigger.focus();
     await page.keyboard.press('Enter');
 
@@ -93,7 +91,7 @@ for (const role of ['Manager', 'Member'] as const) {
       (response) => new URL(response.url()).pathname === '/api/auth/theme' && response.request().method() === 'PUT',
     );
 
-    await page.locator('#profile-dark-mode').click();
+    await page.getByRole('radio', { name: 'Dark' }).check({ force: true });
 
     expect((await themeSaved).status()).toBe(204);
     await expect(page.locator('html')).toHaveAttribute('tuiTheme', 'dark');

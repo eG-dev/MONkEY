@@ -1,6 +1,6 @@
 <mxfile host="65bd71144e">
     <diagram id="accounts-overview" name="Accounts overview">
-        <mxGraphModel dx="983" dy="798" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="2640" pageHeight="1160" background="#FFFFFF" math="0" shadow="0">
+        <mxGraphModel dx="610" dy="498" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="2640" pageHeight="1160" background="#FFFFFF" math="0" shadow="0">
             <root>
                 <mxCell id="0"/>
                 <mxCell id="1" parent="0"/>
@@ -29,7 +29,7 @@
                     <mxGeometry height="44" width="296" x="640" y="352" as="geometry"/>
                 </mxCell>
                 <mxCell id="undefined-10" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=16;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;fontSize=13;align=left;spacingLeft=8;strokeColor=none;" value="&lt;font color=&quot;#00732F&quot;&gt;+5.00 EUR&lt;/font&gt; monthly&lt;br&gt;&lt;font color=&quot;#666666&quot;&gt;Credited 1 Oct&lt;/font&gt;" vertex="1">
-                    <mxGeometry height="40" width="296" x="640" y="400" as="geometry"/>
+                    <mxGeometry height="40" width="296" x="640" y="427.5" as="geometry"/>
                 </mxCell>
                 <mxCell id="undefined-11" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=16;fillColor=#FFFFFF;strokeColor=#666666;strokeColor=#666666;" value="" vertex="1">
                     <mxGeometry height="225" width="328" x="976" y="260" as="geometry"/>
@@ -47,7 +47,7 @@
                     <mxGeometry height="44" width="296" x="992" y="352" as="geometry"/>
                 </mxCell>
                 <mxCell id="undefined-16" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=16;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;fontSize=13;align=left;spacingLeft=8;strokeColor=none;" value="&lt;font color=&quot;#00732F&quot;&gt;+5.00 EUR&lt;/font&gt; monthly&lt;br&gt;&lt;font color=&quot;#666666&quot;&gt;Credited 1 Oct&lt;/font&gt;" vertex="1">
-                    <mxGeometry height="40" width="296" x="992" y="400" as="geometry"/>
+                    <mxGeometry height="40" width="296" x="992" y="427.5" as="geometry"/>
                 </mxCell>
                 <mxCell id="undefined-17" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=16;fillColor=#FFFFFF;strokeColor=#666666;strokeColor=#666666;" value="" vertex="1">
                     <mxGeometry height="225" width="328" x="1328" y="260" as="geometry"/>
@@ -65,7 +65,7 @@
                     <mxGeometry height="44" width="296" x="1344" y="352" as="geometry"/>
                 </mxCell>
                 <mxCell id="undefined-22" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=16;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;fontSize=13;align=left;spacingLeft=8;strokeColor=none;" value="No monthly allowance" vertex="1">
-                    <mxGeometry height="30" width="296" x="1344" y="406" as="geometry"/>
+                    <mxGeometry height="30" width="296" x="1344" y="427.5" as="geometry"/>
                 </mxCell>
                 <mxCell id="undefined-23" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=16;fillColor=#FFFFFF;strokeColor=#666666;strokeColor=#666666;" value="" vertex="1">
                     <mxGeometry height="225" width="328" x="1680" y="260" as="geometry"/>
@@ -78,6 +78,9 @@
                 </mxCell>
                 <mxCell id="badge-ben-uninitialized" parent="1" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=13;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;" value="Not initialized" vertex="1">
                     <mxGeometry height="26" width="130" x="1862" y="279" as="geometry"/>
+                </mxCell>
+                <mxCell id="hint-ben-uninitialized" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=13;fillColor=#f5f5f5;strokeColor=none;fontColor=#666666;align=left;spacingLeft=8;" value="Set the opening balance to initialize this account first." vertex="1">
+                    <mxGeometry height="36" width="296" x="1696" y="427.5" as="geometry"/>
                 </mxCell>
                 <mxCell id="undefined-29" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=16;fillColor=#FFFFFF;strokeColor=#666666;strokeColor=#666666;" value="" vertex="1">
                     <mxGeometry height="225" width="328" x="624" y="509" as="geometry"/>
@@ -95,7 +98,7 @@
                     <mxGeometry height="44" width="296" x="640" y="601" as="geometry"/>
                 </mxCell>
                 <mxCell id="undefined-34" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=16;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;fontSize=13;align=left;spacingLeft=8;strokeColor=none;" value="&lt;font color=&quot;#00732F&quot;&gt;+10.00 EUR&lt;/font&gt; monthly&lt;br&gt;&lt;font color=&quot;#666666&quot;&gt;Credited 1 Oct&lt;/font&gt;" vertex="1">
-                    <mxGeometry height="40" width="296" x="640" y="649" as="geometry"/>
+                    <mxGeometry height="40" width="296" x="640" y="680" as="geometry"/>
                 </mxCell>
                 <mxCell id="undefined-35" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=16;fillColor=#FFFFFF;strokeColor=#666666;strokeColor=#666666;" value="" vertex="1">
                     <mxGeometry height="225" width="328" x="976" y="509" as="geometry"/>
@@ -116,7 +119,7 @@
                     <mxGeometry height="44" width="296" x="992" y="601" as="geometry"/>
                 </mxCell>
                 <mxCell id="undefined-40" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=16;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;fontSize=13;align=left;spacingLeft=8;strokeColor=none;" value="&lt;font color=&quot;#00732F&quot;&gt;+2.50 EUR&lt;/font&gt; monthly&lt;br&gt;&lt;font color=&quot;#666666&quot;&gt;Next credit 1 Nov&lt;/font&gt;" vertex="1">
-                    <mxGeometry height="40" width="296" x="992" y="649" as="geometry"/>
+                    <mxGeometry height="40" width="296" x="992" y="680" as="geometry"/>
                 </mxCell>
                 <mxCell id="undefined-41" parent="1" style="shape=note;whiteSpace=wrap;html=1;size=20;fillColor=#fff2cc;strokeColor=#d6b656;fontColor=#000000;fontFamily=Helvetica;fontSize=14;align=left;verticalAlign=middle;spacing=16;" value="&lt;b&gt;[role: manager]&lt;/b&gt;&lt;br&gt;Can open Accounts.&lt;br&gt;&lt;br&gt;&lt;b&gt;[role: member]&lt;/b&gt;&lt;br&gt;See assigned active accounts only, read-only." vertex="1">
                     <mxGeometry height="125" width="480" x="2140" y="311.5" as="geometry"/>
@@ -124,7 +127,7 @@
                 <mxCell id="undefined-42" parent="1" style="shape=note;whiteSpace=wrap;html=1;size=20;fillColor=#fff2cc;strokeColor=#d6b656;fontColor=#000000;fontFamily=Helvetica;fontSize=14;align=left;verticalAlign=middle;spacing=16;" value="Cards wrap and open account details. Cards do not list assigned Members; the Accounts view shows them. Include loading, empty and error states.&lt;br&gt;&lt;br&gt;&lt;b&gt;[device: phone]&lt;/b&gt;&lt;br&gt;One full-width card per row." vertex="1">
                     <mxGeometry height="190" width="480" x="20" y="277.5" as="geometry"/>
                 </mxCell>
-                <mxCell id="undefined-43" parent="1" style="shape=note;whiteSpace=wrap;html=1;size=20;fillColor=#fff2cc;strokeColor=#d6b656;fontColor=#000000;fontFamily=Helvetica;fontSize=14;align=left;verticalAlign=middle;spacing=16;" value="Special-state badges sit in the upper-right corner.&lt;br&gt;&lt;br&gt;&lt;b&gt;[state: uninitialized]&lt;/b&gt;&lt;br&gt;Show only the identity and Not initialized badge; hide balance and allowance." vertex="1">
+                <mxCell id="undefined-43" parent="1" style="shape=note;whiteSpace=wrap;html=1;size=20;fillColor=#fff2cc;strokeColor=#d6b656;fontColor=#000000;fontFamily=Helvetica;fontSize=14;align=left;verticalAlign=middle;spacing=16;" value="Special-state badges sit in the upper-right corner.&lt;br&gt;&lt;br&gt;&lt;b&gt;[state: uninitialized]&lt;/b&gt;&lt;br&gt;Show the identity and the Not initialized badge; hide balance and allowance. The hint to initialize the account first sits at the card bottom." vertex="1">
                     <mxGeometry height="130" width="480" x="2140" y="160" as="geometry"/>
                 </mxCell>
                 <mxCell id="undefined-44" parent="1" style="shape=note;whiteSpace=wrap;html=1;size=20;fillColor=#fff2cc;strokeColor=#d6b656;fontColor=#000000;fontFamily=Helvetica;fontSize=14;align=left;verticalAlign=middle;spacing=16;" value="Show credit information on a second row when applicable.&lt;br&gt;&lt;br&gt;&lt;b&gt;[role: manager]&lt;/b&gt;&lt;br&gt;Show failure status." vertex="1">
