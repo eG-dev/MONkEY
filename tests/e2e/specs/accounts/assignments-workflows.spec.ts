@@ -11,6 +11,24 @@ import { createMember } from "../../helpers/accounts";
 
 test.use({ ignoreHTTPSErrors: true });
 
+test("account details hide the Members pane while the application has no Members", async ({
+  page,
+  request,
+  instance,
+}) => {
+  const manager = bootstrapManager(instance);
+  await login(request, manager);
+  const accountResponse = await csrfWrite(request, "POST", "/api/accounts", {
+    name: "Solo account",
+  });
+  const account = await accountResponse.json();
+
+  await signIn(page, manager, `/accounts/${account.id}`);
+  await expect(page.getByRole("heading", { name: "Solo account" })).toBeVisible();
+  await expect(page.locator("app-account-members")).toBeHidden();
+  await expect(page.locator("#account-details-members-panel")).toBeHidden();
+});
+
 test("managers manage assigned Members from account details while Members cannot see the pane", async ({
   page,
   request,
