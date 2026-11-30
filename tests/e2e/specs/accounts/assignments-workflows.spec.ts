@@ -302,17 +302,22 @@ test("German assignment dialog remains usable in dark mode", async ({
   const account = await accountResponse.json();
   const member = await createUser(request, "leser", "Leser", "Member");
 
-  expect(
-    (
-      await csrfWrite(request, "PUT", "/api/auth/language", { language: "de" })
-    ).status(),
-  ).toBe(204);
-  expect(
-    (
-      await csrfWrite(request, "PUT", "/api/auth/theme", { theme: "dark" })
-    ).status(),
-  ).toBe(204);
   await signIn(page, manager, `/accounts/${account.id}`);
+  expect(
+    (
+      await csrfWrite(page.request, "PUT", "/api/auth/language", {
+        language: "de",
+      })
+    ).status(),
+  ).toBe(204);
+  expect(
+    (
+      await csrfWrite(page.request, "PUT", "/api/auth/theme", {
+        theme: "dark",
+      })
+    ).status(),
+  ).toBe(204);
+  await page.reload();
 
   await expect(page.locator("#account-details-members-title")).toHaveText(
     "Mitglieder",

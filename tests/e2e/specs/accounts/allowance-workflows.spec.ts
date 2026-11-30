@@ -160,7 +160,7 @@ test('manager schedules allowance changes and members read them without ledger c
 
   await page.goto('/accounts');
 
-  await expect(page.getByTestId('account-row-allowance')).toHaveText('No monthly allowance');
+  await expect(page.getByTestId('account-row-link')).toContainText('No monthly allowance');
   const overview = await page.goto('/');
 
   expect(await overview!.text()).toContain(`monthly from ${month}`);

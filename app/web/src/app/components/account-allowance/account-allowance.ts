@@ -1,4 +1,4 @@
-import { afterNextRender, Component, effect, inject, input, output, signal } from '@angular/core';
+import { afterNextRender, Component, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { TuiButton } from '@taiga-ui/core';
 import { TranslocoDirective } from '@jsverse/transloco';
@@ -47,7 +47,7 @@ export class AccountAllowance {
       const id = this.account().id;
 
       if (this.interactive()) {
-        void this.load(id);
+        untracked(() => void this.load(id));
       }
     });
   }

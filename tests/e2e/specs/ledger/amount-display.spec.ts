@@ -64,9 +64,9 @@ test('whole amounts omit zero cents while fractional and large amounts stay exac
   await page.locator('#overview-manage-accounts').click();
 
   for (const sample of accounts) {
-    const row = page.getByTestId('account-row').filter({ has: page.getByRole('link', { name: sample.name, exact: true }) });
+    const row = page.getByTestId('account-row').filter({ has: page.getByText(sample.name, { exact: true }) });
 
-    await expect(row.locator('td.numeric').first()).toHaveText(sample.expected);
+    await expect(row.locator('.row-cell-meta > span').first()).toHaveText(sample.expected);
   }
 
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
