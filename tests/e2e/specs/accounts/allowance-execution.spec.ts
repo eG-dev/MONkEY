@@ -159,8 +159,8 @@ test('hosted allowance worker resumes interrupted credits after a crash without 
 
   await page.goto('/accounts');
 
-  await expect(page.locator('#accounts-table thead th')).toHaveText(['Account name', 'Balance', 'Monthly allowance', 'Status', 'Actions']);
-  await expect(page.getByTestId('account-row-allowance')).toHaveText('+1.25 € per month');
+  await expect(page.locator('#accounts-table thead th')).toHaveText(['Account name', 'Members', 'Actions']);
+  await expect(page.getByTestId('account-row-link')).toContainText('Receives +1.25 € monthly');
 
   await page.goto(`/accounts/${account.id}`);
 
@@ -465,9 +465,9 @@ for (const activeAllowance of [false, true]) {
     });
 
     if (activeAllowance) {
-      for (const [theme, color] of [
-        ['light', 'rgb(196, 53, 43)'],
-        ['dark', 'rgb(255, 107, 96)'],
+      for (const [theme, color, badgeColor] of [
+        ['light', 'rgb(196, 53, 43)', 'rgb(198, 40, 40)'],
+        ['dark', 'rgb(255, 107, 96)', 'rgb(255, 138, 128)'],
       ]) {
         expect((await csrfWrite(request, 'PUT', '/api/auth/theme', { theme })).status()).toBe(204);
 
@@ -478,7 +478,7 @@ for (const activeAllowance of [false, true]) {
         await expect(page.getByTestId('card-allowance-execution')).toHaveText(
           `Credit for ${state.outstandingExecution.businessMonth} failed. Automatic retry pending.`,
         );
-        await expect(page.getByTestId('account-card-status')).toHaveCSS('color', color);
+        await expect(page.getByTestId('account-card-status')).toHaveCSS('color', badgeColor);
         await expect(page.getByTestId('card-allowance-execution')).toHaveCSS('color', color);
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
         await page.screenshot({ path: test.info().outputPath(`overview-failed-${theme}.png`), fullPage: true });
@@ -529,7 +529,7 @@ for (const activeAllowance of [false, true]) {
 
         expect(await memberOverview!.text()).toContain('Credit run failed');
         await expect(memberPage.getByTestId('account-card-status')).toHaveText('Credit run failed');
-        await expect(memberPage.getByTestId('account-card-status')).toHaveCSS('color', 'rgb(196, 53, 43)');
+        await expect(memberPage.getByTestId('account-card-status')).toHaveCSS('color', 'rgb(198, 40, 40)');
         await expect(memberPage.getByTestId('card-allowance-execution')).toHaveText(failureText);
         await expect(memberPage.getByTestId('card-allowance-execution')).toHaveCSS('color', 'rgb(196, 53, 43)');
         await expect(memberPage.locator('#account-details-credit-attempt')).toHaveCount(0);
