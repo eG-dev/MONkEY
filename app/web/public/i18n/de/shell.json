@@ -81,8 +81,13 @@
     "askManager": "Dir sind keine aktiven Konten zugewiesen. Bitte einen Manager, wenn du Zugriff auf ein Konto brauchst."
   },
   "profile": {
-    "account": "Konto",
-    "preferences": "Einstellungen",
+    "languageDescription": "Gilt für die gesamte Anwendung",
+    "appearance": "Darstellung",
+    "appearanceDescription": "Helle oder dunkle Anzeige",
+    "light": "Hell",
+    "dark": "Dunkel",
+    "password": "Passwort",
+    "passwordDescription": "Ändere dein Anmeldepasswort",
     "sessionsEnd": "Nach der Änderung enden alle Sitzungen; anschließend mit dem neuen Passwort erneut anmelden."
   },
   "users": {
@@ -219,6 +224,7 @@
     "empty": "Noch keine Konten",
     "balance": "Kontostand",
     "uninitialized": "Nicht initialisiert",
+    "uninitializedHint": "Lege zuerst den Anfangsbestand fest, um dieses Konto zu initialisieren.",
     "openingTitle": "Eröffnungsbetrag",
     "openingIntro": "Dieses Konto hat noch keinen Eröffnungsbetrag. Einmalig buchen, um das Konto zu starten.",
     "openingHint": "Darf negativ sein. Höchstens zwei Nachkommastellen.",

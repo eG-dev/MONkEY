@@ -111,6 +111,8 @@
                   {{ t('accounts.noAllowance') }}
                 }
               </span>
+            } @else {
+              <span class="card-allowance muted" data-testid="card-uninitialized-hint">{{ t('accounts.uninitializedHint') }}</span>
             }
           </a>
         </li>

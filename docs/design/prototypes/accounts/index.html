@@ -39,8 +39,8 @@
         <div class="page-header">
           <h1 class="page-title" x-text="Proto.t('accounts')"></h1>
           <div class="page-actions">
-            <label class="visually-hidden" for="member-filter" x-text="Proto.t('filterByMember')"></label>
-            <select class="select" id="member-filter" x-model="selectedMember">
+            <label class="visually-hidden" for="member-filter" x-show="showMembers" x-text="Proto.t('filterByMember')"></label>
+            <select class="select" id="member-filter" x-show="showMembers" x-model="selectedMember">
               <option value="all" x-text="Proto.t('allMembers')"></option>
               <template x-for="member in members" :key="member.id"><option :value="member.id" x-text="memberName(member)"></option></template>
             </select>
@@ -49,8 +49,8 @@
         </div>
         <div class="table-wrap">
           <table class="table account-table">
-            <colgroup><col><col class="members-column"><col class="actions-column"></colgroup>
-            <thead><tr><th x-text="Proto.t('account')"></th><th x-text="Proto.t('members')"></th><th><span class="visually-hidden" x-text="Proto.t('actions')"></span></th></tr></thead>
+            <colgroup><col><template x-if="showMembers"><col class="members-column"></template><col class="actions-column"></colgroup>
+            <thead><tr><th x-text="Proto.t('account')"></th><template x-if="showMembers"><th x-text="Proto.t('members')"></th></template><th><span class="visually-hidden" x-text="Proto.t('actions')"></span></th></tr></thead>
             <tbody>
               <template x-for="account in accounts" :key="account.id">
                 <tr class="clickable" @click="openRow($event, account.id)">
@@ -62,12 +62,12 @@
                           <template x-if="Proto.balance(account) === null"><span class="badge"><svg class="icon" x-icon="info"></svg><span x-text="Proto.t('notInitialized')"></span></span></template>
                           <template x-if="failedCredit(account)"><span class="badge badge-danger"><svg class="icon" x-icon="error"></svg><span x-text="Proto.t('creditRunFailed')"></span></span></template>
                         </span>
-                        <span class="row-cell-meta"><template x-if="Proto.balance(account) !== null"><span x-amount="Proto.balance(account)"></span></template><template x-if="Proto.allowanceStatus(account).configured"><span><span x-text="`${Proto.t('receives')} `"></span><span x-amount="Proto.allowanceStatus(account).amount"></span><span x-text="` ${Proto.t('monthly')}`"></span></span></template><template x-if="!Proto.allowanceStatus(account).configured"><span x-text="Proto.t('noAllowance')"></span></template>
+                        <span class="row-cell-meta"><template x-if="Proto.balance(account) !== null"><span x-amount="Proto.balance(account)"></span></template><template x-if="Proto.allowanceStatus(account).configured"><span><span x-text="`${Proto.t('receives')} `"></span><span x-amount="Proto.allowanceStatus(account).amount"></span><span x-text="` ${Proto.t('monthly')}`"></span></span></template><template x-if="Proto.balance(account) === null"><span x-text="Proto.t('uninitializedHint')"></span></template><template x-if="Proto.balance(account) !== null && !Proto.allowanceStatus(account).configured"><span x-text="Proto.t('noAllowance')"></span></template>
                         </span>
                       </span>
                     </a>
                   </td>
-                  <td class="account-members" x-text="memberSummary(account)"></td>
+                  <template x-if="showMembers"><td class="account-members" x-text="memberSummary(account)"></td></template>
                   <td class="actions-cell"><a class="icon-button" :href="`../account-details/index.html?account=${encodeURIComponent(account.id)}`" :aria-label="Proto.t('openNamed', { name: account.name })" :title="Proto.t('openNamed', { name: account.name })"><svg x-icon="right"></svg></a></td>
                 </tr>
               </template>

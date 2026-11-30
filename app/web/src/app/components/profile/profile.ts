@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { TuiButton } from '@taiga-ui/core';
 import { TranslocoDirective } from '@jsverse/transloco';
 
+import { ThemePreference } from '../../models/authentication/theme-preference';
 import { AuthenticationService } from '../../services/authentication/authentication.service';
 import { LanguageService } from '../../services/language/language.service';
 import { ThemeService } from '../../services/theme/theme.service';
@@ -41,16 +42,14 @@ export class Profile {
     afterNextRender(() => this.interactive.set(true));
   }
 
-  protected async chooseLanguage(event: Event): Promise<void> {
-    const value = (event.target as HTMLSelectElement).value;
-
+  protected async chooseLanguage(value: string): Promise<void> {
     if (isLanguage(value)) {
       await this.savePreference(() => this.language.choose(value));
     }
   }
 
-  protected async toggleDark(): Promise<void> {
-    await this.savePreference(() => this.theme.toggleDark());
+  protected async chooseTheme(value: ThemePreference): Promise<void> {
+    await this.savePreference(() => this.theme.choose(value));
   }
 
   protected openPasswordDialog(): void {

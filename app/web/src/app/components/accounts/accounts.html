@@ -12,6 +12,7 @@
       <h1 class="page-title" id="accounts-title">{{ t('accounts.title') }}</h1>
 
       <div class="page-actions">
+        @if (showMembers()) {
         <label class="member-filter">
           <span class="visually-hidden">{{ t('accounts.memberFilter') }}</span>
           <select
@@ -28,6 +29,7 @@
             }
           </select>
         </label>
+        }
 
         <button tuiButton appearance="primary" size="m" type="button" id="accounts-create" [disabled]="accountCreator.busy() || !interactive()" (click)="saved.set(''); accountCreator.open()">
           <span class="icon icon-plus" aria-hidden="true"></span>
@@ -72,13 +74,17 @@
         <table class="table stack-table" id="accounts-table">
           <colgroup>
             <col class="account-column" />
-            <col class="member-column" />
+            @if (showMembers()) {
+              <col class="member-column" />
+            }
             <col class="actions-column" />
           </colgroup>
           <thead>
             <tr>
               <th>{{ t('accounts.name') }}</th>
-              <th>{{ t('accounts.members') }}</th>
+              @if (showMembers()) {
+                <th>{{ t('accounts.members') }}</th>
+              }
               <th>
                 <span class="visually-hidden">{{ t('accounts.actions') }}</span>
               </th>
@@ -118,7 +124,9 @@
                             {{ account.balance | currencyAmount: language.locale() : account.currency : true }}
                           </span>
                         }
-                        @if (account.allowance.current?.enabled && account.allowance.current?.amount; as amount) {
+                        @if (account.balance === null) {
+                          <span>{{ t('accounts.uninitializedHint') }}</span>
+                        } @else if (account.allowance.current?.enabled && account.allowance.current?.amount; as amount) {
                           <span>
                             {{ t('accounts.receives') }}
                             <span class="amount-positive">{{ amount | currencyAmount: language.locale() : account.currency : true }}</span>
@@ -131,17 +139,19 @@
                     </span>
                   </a>
                 </td>
-                <td class="members">
-                  @if (membersLoading()) {
-                    <span class="muted">{{ t('accounts.membersLoading') }}</span>
-                  } @else if (membersError()) {
-                    <span class="muted">{{ t('accounts.membersUnavailable') }}</span>
-                  } @else if (memberNames(account).length) {
-                    <span>{{ memberNames(account).join(', ') }}</span>
-                  } @else {
-                    <span class="muted">{{ t('accounts.noAssignedMembers') }}</span>
-                  }
-                </td>
+                @if (showMembers()) {
+                  <td class="members">
+                    @if (membersLoading()) {
+                      <span class="muted">{{ t('accounts.membersLoading') }}</span>
+                    } @else if (membersError()) {
+                      <span class="muted">{{ t('accounts.membersUnavailable') }}</span>
+                    } @else if (memberNames(account).length) {
+                      <span>{{ memberNames(account).join(', ') }}</span>
+                    } @else {
+                      <span class="muted">{{ t('accounts.noAssignedMembers') }}</span>
+                    }
+                  </td>
+                }
                 <td class="row-actions actions-cell">
                   <a
                     tuiButton

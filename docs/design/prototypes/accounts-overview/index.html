@@ -12,7 +12,7 @@
     .card:hover { background: var(--surface-card-hover); box-shadow: var(--shadow-1); color: var(--text-primary); }
     .card-head { display: flex; align-items: center; gap: var(--space-5); }
     .card-name { font: var(--type-h2); overflow-wrap: anywhere; }
-    .card { align-content: start; }
+    .card { align-content: space-between; }
     .card-badges { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-2); align-self: flex-start; margin-inline-start: auto; }
     .card-body { display: grid; gap: var(--space-4); }
     .card-balance-group { display: grid; gap: var(--space-2); text-align: end; }
@@ -63,6 +63,7 @@
                       <template x-if="creditFailed(account)"><span class="badge badge-danger"><svg class="icon" x-icon="error"></svg><span x-text="Proto.t('creditFailed')"></span></span></template>
                     </span>
                   </span>
+                  <template x-if="Proto.balance(account) === null"><span class="card-allowance muted" x-text="Proto.t('uninitializedHint')"></span></template>
                   <template x-if="Proto.balance(account) !== null">
                   <span class="card-body">
                   <span class="card-balance-group">

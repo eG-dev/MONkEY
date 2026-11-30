@@ -69,6 +69,9 @@ function accountDetails() {
     get memberLoadFailed() {
       return this.state === 'members-error';
     },
+    get membersPanelVisible() {
+      return this.memberLoadFailed || this.memberLoading || (this.state !== 'no-members' && Proto.data.users.some(user => user.role === 'Member'));
+    },
     memberName(user) {
       const duplicate = Proto.data.users.some(other => other.role === 'Member'
         && other.id !== user.id

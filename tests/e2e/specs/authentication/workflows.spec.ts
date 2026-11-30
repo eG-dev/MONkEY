@@ -51,15 +51,13 @@ test('manager browser login, theme preference, and logout survive SSR', async ({
 
   await expect(page.locator('#administration-title')).toHaveText('Administration');
   await expect(page.locator('.profile-identity-title .badge')).toHaveText('Manager');
-  await expect(page.locator('#profile-dark-mode')).toHaveRole('switch');
-  await expect(page.locator('#profile-dark-mode')).toHaveAccessibleName('Dark mode');
-  await expect(page.locator('#profile-dark-mode')).toHaveAttribute('aria-checked', 'false');
+  await expect(page.locator('#profile-theme-light')).toBeChecked();
+  await expect(page.getByRole('radio', { name: 'Light' })).toBeVisible();
 
-  const panel = page.getByRole('region', { name: 'Preferences', exact: true });
+  const panel = page.locator('.setting-row').first();
   const passwordButton = page.locator('#profile-change-password');
 
-  await expect(panel).toHaveCSS('border-top-width', '0px');
-  await expect(panel).toHaveCSS('background-color', 'rgb(245, 245, 245)');
+  await expect(panel).toHaveCSS('border-top-width', '1px');
   await expect(passwordButton).toHaveCSS('background-color', 'rgb(235, 235, 235)');
   await passwordButton.click();
 
@@ -74,7 +72,7 @@ test('manager browser login, theme preference, and logout survive SSR', async ({
     (response) => new URL(response.url()).pathname === '/api/auth/theme' && response.request().method() === 'PUT',
   );
 
-  await page.locator('#profile-dark-mode').click();
+  await page.getByRole('radio', { name: 'Dark' }).check({ force: true });
 
   expect((await themeSaved).status()).toBe(204);
   await expect(page.locator('html')).toHaveAttribute('tuiTheme', 'dark');
@@ -83,9 +81,7 @@ test('manager browser login, theme preference, and logout survive SSR', async ({
 
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await expect(page.locator('html')).toHaveAttribute('tuiTheme', 'dark');
-  await expect(page.locator('#profile-dark-mode')).toHaveAccessibleName('Dark mode');
-  await expect(page.locator('#profile-dark-mode')).toHaveAttribute('aria-checked', 'true');
-  await expect(panel).toHaveCSS('background-color', 'rgb(30, 30, 30)');
+  await expect(page.locator('#profile-theme-dark')).toBeChecked();
   await expect(passwordButton).toHaveCSS('background-color', 'rgb(51, 51, 51)');
 
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);

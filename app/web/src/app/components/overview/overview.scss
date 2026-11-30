@@ -27,6 +27,7 @@
 .card {
   display: grid;
   gap: var(--space-4);
+  align-content: space-between;
   height: 100%;
   padding: var(--space-5);
   border: 0;
@@ -95,7 +96,7 @@
 
 .allowance-execution {
   display: block;
-  margin-top: var(--space-1);
+  margin-top: var(--space-2);
   color: var(--text-dimmed);
 }
 
