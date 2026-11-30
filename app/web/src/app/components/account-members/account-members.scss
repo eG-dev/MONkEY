@@ -3,6 +3,10 @@
   min-width: 0;
 }
 
+:host([hidden]) {
+  display: none;
+}
+
 .panel-title {
   margin-bottom: 0;
   font: var(--type-caption);
