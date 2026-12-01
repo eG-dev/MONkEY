@@ -13,6 +13,7 @@ public enum LedgerError
     IdempotencyConflict,
     BalanceOverflow,
     InvalidPageSize,
+    InvalidHistorySource,
     InvalidCursor,
     TransactionHistoryExpired,
     HistoryRetentionChanged

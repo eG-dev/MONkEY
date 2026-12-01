@@ -1,8 +1,7 @@
-import { Component, inject, input, output } from '@angular/core';
+import { Component, computed, inject, input, output } from '@angular/core';
 import { TuiButton } from '@taiga-ui/core';
 import { TranslocoDirective } from '@jsverse/transloco';
 
-import { AllowanceExecution } from '../../models/accounts/allowance-execution';
 import { SharedAccount } from '../../models/accounts/shared-account';
 import { AuthenticationService } from '../../services/authentication/authentication.service';
 import { LanguageService } from '../../services/language/language.service';
@@ -21,6 +20,7 @@ export class AccountCreditRuns {
   readonly retry = output<void>();
   protected readonly auth = inject(AuthenticationService);
   protected readonly language = inject(LanguageService);
+  protected readonly outstanding = computed(() => this.view().state?.recentExecutions.filter((credit) => credit.status !== 'credited') ?? []);
 
   protected timestamp(value: string): string {
     return new Intl.DateTimeFormat(this.language.locale(), {
@@ -28,21 +28,5 @@ export class AccountCreditRuns {
       timeStyle: 'short',
       timeZone: this.view().state?.timezone ?? 'UTC',
     }).format(new Date(value));
-  }
-
-  protected isCatchUp(execution: AllowanceExecution): boolean {
-    if (!execution.creditedAtUtc) {
-      return false;
-    }
-
-    const parts = new Intl.DateTimeFormat('en-US', {
-      year: 'numeric',
-      month: '2-digit',
-      timeZone: this.view().state?.timezone ?? 'UTC',
-    }).formatToParts(new Date(execution.creditedAtUtc));
-    const year = parts.find((part) => part.type === 'year')?.value;
-    const month = parts.find((part) => part.type === 'month')?.value;
-
-    return execution.businessMonth !== `${year}-${month}`;
   }
 }

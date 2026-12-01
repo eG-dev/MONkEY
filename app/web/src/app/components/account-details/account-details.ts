@@ -1,4 +1,4 @@
-import { afterNextRender, Component, DestroyRef, effect, inject, signal, ViewChild } from '@angular/core';
+import { afterNextRender, Component, computed, DestroyRef, effect, ElementRef, inject, signal, ViewChild, viewChildren } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
@@ -20,6 +20,8 @@ import { ModalDialog } from '../modal-dialog/modal-dialog';
 import { AccountAvatar } from '../account-avatar/account-avatar';
 import { AccountCreditRuns } from '../account-credit-runs/account-credit-runs';
 import { AccountMembers } from '../account-members/account-members';
+
+type DetailsTab = 'overview' | 'bookings' | 'members';
 
 @Component({
   selector: 'app-account-details',
@@ -48,6 +50,7 @@ export class AccountDetails {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly parameters = toSignal(this.route.paramMap);
+  private readonly tabButtons = viewChildren<ElementRef<HTMLButtonElement>>('tabButton');
 
   protected readonly account = signal<SharedAccount | null>(null);
   protected readonly loading = signal(false);
@@ -81,6 +84,20 @@ export class AccountDetails {
   protected readonly historyPage = signal(0);
   protected readonly nextCursor = signal<string | null>(null);
   protected readonly allowanceView = signal<AllowancePanelView>({ state: null, loading: true, error: '' });
+  protected readonly membersVisible = signal(true);
+  protected readonly selectedTab = signal<DetailsTab>('overview');
+  protected readonly tabs = computed<DetailsTab[]>(() => [
+    'overview',
+    ...(this.account()?.balance !== null ? ['bookings' as const] : []),
+    ...(this.auth.isManager() && this.membersVisible() ? ['members' as const] : []),
+  ]);
+  protected readonly activeTab = computed(() => (this.tabs().includes(this.selectedTab()) ? this.selectedTab() : 'overview'));
+  protected readonly allowanceOnly = signal(false);
+  protected readonly historyTotal = signal(0);
+  protected readonly historyPageCount = computed(() => Math.ceil(this.historyTotal() / 10));
+  protected readonly hasFailedCredit = computed(() =>
+    this.allowanceView().state?.recentExecutions.some((execution) => execution.status === 'failed') ?? false,
+  );
 
   protected amount = '';
   protected comment = '';
@@ -90,6 +107,7 @@ export class AccountDetails {
   private transactionPayload = '';
   private historyPages: LedgerHistory[] = [];
   private loadedId: string | null = null;
+  private historyRevision = 0;
 
   constructor() {
     inject(DestroyRef).onDestroy(() => this.releaseImagePreview());
@@ -118,6 +136,42 @@ export class AccountDetails {
         void this.loadHistory();
       }
     });
+  }
+
+  protected selectTab(tab: DetailsTab, focus = false): void {
+    this.selectedTab.set(tab);
+
+    if (focus) {
+      this.tabButtons().find((button) => button.nativeElement.id === `account-details-tab-${tab}`)?.nativeElement.focus();
+    }
+  }
+
+  protected navigateTabs(event: KeyboardEvent, tab: DetailsTab): void {
+    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) {
+      return;
+    }
+
+    event.preventDefault();
+    const tabs = this.tabs();
+    const index = tabs.indexOf(tab);
+    const next = event.key === 'Home'
+      ? 0
+      : event.key === 'End'
+        ? tabs.length - 1
+        : (index + (event.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
+    this.selectTab(tabs[next], true);
+  }
+
+  protected toggleAllowanceOnly(): void {
+    if (!this.interactive() || this.historyLoading()) {
+      return;
+    }
+
+    this.allowanceOnly.update((value) => !value);
+    this.historyPages = [];
+    this.historyPage.set(0);
+    this.nextCursor.set(null);
+    void this.loadHistory();
   }
 
   protected openLifecycle(action: 'delete' | 'reactivate'): void {
@@ -467,6 +521,7 @@ export class AccountDetails {
       this.historyTimezone.set(cached.timezone);
       this.history.set(cached.entries);
       this.nextCursor.set(cached.nextCursor);
+      this.historyTotal.set(cached.totalCount);
       this.historyPage.set(page);
       this.historyError.set('');
     }
@@ -482,7 +537,12 @@ export class AccountDetails {
     void this.allowanceComponent?.load();
   }
 
+  protected retryHistory(): void {
+    void this.loadHistory();
+  }
+
   private async load(id: string): Promise<void> {
+    this.historyRevision++;
     this.account.set(null);
     this.allowanceView.set({ state: null, loading: true, error: '' });
     this.loading.set(true);
@@ -490,6 +550,10 @@ export class AccountDetails {
     this.historyError.set('');
     this.nextCursor.set(null);
     this.historyPage.set(0);
+    this.historyTotal.set(0);
+    this.selectedTab.set('overview');
+    this.allowanceOnly.set(false);
+    this.membersVisible.set(true);
     this.historyPages = [];
     this.error.set('');
     this.formError.set('');
@@ -547,6 +611,8 @@ export class AccountDetails {
       return;
     }
 
+    const revision = ++this.historyRevision;
+    const allowanceOnly = this.allowanceOnly();
     this.historyLoading.set(true);
     this.historyError.set('');
 
@@ -554,9 +620,9 @@ export class AccountDetails {
       let result: LedgerHistory;
 
       try {
-        result = await this.service.history(id, cursor);
+        result = await this.service.history(id, cursor, allowanceOnly);
       } catch (failure: unknown) {
-        if (!this.service.historyRetentionChanged(failure) || this.account()?.id !== id) {
+        if (!this.service.historyRetentionChanged(failure) || this.account()?.id !== id || revision !== this.historyRevision) {
           throw failure;
         }
 
@@ -566,13 +632,14 @@ export class AccountDetails {
         this.historyPage.set(0);
         cursor = null;
         page = 0;
-        result = await this.service.history(id, null);
+        result = await this.service.history(id, null, allowanceOnly);
       }
 
-      if (this.account()?.id === id) {
+      if (this.account()?.id === id && revision === this.historyRevision) {
         this.historyTimezone.set(result.timezone);
         this.history.set(result.entries);
         this.nextCursor.set(result.nextCursor);
+        this.historyTotal.set(result.totalCount);
         this.historyPage.set(page);
 
         if (page === 0 && cursor === null) {
@@ -582,11 +649,11 @@ export class AccountDetails {
         this.historyPages[page] = result;
       }
     } catch (failure: unknown) {
-      if (this.account()?.id === id) {
+      if (this.account()?.id === id && revision === this.historyRevision) {
         this.historyError.set(this.service.errorKey(failure));
       }
     } finally {
-      if (this.account()?.id === id) {
+      if (this.account()?.id === id && revision === this.historyRevision) {
         this.historyLoading.set(false);
       }
     }

@@ -99,6 +99,7 @@ test('shared scenario recovery, permissions and explicit disposable reset @deskt
 
     await signIn(page, manager, `/accounts/${accountId}`);
     await expect(page.locator('#account-details-balance')).toHaveText('+13.75 \u20ac');
+    await page.locator('#account-details-tab-bookings').click();
     await expect(page.getByTestId('ledger-entry').first()).toContainText('After recovery');
     await page.screenshot({ path: test.info().outputPath('recovered-account.png'), fullPage: true });
 

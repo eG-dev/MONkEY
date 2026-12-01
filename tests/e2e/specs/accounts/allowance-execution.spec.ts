@@ -87,36 +87,18 @@ test('hosted allowance worker resumes interrupted credits after a crash without 
 
   await expect(page.locator('#account-details-balance')).toHaveText('+13.75 €');
 
-  const timestamp = new Intl.DateTimeFormat('en-US', {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-    timeZone: state.timezone,
-  }).format(new Date(state.latestExecution.creditedAtUtc));
-
-  await expect(page.locator('#account-details-last-credit')).toHaveText(`+1.25 € credited on ${timestamp}`);
-  await expect(page.getByTestId('credit-run')).toHaveCount(3);
-  await expect(page.locator('#account-details-credit-outstanding')).toHaveCount(0);
   const panels = await page.evaluate(() => {
     const balance = document.getElementById('account-details-balance-label')!.closest('section')!.getBoundingClientRect();
     const allowance = document.getElementById('account-details-allowance-title')!.closest('section')!.getBoundingClientRect();
-    const credits = document.getElementById('account-details-credit-runs-title')!.closest('section')!.getBoundingClientRect();
-    const history = document.getElementById('account-details-history-title')!.closest('section')!.getBoundingClientRect();
 
-    return {
-      balanceTop: balance.top,
-      allowanceRight: allowance.right,
-      creditTop: credits.top,
-      creditLeft: credits.left,
-      creditBottom: credits.bottom,
-      historyTop: history.top,
-      historyLeft: history.left,
-    };
+    return { balanceBottom: balance.bottom, balanceLeft: balance.left, allowanceTop: allowance.top, allowanceLeft: allowance.left };
   });
 
-  expect(panels.creditLeft).toBeGreaterThan(panels.allowanceRight);
-  expect(panels.creditTop).toBeCloseTo(panels.balanceTop, 0);
-  expect(panels.historyTop).toBeGreaterThanOrEqual(panels.creditBottom);
-  expect(panels.historyLeft).toBeCloseTo(panels.creditLeft, 0);
+  expect(panels.allowanceTop).toBeGreaterThanOrEqual(panels.balanceBottom);
+  expect(panels.allowanceLeft).toBeCloseTo(panels.balanceLeft, 0);
+  await page.locator('#account-details-tab-bookings').click();
+  await expect(page.getByTestId('credit-run')).toHaveCount(0);
+  await expect(page.locator('#account-details-credit-outstanding')).toHaveCount(0);
   await expect(page.getByTestId('ledger-entry').filter({ hasText: 'Allowance' })).toHaveCount(3);
   await expect(page.getByTestId('ledger-entry').filter({ hasText: 'Allowance' }).first()).toContainText(
     `Monthly allowance for ${state.businessMonth}`,
@@ -201,7 +183,6 @@ test('hosted allowance worker resumes interrupted credits after a crash without 
     );
     await expect(page.locator('#account-details-allowance-current')).toHaveText("This month's allowance is +1.25 €.");
     await expect(page.locator('#account-details-allowance-amount-display')).toHaveCount(0);
-    await expect(page.locator('#account-details-last-credit')).toHaveText(`+1.25 € credited on ${timestamp}`);
 
     const alignment = await page.locator('#account-details-allowance-scheduled').evaluate((element) => {
       const icon = element.querySelector('.icon')!.getBoundingClientRect();
@@ -235,13 +216,13 @@ test('hosted allowance worker resumes interrupted credits after a crash without 
 
     await signIn(memberPage, reader, `/accounts/${account.id}`);
 
-    await expect(memberPage.locator('#account-details-last-credit')).toHaveText(`+1.25 € credited on ${timestamp}`);
     await expect(memberPage.locator('#account-details-allowance-scheduled')).toHaveText(
       `Automatic allowance will be disabled from ${nextMonth}.`,
     );
     await expect(memberPage.locator('#account-details-allowance-current')).toHaveText("This month's allowance is +1.25 €.");
     await expect(memberPage.locator('#account-details-allowance-amount-display')).toHaveCount(0);
     await expect(memberPage.locator('#account-details-allowance-edit')).toHaveCount(0);
+    await memberPage.locator('#account-details-tab-bookings').click();
     await expect(memberPage.getByTestId('ledger-entry').filter({ hasText: 'Allowance' })).toHaveCount(3);
     expect(await memberPage.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await memberPage.goto('/');
@@ -279,9 +260,10 @@ test('retirement pauses active allowance wording and retains completed credit hi
   await signIn(page, manager, `/accounts/${account.id}`);
 
   await expect(page.locator('#account-details-allowance-status')).toHaveText('Automatic monthly allowance active');
+  await page.locator('#account-details-tab-bookings').click();
   await expect(page.getByTestId('ledger-entry').filter({ hasText: 'Allowance' })).toHaveCount(3);
 
-  const lastCredit = await page.locator('#account-details-last-credit').innerText();
+  const lastCredit = await page.getByTestId('ledger-entry').filter({ hasText: 'Allowance' }).first().innerText();
   const configuration = await (await request.get(`${path}/allowance`)).json();
 
   expect((await csrfWrite(request, 'DELETE', path, {})).status()).toBe(202);
@@ -294,7 +276,8 @@ test('retirement pauses active allowance wording and retains completed credit hi
   await expect(page.locator('#account-details-allowance-paused-reason')).toHaveClass(/message-info/);
   await expect(page.locator('#account-details-allowance-amount-display')).toHaveText('+1.25 € per month');
   await expect(page.locator('#account-details-allowance-edit')).toHaveCount(0);
-  await expect(page.locator('#account-details-last-credit')).toHaveText(lastCredit);
+  await page.locator('#account-details-tab-bookings').click();
+  await expect(page.getByTestId('ledger-entry').filter({ hasText: 'Allowance' }).first()).toHaveText(lastCredit);
   await expect(page.getByTestId('ledger-entry').filter({ hasText: 'Allowance' })).toHaveCount(3);
   expect(await (await request.get(`${path}/allowance`)).json()).toEqual(configuration);
 
@@ -304,7 +287,8 @@ test('retirement pauses active allowance wording and retains completed credit hi
 
   await expect(page.locator('#account-details-allowance-status')).toHaveText('Automatic monthly allowance active');
   await expect(page.locator('#account-details-allowance-paused-reason')).toHaveCount(0);
-  await expect(page.locator('#account-details-last-credit')).toHaveText(lastCredit);
+  await page.locator('#account-details-tab-bookings').click();
+  await expect(page.getByTestId('ledger-entry').filter({ hasText: 'Allowance' }).first()).toHaveText(lastCredit);
 });
 
 test('reactivation requires an explicit outstanding allowance policy @desktop', async ({ page, request, instance }) => {
@@ -323,6 +307,7 @@ test('reactivation requires an explicit outstanding allowance policy @desktop', 
 
   await signIn(page, manager, `/accounts/${account.id}`);
 
+  await page.locator('#account-details-tab-bookings').click();
   await expect(page.locator('#account-details-credit-outstanding')).toContainText('failed');
 
   await page.locator('#account-details-delete').click();
@@ -400,6 +385,8 @@ for (const activeAllowance of [false, true]) {
 
     await signIn(page, manager, `/accounts/${account.id}`);
 
+    await expect(page.locator('#account-details-credit-warning')).toContainText('An allowance credit failed.');
+    await page.locator('#account-details-view-bookings').click();
     await expect(page.locator('#account-details-credit-outstanding')).toHaveRole('alert');
     await expect(page.locator('#account-details-credit-outstanding')).toHaveClass(/message-danger/);
     await expect(page.locator('#account-details-credit-outstanding').getByText('+1.25 €', { exact: true })).toHaveCSS(
@@ -414,24 +401,13 @@ for (const activeAllowance of [false, true]) {
     await expect(page.locator('#account-details-credit-failure-reason')).toHaveText(
       'The credit could not be saved. Automatic retry pending.',
     );
-    await expect(page.locator('#account-details-last-credit')).not.toContainText('(for');
-    const panePlacement = await page.locator('#account-details-credit-runs-title').evaluate((title) => {
-      const credits = title.closest('section')!.getBoundingClientRect();
-      const allowance = document.getElementById('account-details-allowance-title')!.closest('section')!.getBoundingClientRect();
+    const panePlacement = await page.locator('#account-details-credit-outstanding').evaluate((alert) => {
+      const credits = alert.getBoundingClientRect();
       const history = document.getElementById('account-details-history-title')!.closest('section')!.getBoundingClientRect();
 
-      return {
-        rightOfAllowance: credits.left >= allowance.right,
-        belowAllowance: credits.top >= allowance.bottom,
-        historyBelow: history.top >= credits.bottom,
-      };
+      return { historyBelow: history.top >= credits.bottom };
     });
 
-    if (isMobile) {
-      expect(panePlacement.belowAllowance).toBe(true);
-    } else {
-      expect(panePlacement.rightOfAllowance).toBe(true);
-    }
     expect(panePlacement.historyBelow).toBe(true);
 
     const historicalTimestamp = new Intl.DateTimeFormat('en-US', {
@@ -441,22 +417,6 @@ for (const activeAllowance of [false, true]) {
     }).format(new Date(state.latestExecution.creditedAtUtc));
 
     await expect(page.getByTestId('ledger-entry').first().locator('time')).toHaveText(historicalTimestamp);
-    await expect(page.locator('#account-details-balance')).toHaveText('+11.25 €');
-
-    const layout = await page.evaluate(() => {
-      const credit = document.getElementById('account-details-last-credit')!;
-      const icon = credit.querySelector('.icon')!.getBoundingClientRect();
-      const text = credit.querySelector('span:not(.icon)')!.getBoundingClientRect();
-      const error = document.getElementById('account-details-credit-outstanding')!.getBoundingClientRect();
-
-      return {
-        center: Math.abs(icon.y + icon.height / 2 - text.y - text.height / 2),
-        gap: credit.getBoundingClientRect().top - error.bottom,
-      };
-    });
-
-    expect(layout.center).toBeLessThanOrEqual(1);
-    expect(layout.gap).toBeGreaterThanOrEqual(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 
     await page.screenshot({
@@ -513,6 +473,8 @@ for (const activeAllowance of [false, true]) {
       expect(memberState.recentExecutions.every((run: { attempts: number | null; lastAttemptAtUtc: string | null; errorCode: string | null }) =>
         run.attempts === null && run.lastAttemptAtUtc === null && run.errorCode === null)).toBe(true);
 
+      await expect(memberPage.locator('#account-details-balance')).toHaveText('+11.25 €');
+      await memberPage.locator('#account-details-tab-bookings').click();
       await expect(memberPage.locator('#account-details-credit-outstanding')).toHaveRole('alert');
       await expect(memberPage.locator('#account-details-credit-outstanding')).toContainText(
         `+1.25 € for ${state.outstandingExecution.businessMonth} failed.`,
@@ -520,7 +482,6 @@ for (const activeAllowance of [false, true]) {
       await expect(memberPage.locator('#account-details-credit-attempt')).toHaveCount(0);
       await expect(memberPage.locator('#account-details-credit-failure-reason')).toHaveCount(0);
       await expect(memberPage.locator('#account-details-allowance-edit')).toHaveCount(0);
-      await expect(memberPage.locator('#account-details-balance')).toHaveText('+11.25 €');
       expect(await memberPage.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       const memberOverview = await memberPage.goto('/');
 
@@ -555,13 +516,8 @@ for (const activeAllowance of [false, true]) {
       .toBe(activeAllowance ? '13.75' : '12.50');
     await page.reload();
 
+    await page.locator('#account-details-tab-bookings').click();
     await expect(page.locator('#account-details-credit-outstanding')).toHaveCount(0);
-    if (activeAllowance) {
-      await expect(page.locator('#account-details-last-credit')).not.toContainText('(for');
-    } else {
-      await expect(page.locator('#account-details-last-credit')).toContainText(`(for ${state.outstandingExecution.businessMonth})`);
-    }
-
     await expect(page.getByTestId('ledger-entry').filter({ hasText: 'Allowance' })).toHaveCount(activeAllowance ? 3 : 2);
 
     const recovered = await (await request.get(`/api/accounts/${account.id}/transactions`)).json();

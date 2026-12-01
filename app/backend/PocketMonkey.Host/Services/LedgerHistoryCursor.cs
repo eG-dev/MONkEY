@@ -9,4 +9,6 @@ internal sealed record LedgerHistoryCursor
     public long Before { get; init; }
 
     public long? RetentionRevision { get; init; }
+
+    public string? Source { get; init; }
 }

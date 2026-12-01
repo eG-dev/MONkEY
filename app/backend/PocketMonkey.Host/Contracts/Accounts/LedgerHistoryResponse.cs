@@ -9,6 +9,8 @@ public sealed record LedgerHistoryResponse
 
     public string? NextCursor { get; init; }
 
+    public long TotalCount { get; init; }
+
     public int RetentionMonths { get; init; }
 
     public DateTimeOffset? RetentionCutoffUtc { get; init; }
