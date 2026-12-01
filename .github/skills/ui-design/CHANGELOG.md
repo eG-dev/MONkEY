@@ -3,6 +3,11 @@
 Semantic versioning. Breaking changes to the runtime API, page conventions or the profile contract
 bump the major version and carry migration notes.
 
+## Unreleased
+
+- Refresh review markers when target visibility changes through attributes,
+  styles or classes, and clear highlights when their target is hidden.
+
 ## 3.0.0 - 2026-12-01
 
 - Replaced separate wireframes and approval registers with staged click prototypes

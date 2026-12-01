@@ -65,23 +65,33 @@ create validates and retains input after failure before opening the new account.
 
 ### Account details
 
-Identity/image controls and refresh, with a Manager-only Record transaction
+Identity/image controls and refresh remain above the tabs, with a Manager-only Record transaction
 action after opening balance exists. The deposit/withdrawal dialog has exact
 signed cents, comments, retained drafts and recoverable save failures; it is
 full-screen on phones. No transaction form is embedded in the regular view.
 Opening amount requires confirmation; Members see explanatory read-only content.
-Uninitialized accounts hide Monthly allowance, Credit runs and Transactions.
+The default Overview tab prioritizes balance and monthly allowance in stacked,
+left-aligned panels up to 760px wide, matching Members and Profile settings.
+Balance uses its content-driven height.
+Bookings shows credit alerts and transactions. Uninitialized
+accounts hide Monthly allowance and Bookings until an opening amount is posted.
 
-Allowance shows current and scheduled settings. Credit runs are on the right
-above Transactions: up to three, newest business month first, amount-first
-messages, error/info alerts for failed/pending runs, and Manager-only attempts
-and safe failure reasons. Illustrative credits derive from fictional history;
-production durable execution identities are independent of retention.
-History is newest first with pagination and recorded-by attribution.
+Allowance shows current and scheduled settings. Bookings displays amount-first
+error/info alerts for failed/pending runs above a multiline transaction table;
+attempt details and safe failure reasons are Manager-only. A failed credit is
+also flagged on Overview with a link to Bookings. A switch filters retained
+transactions to allowance credits, not pending or failed runs. Older credits may
+have expired from transaction history even though execution records persist.
+History is newest first, with 10 transactions per page and recorded-by attribution. Each
+single-column row leads with the signed amount and any comment, followed by
+the type and other details in dimmed text.
+Its section heading is visually hidden.
 
-Members never see the assignments panel. Managers see it while Members exist
-(or loading fails); inactive Members remain selectable, empty selection removes
-all assignments and removal requires confirmation. Retired accounts are
+Members never see the assignments tab. Managers see it while Members exist
+(or loading fails); an information alert explains assigned Members' read-only
+access to active accounts. Switches immediately assign or remove each Member, including
+inactive Members. Failed saves leave the committed assignment unchanged.
+Retired accounts are
 read-only, pause retries, and support reactivation with a credit/drop choice for
 outstanding months. Retirement/deletion clear assignments. Direct unreadable
 account links show the same not-found response.
@@ -205,7 +215,23 @@ Verify standalone first and integrated through actual navigation, using the
 applicable states, highlighting/markers, docking/resizing/side switching,
 keyboard/focus, retained values, changed flows, overflow and console errors.
 
-Current verification used VS Code's integrated Chromium browser with local files:
+Current account-details checks in integrated Chromium:
+
+| Scope | Checks | Result |
+| --- | --- | --- |
+| Standalone and integrated | Members access explanation in English/German and light/dark at 1440px/360px; placement, wrapping and complete-stage badge. Standalone also checked loading/error, Member visibility, switch saving and note highlighting. | Pass. |
+| Standalone | Manager/Member, English/German, light/dark at 1440px/360px: Overview pane widths and Balance note; left-aligned filter and single-column amount-first Booking rows without overflow. Keyboard filtering, pagination reset and empty allowance state. English/German, light/dark, desktop/phone: comment above dimmed metadata, including rows without comments. | Pass. |
+| Standalone | Manager assignment/removal, inactive and duplicate names, loading, errors, retry, retired read-only, keyboard focus and Members note highlighting; German/dark phone list. | Pass; failed saves left the switch unchanged. |
+| Standalone | All 11 note targets highlighted in applicable tabs and states; account loading/error/retry, opening balance validation and failed-save retry, retired read-only and reactivation validation and retry, transaction and allowance failed-save retries. | Pass; input and choices were retained on failure and fictional data restored. |
+| Integrated | Navigate from Overview to Emma for Manager/Member, English/German, light/dark at 1440px/360px; check pane widths, role visibility, Bookings, filtering and overflow. | Pass; 16 combinations without page errors. |
+| Integrated | Navigate through Overview, Emma and Administration at 1440px/360px: Overview panes, Members and Profile match widths. Check Balance note highlight and Bookings filter. | Pass. |
+| Integrated | Navigate from Overview to Emma at 1440px/360px: single-column Booking rows, left-aligned filter, filtering and Transactions note highlight. Check comment above dimmed metadata. | Pass. |
+| Pagination | Standalone: 24 transactions across pages of 10, 10 and 4, with no gaps; allowance filtering resets the page and supports an empty result. Integrated at 1440px/360px: next, previous and filtering. | Pass. |
+| Integrated | Navigate from Overview to Emma, assign an inactive Member and highlight the Members note. | Pass. |
+| Review markers | Standalone and integrated account tabs at 1440px/360px; class, style, hidden and root-attribute visibility changes in the standalone view and skill example; marker toggle and hidden-target highlight cleanup. | Pass; markers settle without repeated idle updates. |
+
+The following baseline verification used VS Code's integrated Chromium browser
+with local files before the account-details redesign:
 
 | Scope | Checks | Result |
 | --- | --- | --- |

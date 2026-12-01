@@ -13,18 +13,30 @@ After opening balance exists, open the deposit/withdrawal dialog. Preserve the d
 [role: manager][device: phone]
 Wrap header actions and open the same dialog full-screen.
 
-## #balance-label Opening balance
+## #account-balance Opening balance
 [role: manager][state: uninitialized]
 Show a signed opening amount form below Balance and confirm before posting.
 
 [role: member][state: uninitialized]
 Explain that no opening amount exists.
 
+## #details-tab-overview Account detail tabs
+Overview opens first with the balance and allowance stacked, left-aligned and at most 760px wide, matching the Members pane and Profile settings. Bookings shows credit alerts and transactions; Members holds assignments. Switching tabs preserves the view state.
+
+[state: uninitialized]
+Hide Bookings until an opening amount is posted.
+
+[role: member]
+Hide Members.
+
 ## #account-history Transactions
-Newest first, with pagination and an empty state.
+Newest first, 10 transactions per page, with an empty state. Each single-column row leads with the amount and any comment, then shows the type, date, actor and allowance month.
 
 [state: uninitialized]
 Hide this panel.
+
+## #allowance-filter Allowance credits only
+Filter retained transactions to allowance credits and restart pagination. Pending or failed runs are alerts, not posted transactions; older credits may have expired from transaction history.
 
 ## #account-allowance Monthly allowance
 Show current and scheduled settings.
@@ -35,8 +47,9 @@ Configure allowance through Set allowance on active accounts.
 [state: uninitialized]
 Hide this panel.
 
-## #account-credit-runs Credit runs
-Up to three runs, newest business month first, or an empty state. Pending uses an info alert with amount and business month; failures use an error alert.
+## #account-credit-alerts Credit run alerts
+Pending uses an info alert with amount and business month; failures use an error alert above transactions.
+Failures also appear on Overview with a link to Bookings.
 
 [role: manager]
 Show available attempt details and safe failure reasons.
@@ -58,20 +71,10 @@ Full-screen confirmation.
 [role: manager][state: retired]
 Details are read-only. Reactivate asks to credit or drop outstanding allowance months when any exist.
 
-## #account-members Assigned Members
-[role: member]
-Hide this panel.
-
+## #account-members Member assignments
 [role: manager]
-Hide it when no Member exists in the application, except that a load error still shows the panel. Keep pane actions upper-right and row removal beside its target.
+List all Members, including inactive ones. Each switch saves its assignment immediately; while saving, prevent overlapping changes. On failure, retain the committed state and allow retry. Hide the tab when no Member exists, except during loading or a load error.
 
 [state: retired]
-Read-only; hide assign and remove.
-
-## #assign-members Assign and remove Members
-[role: manager]
-Open a multi-select dialog, including inactive Members. An empty selection removes every assignment. Failed saves retain the selection; row removal requires confirmation. Access changes immediately after success.
-
-[role: manager][device: phone]
-Full-screen assignment dialog.
+Show assignments read-only.
 `;

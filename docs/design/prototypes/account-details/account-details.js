@@ -1,6 +1,6 @@
 function accountDetails() {
   const accountId = new URLSearchParams(location.search).get('account') ?? 'noah';
-  const pageSize = 20;
+  const pageSize = 10;
   const prototypeNow = Proto.now();
   const clearAccountAssignments = id => {
     Proto.data.users.forEach(user => {
@@ -9,6 +9,29 @@ function accountDetails() {
   };
 
   function reviewAccount(account, state) {
+    if (account && state === 'credit-catch-up') {
+      const reviewed = Proto.clone(account);
+      const latest = [...reviewed.history]
+        .filter(entry => entry.type === 'allowance')
+        .sort((first, second) => new Date(second.at) - new Date(first.at))[0];
+
+      if (latest) {
+        const creditedMonths = new Set(reviewed.history
+          .filter(entry => entry.type === 'allowance' && entry !== latest)
+          .map(entry => entry.allowanceMonth ?? Proto.businessMonth(entry.at)));
+        const [year, month] = Proto.businessMonth(latest.at).split('-').map(Number);
+        const earlier = new Date(Date.UTC(year, month - 2, 1));
+
+        while (creditedMonths.has(earlier.toISOString().slice(0, 7))) {
+          earlier.setUTCMonth(earlier.getUTCMonth() - 1);
+        }
+
+        latest.allowanceMonth = earlier.toISOString().slice(0, 7);
+      }
+
+      return reviewed;
+    }
+
     const reviewStates = [
       'no-credit-this-month-planned-next',
       'credited-this-month-disabled-next',
@@ -48,10 +71,15 @@ function accountDetails() {
 
   return {
     page: 0,
+    selectedTab: 'overview',
+    allowanceOnly: false,
     openingAmount: '',
     openingComment: '',
     openingError: '',
     openingSaveError: '',
+    memberSaving: false,
+    memberError: '',
+    memberErrorId: '',
     draft: { type: 'deposit', amount: '', comment: '' },
 
     get state() {
@@ -61,16 +89,45 @@ function accountDetails() {
       return reviewAccount(Proto.account(accountId), this.state);
     },
     get members() {
-      return this.state === 'no-members' || !this.account ? [] : Proto.membersForAccount(this.account);
+      return ['no-members', 'no-active-accounts'].includes(this.state) ? [] : Proto.data.users
+        .filter(user => user.role === 'Member')
+        .sort((first, second) => first.displayName.localeCompare(second.displayName));
     },
     get memberLoading() {
-      return this.state === 'members-loading';
+      return ['members-loading', 'dialog-loading'].includes(this.state);
     },
     get memberLoadFailed() {
-      return this.state === 'members-error';
+      return ['members-error', 'dialog-error'].includes(this.state);
     },
     get membersPanelVisible() {
       return this.memberLoadFailed || this.memberLoading || (this.state !== 'no-members' && Proto.data.users.some(user => user.role === 'Member'));
+    },
+    get tabs() {
+      return [
+        'overview',
+        ...(this.initialized ? ['bookings'] : []),
+        ...(Proto.isManager() && this.membersPanelVisible ? ['members'] : [])
+      ];
+    },
+    get activeTab() {
+      return this.tabs.includes(this.selectedTab) ? this.selectedTab : 'overview';
+    },
+    selectTab(tab, focus = false) {
+      this.selectedTab = tab;
+
+      if (focus) {
+        this.$nextTick(() => document.getElementById(`details-tab-${tab}`).focus());
+      }
+    },
+    tabKeydown(event, index) {
+      if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) {
+        return;
+      }
+
+      event.preventDefault();
+      const tabs = this.tabs;
+      const next = event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 : (index + (event.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
+      this.selectTab(tabs[next], true);
     },
     memberName(user) {
       const duplicate = Proto.data.users.some(other => other.role === 'Member'
@@ -134,9 +191,11 @@ function accountDetails() {
       return result;
     },
     get historyEntries() {
-      return this.account
-        ? [...this.account.history].sort((first, second) => new Date(second.at) - new Date(first.at))
-        : [];
+      const entries = this.account?.history ?? [];
+      return entries
+        .filter(entry => this.state !== 'no-credits' || entry.type !== 'allowance')
+        .filter(entry => !this.allowanceOnly || entry.type === 'allowance')
+        .sort((first, second) => new Date(second.at) - new Date(first.at));
     },
     get historyPages() {
       return Math.ceil(this.historyEntries.length / pageSize);
@@ -148,7 +207,7 @@ function accountDetails() {
       const start = this.currentPage * pageSize;
       return this.historyEntries.slice(start, start + pageSize);
     },
-    get creditRuns() {
+    get creditIssues() {
       const account = this.account;
 
       if (!account) {
@@ -157,31 +216,7 @@ function accountDetails() {
 
       const reviewState = this.state;
       const status = Proto.allowanceStatus(account);
-      const credited = [...account.history]
-        .filter(entry => entry.type === 'allowance')
-        .sort((first, second) => new Date(second.at) - new Date(first.at));
-      const runs = reviewState === 'no-credits'
-        ? []
-        : credited.map((entry, index) => {
-          const month = reviewState === 'credit-catch-up' && index === 0
-            ? '2026-09'
-            : entry.allowanceMonth ?? Proto.businessMonth(entry.at);
-          return {
-            type: 'credited',
-            month,
-            date: Proto.date(entry.at),
-            amount: entry.amount,
-            forMonth: month !== Proto.businessMonth(entry.at)
-          };
-        });
-
-      if (reviewState === 'credit-catch-up' && runs.length > 1) {
-        const duplicate = runs.findIndex((run, index) => index > 0 && run.month === runs[0].month);
-
-        if (duplicate !== -1) {
-          runs.splice(duplicate, 1);
-        }
-      }
+      const runs = [];
 
       const fixtureFailed = reviewState === 'normal' && status.configured && !status.credited && status.failed;
 
@@ -203,17 +238,24 @@ function accountDetails() {
         });
       }
 
-      return runs.sort((first, second) => second.month.localeCompare(first.month)).slice(0, 3);
+      return runs;
+    },
+    allowanceMonth(entry) {
+      return formatMonth(entry.allowanceMonth ?? Proto.businessMonth(entry.at));
     },
 
     retry() {
       Proto.savePrefs({ viewState: 'normal' });
     },
     retryMembers() {
+      this.memberError = '';
+      this.memberErrorId = '';
       Proto.savePrefs({ viewState: 'normal' });
     },
     refresh() {
       this.page = 0;
+      this.memberError = '';
+      this.memberErrorId = '';
     },
     previousPage() {
       this.page = Math.max(0, this.currentPage - 1);
@@ -224,151 +266,51 @@ function accountDetails() {
       this.scrollToHistory();
     },
     scrollToHistory() {
-      document.getElementById('history-title')?.scrollIntoView();
+      document.getElementById('account-history')?.scrollIntoView();
     },
-    openAssignMembers() {
-      if (!Proto.isManager() || this.retired) {
+    async toggleMember(member) {
+      if (!this.editable || this.memberSaving) {
         return;
       }
 
       const account = this.account;
-      const reviewState = this.state;
-      const dialog = Proto.dialog({
-        title: Proto.t('assignMembersNamed', { name: account.name }),
-        template: 'account-members-template',
-        scope: {
-          reviewState,
-          selectedIds: this.members.map(user => user.id),
-          loading: true,
-          ready: false,
-          saving: false,
-          error: '',
-          get candidates() {
-            return ['no-members', 'no-active-accounts'].includes(this.reviewState) ? [] : Proto.data.users
-              .filter(user => user.role === 'Member')
-              .sort((first, second) => first.displayName.localeCompare(second.displayName));
-          },
-          candidateLabel(user) {
-            return user.status === 'disabled'
-              ? `${user.displayName} (${Proto.t('disabled')})`
-              : user.displayName;
-          },
-          async load() {
-            this.loading = true;
-            this.ready = false;
-            this.error = '';
+      const assigned = (member.accountIds ?? []).includes(account.id);
+      this.memberSaving = true;
+      this.memberError = '';
+      this.memberErrorId = member.id;
 
-            if (this.reviewState === 'dialog-loading') {
-              return;
-            }
+      try {
+        await Proto.request();
+        const currentMember = Proto.data.users.find(user => user.id === member.id);
+        const currentAccount = Proto.account(account.id);
 
-            await new Promise(resolve => setTimeout(resolve, 200));
-
-            if (!this.$el.isConnected) {
-              return;
-            }
-
-            if (this.reviewState === 'dialog-error') {
-              this.loading = false;
-              this.error = 'membersLoadFailed';
-              return;
-            }
-
-            this.loading = false;
-            this.ready = true;
-          },
-          async submit() {
-            if (!this.ready || this.saving) {
-              return;
-            }
-
-            this.saving = true;
-            this.error = '';
-
-            try {
-              await Proto.request();
-
-              const selectedMembers = Proto.data.users.filter(user => this.selectedIds.includes(user.id));
-              if (this.reviewState === 'not-member' || selectedMembers.some(user => user.role !== 'Member')) {
-                this.error = 'assignmentsNotMember';
-                this.ready = false;
-                return;
-              }
-
-              if (this.reviewState === 'unavailable' || account.purgeAtUtc) {
-                this.error = 'assignmentUnavailable';
-                this.ready = false;
-                return;
-              }
-
-              Proto.data.users.filter(user => user.role === 'Member').forEach(user => {
-                const ids = new Set(user.accountIds ?? []);
-
-                if (this.selectedIds.includes(user.id)) {
-                  ids.add(account.id);
-                } else {
-                  ids.delete(account.id);
-                }
-
-                user.accountIds = [...ids];
-              });
-              Proto.saveData();
-              this.close();
-              Proto.toast(Proto.t('membersSaved', { name: account.name }));
-            } catch {
-              this.error = 'saveFailed';
-            } finally {
-              this.saving = false;
-            }
-          },
-          reload() {
-            this.reviewState = 'normal';
-            this.load();
-          }
+        if (this.state === 'not-member' || currentMember?.role !== 'Member') {
+          this.memberError = 'assignmentsNotMember';
+          return;
         }
-      });
-      dialog.classList.add('assignment-dialog');
-      dialog.addEventListener('cancel', event => {
-        if (window.Alpine.$data(dialog).saving) {
-          event.preventDefault();
+
+        if (this.state === 'unavailable' || !Proto.isManager() || !currentAccount || currentAccount.purgeAtUtc) {
+          this.memberError = 'assignmentUnavailable';
+          return;
         }
-      });
-      window.Alpine.$data(dialog).load();
-    },
-    removeMember(member) {
-      const account = this.account;
-      Proto.dialog({
-        title: Proto.t('removeMember'),
-        template: 'account-member-remove-template',
-        scope: {
-          memberName: this.memberName(member),
-          error: '',
-          saving: false,
-          async submit() {
-            this.saving = true;
-            this.error = '';
 
-            try {
-              await Proto.request();
-              const currentMember = Proto.data.users.find(user => user.id === member.id);
-
-              if (currentMember?.role !== 'Member' || account.purgeAtUtc) {
-                this.error = 'assignmentUnavailable';
-                this.saving = false;
-                return;
-              }
-
-              currentMember.accountIds = (currentMember.accountIds ?? []).filter(id => id !== account.id);
-              Proto.saveData();
-              this.close();
-              Proto.toast(Proto.t('memberRemoved', { name: this.memberName, account: account.name }));
-            } catch {
-              this.error = 'saveFailed';
-              this.saving = false;
-            }
-          }
+        const accountIds = new Set(currentMember.accountIds ?? []);
+        if (assigned) {
+          accountIds.delete(account.id);
+        } else {
+          accountIds.add(account.id);
         }
-      });
+        currentMember.accountIds = [...accountIds];
+        Proto.saveData();
+        Proto.toast(Proto.t(assigned ? 'memberRemoved' : 'memberAssigned', {
+          name: this.memberName(currentMember),
+          account: currentAccount.name
+        }));
+      } catch {
+        this.memberError = 'assignmentSaveFailed';
+      } finally {
+        this.memberSaving = false;
+      }
     },
     openRename() {
       const account = this.account;
