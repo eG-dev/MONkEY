@@ -102,7 +102,7 @@ window.PrototypeReview = (() => {
     designNotes = parseNotes(Array.isArray(strings?.raw) ? String.raw(strings, ...values) : String(strings ?? ''));
     refresh();
   }
-  const visible = target => target.isConnected && !target.closest('[hidden]') && target.getClientRects().length > 0;
+  const visible = target => target.isConnected && !target.closest('[hidden]') && target.getClientRects().length > 0 && getComputedStyle(target).visibility === 'visible';
   const noteTarget = id => { const target = document.getElementById(id); return target && !target.closest('.prototype-review') ? target : null; };
   const collectNotes = () => designNotes.map(note => { const target = noteTarget(note.id); return { ...note, present: !!target, visible: !!target && visible(target) }; });
   const withNotes = config => ({ ...config, review: readReview(), designNotes: collectNotes() });
@@ -127,6 +127,7 @@ window.PrototypeReview = (() => {
     overlay.setAttribute('aria-hidden', 'true');
     document.body.append(overlay);
     const follow = () => {
+      if (!visible(target)) { clearHighlight(); return; }
       const bounds = target.getBoundingClientRect();
       Object.assign(overlay.style, { left: `${bounds.left}px`, top: `${bounds.top}px`, width: `${bounds.width}px`, height: `${bounds.height}px` });
       highlightFrame = requestAnimationFrame(follow);
@@ -191,13 +192,19 @@ window.PrototypeReview = (() => {
   }
   const scheduleMarkers = () => { if (markersShown && !markerFrame) markerFrame = requestAnimationFrame(placeMarkers); };
   const overlayClasses = ['prototype-review-markers', 'prototype-review-tip', 'prototype-review-highlight'];
-  const ownMutation = record => record.target === markerLayer || markerLayer?.contains(record.target)
-    || (record.type === 'childList' && [...record.addedNodes, ...record.removedNodes].every(node => overlayClasses.some(name => node.classList?.contains(name))));
+  function ownMutation(record) {
+    if (record.target.closest?.('.prototype-review, .prototype-review-markers, .prototype-review-tip, .prototype-review-highlight')) return true;
+    if (record.type === 'childList') return [...record.addedNodes, ...record.removedNodes].every(node => overlayClasses.some(name => node.classList?.contains(name)));
+    if (record.attributeName !== 'class') return false;
+    // Marker outlines change target classes; ignore those changes to avoid re-rendering forever.
+    const classes = value => value.split(/\s+/).filter(name => name && name !== 'prototype-review-noted').sort().join(' ');
+    return classes(record.oldValue ?? '') === classes(record.target.getAttribute('class') ?? '');
+  }
   function showMarkers(show) {
     markersShown = show;
     if (show && !observer) {
       observer = new MutationObserver(records => { if (!records.every(ownMutation)) scheduleMarkers(); });
-      observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
+      observer.observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeOldValue: true });
       window.addEventListener('resize', scheduleMarkers);
     }
     if (show) scheduleMarkers();
