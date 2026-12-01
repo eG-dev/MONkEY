@@ -3,9 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="design-review-stage" content="complete">
   <title>POCKET MONkEY</title>
   <link rel="stylesheet" href="../../design-system/styles.css">
   <link rel="stylesheet" href="../shared/prototype.css">
+  <link rel="stylesheet" href="../../../../.github/skills/ui-design/assets/prototyping/prototype-review.css">
   <style>
     body { overflow: auto; background: var(--surface-panel); }
     .page { display: grid; place-items: center; min-height: 100dvh; padding: 72px 16px 32px; }
@@ -28,19 +30,19 @@
 </head>
 <body>
   <div id="view">
-    <div class="languages" role="group" aria-label="Language">
+    <div class="languages" id="login-language" role="group" aria-label="Language">
       <button type="button" lang="de" x-ref="language-de" :aria-pressed="String(Proto.prefs.language === 'de')" :disabled="busy && mode === 'setup'" @click="changeLanguage('de')">Deutsch</button>
       <button type="button" lang="en" x-ref="language-en" :aria-pressed="String(Proto.prefs.language === 'en')" :disabled="busy && mode === 'setup'" @click="changeLanguage('en')">English</button>
     </div>
     <div class="page">
       <div class="login-main">
-        <main class="card">
+        <main class="card" id="login-card">
           <img class="card-logo" src="../../assets/images/monkey.png" alt="POCKET MONkEY">
           <template x-if="notice">
-            <div class="message" :class="`message-${notice.tone}`" :role="notice.tone === 'error' ? 'alert' : 'status'"><svg x-icon="notice.tone"></svg><div class="message-body" x-text="Proto.t(notice.key)"></div></div>
+            <div class="message" id="login-notice" :class="`message-${notice.tone}`" :role="notice.tone === 'error' ? 'alert' : 'status'"><svg x-icon="notice.tone"></svg><div class="message-body" x-text="Proto.t(notice.key)"></div></div>
           </template>
           <template x-if="mode === 'setup'">
-            <section>
+            <section id="login-setup">
               <h1 x-text="Proto.t('setupTitle')"></h1>
               <div class="message message-info" role="status" x-show="state !== 'setup-loading' && state !== 'setup-error'"><svg x-icon="info"></svg><div class="message-body" x-text="Proto.t('setupIntro')"></div></div>
               <template x-if="state === 'setup-loading'">
@@ -66,7 +68,7 @@
                 <div class="field"><label for="password" x-text="Proto.t('password')"></label><input class="input" type="password" id="password" x-ref="signinPassword" x-model="password" x-field-error="errorText('password')" autocomplete="current-password"></div>
                 <button class="button button-primary button-block" type="submit" :disabled="busy" x-text="Proto.t(busy ? 'signingIn' : 'signIn')"></button>
               </form>
-              <p class="hint hint-center" x-text="Proto.t('forgot')"></p>
+              <p class="hint hint-center" id="login-recovery" x-text="Proto.t('forgot')"></p>
             </section>
           </template>
           <template x-if="mode === 'change'">
@@ -83,9 +85,12 @@
           </template>
         </main>
       </div>
-      <footer class="login-footer"><span x-text="Proto.t('version')"></span><span aria-hidden="true">|</span><button class="repository-link" type="button" data-about aria-haspopup="dialog"><span x-text="Proto.t('about')"></span></button></footer>
+      <footer class="login-footer" id="login-footer"><span x-text="Proto.t('version')"></span><span aria-hidden="true">|</span><button class="repository-link" type="button" data-about aria-haspopup="dialog"><span x-text="Proto.t('about')"></span></button></footer>
     </div>
   </div>
+  <script src="../../../../.github/skills/ui-design/assets/icons/lucide.min.js"></script>
+  <script src="../../../../.github/skills/ui-design/assets/prototyping/prototype-review.js"></script>
+  <script src="design-notes.js"></script>
   <script src="../shared/data.js"></script>
   <script src="../shared/prototype.js"></script>
   <script src="login.js"></script>

@@ -1,406 +1,225 @@
 # Click Prototypes
 
-Offline click prototypes for the POCKET MONkEY views. Open any `index.html`
-directly in a browser; no server or internet access is required. Keep the
-surrounding design folder with the pages, because they use the shared design
-stylesheet, Roboto fonts and logo. The [approval register](../approvals.md)
-records each view's review state; Git history keeps earlier versions.
+Offline staged prototypes for POCKET MONkEY. Open any view's `index.html` directly
+in a browser; no server or internet is required. Keep the repository layout,
+including the [skill assets](../../../.github/skills/ui-design/assets/), with
+the design folder: pages load shared review tooling, local icons, Roboto fonts
+and images by relative path.
 
-Prototypes illustrate behavior and layout intent. They are not the Angular
-implementation, enforce no security and define no business rules or API
-contracts. Amounts are integer cents and the business date is fixed to
-10 Oct 2026 for repeatable reviews.
+Each prototype declares its stage in a `design-review-stage` meta element.
+The [design index](../README.md#prototype-stage) and
+[project profile](../ui-design-profile.md) describe the completion policy;
+[ADR-0013](../../ADR/ADR-0013-wireframes-and-click-prototypes.md) is authoritative.
+Prototypes illustrate layout and behavior, enforce no security and establish
+no business rules or production APIs.
 
-## Interaction Engine
+## Views and Design Notes
 
-The shared runtime uses Alpine.js 3.17.5 from the locally stored classic-script
-build in `shared/vendor/alpinejs/`. It runs without a build step or network
-access, including when a prototype is opened from `file://`. Its MIT license
-and exact source/version/hash are recorded beside the asset. Alpine is
-prototype-only; it is not shipped with the application.
-
-Alpine provides behavior only. Keep the prototypes' markup and styles neutral
-to the production framework, use this project's own design tokens, and use
-plain JavaScript where it is clearer. The skill's reusable copy is at
-`.github/skills/ui-ux-design/assets/interaction-engine/alpinejs/`.
-
-## Views
-
-| Prototype | Wireframes |
+| Prototype | Notes |
 | --- | --- |
-| [Integrated application](index.html) | — |
-| [Application shell](application-shell/index.html) | [Shell](../wireframes/application-shell/application-shell-wireframe.png) |
-| [Overview](accounts-overview/index.html) | [Accounts overview](../wireframes/accounts-overview/accounts-overview-wireframe.png) |
-| [Accounts](accounts/index.html) | [Accounts](../wireframes/accounts/accounts-wireframe.png) |
-| [Account details](account-details/index.html%3Faccount%3Dnoah) | [Account details](../wireframes/account-details/account-details-wireframe.png) |
-| [Administration](administration/index.html) | [Profile](../wireframes/administration/administration-profile-wireframe.png), [Users](../wireframes/administration/administration-users-wireframe.png) |
-| [Login](login/index.html) | [Login](../wireframes/login/login-wireframe.png), [First-Manager setup](../wireframes/login/login-setup-wireframe.png) |
-| [About dialog](about/index.html) | [Overview](../wireframes/about/about-wireframe.png), [Project license](../wireframes/about/about-license-wireframe.png), [Third-party notices](../wireframes/about/about-notices-wireframe.png), [Legal information](../wireframes/about/about-legal-wireframe.png) |
+| [Integrated application](index.html) | Composes the maintained pages |
+| [Application shell](application-shell/index.html) | [design-notes.js](application-shell/design-notes.js) |
+| [Overview](accounts-overview/index.html) | [design-notes.js](accounts-overview/design-notes.js) |
+| [Accounts](accounts/index.html) | [design-notes.js](accounts/design-notes.js) |
+| [Account details](account-details/index.html) | [design-notes.js](account-details/design-notes.js); choose an account with `?account=emma`, `ben` (uninitialized) or `alex` (retired) |
+| [Administration](administration/index.html) | [design-notes.js](administration/design-notes.js); Profile and Manager-only Users |
+| [Login](login/index.html) | [design-notes.js](login/design-notes.js) |
+| [About dialog](about/index.html) | [design-notes.js](about/design-notes.js) |
+
+Relevant annotations from the retired draw.io sources were migrated into these
+English sidecars. Drawings, PNG previews and the approval register are retained
+in Git history only. Notes omit redundant drawing descriptions and defer
+enduring rules to ADRs; existing prototype behavior is preserved. Earlier
+approvals are historical, not a second current review state.
 
 ## Current Design
 
 ### Application shell
 
-Header with navigation toggle, logo and user menu (Profile, Dark mode, Sign out).
-The drawer lists Overview, Manager-only Accounts and Administration (Profile is
-available to everyone; Users is Manager-only), with About anchored at the bottom
-above the version. Member assignments are managed from Account details. Wide layouts pin the navigation;
-compact layouts open a temporary drawer with backdrop and Escape dismissal.
-Surfaces use neutral tonal fills rather than decorative outlines.
+Dark toolbar with navigation toggle, logo and user menu (Profile, Dark mode,
+Sign out). Navigation lists Overview, Manager-only Accounts and Administration;
+About is anchored at the bottom above the version. Wide layouts pin navigation;
+compact layouts use a temporary drawer with backdrop/Escape dismissal. The
+standalone [shell](application-shell/README.md) keeps the content neutral.
 
 ### Overview
 
-Account cards show the name and a right-aligned balance and allowance summary;
-assigned Members are listed only in Accounts and Account details. Status badges sit in the card's upper-right corner. An
-uninitialized account card shows only its identity and a "Not initialized"
-badge; a failed allowance credit has an error badge. An enabled next-month configuration reads "{amount} monthly from {month}".
-Members see only their assigned active accounts and an informative empty state
-without a create action; Managers get a create-first state that opens the
-account creation dialog directly and then the new account's details. Retired
-accounts are excluded. Review states: loading, empty and error with retry.
+Cards show account identity, right-aligned signed balance and monthly allowance,
+without assigned Members. Execution information occupies a separate line;
+scheduled/successful information is dimmed, failed execution is explicitly
+labelled. Special-state badges sit upper-right. Uninitialized cards omit balance
+and allowance and show the initialize-first hint at the bottom.
+Members see assigned active accounts only. The empty state gives Managers a
+create-first dialog and then opens the new uninitialized account; Members get
+an assignment explanation without a create action. Loading and error/retry are
+review scenarios.
 
 ### Accounts
 
-Manager account management. The Member filter sits beside Create account and
-narrows the active accounts. Rows use the shared multi-line table cell: avatar,
-account name with status badges, and a dimmed line such as "+38.26 EUR · Receives +5 EUR
-monthly"; assigned Members have their own column on the right. Uninitialized
-accounts omit the balance and show a "Not initialized" badge; failed allowance credits have an error badge. Account
-creation validates input and keeps it after a failed save. A scheduled-deletion
-list uses the same name cell and columns for retired accounts.
+Manager-only account management. Member filter beside Create account, hidden
+with the Members column when no Member exists. Multi-line rows show identity,
+special-state badges and a dimmed balance/allowance line; assigned Members have
+their own column. Uninitialized rows show the initialize-first hint instead of
+a balance. Scheduled-deletion rows use the same structure. Rows open details;
+create validates and retains input after failure before opening the new account.
 
 ### Account details
 
-Manager rename beside the heading, borderless image-edit badge, balance,
-opening state, deposit/withdrawal forms and transaction history with
-"Recorded by" display names. The monthly allowance panel leads a scheduled
-change with a calendar-labelled message, states this month's allowance as a
-muted sentence, and shows a single message when disabled. A separate Credit
-runs panel on the right above Transactions shows up to three runs, newest
-business month first, with amount-first messages; Managers also see attempt
-details and safe failure reasons. Failed runs use the shared error alert with
-an error icon and red amount; pending runs use the shared info alert.
-The prototype derives illustrative credited entries from
-fictional transaction history; durable production execution records are
-independent of transaction retention. Retired accounts are read-only,
-show an info box below Monthly allowance, and offer deletion or reactivation
-with a credit/drop choice for outstanding months. Members can open only their
-assigned active accounts; other direct links show the same not-found message.
-Managers can view and update assigned Members in a dedicated Members panel
-whose small, dimmed title matches the other panel titles; the panel is hidden
-from Members. Pane-level actions, including Assign member and Set allowance,
-sit at the upper-right of their pane headers; Remove stays beside its Member row.
-Inactive Members remain selectable, and an empty selection removes every
-assignment. Removal requires confirmation. A failed save keeps the selection.
-Retirement and deletion clear assignments. Review states cover loading, error,
-empty Members, assignment loading/failure, and the credit execution variants.
+Identity/image controls and refresh, with a Manager-only Record transaction
+action after opening balance exists. The deposit/withdrawal dialog has exact
+signed cents, comments, retained drafts and recoverable save failures; it is
+full-screen on phones. No transaction form is embedded in the regular view.
+Opening amount requires confirmation; Members see explanatory read-only content.
+Uninitialized accounts hide Monthly allowance, Credit runs and Transactions.
+
+Allowance shows current and scheduled settings. Credit runs are on the right
+above Transactions: up to three, newest business month first, amount-first
+messages, error/info alerts for failed/pending runs, and Manager-only attempts
+and safe failure reasons. Illustrative credits derive from fictional history;
+production durable execution identities are independent of retention.
+History is newest first with pagination and recorded-by attribution.
+
+Members never see the assignments panel. Managers see it while Members exist
+(or loading fails); inactive Members remain selectable, empty selection removes
+all assignments and removal requires confirmation. Retired accounts are
+read-only, pause retries, and support reactivation with a credit/drop choice for
+outstanding months. Retirement/deletion clear assignments. Direct unreadable
+account links show the same not-found response.
 
 ### Administration
 
-- **Profile** (everyone): identity with the role badge beside the display name, language and appearance settings,
-  and Change password (current, new and confirmation; all sessions end).
-  Overlong passwords show an error without truncating the entered value.
-- **Users** (Managers): shared multi-line cell with the display name and
-  Inactive or must-change-password badges, then role · username. A per-user actions disclosure
-  offers Edit and Reset password. Create user and reset show a grouped,
-  twelve-character temporary password once. The last active Manager cannot be
-  disabled or demoted. Account assignments are managed from Account details.
-
-Members see only Profile; `#users` falls back to it.
+Profile offers language/theme preferences and Change password (current, new and
+confirmation); successful password changes end sessions. Users is Manager-only:
+create/edit and reset, last-active-Manager protection, one-time grouped temporary
+passwords and no delete action. Rows show display name, role/username and only
+special-state badges: neutral Inactive and warning Must change password.
+Members see only Profile, including for a direct Users hash.
 
 ### Login
 
-Language buttons, sign-in, forced password change, signed-out and expired-session
-messages, a lockout after five failed attempts, and a `Version | About` footer.
-The review panel offers first-Manager setup, loading, status error and
-already-completed scenarios. Setup is simulated: it creates no user and does
-not retain the entered password; use sample credentials after setup.
-Overlong passwords show an error without truncation. Sample credentials are in
-the review panel. Forced password changes require confirmation; mismatch or a
-failed save keeps the entered values for retry. Changing language during this
-form keeps its values and translates any visible field errors.
+Language selection before sign-in, session/status messages, five-attempt lockout,
+forced password change and a Version/About footer in every state. All fictional
+users sign in with `pocket-monkey`; use `mara` (Manager), `emma` (Member) or
+`lena` (must change password). Setup scenarios cover loading, retry, conflict and
+first Manager; setup creates no user and retains no password. Failed saves and
+validation preserve input. Language changes during forced password change retain
+values and translate field errors. Overlong passwords are rejected, not truncated.
 
 ### About
 
-One shared dialog opened from the shell, login and the direct review page, with
-four tabs: Overview (product, version, source), Project license (the complete
-original text, shown immediately), Third-party notices (package/license groups,
-search, independently expandable documents and Open original links) and Legal
-information (accepted wording, including the assignment privacy explanation).
-Notice texts are illustrative placeholders; the application renders the
-complete originals.
+Shared modal from shell/login and the standalone host, with Overview, Project
+license, Third-party notices and Legal information tabs. The complete unchanged
+project license is immediately visible. Search preserves package context;
+documents expand independently and link to local originals. Notice bodies are
+explicitly illustrative placeholders, not a release inventory. Phone layouts
+wrap metadata, keep tabs reachable and use one dialog content scroller.
 
-## Structure
+## Runtime and Assets
 
-- [shared/prototype.js](shared/prototype.js) builds the application shell and
-  provides formatting, dialogs, toasts, preferences and the review-panel
-  registration. Each view only renders the main content.
-- [shared/prototype.css](shared/prototype.css) contains the shell and common
-  component styles on top of the design-system tokens.
-- [shared/data.js](shared/data.js) holds the fictional seed data. Changes made
-  while clicking through are kept in the browser's local storage.
-- [shared/account-create.js](shared/account-create.js) provides the account
-  creation dialog shared by Overview and Accounts.
-- [shared/about.js](shared/about.js) provides the lazy-loaded About dialog.
-- [shared/project-license.js](shared/project-license.js) is generated mechanically
-  from the root [LICENSE](../../../LICENSE). Its decoded text must remain identical
-  to that canonical file; regenerate the asset whenever the license changes.
-- [shared/prototype-review.js](shared/prototype-review.js) and
-  [shared/prototype-review.css](shared/prototype-review.css) are unchanged copies
-  of the UI/UX skill's [review-panel starter](../../../.github/skills/ui-ux-design/assets/prototype-review/).
+- [prototype.js](shared/prototype.js): shared shell, formatting, preferences,
+  dialogs, toasts, Alpine directives and review-panel registration. Each view
+  supplies its content and scenario configuration through `Proto.init`.
+- [prototype.css](shared/prototype.css): shell and common component styles over
+  the [design tokens](../design-system/styles.css).
+- [data.js](shared/data.js): fictional seed data, persisted in project-namespaced
+  local storage. Amounts are integer cents; business date is fixed to 10 Oct 2026.
+- [account-create.js](shared/account-create.js): shared creation dialog.
+- [about.js](shared/about.js): lazy-loaded shared About dialog.
+- [project-license.js](shared/project-license.js): generated mechanically from
+  [LICENSE](../../../LICENSE); decoded text must stay identical to the original.
+- [Alpine.js](shared/vendor/alpinejs/README.md): existing local 3.17.5 classic script,
+  license and provenance. Behavior only, no build step, prototype-only.
+- [Lucide](../../../.github/skills/ui-design/assets/icons/README.md): local 1.85.0
+  bundle and full license, loaded directly from the skill for views and tooling.
+  `Proto.icon` and `x-icon` adapt the same catalog without replacing Alpine-owned
+  elements. The source-repository link uses CodeXml because this Lucide catalog
+  has no brand icons. Production icons are unchanged.
+
+Load the skill's review stylesheet in each page's head. Before `Proto.init`,
+load Lucide, the skill's review runtime, the view's `design-notes.js`, and the
+existing data/runtime/view scripts in that order. Do not copy the review runtime
+into the prototypes. Keep all assets offline; no styled framework or CDN.
 
 ## Review Panel
 
-Prototype-only controls live in one non-modal review panel, not in the reviewed
-layout. The round button in a page corner opens it; drag the button or use its
-arrow keys to move it to another corner. Drag the panel header independently,
-or focus the **Prototype review** title and use arrow keys (Shift+arrow moves farther).
-The title has no separate move icon.
-Its position is retained when closed and reopened, clamped after movement or
-resizing, and reset on reload. Long content scrolls inside the panel.
-Alt+Shift+R hides or shows the button for clean screenshots; Escape or the close
-button closes the panel and returns focus to the launcher.
-The launcher stays reachable above an overlapping panel on short screens.
+The circular launcher opens a non-modal side-docked overlay without changing the
+prototype viewport. It opens at 1000px where space allows, is resizable by pointer
+or keyboard, switches sides with the dock button and closes with Escape (focus
+returns to the launcher). On narrow windows it fits within the viewport.
+Move the launcher between corners by dragging or arrow keys; Alt+Shift+R hides
+or shows the tooling for screenshots. The header shows the view and stage;
+unfinished stages also show a badge beside the closed launcher.
 
-The runtime registers three accessible tabs:
+Four accessible tabs preserve control values:
 
-- **Settings:** language, theme and, on shell pages, the signed-in sample user
-  (Manager Mara or Member Emma) and navigation mode (auto, compact, wide).
-- **States:** **Preview scenario** where the view has sample states, **Next save fails** to
-  exercise error and retry handling once, and **Reset prototype data**.
-- **About this view:** its purpose, simulation boundaries and links to its
-  wireframes, this README and the approval register.
+- **Notes:** English design notes, selectable element highlighting and optional
+  numbered markers. Markers default on before completion. Hover a marker to read
+  its note; click it to highlight the element. Notes for conditional content can
+  say Not shown/Not in page until the applicable scenario, user or tab is active.
+- **Scenarios:** descriptive sample states and their explanations, Next save
+  fails (one simulated failure), then Reset prototype data.
+- **View:** language/theme, plus sample user and navigation mode on shell pages.
+  Rough presentation is available only while a prototype needs it, never kept
+  after completion.
+- **About:** stage, purpose, simulation boundaries, README/design-index links and
+  open questions.
 
-Scenario names identify the affected area. A short description below the
-selector explains what changes and any required tab, dialog or submission.
-For example, Administration's **Assigned account unavailable on save** explains
-that the response appears after editing a Member under Account assignments and
-saving; it does not change the Users list. Internal scenario IDs remain stable.
-
-Only the selected category is visible. Left/Right moves between tabs in visual
-order; Home/End selects the first/last tab. Switching tabs preserves settings,
-sample states and the current prototype view.
-
-Each page owns its shell and therefore hosts its own panel. The integrated
-entry is a chrome-less frame without a panel, so exactly one panel is visible
-and no cross-frame messaging is needed.
+Write sidecars as `PrototypeReview.designNotes` tagged templates, with sections
+headed `## #element-id Label`. Keep each note within the runtime's 1200-character
+limit and avoid backticks/template interpolation. Preserve existing scenario IDs.
+Annotate dialog behavior on its opener: a native modal makes review tooling inert.
+Close About before inspecting its notes and then reopen it through the annotated
+button. Do not move product review controls into dialogs.
 
 ## Integrated Application Entry
 
-[index.html](index.html) frames the maintained pages, starting at Overview.
-Actual navigation opens Accounts, account details and Administration; About
-opens from its real entry points, and sign out leads to Login and back through
-sign in. Preferences, role and fictional data persist through local storage.
-The root copies no markup, keeps no second state store and does not access the
-framed page's DOM. It is offline review composition, not production routing.
+[index.html](index.html) is a chrome-less frame starting at Overview. Each
+maintained page owns its generated shell (where applicable) and its single panel.
+Navigation replaces the framed page, not copied content: Overview, Accounts,
+details and Administration; About opens from actual entry points; sign-out
+leads to Login and sign-in returns to Overview. Preferences, sample user and data
+persist in local storage.
+
+This existing page-owned composition intentionally overrides the generic skill's
+shell-hosted embedded-view channel. No second shell/panel, `embedded=1`, cross-frame
+DOM access or messaging is needed. The wrapper is not a separate design view and
+has no independent stage.
+
+## Open Questions
+
+- Confirm the assignment-access privacy presentation noted in the former
+  approval register. Preserve current legal wording until resolved.
+- The former Profile drawing described username changes through Users, whereas
+  the existing prototype treats usernames as immutable. Current behavior is
+  preserved; clarify this mismatch before changing that workflow.
+- Release/source URLs and illustrative notice bodies are placeholders; design
+  completion does not certify legal wording or notice completeness.
+- Existing accessibility/brand checks remain documented in the
+  [design guide](../design-system/README.md#open-checks), not silently resolved by
+  this tooling migration.
 
 ## Verification
 
-Verify changed views standalone first, then through the integrated entry and
-actual navigation, using the skill's verification matrix. Record standalone and
-integrated evidence separately; passing checks are not approval.
+Verify standalone first and integrated through actual navigation, using the
+[profile matrix](../ui-design-profile.md#verification). Check note targets in
+applicable states, highlighting/markers, docking/resizing/side switching,
+keyboard/focus, retained values, changed flows, overflow and console errors.
 
-Review-panel update, offline VS Code Electron/Chromium browser, 2026-11-28:
+Current verification used VS Code's integrated Chromium browser with local files:
 
-| Scope | Role | Language | Theme | Viewport | States/flows | Result |
-| --- | --- | --- | --- | --- | --- | --- |
-| Standalone, all seven views | Manager, Member on shell pages | en, de | light, dark | 360 x 740, 1440 x 900 | Settings, sample states, failure flag and context tabs retain values; panel containment and page overflow (112 combinations) | pass |
-| Integrated | Manager, Member | en, de | light, dark | 360 x 740, 1440 x 900 | Overview to account details to Administration; one panel, retained preferences and states, containment and overflow (16 combinations) | pass |
-| Integrated | Manager, Member | en, de | light, dark | 360 x 740, 1440 x 900 | About, sign out, setup error/retry, About and sign in; retained review settings (16 combinations) | pass |
-| Standalone and integrated, Overview | Manager → Member | en → de | light → dark | 1440 x 900 | Change settings, retain sample state across tabs and navigate to account details | pass |
-| Standalone and integrated, Overview | Manager | en | light | 1440 x 900 | Switch tabs, simulate a failed account save, retain the name and retry to the new account | pass |
-| Starter, standalone and embedded | — | en | light | 320 x 480, 360 x 320, 1000 x 800 | Twenty controls scroll; launcher remains draggable when overlapped; host and active-view controls, messaging and retained values | pass |
+| Scope | Checks | Result |
+| --- | --- | --- |
+| Standalone | Seven views x Manager/Member x English/German x light/dark x 1440x900/360x740: 112 combinations. One panel, complete stage, icons, notes, containment and retained failure setting. | Pass; no page/console errors or horizontal overflow. |
+| Integrated | Same role/language/theme/viewport matrix: 16 combinations, 88 navigation checkpoints through Overview, details, Accounts, Administration, About, sign-out and sign-in as permitted. | Pass; one shell/panel, retained preferences and refreshed note availability. |
+| Notes | All 42 notes in applicable account, Administration and Login states; highlight bounds and numbered markers. | Pass. |
+| Scenarios | Overview, Accounts, details, Administration and Login: every option in standalone and integrated entry at both widths, 124 selections. Group headings, selected explanation and selection retained across tabs. | Pass; no page errors or horizontal overflow. |
+| Review tooling | Keyboard tabs/Home/End, pointer/keyboard resizing, side switching, launcher movement, Escape focus restoration, hide/show, rough/interactive/complete badges and 360x320 containment. | Pass. |
+| Integrated save/retry | English/light/desktop and German/dark/phone: fail next transaction, retain amount/comment, retry with an exact 123-cent change and restore focus. | Pass; fictional data restored afterward. |
+| Visual review | Desktop English/light and phone German/dark Overview with Notes panel and markers. | Screenshots inspected. |
 
-Pointer and keyboard movement, resize clamping, tab/tabpanel relationships,
-Left/Right and Home/End navigation (including RTL), focus restoration and the
-shortcut passed. The German dark phone and integrated English desktop
-screenshots were inspected. No page errors occurred in the matrices; an
-eight-entry smoke check found no console errors or external requests. The local
-Edge Playwright launch was blocked by an administrator policy; it is not
-claimed as an Edge run. These checks are not design approval.
-
-Credit-runs left-column placement, headless Microsoft Edge, 2026-11-28:
-
-| Scope | Role | Language | Theme | Viewport | States/flows | Result |
-| --- | --- | --- | --- | --- | --- | --- |
-| Standalone, Account details | Manager, Member | en, de | light, dark | 360, 1440 | Pane placement and order, normal, empty, pending, failed and catch-up states, Manager-only details, keyboard allowance dialog and focus return, no horizontal overflow (16 combinations) | pass |
-| Integrated | Manager, Member | en, de | light, dark | 360, 1440 | Navigate Overview to Account details and exercise the same checks (16 combinations) | pass |
-
-No page errors occurred. The standalone phone and integrated desktop
-screenshots were inspected.
-
-Uninitialized account-details draft, VS Code Electron/Chromium, 2026-11-28:
-
-| Scope | Role | Language | Theme | Viewport | States/flows | Result |
-| --- | --- | --- | --- | --- | --- | --- |
-| Standalone, Account details | Manager, Member | en, de | light, dark | 360, 1440 | Uninitialized account: opening form on the left for Manager, explanatory note for Member; Monthly allowance, Credit runs and Transactions hidden. Initialized account retains all panes (16 combinations) | pass |
-| Integrated | Manager, Member | en, de | light, dark | 360, 1440 | Navigate Overview to the uninitialized account and verify the same role-specific content; initialized account remains unchanged (16 combinations) | pass |
-
-No page errors or horizontal overflow occurred. The Manager and Member German
-phone screens were inspected. These are simulated prototype interactions, not
-application or backend verification.
-
-Credit-runs panel draft, headless Microsoft Edge, 2026-11-28:
-
-| Scope | Role | Language | Theme | Viewport | States/flows | Result |
-| --- | --- | --- | --- | --- | --- | --- |
-| Standalone, Account details | Manager, Member | en, de | light, dark | 360, 1440 | Three amount-first entries and order, failed/pending visibility, Manager-only details, catch-up, empty state, keyboard dialog and no horizontal overflow (16 combinations) | pass |
-| Integrated | Manager, Member | en, de | light, dark | 360, 1440 | Navigate Overview to Account details and exercise the same states and checks (16 combinations) | pass |
-| Standalone, Account details | Manager, Member | en | light | 360 | Failed sample, zero/one/two runs, loading/error retry, retired paused state and Manager-only details | pass |
-| Standalone and integrated | Manager, Member | en, de | light, dark | 360, 1440 | Prior failed-run styling, superseded by the 2026-11-29 alert checks: error icon, red amount and text without alert background; role restrictions, pending state and no horizontal overflow (32 combinations) | pass |
-
-No page errors occurred. The German dark phone, integrated English desktop, and
-revised failed-credit desktop screenshots were inspected. These are simulated
-prototype interactions, not application or backend verification.
-
-Create-first draft, headless Microsoft Edge, 2026-11-28:
-
-| Scope | Role | Language | Theme | Viewport | States/flows | Result |
-| --- | --- | --- | --- | --- | --- | --- |
-| Standalone, Overview | Manager, Member | en, de | light, dark | 360, 1440 | Empty state; Manager keyboard open, required validation, cancel/focus return, failed save with retained name, retry and new account details; Member has no create action (16 combinations) | pass |
-| Integrated | Manager, Member | en, de | light, dark | 360, 1440 | Same empty-state flows and new account details inside the integrated frame (16 combinations) | pass |
-| Integrated | Manager | en | light | 360 | Navigate Accounts to Overview, forced-empty state, duplicate name, keyboard submit and dialog overflow | pass |
-| Standalone, Accounts | Manager | en | light | default | Shared dialog: duplicate validation and creation still update the list | pass |
-
-No page errors occurred. These are simulated prototype interactions, not
-application or backend verification.
-
-First-Manager setup draft, ordinary Chromium, 2026-11-28:
-
-| Scope | Role | Language | Theme | Viewport | States/flows | Result |
-| --- | --- | --- | --- | --- | --- | --- |
-| Standalone, Login | Anonymous | en, de | light, dark | 360, 1440 | Required and overlength validation, translated errors, retained input and horizontal overflow (8 combinations) | pass |
-| Standalone, Login | Anonymous | en | dark | 1440 | Loading, status retry, simulated conflict, failed save and retry, success, busy controls and password-hint accessibility | pass |
-| Integrated | Manager, Member before sign-out; anonymous setup | en, de | light, dark | 360, 1440 | Sign out, select setup, mismatch validation, language switch, retained input and horizontal overflow (16 combinations) | pass |
-| Integrated | Manager before sign-out; anonymous setup | en | dark | 1440 | Keyboard submit, failed save, retained input and focused retry, success, sample sign-in and return to Overview | pass |
-| Standalone, Login | Member | en, de | light | 360 | Session-expiry message and forced-change confirmation with language switch | pass |
-
-No page errors occurred during the standalone and integrated matrix checks. A
-German phone setup screenshot was inspected. These are simulated prototype
-interactions, not application or backend verification.
-
-Forced-change language-switch draft, ordinary Chromium, 2026-11-28:
-
-| Scope | Role | Language | Theme | Viewport | States/flows | Result |
-| --- | --- | --- | --- | --- | --- | --- |
-| Standalone, Login | Manager, Member | en, de | light, dark | 360, 1440 | Switch language in both directions with 33-character input and mismatch; retain all values, translate errors, no overflow (16 combinations) | pass |
-| Integrated | Manager, Member | en, de | light, dark | 360, 1440 | Sign out to Login; same switching, retention, validation and overflow checks (16 combinations) | pass |
-| Standalone and integrated | Member | en, de | light | 360 | Failed save, switching language with retained input and successful retry | pass |
-
-No page errors occurred in the standalone or integrated matrix checks. These are
-simulated prototype interactions, not application or backend verification.
-
-Forced-change confirmation draft, ordinary Chromium, 2026-11-28:
-
-| Scope | Role | Language | Theme | Viewport | States/flows | Result |
-| --- | --- | --- | --- | --- | --- | --- |
-| Standalone, Login | Manager, Member | en, de | light, dark | 360, 1440 | Required and mismatch errors, keyboard submission, focus, retained values and no horizontal overflow (16 combinations) | pass |
-| Standalone, Login | Member | en | light | 1440 | 33-character input retained; failed save retains all three fields; 32-character retry succeeds | pass |
-| Integrated | Manager, Member | en, de | light, dark | 360, 1440 | Sign out to Login; required and mismatch errors, keyboard submission, focus, retained values and no horizontal overflow (16 combinations) | pass |
-| Integrated | Manager | en | light | 1440 | Sign out to Login; 33-character input retained; failed save retains all three fields; 32-character retry succeeds | pass |
-
-No page errors occurred in the standalone or integrated matrix checks. These are
-simulated prototype interactions, not application or backend verification.
-
-Password-length draft, ordinary Chromium, 2026-11-28:
-
-| Scope | Role | Language | Theme | Viewport | States/flows | Result |
-| --- | --- | --- | --- | --- | --- | --- |
-| Standalone, Login and Administration | Manager, Member | en, de | light, dark | 360, 1440 | 33-character sign-in and password-change errors preserve input; profile page has no horizontal overflow (16 combinations) | pass |
-| Standalone, Login and Administration | Manager | en | light | 1440 | 32-character changes, keyboard error focus, failed save retains input and retry | pass |
-| Integrated | Manager, Member | en, de | light, dark | 360, 1440 | Navigate to Administration and sign out to Login; 33-character errors preserve input (16 combinations) | pass |
-| Integrated | Manager | en | light | 1440 | Forced-change failed save preserves input; retry succeeds | pass |
-
-No page errors occurred in the standalone and integrated matrix checks. These
-are simulated prototype interactions, not application or backend verification.
-
-Review panel, ordinary headless Chromium, 2026-10-31:
-
-| Scope | Role | Language | Theme | Viewport | States/flows | Result |
-| --- | --- | --- | --- | --- | --- | --- |
-| Standalone, all seven views | Manager; Member switch on shell pages | en, de | light, dark | 360, 1440 | One panel, no Prototype settings menu item or in-layout review controls, settings applied, shell-only controls, failure switch consumed by a save, reset, Escape and Alt+Shift+R, link targets, panel within the viewport, no overflow (56 cases) | pass |
-| Standalone, Administration | Manager | de | dark | 360 | Account assignments loading state selected from the panel | pass |
-| Integrated | Manager | en, de | light | 1440 | No panel on the entry, one inside the frame, language kept through navigation to Administration | pass |
-
-No page errors occurred. Panel screenshots of Overview (English, light, 1440px),
-Administration (German, dark, 360px) and the integrated entry were inspected.
-
-Account details Alpine-native rewrite, VS Code Electron/Chromium, 2026-11-28:
-
-| Scope | Role | Language | Theme | Viewport | States/flows | Result |
-| --- | --- | --- | --- | --- | --- | --- |
-| Standalone, Account details | Manager, Member | en, de | light, dark | 360 x 740 | 88 role/language/theme/state combinations across normal, loading, error, empty, allowance and credit-run states; no horizontal overflow or console errors | pass |
-| Standalone, Account details | Manager | en | light | 360 x 740, 1440 x 900 | Opening, transaction, rename and allowance failure/retry; transaction modes, image preview, delete failure, missed-allowance reactivation, history paging and desktop columns | pass |
-| Integrated | Manager | en | light | 360 x 740 | Navigate Overview to account details; preserve shell and account content | pass |
-| Integrated | Member | de | dark | 360 x 740 | Navigate Overview to uninitialized account; retain language/theme, show Member notice, hide Manager actions and show one review panel | pass |
-
-The German dark phone screenshot for the uninitialized Member view matched its
-pre-rewrite rendering on inspection. No browser errors or warnings occurred in
-the recorded checks. These are simulated prototype interactions, not application
-or backend verification.
-
-Remaining page-body Alpine rewrite, VS Code Electron/Chromium, 2026-11-28:
-
-The Application shell, Overview, Accounts, Administration and Login bodies use
-static Alpine templates with component factories. The shared About dialog uses
-an Alpine template and scope. Existing designs and simulated behavior are
-preserved; page rendering no longer depends on page-body render functions.
-
-| Scope | Role | Language | Theme | Viewport | States/flows | Result |
-| --- | --- | --- | --- | --- | --- | --- |
-| Standalone, Application shell | Manager | en | browser default | 1316 x 803 | Neutral placeholder body renders with shared shell | pass |
-| Standalone, Overview | Manager, Member | en | light | 1316 x 803 | Loading, error/retry, role-specific empty state; failed create retains name, retry opens new account details | pass |
-| Standalone, Accounts | Manager, Member | en | browser default | 1316 x 803 | Failed create retains name, retry creates account; Member is shown the Manager-only notice | pass |
-| Standalone, Administration | Manager | en, de | light | 1316 x 803 | Language switch; failed password and user saves retain input; user retry shows temporary password; assignments load and save | pass |
-| Standalone, Login | Anonymous | en, de | light | 1316 x 803 | Setup mismatch validation, language switch retains input, failed save/retry, return to sign-in; sample sign-in opens Overview | pass |
-| Standalone, About | Guest | en | browser default | 1316 x 803 | Four tabs, complete license, notice search and expansion, legal text, Escape closes dialog | pass |
-| Standalone, all six converted views | Manager; anonymous Login; guest About | en, de | light, dark | 360 x 740 | Language and theme changes; no horizontal overflow (12 combinations) | pass |
-| Integrated | Manager, Member | de | light and dark | 360 x 740, 1316 x 803 | Member sees Profile but not Users/Assignments; Manager navigates Accounts → Overview → Account details; one review panel and no horizontal overflow | pass |
-
-No page errors occurred in these checks. These are simulated prototype
-interactions, not application or backend verification and do not constitute
-prototype approval.
-
-Credit-run alerts and review scenarios, VS Code Electron/Chromium, 2026-11-29:
-
-| Scope | Role | Language | Theme | Viewport | States/flows | Result |
-| --- | --- | --- | --- | --- | --- | --- |
-| Standalone, Account details | Manager, Member | en, de | light, dark | 360, 1440 | Failed/error and pending/info alerts, ARIA roles, alert backgrounds, red failed amount, Manager-only details and no horizontal overflow (32 combinations) | pass |
-| Standalone, Overview, Account details, Administration and Login | Manager; anonymous Login | en | light | 1440 | All 29 scenario IDs, descriptive labels and explanations; selection retains focus | pass |
-| Standalone, Administration | Manager | en | dark | 1440 x 900, 360 x 480 | Icon-free title; pointer and keyboard movement, independent launcher position, tab/value retention, close/reopen position and resize containment | pass |
-| Integrated | Manager, Member | en, de | light, dark | 360, 1440 | Navigate Overview to Account details; failed/error and pending/info alerts, Manager-only details and no horizontal overflow (32 combinations) | pass |
-| Integrated, Administration | Manager | en | light | 1440 x 900, 360 x 740 | Select unavailable-on-save while viewing Users; follow description to Account assignments, edit Emma and save; failure keeps selection; phone panel has no horizontal overflow | pass |
-| Reusable starter, standalone and embedded | — | en | default | 1316 x 803 | Optional descriptions, immediate changes without re-registration, plain-text rendering, 600-character bound and embedded callback | pass |
-
-No page errors occurred. Desktop and phone credit-run alert screenshots and the
-icon-free review panel with its scenario description were inspected. These are
-prototype checks, not application/backend verification or design approval.
-
-## Current Prototype Draft Verification
-
-These checks cover the current drafts and do not constitute prototype approval.
-
-| Scope | Role | Language | Theme | Viewport | States/flows | Result |
-| --- | --- | --- | --- | --- | --- | --- |
-| Standalone, Overview | Manager | en | dark | 360 x 740 | Uninitialized-balance and failed-credit badges; no horizontal overflow | pass |
-| Standalone, Accounts | Manager | en | dark | 360 x 740 | Member filter selects Ben and Emma for Emma; no horizontal overflow | pass |
-| Standalone, Accounts | Manager | de | light | 360 x 740 | Filter and table labels translated; no horizontal overflow | pass |
-| Standalone, Account details | Manager, Member | en, de | light, dark | 1440 x 900; 360 x 900 | Members panel is Manager-only; pane actions remain upper-right, Remove stays beside its row; no horizontal overflow (16 combinations) | pass |
-| Standalone, Account details | Manager | en, de | dark, light | browser default; 360 x 740 | Assignment failure retains selection; disabled Member selectable; removal confirmation; retirement clears assignments; German dialog; no page errors or phone overflow | pass |
-| Standalone, Administration | Manager | en, de | dark | 360 x 740 | Profile language switch, user status badges and action disclosure; no assignments tab; no page errors or horizontal overflow | pass |
-| Standalone, Overview | Manager | en | dark | 1280 x 800; 360 x 740 | Uninitialized card shows only identity and "Not initialized"; status badges top-aligned at the upper right; no page errors or horizontal overflow | pass |
-| Standalone, Account details | Manager | en | dark | 1280 x 800; 360 x 740 | Credit runs on the right above Transactions; Members title matches the caption style of the other panel titles; no page errors or horizontal overflow | pass |
-| Standalone, Administration | Manager | en | dark | 1280 x 800; 360 x 740 | Profile role badge on the display-name row; Users badge reads Inactive; no page errors or horizontal overflow | pass |
-| Integrated | Manager | en | dark | browser default | Overview uninitialized card → Account details Credit runs order → Users Inactive badge; no page errors | pass |
-| Integrated | Manager, Member | en, de | dark, light | 360 x 740 | Manager navigates Overview → Accounts → Account details → Administration; Member sees assigned accounts and Profile but not Users; language/theme retained; no page errors or horizontal overflow | pass |
-| Integrated, Account details | Manager, Member | de | dark | 1440 x 900; 360 x 800 | Navigate Overview → Emma account; Members pane role visibility, pane-action placement and row-level Remove; no horizontal overflow | pass |
-
-`node --check` passed for the modified prototype JavaScript files, and
-`git diff --check` passed. These checks cover illustrative prototype behavior
-only, not application or backend implementation.
-| Standalone, Accounts | Manager | en, de | dark, light | 1440 x 900; 360 x 740 | Filter beside Create account; avatars, title/badge and Members lines aligned; no row underlines; scheduled-deletion table uses the same name cell and two-column phone layout; no page errors or horizontal overflow | pass |
-| Standalone, Administration and Overview | Manager | en, de | dark, light | 1440 x 800; 360 x 800 | Users cells use the shared pattern with a middot-separated role · username line; Overview cards use the shared badges; no page errors or horizontal overflow | pass |
-| Integrated | Manager | en | dark | 1440 x 800 | Navigate to Accounts: six row avatars, scheduled-deletion avatar, no horizontal overflow | pass |
-| Standalone, Accounts | Manager | en, de | dark, light | 1440 x 800; 360 x 800 | Balance · allowance line below the name without stray spacing; Members column on the right; uninitialized row omits the balance; no page errors or horizontal overflow | pass |
-| Standalone, Accounts | Manager | en, de | light | 1440 x 800; 360 x 800 | Allowance reads "Receives/Erhält +X EUR monthly/monatlich" after the balance middot; no page errors or horizontal overflow | pass |
-| Standalone, Administration | Manager | de | light, dark | 1280 x 800 | Must-change-password badge uses the warning colours; Inactive stays neutral | pass |
+Documentation links/metadata/Mermaid, JavaScript syntax and Git whitespace checks
+also passed. Standalone Playwright Chromium was unavailable, and Edge debugging
+was blocked by system policy; browser checks used integrated Chromium instead.
+No application build or real-stack application E2E suite was run: application
+code is unchanged. This evidence does not certify unresolved accessibility,
+legal or release-notice checks.

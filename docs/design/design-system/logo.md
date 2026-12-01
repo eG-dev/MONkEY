@@ -35,4 +35,4 @@ The [prototype](../prototypes/application-shell/index.html) shows the unchanged
 logo so the issue stays visible.
 
 See the [color scheme](color-scheme.md) and the
-[application shell wireframe](../wireframes/application-shell/application-shell-wireframe.png).
+[application shell design notes](../prototypes/application-shell/design-notes.js).

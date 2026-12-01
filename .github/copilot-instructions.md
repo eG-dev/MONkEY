@@ -16,7 +16,12 @@
 - Write ADRs from a product perspective. Document enduring architecture and rationale, not delivery history.
 - If a request or existing implementation conflicts with an ADR, identify the conflict and obtain agreement on the decision change before implementing it. Record the approved change and preserve history as specified in ADR-0001.
 - Record accepted decisions when needed, not speculative ADRs for unresolved proposals. Link affected plans and instructions to the applicable records.
-- Use the [ADR index](../docs/ADR/README.md) to identify applicable records: application boundaries, shared access, language/timezone, E2E-first verification, GitHub delivery, and the wireframe/click-prototype design process are already documented.
+- Use the [ADR index](../docs/ADR/README.md) to identify applicable records: application boundaries, shared access, language/timezone, E2E-first verification, GitHub delivery, and the staged-prototype design process are already documented.
+
+## UI Design
+
+- For design work and implementation handoff, load the [ui-design skill](skills/ui-design/SKILL.md) together with the [POCKET MONkEY profile](../docs/design/ui-design-profile.md). The complete skill lives directly in `.github/skills/ui-design`, not in a shared mount or pointer.
+- Follow [ADR-0013](../docs/ADR/ADR-0013-wireframes-and-click-prototypes.md): one staged prototype per view, element-linked design notes, and completion instead of a separate approval register. Ask before starting implementation from a missing or incomplete prototype; every prototype in scope must be complete and synchronized by the pull request to main.
 
 ## Backend Design Review
 

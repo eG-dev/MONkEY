@@ -3,9 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="design-review-stage" content="complete">
   <title>POCKET MONkEY</title>
   <link rel="stylesheet" href="../../design-system/styles.css">
   <link rel="stylesheet" href="../shared/prototype.css">
+  <link rel="stylesheet" href="../../../../.github/skills/ui-design/assets/prototyping/prototype-review.css">
   <style>
     .profile { max-width: 760px; }
     .profile-identity { display: flex; align-items: center; gap: var(--space-5); padding: var(--space-6) 0 var(--space-7); }
@@ -49,20 +51,20 @@
 <body>
   <div id="view">
     <div class="page-header"><h1 class="page-title" x-text="Proto.t('administration')"></h1></div>
-    <nav class="tabs" :aria-label="Proto.t('administration')" x-show="Proto.isManager()">
+    <nav class="tabs" id="administration-tabs" :aria-label="Proto.t('administration')" x-show="Proto.isManager()">
       <a href="#profile" :aria-current="currentTab === 'profile' ? 'page' : null" x-text="Proto.t('profile')"></a>
       <a href="#users" x-show="Proto.isManager()" :aria-current="currentTab === 'users' ? 'page' : null" x-text="Proto.t('users')"></a>
     </nav>
     <template x-if="currentTab === 'profile'">
       <div class="profile">
-        <header class="profile-identity">
+        <header class="profile-identity" id="profile-identity">
           <span class="avatar" x-avatar="user"></span>
           <div>
             <div class="profile-name-row"><h2 class="profile-name" x-text="user.displayName"></h2><span class="profile-role" x-text="Proto.t(user.role)"></span></div>
             <span class="profile-username" x-text="user.username"></span>
           </div>
         </header>
-        <section class="setting-row" aria-labelledby="language-title">
+        <section class="setting-row" id="profile-language" aria-labelledby="language-title">
           <div><h2 id="language-title" x-text="Proto.t('language')"></h2><p class="setting-description" x-text="Proto.t('languageDescription')"></p></div>
           <fieldset class="setting-control"><legend class="visually-hidden" x-text="Proto.t('language')"></legend>
             <div class="segments">
@@ -71,7 +73,7 @@
             </div>
           </fieldset>
         </section>
-        <section class="setting-row" aria-labelledby="appearance-title">
+        <section class="setting-row" id="profile-appearance" aria-labelledby="appearance-title">
           <div><h2 id="appearance-title" x-text="Proto.t('appearance')"></h2><p class="setting-description" x-text="Proto.t('appearanceDescription')"></p></div>
           <fieldset class="setting-control"><legend class="visually-hidden" x-text="Proto.t('appearance')"></legend>
             <div class="segments">
@@ -82,19 +84,19 @@
         </section>
         <section class="setting-row" aria-labelledby="password-title">
           <div><h2 id="password-title" x-text="Proto.t('password')"></h2><p class="setting-description" x-text="Proto.t('passwordDescription')"></p></div>
-          <button class="button button-secondary" type="button" @click="openPasswordChange()" x-text="Proto.t('changePassword')"></button>
+          <button class="button button-secondary" id="change-password" type="button" @click="openPasswordChange()" x-text="Proto.t('changePassword')"></button>
         </section>
       </div>
     </template>
     <template x-if="currentTab === 'users'">
       <section>
-        <div class="page-header"><span></span><button class="button button-primary" type="button" @click="createUser()"><svg x-icon="plus"></svg><span x-text="Proto.t('createUser')"></span></button></div>
+        <div class="page-header"><span></span><button class="button button-primary" id="create-user" type="button" @click="createUser()"><svg x-icon="plus"></svg><span x-text="Proto.t('createUser')"></span></button></div>
         <div class="table-wrap users-table-wrap">
-          <table class="table users-table">
+          <table class="table users-table" id="users-table">
             <thead><tr><th x-text="Proto.t('user')"></th><th><span class="visually-hidden" x-text="Proto.t('actions')"></span></th></tr></thead>
             <tbody>
               <template x-for="user in users" :key="user.id">
-                <tr>
+                <tr :id="'user-row-' + user.id">
                   <td><div class="row-cell"><div class="row-cell-content">
                     <span class="row-cell-title"><span x-text="user.displayName"></span>
                       <template x-if="user.status === 'disabled'"><span class="badge"><svg class="icon" x-icon="error"></svg><span x-text="Proto.t('status_disabled')"></span></span></template>
@@ -102,7 +104,7 @@
                     </span>
                     <span class="row-cell-meta"><span x-text="Proto.t(user.role)"></span><span x-text="user.username"></span></span>
                   </div></div></td>
-                  <td class="actions-cell"><details class="user-actions">
+                  <td class="actions-cell"><details class="user-actions" :id="'user-actions-' + user.id">
                     <summary class="icon-button" :aria-label="Proto.t('userActions', { name: user.displayName })" :title="Proto.t('actions')"><svg class="icon" x-icon="more"></svg></summary>
                     <div class="user-row-menu">
                       <button class="button button-link" type="button" @click="editUser(user); $el.closest('details').open = false" x-text="Proto.t('edit')"></button>
@@ -161,6 +163,9 @@
       <footer data-dialog-footer><button class="button button-primary" type="button" data-close x-text="Proto.t('done')"></button></footer>
     </div>
   </template>
+  <script src="../../../../.github/skills/ui-design/assets/icons/lucide.min.js"></script>
+  <script src="../../../../.github/skills/ui-design/assets/prototyping/prototype-review.js"></script>
+  <script src="design-notes.js"></script>
   <script src="../shared/data.js"></script>
   <script src="../shared/prototype.js"></script>
   <script src="administration.js"></script>

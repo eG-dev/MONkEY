@@ -3,9 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="design-review-stage" content="complete">
   <title>POCKET MONkEY</title>
   <link rel="stylesheet" href="../../design-system/styles.css">
   <link rel="stylesheet" href="../shared/prototype.css">
+  <link rel="stylesheet" href="../../../../.github/skills/ui-design/assets/prototyping/prototype-review.css">
   <style>
     .back-link { margin-bottom: var(--space-7); }
     .details-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-5); margin-bottom: var(--space-7); }
@@ -118,7 +120,7 @@
 
     <template x-if="state !== 'loading' && state !== 'error' && account">
       <div>
-        <div class="details-head">
+        <div class="details-head" id="account-identity">
           <template x-if="editable">
             <button class="avatar-button" type="button" id="edit-image" @click="openImage()" :aria-label="Proto.t('changeImage', { name: account.name })" :title="Proto.t('changeImage', { name: account.name })">
               <span class="avatar" x-avatar="account"></span>
@@ -145,7 +147,7 @@
           </div>
         </div>
 
-        <div class="message message-warning retired-banner" role="status" x-show="retired">
+        <div class="message message-warning retired-banner" id="account-retired" role="status" x-show="retired">
           <svg class="icon" x-icon="warning"></svg>
           <div class="message-body" x-text="Proto.t('scheduledForDeletion', { date: account.purgeAtUtc ? Proto.date(account.purgeAtUtc, false) : '' })"></div>
           <button class="button button-secondary" type="button" id="reactivate-account" x-show="Proto.isManager()" @click="openReactivate()" x-text="Proto.t('reactivate')"></button>
@@ -160,7 +162,7 @@
 
             <template x-if="initialized">
               <div>
-                <section class="panel" aria-labelledby="allowance-label">
+                <section class="panel" id="account-allowance" aria-labelledby="allowance-label">
                   <div class="panel-header">
                     <div class="label" id="allowance-label" x-text="Proto.t('monthlyAllowance')"></div>
                     <button class="button button-secondary" type="button" id="set-allowance" x-show="Proto.isManager() && !retired" @click="openAllowance()">
@@ -223,10 +225,10 @@
             </template>
 
             <template x-if="Proto.isManager() && membersPanelVisible">
-              <section class="panel" aria-labelledby="members-title">
+              <section class="panel" id="account-members" aria-labelledby="members-title">
                 <div class="panel-header">
                   <h2 class="panel-title" id="members-title" x-text="Proto.t('members')"></h2>
-                  <button class="button button-secondary" type="button" x-show="editable" @click="openAssignMembers()" x-text="Proto.t('assignMember')"></button>
+                  <button class="button button-secondary" id="assign-members" type="button" x-show="editable" @click="openAssignMembers()" x-text="Proto.t('assignMember')"></button>
                 </div>
                 <template x-if="memberLoading">
                   <div class="skeleton" style="height:96px" aria-busy="true" :aria-label="Proto.t('membersLoading')"></div>
@@ -259,7 +261,7 @@
 
           <template x-if="initialized">
             <div class="main">
-              <section class="panel" aria-labelledby="credit-runs-title">
+              <section class="panel" id="account-credit-runs" aria-labelledby="credit-runs-title">
                 <h2 class="panel-title" id="credit-runs-title" x-text="Proto.t('creditRuns')"></h2>
                 <ul class="credit-runs-list" x-show="creditRuns.length">
                   <template x-for="run in creditRuns" :key="`${run.month}-${run.type}`">
@@ -293,7 +295,7 @@
                 <p class="muted" id="allowance-no-credits" x-show="!creditRuns.length" x-text="Proto.t('noCredits')"></p>
               </section>
 
-              <section class="panel" aria-labelledby="history-title">
+              <section class="panel" id="account-history" aria-labelledby="history-title">
                 <h2 class="panel-title" id="history-title" x-text="Proto.t('transactions')"></h2>
                 <template x-if="historyEntries.length">
                   <div>
@@ -534,6 +536,9 @@
       </footer>
     </template>
   </div>
+  <script src="../../../../.github/skills/ui-design/assets/icons/lucide.min.js"></script>
+  <script src="../../../../.github/skills/ui-design/assets/prototyping/prototype-review.js"></script>
+  <script src="design-notes.js"></script>
   <script src="../shared/data.js"></script>
   <script src="../shared/prototype.js"></script>
   <script src="account-details.js"></script>
@@ -542,25 +547,25 @@
       active: 'accounts',
       title: 'accountDetails',
       states: [
-        { value: 'normal', label: 'Current account data', description: 'Show the selected account with its saved fictional balance, allowance and credit history.' },
-        { value: 'loading', label: 'Account details loading', description: 'Replace account content with loading placeholders.' },
-        { value: 'error', label: 'Account details could not load', description: 'Show the account-load error and retry action instead of account content.' },
-        { value: 'members-loading', label: 'Assigned Members loading', description: 'Show the Members panel loading on the selected account details page.' },
-        { value: 'members-error', label: 'Assigned Members could not load', description: 'Show a Members panel error and retry action on the selected account details page.' },
-        { value: 'no-members', label: 'No Members in the application', description: 'Hide the Members panel on the selected account details page, as when only Managers exist.' },
-        { value: 'dialog-loading', label: 'Member assignment list loading', description: 'Open Assign member; keep the dialog in its Members-loading state.' },
-        { value: 'dialog-error', label: 'Member assignment list could not load', description: 'Open Assign member to see a list error and retry action.' },
-        { value: 'no-active-accounts', label: 'No Members available in assignment dialog', description: 'Open Assign member to see an empty list of selectable Members.' },
-        { value: 'unavailable', label: 'Account unavailable on assignment save', description: 'Open Assign member and save; report that the account is unavailable while retaining the selection.' },
-        { value: 'not-member', label: 'Selected user is no longer a Member', description: 'Open Assign member and save; report that a selected user is no longer a Member.' },
-        { value: 'no-credits', label: 'No recorded allowance credits', description: 'On an initialized account, show the empty Credit runs panel without changing the transaction history.' },
-        { value: 'no-credit-this-month-planned-next', label: 'Allowance starts next month', description: 'On an initialized account, show no allowance this month and a scheduled allowance starting next month.' },
-        { value: 'credited-this-month-disabled-next', label: 'Allowance stops next month', description: 'On an initialized account, show this month as credited and automatic allowance disabled from next month.' },
-        { value: 'credited-this-month-changed-next', label: 'Allowance amount changes next month', description: 'On an initialized account, show this month as credited and a different allowance amount scheduled for next month.' },
-        { value: 'credit-pending', label: 'Allowance credit pending', description: 'On an initialized account, add a pending run to Credit runs. Managers also see the last attempt and attempt count.' },
-        { value: 'credit-failed', label: 'Allowance credit failed', description: 'On an initialized account, show a failed Credit run in an error alert. Managers also see attempt details and the failure reason.' },
-        { value: 'credit-failure-detail', label: 'Failed credit with example reason', description: 'On an initialized account, show a failed Credit run with an example failure reason visible to Managers.' },
-        { value: 'credit-catch-up', label: 'Allowance credited for an earlier month', description: 'On an initialized account with recorded allowance credits, show a catch-up entry labelled with the earlier business month it covers.' }
+        { value: 'normal', section: 'Account details', label: 'Current account data', description: 'Show the selected account with its saved fictional balance, allowance and credit history.' },
+        { value: 'loading', section: 'Account details', label: 'Account details loading', description: 'Replace account content with loading placeholders.' },
+        { value: 'error', section: 'Account details', label: 'Account details could not load', description: 'Show the account-load error and retry action instead of account content.' },
+        { value: 'members-loading', section: 'Assigned Members', label: 'Assigned Members loading', description: 'Show the Members panel loading on the selected account details page.' },
+        { value: 'members-error', section: 'Assigned Members', label: 'Assigned Members could not load', description: 'Show a Members panel error and retry action on the selected account details page.' },
+        { value: 'no-members', section: 'Assigned Members', label: 'No Members in the application', description: 'Hide the Members panel on the selected account details page, as when only Managers exist.' },
+        { value: 'dialog-loading', section: 'Member assignment dialog', label: 'Member assignment list loading', description: 'Open Assign member; keep the dialog in its Members-loading state.' },
+        { value: 'dialog-error', section: 'Member assignment dialog', label: 'Member assignment list could not load', description: 'Open Assign member to see a list error and retry action.' },
+        { value: 'no-active-accounts', section: 'Member assignment dialog', label: 'No Members available in assignment dialog', description: 'Open Assign member to see an empty list of selectable Members.' },
+        { value: 'unavailable', section: 'Member assignment dialog', label: 'Account unavailable on assignment save', description: 'Open Assign member and save; report that the account is unavailable while retaining the selection.' },
+        { value: 'not-member', section: 'Member assignment dialog', label: 'Selected user is no longer a Member', description: 'Open Assign member and save; report that a selected user is no longer a Member.' },
+        { value: 'no-credit-this-month-planned-next', section: 'Monthly allowance', label: 'Allowance starts next month', description: 'On an initialized account, show no allowance this month and a scheduled allowance starting next month.' },
+        { value: 'credited-this-month-disabled-next', section: 'Monthly allowance', label: 'Allowance stops next month', description: 'On an initialized account, show this month as credited and automatic allowance disabled from next month.' },
+        { value: 'credited-this-month-changed-next', section: 'Monthly allowance', label: 'Allowance amount changes next month', description: 'On an initialized account, show this month as credited and a different allowance amount scheduled for next month.' },
+        { value: 'no-credits', section: 'Credit runs', label: 'No recorded allowance credits', description: 'On an initialized account, show the empty Credit runs panel without changing the transaction history.' },
+        { value: 'credit-pending', section: 'Credit runs', label: 'Allowance credit pending', description: 'On an initialized account, add a pending run to Credit runs. Managers also see the last attempt and attempt count.' },
+        { value: 'credit-failed', section: 'Credit runs', label: 'Allowance credit failed', description: 'On an initialized account, show a failed Credit run in an error alert. Managers also see attempt details and the failure reason.' },
+        { value: 'credit-failure-detail', section: 'Credit runs', label: 'Failed credit with example reason', description: 'On an initialized account, show a failed Credit run with an example failure reason visible to Managers.' },
+        { value: 'credit-catch-up', section: 'Credit runs', label: 'Allowance credited for an earlier month', description: 'On an initialized account with recorded allowance credits, show a catch-up entry labelled with the earlier business month it covers.' }
       ],
       view: accountDetails,
       strings: {

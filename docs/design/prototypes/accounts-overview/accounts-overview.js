@@ -46,10 +46,10 @@ Proto.init({
   active: 'overview',
   title: 'overview',
   states: [
-    { value: 'normal', label: 'Current active accounts', description: 'Show active account cards from the fictional data. Members see only their assigned accounts.' },
-    { value: 'loading', label: 'Account cards loading', description: 'Replace the account cards with loading placeholders.' },
-    { value: 'empty', label: 'No accounts to show', description: 'Show the empty overview: Managers can create the first account; Members see an assignment notice with no create action.' },
-    { value: 'error', label: 'Account cards could not load', description: 'Show the account-list error and retry action instead of account cards.' }
+    { value: 'normal', section: 'Account cards', label: 'Current active accounts', description: 'Show active account cards from the fictional data. Members see only their assigned accounts.' },
+    { value: 'loading', section: 'Account cards', label: 'Account cards loading', description: 'Replace the account cards with loading placeholders.' },
+    { value: 'empty', section: 'Account cards', label: 'No accounts to show', description: 'Show the empty overview: Managers can create the first account; Members see an assignment notice with no create action.' },
+    { value: 'error', section: 'Account cards', label: 'Account cards could not load', description: 'Show the account-list error and retry action instead of account cards.' }
   ],
   view: accountsOverview,
   strings: {

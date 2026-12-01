@@ -162,6 +162,6 @@ Dark feedback tints and foregrounds are re-derived in [colors.css](styles/colors
 - **Logo on the dark toolbar:** the maroon "k" and face outline have 1.0:1
   contrast against `#2E2E2E` and are hard to make out. A dark-background logo
   variant is needed (see [logo](logo.md)).
-- **Dark mode preference:** the [shell wireframe](../wireframes/application-shell/application-shell-wireframe.png)
+- **Dark mode preference:** the [shell prototype](../prototypes/application-shell/index.html)
   adds a dark/bright switch to the user menu. Decide the default (light or the
   device setting) and whether the choice is saved as a personal preference.

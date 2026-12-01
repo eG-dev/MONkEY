@@ -231,11 +231,11 @@ function loginView() {
 Proto.init({
   shell: false,
   states: [
-    { value: 'normal', label: 'Sign-in form', description: 'Show sign-in with the fictional sample users. Session messages still depend on the opened URL.' },
-    { value: 'setup', label: 'First-Manager setup form', description: 'Show the first-Manager form with validation and simulated submission. It does not create a real user or retain the password after navigation.' },
-    { value: 'setup-loading', label: 'Checking setup availability', description: 'Show the loading state while checking whether first-Manager setup is available.' },
-    { value: 'setup-error', label: 'Setup availability check failed', description: 'Show a setup-availability error with a retry action.' },
-    { value: 'setup-taken', label: 'Setup already completed on submission', description: 'Fill in and submit the setup form. The simulated response reports that setup has already been completed and returns to sign-in.' }
+    { value: 'normal', section: 'Sign-in', label: 'Sign-in form', description: 'Show sign-in with the fictional sample users. Session messages still depend on the opened URL.' },
+    { value: 'setup', section: 'First-Manager setup', label: 'First-Manager setup form', description: 'Show the first-Manager form with validation and simulated submission. It does not create a real user or retain the password after navigation.' },
+    { value: 'setup-loading', section: 'First-Manager setup', label: 'Checking setup availability', description: 'Show the loading state while checking whether first-Manager setup is available.' },
+    { value: 'setup-error', section: 'First-Manager setup', label: 'Setup availability check failed', description: 'Show a setup-availability error with a retry action.' },
+    { value: 'setup-taken', section: 'First-Manager setup', label: 'Setup already completed on submission', description: 'Fill in and submit the setup form. The simulated response reports that setup has already been completed and returns to sign-in.' }
   ],
   view: loginView,
   strings: {
