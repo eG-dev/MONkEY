@@ -25,6 +25,7 @@ test('manual transactions enforce roles, positive inputs, initialization and CSR
   expect(await (await request.get(path)).json()).toEqual({
     timezone: 'Europe/Berlin',
     entries: [],
+    totalCount: 0,
     nextCursor: null,
     retentionMonths: 24,
     retentionCutoffUtc: expect.any(String),

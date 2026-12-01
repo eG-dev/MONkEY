@@ -1,10 +1,11 @@
 :host {
   display: block;
   min-width: 0;
+  max-width: 47.5rem;
 }
 
-:host([hidden]) {
-  display: none;
+.members-info {
+  margin-bottom: var(--space-5);
 }
 
 .panel-title {
@@ -13,81 +14,38 @@
   color: var(--text-secondary);
 }
 
-.message {
-  margin-block: var(--space-4);
-}
-
 .members-list {
-  display: grid;
-  gap: var(--space-2);
   margin: var(--space-4) 0 0;
   padding: 0;
   list-style: none;
 }
 
 .member-row {
+  padding: var(--space-5) 0;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.member-setting {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-3);
-  min-width: 0;
+  gap: var(--space-5);
 }
 
 .member-name {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-.assignment-options {
-  display: grid;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: var(--space-2);
   min-width: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
-
-  legend {
-    margin-bottom: var(--space-3);
-    font: var(--type-label);
-  }
-}
-
-.assignment-option {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  min-height: var(--control-md);
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-sm);
-  overflow-wrap: anywhere;
-  cursor: pointer;
-
-  &:has(input:checked) {
-    background: var(--surface-selected);
-    color: var(--text-selected);
-  }
-
-  input {
-    width: 1.125rem;
-    height: 1.125rem;
-    flex-shrink: 0;
-    accent-color: var(--action-primary);
-  }
-}
-
-p {
-  margin-block: var(--space-3);
   overflow-wrap: anywhere;
 }
 
-button {
-  max-width: 100%;
-  white-space: normal;
+.member-row .message {
+  margin-top: var(--space-3);
 }
 
-@media (max-width: 599px) {
-  .assignment-option {
-    min-height: var(--control-lg);
-  }
+.switch[aria-disabled='true'] {
+  opacity: 0.5;
+  cursor: wait;
 }

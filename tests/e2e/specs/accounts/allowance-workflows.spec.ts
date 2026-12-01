@@ -40,11 +40,13 @@ test('allowance summary failures show an error instead of a disabled allowance a
   );
   await page.reload();
 
+  await page.locator('#account-details-tab-bookings').click();
   await expect(page.locator('#account-details-credit-runs-retry')).toBeVisible();
   await page.unroute(path);
   await page.locator('#account-details-credit-runs-retry').click();
 
-  await expect(page.locator('#account-details-no-credits')).toHaveText('No credits yet');
+  await expect(page.locator('#account-details-credit-runs-retry')).toHaveCount(0);
+  await page.locator('#account-details-tab-overview').click();
   await expect(page.locator('#account-details-allowance-disabled')).toHaveText('Automatic allowance disabled.');
 });
 
@@ -129,15 +131,10 @@ test('manager schedules allowance changes and members read them without ledger c
   await expect(page.locator('#account-details-allowance-scheduled')).toHaveText(`Credits are posted automatically from ${month}.`);
   await expect(page.locator('#account-details-allowance-current')).toHaveText('No allowance this month yet.');
   await expect(page.locator('#account-details-balance')).toHaveText('0 €');
-  await expect(page.locator('#account-details-members-title')).toBeVisible();
-
   const panelStyles = await page.evaluate(() => {
     const titles = [
       'account-details-balance-label',
       'account-details-allowance-title',
-      'account-details-members-title',
-      'account-details-history-title',
-      'account-details-credit-runs-title',
     ];
     const allowance = document.querySelector('app-account-allowance .allowance')!.getBoundingClientRect();
     const header = document.querySelector('app-account-allowance .panel-header')!.getBoundingClientRect();
@@ -153,10 +150,9 @@ test('manager schedules allowance changes and members read them without ledger c
   });
 
   expect(panelStyles.titles[1]).toEqual(panelStyles.titles[0]);
-  expect(panelStyles.titles[2]).toEqual(panelStyles.titles[0]);
-  expect(panelStyles.titles[3]).toEqual(panelStyles.titles[0]);
-  expect(panelStyles.titles[4]).toEqual(panelStyles.titles[0]);
   expect(panelStyles.gap).toBeCloseTo(16, 1);
+  await page.locator('#account-details-tab-members').click();
+  await expect(page.locator('#account-details-members-title')).toBeVisible();
 
   await page.goto('/accounts');
 
@@ -285,7 +281,6 @@ test('retired accounts pause scheduled allowance wording without changing saved 
   await expect(page.locator('#account-details-allowance-scheduled')).toHaveText(`Saved allowance setting from ${month}.`);
   await expect(page.locator('#account-details-allowance-amount-display')).toHaveText('+12.34 € per month');
   await expect(page.locator('#account-details-allowance-edit')).toHaveCount(0);
-  await expect(page.locator('#account-details-no-credits')).toHaveText('No credits yet');
 
   const notice = await page.locator('#account-details-allowance-paused-reason').evaluate((element) => {
     const header = element.previousElementSibling;
@@ -313,24 +308,8 @@ test('retired accounts pause scheduled allowance wording without changing saved 
 
   await page.locator('app-account-allowance').screenshot({ path: test.info().outputPath('retired-allowance-info.png') });
 
-  const creditPane = await page.locator('#account-details-credit-runs-title').evaluate((element) => {
-    const pane = element.closest('section')!;
-    const allowance = document.getElementById('account-details-allowance-title')!.closest('section')!;
-    const creditRect = pane.getBoundingClientRect();
-    const allowanceRect = allowance.getBoundingClientRect();
-
-    return {
-      separate: pane !== allowance,
-      rightOfAllowance: creditRect.left >= allowanceRect.right,
-      belowAllowance: creditRect.top >= allowanceRect.bottom,
-    };
-  });
-
-  if ((page.viewportSize()?.width ?? 0) <= 899) {
-    expect(creditPane).toEqual({ separate: true, rightOfAllowance: false, belowAllowance: true });
-  } else {
-    expect(creditPane).toEqual({ separate: true, rightOfAllowance: true, belowAllowance: false });
-  }
+  await page.locator('#account-details-tab-bookings').click();
+  await expect(page.locator('#account-details-credit-outstanding')).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 
   const context = await browser.newContext({ ...test.info().project.use, baseURL: instance.origin, ignoreHTTPSErrors: true });

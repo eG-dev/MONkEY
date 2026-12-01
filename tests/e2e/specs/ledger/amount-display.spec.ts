@@ -75,6 +75,7 @@ test('whole amounts omit zero cents while fractional and large amounts stay exac
     await page.goto(`/accounts/${sample.id}`);
 
     await expect(page.locator('#account-details-balance')).toHaveText(sample.expected);
+    await page.locator('#account-details-tab-bookings').click();
     await expect(page.getByTestId('ledger-entry').first()).toContainText(sample.expected);
     expect((await (await request.get(`/api/accounts/${sample.id}`)).json()).balance).toBe(sample.value);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);

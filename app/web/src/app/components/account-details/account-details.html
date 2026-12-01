@@ -286,7 +286,41 @@
       </div>
     }
 
-    <div class="layout">
+    <div class="details-tabs" role="tablist" [attr.aria-label]="t('accounts.accountDetails')">
+      @for (tab of tabs(); track tab) {
+        <button
+          #tabButton
+          tuiButton
+          appearance="flat"
+          size="m"
+          type="button"
+          role="tab"
+          [id]="'account-details-tab-' + tab"
+          [attr.aria-selected]="activeTab() === tab"
+          [attr.aria-controls]="'account-details-panel-' + tab"
+          [tabIndex]="activeTab() === tab ? 0 : -1"
+          [disabled]="!interactive()"
+          (click)="selectTab(tab)"
+          (keydown)="navigateTabs($event, tab)"
+        >
+          {{ t(tab === 'overview' ? 'shell.overview' : tab === 'bookings' ? 'accounts.bookings' : 'accounts.members') }}
+        </button>
+      }
+    </div>
+
+    <div id="account-details-panel-overview" role="tabpanel" aria-labelledby="account-details-tab-overview" tabindex="0" [hidden]="activeTab() !== 'overview'">
+      @if (hasFailedCredit()) {
+        <div class="message message-danger credit-warning" id="account-details-credit-warning" role="alert">
+          <span class="icon icon-circle-alert" aria-hidden="true"></span>
+          <div class="message-body">
+            {{ t('accounts.creditWarning') }}
+            <button tuiButton appearance="flat" size="s" id="account-details-view-bookings" type="button" (click)="selectTab('bookings', true)">
+              {{ t('accounts.viewBookings') }}
+            </button>
+          </div>
+        </div>
+      }
+
       <div class="side">
         <section class="panel" aria-labelledby="account-details-balance-label">
           <div class="label" id="account-details-balance-label">{{ t('accounts.balance') }}</div>
@@ -297,10 +331,6 @@
 
         @if (current.balance !== null) {
           <app-account-allowance [account]="current" (viewChange)="allowanceView.set($event)" />
-        }
-
-        @if (auth.isManager()) {
-          <app-account-members [account]="current" />
         }
 
         @if (auth.isManager() && !current.purgeAtUtc) {
@@ -365,56 +395,76 @@
           </div>
         }
       </div>
+    </div>
 
-      @if (current.balance !== null) {
-        <div class="main">
+    @if (current.balance !== null) {
+        <div class="main" id="account-details-panel-bookings" role="tabpanel" aria-labelledby="account-details-tab-bookings" tabindex="0" [hidden]="activeTab() !== 'bookings'">
           <app-account-credit-runs [account]="current" [view]="allowanceView()" (retry)="reloadAllowance()" />
 
           <section class="panel" aria-labelledby="account-details-history-title">
-            <h2 class="panel-title" id="account-details-history-title">{{ t('accounts.history') }}</h2>
+            <h2 class="visually-hidden" id="account-details-history-title">{{ t('accounts.history') }}</h2>
+
+            <div class="history-filter">
+              <span id="account-details-allowance-filter-label">{{ t('accounts.allowanceOnly') }}</span>
+              <button
+                class="switch"
+                id="account-details-allowance-filter"
+                type="button"
+                role="switch"
+                aria-labelledby="account-details-allowance-filter-label"
+                [attr.aria-checked]="allowanceOnly()"
+                [disabled]="!interactive() || historyLoading()"
+                (click)="toggleAllowanceOnly()"
+              ></button>
+            </div>
 
             @if (historyError()) {
               <div class="message message-danger" id="account-details-history-error" role="alert">
                 <span class="icon icon-circle-alert" aria-hidden="true"></span>
-                <div class="message-body">{{ t(historyError()) }}</div>
+                <div class="message-body">
+                  {{ t(historyError()) }}
+                  <div>
+                    <button tuiButton appearance="secondary" size="s" id="account-details-history-retry" type="button" (click)="retryHistory()">
+                      {{ t('tryAgain') }}
+                    </button>
+                  </div>
+                </div>
               </div>
             }
 
             @if (historyLoading()) {
               <p class="muted" id="account-details-history-loading" role="status">{{ t('accounts.historyLoading') }}</p>
+            } @else if (historyError()) {
             } @else if (history().length) {
               <div class="table-wrap">
                 <table class="table history" id="account-details-history">
                   <thead>
                     <tr>
-                      <th class="numeric">{{ t('accounts.amount') }}</th>
-                      <th>{{ t('accounts.type') }}</th>
-                      <th>{{ t('accounts.commentHeader') }}</th>
-                      <th>{{ t('accounts.postedBy') }}</th>
-                      <th>{{ t('accounts.postedAt') }}</th>
+                      <th>{{ t('accounts.transaction') }}</th>
                     </tr>
                   </thead>
                   <tbody>
                     @for (entry of history(); track entry.id) {
                       <tr data-testid="ledger-entry">
-                        <td class="numeric" [class]="entry.amount | amountTone">
-                          {{ entry.amount | currencyAmount: language.locale() : entry.currency : true }}
-                        </td>
-                        <td class="type">{{ t('accounts.sources.' + entry.source) }}</td>
-                        <td class="comment">
-                          @if (entry.source === 'allowance' && entry.allowanceMonth) {
-                            {{ t('accounts.allowancePeriod', { month: entry.allowanceMonth }) }}
-                          } @else if (entry.comment) {
-                            {{ entry.comment }}
-                          } @else {
-                            <span class="wide-only muted">—</span>
-                            <span class="phone-only">{{ t('accounts.sources.' + entry.source) }}</span>
-                          }
-                        </td>
-                        <td class="by">{{ entry.source === 'allowance' ? t('accounts.automatic') : entry.actorDisplayName }}</td>
-                        <td class="meta">{{ historyDate(entry.occurredAtUtc, false) }} · {{ entry.source === 'allowance' ? t('accounts.automatic') : entry.actorDisplayName }}</td>
-                        <td class="date">
-                          <time [attr.datetime]="entry.occurredAtUtc">{{ historyDate(entry.occurredAtUtc) }}</time>
+                        <td>
+                          <div class="row-cell">
+                            <div class="row-cell-content">
+                              <div class="row-cell-title" [class]="entry.amount | amountTone">
+                                {{ entry.amount | currencyAmount: language.locale() : entry.currency : true }}
+                              </div>
+                              @if (entry.comment) {
+                                <div>{{ entry.comment }}</div>
+                              }
+                              <div class="row-cell-meta">
+                                {{ t('accounts.sources.' + entry.source) }} ·
+                                <time [attr.datetime]="entry.occurredAtUtc">{{ historyDate(entry.occurredAtUtc) }}</time> ·
+                                {{ entry.source === 'allowance' ? t('accounts.automatic') : entry.actorDisplayName }}
+                                @if (entry.source === 'allowance' && entry.allowanceMonth) {
+                                  · {{ t('accounts.allowancePeriod', { month: entry.allowanceMonth }) }}
+                                }
+                              </div>
+                            </div>
+                          </div>
                         </td>
                       </tr>
                     }
@@ -422,8 +472,9 @@
                 </table>
               </div>
             } @else {
-              <div class="empty" id="account-details-history-empty">{{ t('accounts.historyEmpty') }}</div>
+              <div class="empty" id="account-details-history-empty">{{ t(allowanceOnly() ? 'accounts.noAllowanceTransactions' : 'accounts.historyEmpty') }}</div>
             }
+            @if (!historyError() && historyTotal() > 0) {
             <nav class="pager" [attr.aria-label]="t('accounts.historyPages')">
               <button
                 tuiButton
@@ -437,7 +488,7 @@
                 <span class="icon icon-chevron-left" aria-hidden="true"></span>
                 {{ t('accounts.previousPage') }}
               </button>
-              <span id="account-details-history-page">{{ t('accounts.page', { page: historyPage() + 1 }) }}</span>
+              <span id="account-details-history-page">{{ t('accounts.pageOf', { page: historyPage() + 1, pages: historyPageCount() }) }}</span>
 
               <button
                 tuiButton
@@ -452,10 +503,16 @@
                 <span class="icon icon-chevron-right" aria-hidden="true"></span>
               </button>
             </nav>
+            }
           </section>
         </div>
-      }
-    </div>
+    }
+
+    @if (auth.isManager()) {
+      <div id="account-details-panel-members" role="tabpanel" aria-labelledby="account-details-tab-members" tabindex="0" [hidden]="activeTab() !== 'members'">
+        <app-account-members [account]="current" (visibilityChange)="membersVisible.set($event)" />
+      </div>
+    }
 
     <app-modal-dialog
       dialogId="account-details-transaction-dialog"

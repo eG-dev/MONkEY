@@ -17,7 +17,7 @@ internal static class AllowanceExecutionCheck
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         ArgumentException.ThrowIfNullOrWhiteSpace(accountId);
-        Require(mode is "seed-interrupted" or "seed-failure" or "seed-active-failure" or "remove-failure", "Unknown allowance fixture mode.");
+        Require(mode is "seed-interrupted" or "seed-failure" or "seed-active-failure" or "seed-long-history" or "remove-failure", "Unknown allowance fixture mode.");
 
         var settings = new InstanceSettings
         {
@@ -36,7 +36,7 @@ internal static class AllowanceExecutionCheck
         {
             var timezone = TimeZoneInfo.FindSystemTimeZoneById(settings.Timezone);
             var local = TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, timezone);
-            var historicalMonth = new DateTime(local.Year, local.Month, 1).AddMonths(-2);
+            var historicalMonth = new DateTime(local.Year, local.Month, 1).AddMonths(mode == "seed-long-history" ? -11 : -2);
             var actor = await database.LedgerEntries
                 .Where(entry => entry.AccountId == accountId && entry.Source == LedgerEntrySource.Opening)
                 .Select(entry => entry.ActorId).SingleAsync();

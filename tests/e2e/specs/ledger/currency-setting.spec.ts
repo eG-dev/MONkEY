@@ -40,6 +40,7 @@ test('USD setting reaches API and initial account rendering @desktop', async ({ 
 
   expect(balanceText).toMatch(/^\+12\.34\s\$$/);
   await expect(page.locator('#account-details-balance')).toHaveText('+12.34 $');
+  await page.locator('#account-details-tab-bookings').click();
   await expect(page.getByTestId('ledger-entry').first()).toContainText('+12.34 $');
 
   for (const [value, expected] of [
@@ -69,6 +70,7 @@ test('USD setting reaches API and initial account rendering @desktop', async ({ 
 
     expect(initial).toBe(expected);
     await expect(page.locator('#account-details-balance')).toHaveText(expected);
+    await page.locator('#account-details-tab-bookings').click();
     await expect(page.getByTestId('ledger-entry').first()).toContainText(expected);
   }
 });

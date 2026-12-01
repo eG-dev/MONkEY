@@ -20,18 +20,19 @@ public static class TransactionEndpoints
             string id,
             int? pageSize,
             string? cursor,
+            string? source,
             ClaimsPrincipal principal,
             LedgerAdministration administration,
             CancellationToken cancellationToken) =>
             {
                 var result = await administration.HistoryAsync(id, pageSize ?? 20, cursor, cancellationToken,
-                    AccountReadAccess.MemberId(principal));
+                    AccountReadAccess.MemberId(principal), source);
 
                 return result.Error is { } error ? ToResult(error) : TypedResults.Ok(result.History);
             })
             .WithName("AccountHistory")
             .WithSummary("Read account ledger history")
-            .WithDescription("Ready Managers and Members read snapshot-bounded history, including openings. Page size defaults to 20 and is limited to 1-100.")
+            .WithDescription("Ready Managers and Members read snapshot-bounded history, optionally filtered to allowance credits. Page size defaults to 20 and is limited to 1-100.")
             .Produces<LedgerHistoryResponse>()
             .Produces(StatusCodes.Status400BadRequest)
             .Produces(StatusCodes.Status401Unauthorized)
@@ -84,6 +85,8 @@ public static class TransactionEndpoints
         LedgerError.BalanceOverflow => Failure("balance_overflow", StatusCodes.Status409Conflict),
 
         LedgerError.InvalidPageSize => Failure("invalid_page_size", StatusCodes.Status400BadRequest),
+
+        LedgerError.InvalidHistorySource => Failure("invalid_history_source", StatusCodes.Status400BadRequest),
 
         LedgerError.InvalidCursor => Failure("invalid_history_cursor", StatusCodes.Status400BadRequest),
 

@@ -25,7 +25,7 @@ test.describe('opening workflow', () => {
 
     await expect(page.locator('#account-details-opening-form')).toBeVisible();
     await expect(page.locator('#account-details-allowance-title')).toHaveCount(0);
-    await expect(page.locator('#account-details-credit-runs-title')).toHaveCount(0);
+    await expect(page.locator('#account-details-tab-bookings')).toHaveCount(0);
     await expect(page.locator('#account-details-history-title')).toHaveCount(0);
     await expect(page.locator('#account-details-record-transaction')).toHaveCount(0);
 
@@ -53,7 +53,7 @@ test.describe('opening workflow', () => {
       await expect(memberPage.locator('#account-details-no-opening')).toBeVisible();
       await expect(memberPage.locator('#account-details-opening-form')).toHaveCount(0);
       await expect(memberPage.locator('#account-details-allowance-title')).toHaveCount(0);
-      await expect(memberPage.locator('#account-details-credit-runs-title')).toHaveCount(0);
+      await expect(memberPage.locator('#account-details-tab-bookings')).toHaveCount(0);
       await expect(memberPage.locator('#account-details-history-title')).toHaveCount(0);
       await expect(memberPage.locator('#account-details-record-transaction')).toHaveCount(0);
       expect(await memberPage.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -135,14 +135,15 @@ test.describe('opening workflow', () => {
     await expect(balance).toHaveClass(/amount-positive/);
     await expect(submit).toHaveCount(0);
     await expect(page.locator('#account-details-allowance-title')).toBeVisible();
-    await expect(page.locator('#account-details-credit-runs-title')).toBeVisible();
-    await expect(page.locator('#account-details-history-title')).toBeVisible();
     await expect(page.locator('#account-details-record-transaction')).toBeVisible();
+    await page.locator('#account-details-tab-bookings').click();
+    await expect(page.getByRole('columnheader', { name: 'Transaction' })).toBeVisible();
     await expect(page.getByTestId('ledger-entry').first()).toContainText(comment);
 
     await page.reload();
 
     await expect(balance).toHaveText(labels.money);
+    await page.locator('#account-details-tab-bookings').click();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 
     await page.screenshot({
@@ -173,7 +174,7 @@ test.describe('opening workflow', () => {
     }).format(recordedAt);
     const historyRow = page.getByTestId('ledger-entry').first();
 
-    await expect(historyRow.locator('.meta')).toContainText(englishDate);
+    await expect(historyRow.locator('.row-cell-meta')).toContainText(englishDate);
     await expect(historyRow.locator('time')).toHaveText(`${englishDate}, ${englishTime}`);
 
     await page.goto(`/accounts/${maximum.id}`);
@@ -201,8 +202,8 @@ test.describe('opening workflow', () => {
       await expect(memberPage.locator('#account-details-balance')).toHaveText(labels.money);
       await expect(memberPage.locator('#account-details-opening-submit')).toHaveCount(0);
       await expect(memberPage.locator('#account-details-allowance-title')).toBeVisible();
-      await expect(memberPage.locator('#account-details-credit-runs-title')).toBeVisible();
-      await expect(memberPage.locator('#account-details-history-title')).toBeVisible();
+      await memberPage.locator('#account-details-tab-bookings').click();
+      await expect(memberPage.getByRole('columnheader', { name: 'Transaction' })).toBeVisible();
       await expect(memberPage.locator('#account-details-record-transaction')).toHaveCount(0);
     } finally {
       await context.close();

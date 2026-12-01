@@ -57,7 +57,8 @@ public sealed class LedgerAdministration
         int pageSize,
         string? cursor,
         CancellationToken cancellationToken,
-        string? memberId = null)
+        string? memberId = null,
+        string? source = null)
     {
         if (!await AccountReadAccess.Accounts(database, memberId).AnyAsync(account => account.Id == accountId, cancellationToken))
         {
@@ -67,6 +68,11 @@ public sealed class LedgerAdministration
         if (pageSize is < 1 or > 100)
         {
             return (null, LedgerError.InvalidPageSize);
+        }
+
+        if (source is not null && source != "allowance")
+        {
+            return (null, LedgerError.InvalidHistorySource);
         }
 
         LedgerHistoryCursor? continuation = null;
@@ -88,7 +94,7 @@ public sealed class LedgerAdministration
             }
 
             if (continuation is null || continuation.AccountId != accountId || continuation.Snapshot < 1 ||
-                continuation.Before < 1 || continuation.Before > continuation.Snapshot)
+                continuation.Before < 1 || continuation.Before > continuation.Snapshot || continuation.Source != source)
             {
                 return (null, LedgerError.InvalidCursor);
             }
@@ -108,6 +114,13 @@ public sealed class LedgerAdministration
         var snapshot = continuation?.Snapshot ?? await entries.MaxAsync(entry => (long?)entry.SequenceNumber, cancellationToken) ?? 0;
         entries = entries.Where(entry => entry.SequenceNumber <= snapshot);
 
+        if (source == "allowance")
+        {
+            entries = entries.Where(entry => entry.Source == LedgerEntrySource.Allowance);
+        }
+
+        var totalCount = await entries.LongCountAsync(cancellationToken);
+
         if (continuation is not null)
         {
             var before = continuation.Before;
@@ -126,7 +139,8 @@ public sealed class LedgerAdministration
                 AccountId = accountId,
                 RetentionRevision = revision,
                 Snapshot = snapshot,
-                Before = visible[^1].SequenceNumber
+                Before = visible[^1].SequenceNumber,
+                Source = source
             }))
             : null;
 
@@ -136,6 +150,7 @@ public sealed class LedgerAdministration
             RetentionMonths = settings.TransactionRetentionMonths,
             RetentionCutoffUtc = TransactionRetention.Cutoff(time.GetUtcNow(), settings.TransactionRetentionMonths),
             Entries = visible.Select(entry => Describe(entry, settings.Currency, actorNames)).ToList(),
+            TotalCount = totalCount,
             NextCursor = nextCursor
         }, null);
     }

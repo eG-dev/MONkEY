@@ -1,86 +1,57 @@
-<section class="panel" *transloco="let t" aria-labelledby="account-details-credit-runs-title">
-  <div class="panel-header">
-    <h2 class="panel-title" id="account-details-credit-runs-title">{{ t('accounts.creditRuns') }}</h2>
-  </div>
-
+<ng-container *transloco="let t">
   @if (view().loading) {
     <p class="muted" role="status">{{ t('accounts.allowanceLoading') }}</p>
   } @else if (view().error) {
-    <div class="message message-danger" role="alert">{{ t(view().error) }}</div>
-
-    <button tuiButton appearance="secondary" size="s" id="account-details-credit-runs-retry" type="button" (click)="retry.emit()">
-      {{ t('tryAgain') }}
-    </button>
+    <div class="message message-danger" role="alert">
+      <span class="icon icon-circle-alert" aria-hidden="true"></span>
+      <div class="message-body">
+        {{ t(view().error) }}
+        <div>
+          <button tuiButton appearance="secondary" size="s" id="account-details-credit-runs-retry" type="button" (click)="retry.emit()">
+            {{ t('tryAgain') }}
+          </button>
+        </div>
+      </div>
+    </div>
   } @else if (view().state; as configuration) {
-    @if (configuration.recentExecutions.length) {
-      <ul class="credit-runs-list">
-        @for (credit of configuration.recentExecutions; track credit.businessMonth) {
-          @let formattedAmount = credit.amount | currencyAmount: language.locale() : configuration.currency : true;
+    @for (credit of outstanding(); track credit.businessMonth) {
+      @let formattedAmount = credit.amount | currencyAmount: language.locale() : configuration.currency : true;
+      @let retired = !!account().purgeAtUtc;
+      @let failed = credit.status === 'failed';
+      @let key =
+        failed ? (retired ? 'accounts.creditRunFailedPaused' : 'accounts.creditRunFailed') : retired ? 'accounts.creditRunPendingPaused' : 'accounts.creditRunPending';
+      @let sentence = t(key, { amount: formattedAmount, month: credit.businessMonth });
+      @let amountStart = sentence.indexOf(formattedAmount);
 
-          <li data-testid="credit-run" [attr.data-status]="credit.status">
-            @if (credit.status === 'credited' && credit.creditedAtUtc; as creditedAt) {
-              @let sentence = t('accounts.creditRunCredited', { amount: formattedAmount, date: timestamp(creditedAt) });
-              @let amountStart = sentence.indexOf(formattedAmount);
-
-              <p class="allowance-credit" [attr.id]="credit.businessMonth === configuration.latestExecution?.businessMonth ? 'account-details-last-credit' : null">
-                <span class="icon icon-circle-check" aria-hidden="true"></span>
-                <span
-                  >{{ sentence.slice(0, amountStart) }}<span class="positive">{{ formattedAmount }}</span
-                  >{{ sentence.slice(amountStart + formattedAmount.length) }}
-                  @if (isCatchUp(credit)) {
-                    {{ t('accounts.creditForMonth', { month: credit.businessMonth }) }}
-                  }
-                </span>
+      <div
+        class="message credit-run-outstanding"
+        data-testid="credit-run"
+        [attr.data-status]="credit.status"
+        [class.message-danger]="failed"
+        [class.message-info]="!failed"
+        [attr.id]="credit.businessMonth === configuration.outstandingExecution?.businessMonth ? 'account-details-credit-outstanding' : null"
+        [attr.role]="failed ? 'alert' : 'status'"
+      >
+        <span class="icon" [class.icon-circle-alert]="failed" [class.icon-info]="!failed" aria-hidden="true"></span>
+        <div class="message-body">
+          <span
+            >{{ sentence.slice(0, amountStart) }}<span [class.positive]="!failed" [class.credit-run-failed-amount]="failed">{{ formattedAmount }}</span
+            >{{ sentence.slice(amountStart + formattedAmount.length) }}</span
+          >
+          @if (auth.isManager()) {
+            @if (credit.lastAttemptAtUtc; as attemptedAt) {
+              <p data-testid="credit-attempt" [attr.id]="credit.businessMonth === configuration.outstandingExecution?.businessMonth ? 'account-details-credit-attempt' : null">
+                {{ t('accounts.creditAttempt', { date: timestamp(attemptedAt), attempts: credit.attempts }) }}
               </p>
-            } @else {
-              @let retired = !!account().purgeAtUtc;
-              @let failed = credit.status === 'failed';
-              @let key =
-                failed ? (retired ? 'accounts.creditRunFailedPaused' : 'accounts.creditRunFailed') : retired ? 'accounts.creditRunPendingPaused' : 'accounts.creditRunPending';
-              @let sentence = t(key, { amount: formattedAmount, month: credit.businessMonth });
-              @let amountStart = sentence.indexOf(formattedAmount);
-
-              <div
-                class="message credit-run-outstanding"
-                [class.message-danger]="failed"
-                [class.message-info]="!failed"
-                [attr.id]="credit.businessMonth === configuration.outstandingExecution?.businessMonth ? 'account-details-credit-outstanding' : null"
-                [attr.role]="failed ? 'alert' : 'status'"
-              >
-                <span class="icon" [class.icon-circle-alert]="failed" [class.icon-info]="!failed" aria-hidden="true"></span>
-                <div class="message-body">
-                  <span
-                    >{{ sentence.slice(0, amountStart) }}<span [class.positive]="!failed" [class.credit-run-failed-amount]="failed">{{ formattedAmount }}</span
-                    >{{ sentence.slice(amountStart + formattedAmount.length) }}</span
-                  >
-
-                  @if (auth.isManager()) {
-                    @if (credit.lastAttemptAtUtc; as attemptedAt) {
-                      <p
-                        data-testid="credit-attempt"
-                        [attr.id]="credit.businessMonth === configuration.outstandingExecution?.businessMonth ? 'account-details-credit-attempt' : null"
-                      >
-                        {{ t('accounts.creditAttempt', { date: timestamp(attemptedAt), attempts: credit.attempts }) }}
-                      </p>
-                    }
-
-                    @if (credit.errorCode) {
-                      <p
-                        data-testid="credit-failure-reason"
-                        [attr.id]="credit.businessMonth === configuration.outstandingExecution?.businessMonth ? 'account-details-credit-failure-reason' : null"
-                      >
-                        {{ t(credit.errorCode === 'balance_overflow' ? 'accounts.creditRangeFailure' : retired ? 'accounts.creditStoragePaused' : 'accounts.creditStorageFailed') }}
-                      </p>
-                    }
-                  }
-                </div>
-              </div>
             }
-          </li>
-        }
-      </ul>
-    } @else {
-      <p class="muted" id="account-details-no-credits">{{ t('accounts.noCredits') }}</p>
+            @if (credit.errorCode) {
+              <p data-testid="credit-failure-reason" [attr.id]="credit.businessMonth === configuration.outstandingExecution?.businessMonth ? 'account-details-credit-failure-reason' : null">
+                {{ t(credit.errorCode === 'balance_overflow' ? 'accounts.creditRangeFailure' : retired ? 'accounts.creditStoragePaused' : 'accounts.creditStorageFailed') }}
+              </p>
+            }
+          }
+        </div>
+      </div>
     }
   }
-</section>
+</ng-container>

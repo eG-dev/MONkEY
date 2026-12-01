@@ -152,11 +152,15 @@ export class AccountsService {
     });
   }
 
-  history(id: string, cursor: string | null): Promise<LedgerHistory> {
-    const query = new URLSearchParams({ pageSize: '20' });
+  history(id: string, cursor: string | null, allowanceOnly = false): Promise<LedgerHistory> {
+    const query = new URLSearchParams({ pageSize: '10' });
 
     if (cursor) {
       query.set('cursor', cursor);
+    }
+
+    if (allowanceOnly) {
+      query.set('source', 'allowance');
     }
 
     return this.read<LedgerHistory>(`/api/accounts/${encodeURIComponent(id)}/transactions?${query}`);
@@ -217,6 +221,7 @@ export class AccountsService {
         'not_initialized',
         'balance_overflow',
         'invalid_page_size',
+        'invalid_history_source',
         'invalid_history_cursor',
       ].includes(code)
       ? `accounts.errors.${code}`
