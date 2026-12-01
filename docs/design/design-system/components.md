@@ -4,8 +4,8 @@ These framework-neutral notes record POCKET MONkEY-specific choices on top of
 Taiga UI. They are design inputs, not a component API or proof that a component
 exists in Angular. Use the [design guide](README.md) and [reference styles](styles)
 for shared values and the [accessibility baseline](accessibility.md) for
-interaction requirements. Review state is recorded in the
-[approval register](../approvals.md).
+interaction requirements. Each prototype records its own stage under the
+[staged design workflow](../README.md#prototype-stage).
 
 ## Standard Controls
 
@@ -171,4 +171,4 @@ The distinct Error foreground and contrast are documented in
 
 The [click prototypes](../prototypes/README.md) show these patterns per view;
 they are review references, not a component catalogue. Build further examples
-from these notes, the tokens, and the view wireframes.
+from these notes, the tokens and the view's prototype/design notes.

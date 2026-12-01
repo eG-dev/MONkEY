@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Stage of this prototype: rough|interactive|complete. A complete prototype counts as approved for implementation. -->
+  <meta name="design-review-stage" content="rough">
+  <title>Review panel example</title>
+  <link rel="stylesheet" href="../design-system/tokens.css">
+  <link rel="stylesheet" href="prototype-review.css">
+  <script defer src="../icons/lucide.min.js"></script>
+  <script defer src="prototype-review.js"></script>
+  <script defer src="design-notes.js"></script>
+  <style>
+    body { margin: 0; padding: var(--space-6); font: var(--type-body); color: var(--text-primary); background: var(--surface-app); }
+    [data-state="empty"] .rows, [data-state="error"] .rows { display: none; }
+    [data-presentation="rough"] body { --text-primary: #222; --surface-app: #f2f2f2; color: var(--text-primary); filter: grayscale(1); }
+  </style>
+</head>
+<body>
+  <!-- Copy into the project's prototype runtime and adjust paths; the panel is review tooling, not part of the design.
+       Remove the Rough presentation once the prototype reaches the complete stage. -->
+  <main>
+    <h1 id="heading">Example view</h1>
+    <p id="status" role="status"></p>
+    <ul class="rows" id="rows"><li>Item A</li><li>Item B</li></ul>
+  </main>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const root = document.documentElement;
+      let state = 'standard';
+      let failNext = false;
+      const render = () => {
+        root.dataset.state = state;
+        document.getElementById('status').textContent = { standard: '', empty: 'No items', error: 'Unable to load items.' }[state];
+      };
+      const config = () => ({
+        title: 'Example view',
+        controls: [
+          { name: 'theme', label: 'Theme', group: 'Settings', type: 'select', value: root.dataset.theme || 'light', options: [{ value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }] },
+          { name: 'direction', label: 'Direction', group: 'Settings', type: 'select', value: root.dir, options: [{ value: 'ltr', label: 'Left to right' }, { value: 'rtl', label: 'Right to left' }] },
+          { name: 'presentation', label: 'Presentation', group: 'Settings', type: 'select', value: root.dataset.presentation || 'detailed', options: [
+            { value: 'detailed', label: 'Detailed', description: 'The interactive design with its normal theme.' },
+            { value: 'rough', label: 'Rough', description: 'The same layout in neutral greys, to review structure first.' }
+          ] },
+          { name: 'state', label: 'Sample state', group: 'States', type: 'select', value: state, options: [
+            { value: 'standard', label: 'Available items', section: 'Item list', description: 'Show the sample item list.' },
+            { value: 'empty', label: 'No items', section: 'Item list', description: 'Hide the item list and show its empty-state message.' },
+            { value: 'error', label: 'Load error', section: 'Loading', description: 'Hide the item list and show the load-error message.' }
+          ] },
+          { name: 'failNext', label: 'Fail next submission', group: 'States', section: 'Failure simulation', type: 'checkbox', value: failNext },
+          { name: 'reset', label: 'Reset sample data', group: 'States', type: 'button' }
+        ],
+        notes: ['Describe the view purpose, what is simulated and open questions.'],
+        links: [{ label: 'View README', href: 'README.md' }],
+        onChange(name, value) {
+          if (name === 'theme') root.dataset.theme = value;
+          if (name === 'direction') root.dir = value;
+          if (name === 'presentation') root.dataset.presentation = value;
+          if (name === 'state') state = value;
+          if (name === 'failNext') failNext = value;
+          if (name === 'reset') { state = 'standard'; failNext = false; }
+          render();
+          panel.update(config());
+        }
+      });
+      const panel = window.PrototypeReview.register(config());
+      render();
+    });
+  </script>
+</body>
+</html>

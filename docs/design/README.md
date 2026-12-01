@@ -1,62 +1,67 @@
 # POCKET MONkEY design references
 
-Editable draw.io wireframes, approved PNG previews, offline click prototypes and
-the design system for POCKET MONkEY.
+Offline staged click prototypes, element-linked design notes and the design
+system for POCKET MONkEY.
 
-- [Approval register](approvals.md): the only place recording each view's review
-  state and dates. Git history keeps earlier versions; the commit that sets an
-  approved state identifies what was approved.
-- [ADR-0013](../ADR/ADR-0013-wireframes-and-click-prototypes.md) owns the design
-  decisions and approval policy.
-- The [UI/UX skill](../../.github/skills/ui-ux-design/SKILL.md) and its
-  [POCKET MONkEY profile](../../.github/skills/ui-ux-design/references/pocket-monkey.md)
-  own the workflow, annotation syntax, draw.io conventions and local bindings.
-- [Prototype notes](prototypes/README.md) describe the current prototypes, the
-  review panel, integrated entry and verification evidence.
+- [ADR-0013](../ADR/ADR-0013-wireframes-and-click-prototypes.md) owns the staged
+  design workflow and completion policy.
+- The directly installed [UI design skill](../../.github/skills/ui-design/SKILL.md)
+  and project-owned [POCKET MONkEY profile](ui-design-profile.md) own procedures,
+  annotation syntax and local bindings. There is no shared mount or pointer skill.
+- [Prototype notes](prototypes/README.md) describe the current design, review
+  panel, integrated entry, open questions and verification.
 - The [design system](design-system/README.md) holds tokens, guides and
   browser-viewable [specimens](design-system/specimens/index.html); shared fonts
-  and images are in [assets](assets).
+  and images live in [assets](assets/).
 
-Review draft wireframes as draw.io sources. PNG previews are exported only after
-source approval and marker cleanup, so a preview may show an earlier version
-while its source is a draft.
+## Prototype stage
 
-Every product view requires a current, approved wireframe before prototype work.
-Update each affected aspect its drawing or notes describe, including small
-changes; address existing gaps and mismatches when the affected view is next
-worked on. The integrated entry composes views rather than adding a new one.
+One prototype per view progresses in place through **rough** (structure and
+notes), **interactive** (main flows and dialogs) and **complete** (detailed
+states, languages, themes and supported viewports, verified standalone and
+integrated). Its `design-review-stage` meta element is its only review state,
+displayed by the shared review panel; do not duplicate stage values here.
+
+Complete counts as approved for implementation and may be set by the user or
+agent after verification. Ask before starting application implementation from
+a missing/incomplete prototype; every prototype in scope must be complete and
+synchronized by the pull request to main. Views built without a prototype: none.
+
+Design notes live in each prototype's English `design-notes.js`, linked to
+element IDs and reviewed in the Notes tab with highlighting and optional numbered
+markers. Separate draw.io wireframes, PNG previews and the approval register have
+been retired after migrating their relevant annotations. Git preserves their
+sources and approval history; do not recreate parallel references.
 
 ## Views
 
-| View | Wireframe sources | Previews | Prototype |
-| --- | --- | --- | --- |
-| Application shell | [shell](wireframes/application-shell/application-shell-wireframe.drawio) | [shell](wireframes/application-shell/application-shell-wireframe.png) | [shell](prototypes/application-shell/index.html) |
-| Accounts overview | [overview](wireframes/accounts-overview/accounts-overview-wireframe.drawio) | [overview](wireframes/accounts-overview/accounts-overview-wireframe.png) | [overview](prototypes/accounts-overview/index.html) |
-| Accounts | [accounts](wireframes/accounts/accounts-wireframe.drawio) | [accounts](wireframes/accounts/accounts-wireframe.png) | [accounts](prototypes/accounts/index.html) |
-| Account details | [details](wireframes/account-details/account-details-wireframe.drawio) | [details](wireframes/account-details/account-details-wireframe.png) | [details](prototypes/account-details/index.html) |
-| Administration | [profile](wireframes/administration/administration-profile-wireframe.drawio), [users](wireframes/administration/administration-users-wireframe.drawio) | [profile](wireframes/administration/administration-profile-wireframe.png), [users](wireframes/administration/administration-users-wireframe.png) | [administration](prototypes/administration/index.html) |
-| Login | [login](wireframes/login/login-wireframe.drawio), [first-Manager setup](wireframes/login/login-setup-wireframe.drawio) | [login](wireframes/login/login-wireframe.png), [first-Manager setup](wireframes/login/login-setup-wireframe.png) | [login](prototypes/login/index.html) |
-| About | [overview](wireframes/about/about-wireframe.drawio), [project license](wireframes/about/about-license-wireframe.drawio), [notices](wireframes/about/about-notices-wireframe.drawio), [legal](wireframes/about/about-legal-wireframe.drawio) | [overview](wireframes/about/about-wireframe.png), [project license](wireframes/about/about-license-wireframe.png), [notices](wireframes/about/about-notices-wireframe.png), [legal](wireframes/about/about-legal-wireframe.png) | [about](prototypes/about/index.html) |
-| Integrated entry | — | — | [index](prototypes/index.html) |
+| View | Prototype | Design notes |
+| --- | --- | --- |
+| Application shell | [shell](prototypes/application-shell/index.html) | [notes](prototypes/application-shell/design-notes.js) |
+| Accounts overview | [overview](prototypes/accounts-overview/index.html) | [notes](prototypes/accounts-overview/design-notes.js) |
+| Accounts | [accounts](prototypes/accounts/index.html) | [notes](prototypes/accounts/design-notes.js) |
+| Account details | [details](prototypes/account-details/index.html) | [notes](prototypes/account-details/design-notes.js) |
+| Administration | [administration](prototypes/administration/index.html) | [notes](prototypes/administration/design-notes.js) |
+| Login | [login](prototypes/login/index.html) | [notes](prototypes/login/design-notes.js) |
+| About | [about](prototypes/about/index.html) | [notes](prototypes/about/design-notes.js) |
+| Integrated entry | [index](prototypes/index.html) | Composes the views; not an additional product view |
 
 ## Scope
 
 | View | Scope |
 | --- | --- |
-| Application shell | Shared navigation, identity/role controls, content boundaries and responsive structure, without specific view content |
-| Accounts overview | Application home with accounts, balances and assigned Members; no separate marketing page |
-| Accounts | Dedicated Manager navigation entry for account creation, management, Member filter and retired accounts |
-| Account details | Rename, image controls, balance, opening state, Member assignments, transactions/history, deposit/withdrawal forms, and monthly allowance configuration/status |
-| Administration | Profile (personal preferences, password change), Users (Manager user management, last-manager protection) |
+| Application shell | Shared navigation, identity controls, content boundaries and responsive structure, without specific view content |
+| Accounts overview | Application home with assigned active accounts, balances and allowance information; no marketing page |
+| Accounts | Manager account creation/management, Member filter and retired accounts |
+| Account details | Identity/image, balance/opening, Member assignments, transactions/history, deposit/withdrawal dialog, allowance configuration/execution |
+| Administration | Personal preferences/password change; Manager user management and last-manager protection |
 | Login | First-Manager setup, sign-in, forced password change and session-expiry states |
 | About | Product information, project license, third-party notices and legal information in one shared dialog |
 
-Forms, dialogs, image upload, confirmations and validation/retry states belong
-to their owning view, not additional top-level views. Instance settings remain
-deployment configuration. Dedicated reversals remain deferred; monthly reports
-are outside the product scope.
+Forms, dialogs, confirmations, uploads and validation/retry states belong to
+their owning view. Instance settings remain deployment configuration. Dedicated
+reversals remain deferred; monthly reports are outside the product scope.
 
-Approved references guide implementation but do not override ADRs, backend
-security, exact money rules or real-stack verification. Resolve policy
-conflicts before implementation rather than inferring decisions from diagrams.
-Use fictional data only; never include credentials or private financial data.
+References guide implementation but do not override ADRs, backend authorization,
+exact money or real-stack verification, and do not establish business rules.
+Use fictional data only; never include private financial data or credentials.

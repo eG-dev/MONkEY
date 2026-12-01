@@ -3,9 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="design-review-stage" content="complete">
   <title>POCKET MONkEY</title>
   <link rel="stylesheet" href="../../design-system/styles.css">
   <link rel="stylesheet" href="../shared/prototype.css">
+  <link rel="stylesheet" href="../../../../.github/skills/ui-design/assets/prototyping/prototype-review.css">
   <style>
     .page-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--space-3); margin-inline-start: auto; }
     .page-actions .select { width: 240px; max-width: 100%; }
@@ -36,7 +38,7 @@
     </template>
     <template x-if="Proto.isManager()">
       <div>
-        <div class="page-header">
+        <div class="page-header" id="accounts-heading">
           <h1 class="page-title" x-text="Proto.t('accounts')"></h1>
           <div class="page-actions">
             <label class="visually-hidden" for="member-filter" x-show="showMembers" x-text="Proto.t('filterByMember')"></label>
@@ -44,16 +46,16 @@
               <option value="all" x-text="Proto.t('allMembers')"></option>
               <template x-for="member in members" :key="member.id"><option :value="member.id" x-text="memberName(member)"></option></template>
             </select>
-            <button class="button button-primary" type="button" @click="createAccount()"><svg x-icon="plus"></svg><span x-text="Proto.t('create')"></span></button>
+            <button class="button button-primary" id="create-account" type="button" @click="createAccount()"><svg x-icon="plus"></svg><span x-text="Proto.t('create')"></span></button>
           </div>
         </div>
         <div class="table-wrap">
-          <table class="table account-table">
+          <table class="table account-table" id="accounts-table">
             <colgroup><col><template x-if="showMembers"><col class="members-column"></template><col class="actions-column"></colgroup>
             <thead><tr><th x-text="Proto.t('account')"></th><template x-if="showMembers"><th x-text="Proto.t('members')"></th></template><th><span class="visually-hidden" x-text="Proto.t('actions')"></span></th></tr></thead>
             <tbody>
               <template x-for="account in accounts" :key="account.id">
-                <tr class="clickable" @click="openRow($event, account.id)">
+                <tr class="clickable" :id="'accounts-row-' + account.id" @click="openRow($event, account.id)">
                   <td>
                     <a class="row-cell" :href="`../account-details/index.html?account=${encodeURIComponent(account.id)}`">
                       <span class="row-cell-leading avatar" x-avatar="account"></span>
@@ -75,7 +77,7 @@
           </table>
         </div>
         <template x-if="archivedAccounts.length">
-          <section>
+          <section id="retired-accounts">
             <h2 class="archived-heading" x-text="Proto.t('scheduledDeletion')"></h2>
             <div class="table-wrap">
               <table class="table archived-table">
@@ -97,6 +99,9 @@
       </div>
     </template>
   </div>
+  <script src="../../../../.github/skills/ui-design/assets/icons/lucide.min.js"></script>
+  <script src="../../../../.github/skills/ui-design/assets/prototyping/prototype-review.js"></script>
+  <script src="design-notes.js"></script>
   <script src="../shared/data.js"></script>
   <script src="../shared/prototype.js"></script>
   <script src="../shared/account-create.js"></script>

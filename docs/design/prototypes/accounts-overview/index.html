@@ -3,9 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="design-review-stage" content="complete">
   <title>POCKET MONkEY</title>
   <link rel="stylesheet" href="../../design-system/styles.css">
   <link rel="stylesheet" href="../shared/prototype.css">
+  <link rel="stylesheet" href="../../../../.github/skills/ui-design/assets/prototyping/prototype-review.css">
   <style>
     .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: var(--space-7); list-style: none; margin: 0; padding: 0; }
     .card { display: grid; gap: var(--space-4); height: 100%; padding: var(--space-5); border: 0; border-radius: var(--radius-md); background: var(--surface-card); color: var(--text-primary); text-decoration: none; }
@@ -30,7 +32,7 @@
 </head>
 <body>
   <div id="view">
-    <div class="page-header">
+    <div class="page-header" id="overview-heading">
       <h1 class="page-title" x-text="Proto.t('overview')"></h1>
       <a href="../accounts/index.html" x-show="manager"><span class="manage-long" x-text="Proto.t('manageAccounts')"></span><span class="manage-short" x-text="Proto.t('manage')"></span><svg x-icon="forward"></svg></a>
     </div>
@@ -43,7 +45,7 @@
       <div class="message message-error" role="alert"><svg x-icon="error"></svg><div class="message-body"><span x-text="Proto.t('loadFailed')"></span><div><button class="button button-secondary" type="button" @click="retry()" x-text="Proto.t('tryAgain')"></button></div></div></div>
     </template>
     <template x-if="state !== 'loading' && state !== 'error'">
-      <div>
+      <div id="overview-accounts">
         <template x-if="!accounts.length">
           <div class="empty">
             <strong x-text="Proto.t(manager ? 'empty' : 'memberEmpty')"></strong>
@@ -54,7 +56,7 @@
         <template x-if="accounts.length">
           <ul class="cards">
             <template x-for="account in accounts" :key="account.id">
-              <li>
+              <li :id="'overview-account-' + account.id">
                 <a class="card" :href="`../account-details/index.html?account=${encodeURIComponent(account.id)}`">
                   <span class="card-head">
                     <span class="avatar" x-avatar="account"></span><span class="card-name" x-text="account.name"></span>
@@ -70,7 +72,7 @@
                     <span class="card-label" x-text="Proto.t('balance')"></span>
                     <span class="card-balance"><template x-if="Proto.balance(account) === null"><span>–</span></template><template x-if="Proto.balance(account) !== null"><span x-amount="Proto.balance(account)"></span></template></span>
                   </span>
-                  <span class="card-allowance">
+                  <span class="card-allowance" :id="'overview-allowance-' + account.id">
                     <template x-if="allowanceStatus(account).configured">
                       <span>
                         <span x-amount="allowanceStatus(account).amount"></span><span x-text="` ${Proto.t('monthly')}`"></span>
@@ -102,6 +104,9 @@
       </div>
     </template>
   </div>
+  <script src="../../../../.github/skills/ui-design/assets/icons/lucide.min.js"></script>
+  <script src="../../../../.github/skills/ui-design/assets/prototyping/prototype-review.js"></script>
+  <script src="design-notes.js"></script>
   <script src="../shared/data.js"></script>
   <script src="../shared/prototype.js"></script>
   <script src="../shared/account-create.js"></script>

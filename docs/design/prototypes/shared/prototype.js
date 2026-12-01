@@ -10,35 +10,13 @@
   const TIME_ZONE = 'Europe/Berlin';
   const CURRENCY = 'EUR';
   const ICONS = {
-    menu: '<path d="M4 5h16M4 12h16M4 19h16"/>',
-    overview: '<rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/>',
-    wallet: '<path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/>',
-    administration: '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>',
-    user: '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="10" r="3"/><path d="M7 20.662V19a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v1.662"/>',
-    profile: '<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
-    moon: '<path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/>',
-    settings: '<path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/><circle cx="12" cy="12" r="3"/>',
-    close: '<path d="M18 6 6 18m0-12 12 12"/>',
-    signout: '<path d="m16 17 5-5-5-5M21 12H9M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>',
-    plus: '<path d="M5 12h14M12 5v14"/>',
-    github: '<path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 19 4.77 5.07 5.07 0 0 0 18.91 1S17.73.65 15 2.48a13.38 13.38 0 0 0-7 0C5.27.65 4.09 1 4.09 1A5.07 5.07 0 0 0 4 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 8 18.13V22"/>',
-    minus: '<path d="M5 12h14"/>',
-    delete: '<path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2m3 0-1 14a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1L5 6m5 4v7m4-7v7"/>',
-    pencil: '<path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/>',
-    back: '<path d="m12 19-7-7 7-7M19 12H5"/>',
-    forward: '<path d="M5 12h14m-7-7 7 7-7 7"/>',
-    refresh: '<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8M21 3v5h-5M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16M8 16H3v5"/>',
-    right: '<path d="m9 18 6-6-6-6"/>',
-    left: '<path d="m15 18-6-6 6-6"/>',
-    more: '<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>',
-    info: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>',
-    error: '<circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/>',
-    success: '<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>',
-    warning: '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3M12 9v4M12 17h.01"/>',
-    copy: '<rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
-    key: '<path d="m15.5 7.5 2.3 2.3a1 1 0 0 0 1.4 0l2.1-2.1a1 1 0 0 0 0-1.4L19 4M21 2l-9.6 9.6"/><circle cx="7.5" cy="15.5" r="5.5"/>',
-    'square-asterisk': '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M12 8v8m-3.5-2 7-4m-7 0 7 4"/>',
-    calendar: '<path d="M8 2v4M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/>'
+    menu: 'Menu', overview: 'LayoutDashboard', wallet: 'Wallet', administration: 'Wrench',
+    user: 'CircleUserRound', profile: 'UserRound', moon: 'Moon', settings: 'Settings',
+    close: 'X', signout: 'LogOut', plus: 'Plus', github: 'CodeXml', minus: 'Minus',
+    delete: 'Trash2', pencil: 'Pencil', back: 'ArrowLeft', forward: 'ArrowRight',
+    refresh: 'RefreshCw', right: 'ChevronRight', left: 'ChevronLeft', more: 'Ellipsis',
+    info: 'Info', error: 'CircleAlert', success: 'CircleCheck', warning: 'TriangleAlert',
+    copy: 'Copy', key: 'KeyRound', 'square-asterisk': 'SquareAsterisk', calendar: 'Calendar'
   };
 
   const shellStrings = {
@@ -60,13 +38,13 @@
 
   // Review-panel context per prototype folder; paths are relative to this runtime.
   const REVIEW_VIEWS = {
-    'accounts-overview': { title: 'Overview', wireframes: ['accounts-overview/accounts-overview-wireframe.drawio'], notes: ['Account cards with balances and allowance status. Members see only their assigned active accounts.'] },
-    accounts: { title: 'Accounts', wireframes: ['accounts/accounts-wireframe.drawio'], notes: ['Manager account management, including retired accounts and deletion.'] },
-    'account-details': { title: 'Account details', wireframes: ['account-details/account-details-wireframe.drawio'], notes: ['Balance, transactions, allowance and the Manager-only assigned Members panel; pane-level actions sit at the upper-right of each pane. Select an account with ?account=<id>.'] },
-    administration: { title: 'Administration', wireframes: ['administration/administration-profile-wireframe.drawio', 'administration/administration-users-wireframe.drawio'], notes: ['Profile for everyone; Users for Managers. Member account assignments are managed in Account details.'] },
-    'application-shell': { title: 'Application shell', wireframes: ['application-shell/application-shell-wireframe.drawio'], notes: ['Header, navigation drawer and user menu around an empty content area.'] },
-    login: { title: 'Login', wireframes: ['login/login-wireframe.drawio', 'login/login-setup-wireframe.drawio'], notes: ['Every fictional user signs in with pocket-monkey: emma (Member), mara (Manager), lena (must change password). Five wrong passwords lock sign-in; add ?expired=1 for an expired session.', 'Setup is simulated: it does not create a user or retain the entered password. Use the existing sample credentials after setup.'] },
-    about: { title: 'About', wireframes: ['about/about-wireframe.drawio', 'about/about-license-wireframe.drawio', 'about/about-notices-wireframe.drawio', 'about/about-legal-wireframe.drawio'], notes: ['Hosts the About dialog that the shell and login open.'] }
+    'accounts-overview': { title: 'Overview', notes: ['Account cards with balances and allowance status. Members see only their assigned active accounts.'] },
+    accounts: { title: 'Accounts', notes: ['Manager account management, including retired accounts and deletion.'] },
+    'account-details': { title: 'Account details', notes: ['Balance, transactions, allowance and assigned Members. Select an account with ?account=<id>.'] },
+    administration: { title: 'Administration', notes: ['Profile for everyone; Users for Managers. Member account assignments are managed in Account details.'] },
+    'application-shell': { title: 'Application shell', notes: ['Header, navigation drawer and user menu around an empty content area.'] },
+    login: { title: 'Login', notes: ['Every fictional user signs in with pocket-monkey: emma (Member), mara (Manager), lena (must change password). Five wrong passwords lock sign-in; add ?expired=1 for an expired session.', 'Setup is simulated: it does not create a user or retain the entered password. Use the existing sample credentials after setup.'] },
+    about: { title: 'About', notes: ['Hosts the shared About dialog. Release/source URLs and notice bodies are illustrative placeholders.', 'Open question: confirm the assignment-access privacy presentation; legal wording and notice coverage require separate review.'] }
   };
   const REVIEW_NOTE = 'Fictional local-storage data with the business date fixed to 10 Oct 2026. The prototype illustrates behavior; it enforces no security.';
 
@@ -93,7 +71,16 @@
   let options = {};
 
   const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-  const icon = (name, cls = 'icon') => `<svg class="${cls}" aria-hidden="true" viewBox="0 0 24 24">${ICONS[name]}</svg>`;
+  const iconElement = (name, cls = 'icon') => {
+    const node = window.lucide?.icons[ICONS[name]];
+
+    if (!node) {
+      throw new Error(`Unknown prototype icon or missing local Lucide bundle: ${name}`);
+    }
+
+    return window.lucide.createElement(node, { class: cls, 'aria-hidden': 'true' });
+  };
+  const icon = (name, cls = 'icon') => iconElement(name, cls).outerHTML;
   const locale = () => state.prefs.language === 'de' ? 'de-DE' : 'en-US';
 
   function t(key, params = {}) {
@@ -437,7 +424,7 @@
       <aside class="drawer" id="primary-drawer" :hidden="!open" :aria-label="Proto.t('drawer')">
         <nav class="navigation" id="main-navigation" :aria-label="Proto.t('mainNavigation')">
           <a href="../accounts-overview/index.html" data-nav="overview" :aria-current="current('overview')"><svg x-icon="overview"></svg><span x-text="Proto.t('overview')"></span></a>
-          <a href="../accounts/index.html" data-nav="accounts" data-manager :hidden="!Proto.isManager()" :aria-current="current('accounts')"><svg x-icon="wallet"></svg><span x-text="Proto.t('accounts')"></span></a>
+          <a href="../accounts/index.html" id="accounts-navigation" data-nav="accounts" data-manager :hidden="!Proto.isManager()" :aria-current="current('accounts')"><svg x-icon="wallet"></svg><span x-text="Proto.t('accounts')"></span></a>
           <a class="administration" href="../administration/index.html" data-nav="administration" :aria-current="current('administration')"><svg x-icon="administration"></svg><span x-text="Proto.t('administration')"></span></a>
           <button class="about-navigation" type="button" data-about aria-haspopup="dialog"><svg x-icon="info"></svg><span x-text="Proto.t('about')"></span></button>
         </nav>
@@ -467,7 +454,7 @@
   function reviewConfig() {
     const prefs = state.prefs;
     const folder = location.pathname.split('/').slice(-2, -1)[0];
-    const view = REVIEW_VIEWS[folder] ?? { title: document.title, wireframes: [], notes: [] };
+    const view = REVIEW_VIEWS[folder] ?? { title: document.title, notes: [] };
     const choice = (name, label, group, value, entries) => ({ name, label, group, type: 'select', value, options: entries.map(([optionValue, optionLabel]) => ({ value: optionValue, label: optionLabel })) });
     const states = options.states ?? [];
     const controls = [
@@ -487,7 +474,7 @@
     }
 
     controls.push(
-      { name: 'failNext', label: 'Next save fails', group: 'States', type: 'checkbox', value: prefs.failNext },
+      { name: 'failNext', label: 'Next save fails', group: 'States', section: 'Failure simulation', type: 'checkbox', value: prefs.failNext },
       { name: 'reset', label: 'Reset prototype data', group: 'States', type: 'button' }
     );
     const link = (label, path) => ({ label, href: new URL(path, runtimeUrl).href });
@@ -496,9 +483,8 @@
       controls,
       notes: [...view.notes, REVIEW_NOTE],
       links: [
-        ...view.wireframes.map(path => link(`Wireframe: ${path.split('/').pop()}`, `../../wireframes/${path}`)),
         link('Prototype README', '../README.md'),
-        link('Approval register', '../../approvals.md')
+        link('Design index', '../../README.md')
       ]
     };
   }
@@ -519,24 +505,15 @@
     savePrefs(name === 'theme' ? { dark: value === 'dark' } : { [name]: value });
   }
 
-  // Runs as an Alpine effect, so it must read the configuration even before the panel has loaded.
+  // Read reactive settings now, then resolve note targets after Alpine updates the view.
   function refreshReview() {
     const config = reviewConfig();
-    review?.update({ ...config, onChange: changeReview });
+    window.Alpine.nextTick(() => review?.update({ ...config, onChange: changeReview }));
   }
 
   // Every page owns its shell, so it hosts its own panel; the integrated entry is a chrome-less frame.
   function loadReview() {
-    const style = document.createElement('link');
-    style.rel = 'stylesheet';
-    style.href = new URL('prototype-review.css', runtimeUrl).href;
-    document.head.append(style);
-    const script = document.createElement('script');
-    script.src = new URL('prototype-review.js', runtimeUrl).href;
-    script.onload = () => {
-      review = window.PrototypeReview.register({ ...reviewConfig(), onChange: changeReview });
-    };
-    document.head.append(script);
+    review = window.PrototypeReview.register({ ...reviewConfig(), onChange: changeReview });
   }
 
   function applyDocument() {
@@ -556,7 +533,7 @@
         el.setAttribute('class', el.getAttribute('class') || 'icon');
         el.setAttribute('aria-hidden', 'true');
         el.setAttribute('viewBox', '0 0 24 24');
-        el.innerHTML = ICONS[name] ?? '';
+        el.replaceChildren(...iconElement(name).childNodes);
       };
 
       if (ICONS[expression]) {

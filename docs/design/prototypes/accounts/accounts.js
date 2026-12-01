@@ -46,8 +46,8 @@ Proto.init({
   active: 'accounts',
   title: 'accounts',
   states: [
-    { value: 'normal', label: 'Current accounts', description: 'Show the fictional accounts with their Members column and filter.' },
-    { value: 'no-members', label: 'No Members in the application', description: 'Hide the Members column and the Member filter, as when only Managers exist.' }
+    { value: 'normal', section: 'Account list', label: 'Current accounts', description: 'Show the fictional accounts with their Members column and filter.' },
+    { value: 'no-members', section: 'Account list', label: 'No Members in the application', description: 'Hide the Members column and the Member filter, as when only Managers exist.' }
   ],
   view: accountsView,
   strings: {

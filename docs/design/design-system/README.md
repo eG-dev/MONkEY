@@ -1,6 +1,6 @@
 # POCKET MONkEY Design System
 
-Review state is recorded in the [approval register](../approvals.md); this guide
+Each [prototype](../prototypes/README.md) declares its own stage; this guide
 describes the current design. Its structure was adapted from an earlier
 product's design system, while colors,
 typography and the application shell are specific to POCKET MONkEY. Design
@@ -50,7 +50,7 @@ not create a requirement, permission, API, or business rule.
 | --- | --- |
 | Guide, tokens, and specimens | This directory |
 | Shared fonts and images | [docs/design/assets](../assets) |
-| Shell wireframe | [draw.io source](../wireframes/application-shell/application-shell-wireframe.drawio) and [PNG export](../wireframes/application-shell/application-shell-wireframe.png) |
+| Shell design | [Prototype](../prototypes/application-shell/index.html) and [element-linked notes](../prototypes/application-shell/design-notes.js) |
 | Click prototypes | [prototypes](../prototypes/README.md), outside the application build |
 | Angular application | [web](../../../app/web) with Taiga UI 5 and locally bundled Lucide assets |
 
@@ -97,7 +97,7 @@ No gradients, textures, or decorative imagery beyond the logo.
 
 ### Application Shell
 
-The [shell wireframe](../wireframes/application-shell/application-shell-wireframe.png)
+The [shell prototype](../prototypes/application-shell/index.html)
 defines the outer frame only:
 
 - A 56px dark-grey toolbar spanning the full width: hamburger and logo at the
@@ -105,10 +105,10 @@ defines the outer frame only:
   name and role, a link to the profile in Administration, a dark-mode switch, and
   sign out.
 - A 264px side navigation below the toolbar. **Overview** is the first entry;
-  further entries are defined by later wireframes. **Administration** is always
+  further entries are defined by view prototypes. **Administration** is always
   pinned to the bottom. The application name and version sit below the navigation.
 - A main content container with a maximum width of 1440px, centered in the
-  remaining space. Its interior layout belongs to the individual view wireframes.
+  remaining space. Its interior layout belongs to the individual view prototypes.
 - From 1440px viewport width, the navigation is pinned and can be collapsed.
   Below 1440px, it becomes a temporary drawer over the content that closes after
   selection, with Escape, or by clicking the backdrop. Opening it must not move the

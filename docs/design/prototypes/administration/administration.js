@@ -240,7 +240,7 @@ Proto.init({
   active: 'administration',
   title: 'administration',
   states: [
-    { value: 'normal', label: 'Current profile and users', description: 'Show the saved fictional profile and user list. Member account assignments are managed from Account details.' }
+    { value: 'normal', section: 'Profile and Users', label: 'Current profile and users', description: 'Show the saved fictional profile and user list. Member account assignments are managed from Account details.' }
   ],
   view: administrationView,
   strings: {
