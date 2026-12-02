@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { test as standalone } from '@playwright/test';
 
-import { test, expect, docker, image } from '../../fixtures';
+import { test, expect, docker, image, waitReady, containerOrigin } from '../../fixtures';
 
 test.use({ ignoreHTTPSErrors: true });
 
@@ -48,7 +48,7 @@ for (const [variable, value] of [
   });
 }
 
-for (const mode of ['readonly', 'public-permissions']) {
+for (const mode of ['readonly']) {
   standalone(`storage rejects ${mode} data volumes`, async ({}, testInfo) => {
     const name = `monkey-storage-${randomUUID()}`;
     const volume = `${name}-data`;
@@ -56,24 +56,6 @@ for (const mode of ['readonly', 'public-permissions']) {
     docker('volume', 'create', volume);
 
     try {
-      if (mode === 'public-permissions') {
-        docker(
-          'run',
-          '--rm',
-          '--network',
-          'none',
-          '--user',
-          '0',
-          '--entrypoint',
-          '/usr/local/bin/node',
-          '--mount',
-          `type=volume,source=${volume},target=/data`,
-          image,
-          '-e',
-          "const fs = require('node:fs'); fs.writeFileSync('/data/.fixture', 'fixture'); fs.chmodSync('/data', 0o777);",
-        );
-      }
-
       const result = spawnSync(
         'docker',
         [
@@ -86,7 +68,7 @@ for (const mode of ['readonly', 'public-permissions']) {
           '--env',
           'MONKEY_PUBLIC_URL=https://localhost',
           '--mount',
-          `type=volume,source=${volume},target=/data${mode === 'readonly' ? ',readonly' : ''}`,
+          `type=volume,source=${volume},target=/data,readonly`,
           image,
         ],
         { encoding: 'utf8', timeout: 40_000 },
@@ -99,10 +81,38 @@ for (const mode of ['readonly', 'public-permissions']) {
       expect(result.signal).toBeNull();
       expect(result.status).toBe(1);
 
-      expect(logs).toMatch(mode === 'readonly' ? /[Rr]ead-only file system/ : /owner-only permissions/);
+      expect(logs).toMatch(/[Rr]ead-only file system/);
     } finally {
       spawnSync('docker', ['rm', '--force', '--volumes', name], { encoding: 'utf8', timeout: 10_000 });
       docker('volume', 'rm', volume);
     }
   });
 }
+
+standalone('storage with group/other permissions starts with a warning', async () => {
+  standalone.setTimeout(120_000);
+  const name = `monkey-storage-${randomUUID()}`;
+  const volume = `${name}-data`;
+
+  docker('volume', 'create', volume);
+
+  try {
+    docker(
+      'run', '--rm', '--network', 'none', '--user', '0', '--entrypoint', '/usr/local/bin/node',
+      '--mount', `type=volume,source=${volume},target=/data`,
+      image, '-e', "require('node:fs').chmodSync('/data', 0o777);",
+    );
+    docker(
+      'run', '--detach', '--name', name, '--publish', '127.0.0.1::8080',
+      '--env', 'MONKEY_PUBLIC_URL=https://localhost',
+      '--mount', `type=volume,source=${volume},target=/data`,
+      image,
+    );
+    await waitReady(containerOrigin(name));
+    const logs = spawnSync('docker', ['logs', name], { encoding: 'utf8' });
+    expect(`${logs.stdout}${logs.stderr}`).toMatch(/accessible to group or other users/);
+  } finally {
+    spawnSync('docker', ['rm', '--force', '--volumes', name], { encoding: 'utf8', timeout: 10_000 });
+    docker('volume', 'rm', volume);
+  }
+});

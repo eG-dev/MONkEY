@@ -148,14 +148,14 @@ JSON import intentionally restores accounts with default images and does not
 restore login users or authentication keys. Missing image files also use the
 account's fallback display; compare what your recovery source actually includes.
 
-Linux bind mounts must be private and writable by UID/GID `10001:10001`, with
-owner-only data-directory permissions such as `0700`. Correct only the intended
-mount's ownership and permissions. Do not run the application as root or grant
+Linux bind mounts must be writable by UID/GID `10001:10001` and should have
+owner-only permissions such as `0700`; group or other access only logs a startup
+warning. Correct only the intended mount's ownership and permissions. Do not run the application as root or grant
 world access. Use local disk and a single application instance per data root.
 
 ## Financial Exports or Import Fail
 
-Exports require an explicitly enabled, pre-created private directory outside the
+Exports require an explicitly enabled directory outside the
 main data root. Data and export paths must not overlap or use symbolic links.
 Confirm the export override is included on your Compose commands; the base
 configuration alone leaves exports disabled. Check directory ownership, write

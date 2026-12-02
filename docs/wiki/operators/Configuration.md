@@ -63,8 +63,9 @@ Persist the entire data root on private local disk. It contains `monkey.db`,
 `images/` and `keys/`; do not back up only the database and assume the installation
 is recoverable. SQLite is single-instance storage, not a shared multi-replica database.
 
-The production process uses UID/GID `10001`. Bind-mounted directories must be
-private and writable by that identity. An invalid or unwritable path must fail
+The production process uses UID/GID `10001`. Named volumes need no preparation.
+Bind-mounted directories must be writable by that identity and should be private
+(`0700`); broader permissions only log a startup warning. An invalid or unwritable path must fail
 startup rather than fall back to ephemeral container storage. A host mount such
 as `/srv/monkey:/data` does not require changing `MONKEY_DATA_PATH`.
 
@@ -104,9 +105,10 @@ only the actual proxy IP or CIDR seen by the application, if needed.
 
 ## Optional Financial Exports
 
-Mount a separate private export directory outside the main data root. The paths
-must not overlap or use symbolic links. Pre-create a Linux bind mount with owner
-UID/GID `10001` and owner-only permissions, such as `0700`.
+Mount a separate export directory outside the main data root; the export override
+uses a named volume. The paths must not overlap or use symbolic links. A Linux bind
+mount instead must be writable by UID/GID `10001`; owner-only permissions such as
+`0700` are recommended, not enforced.
 
 When enabled, exports check on startup and daily at 01:00 business time, writing
 only changed financial data. Retention counts completed snapshots, not their age.

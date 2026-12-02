@@ -64,7 +64,7 @@ into separate disposable storage.
    complete data backup and its matching configuration, not a mixture of files
    from different backup times. Keep the original image digest available.
 3. Restore private permissions and application UID/GID `10001:10001` ownership.
-   On Linux, private data directories require owner-only access. Do not work
+   On Linux, keep data directories owner-only (`0700`). Do not work
    around permission failures by running the application as root.
 4. Select an image compatible with the restored schema. Confirm the target
    mount, Compose identity, public HTTPS origin, currency, business `TZ` and
@@ -87,13 +87,13 @@ the same data root.
 
 ## Enable Financial Snapshots
 
-Exports are disabled unless `MONKEY_EXPORT_PATH` is set. Pre-create a private
-host directory writable by UID/GID `10001:10001`, with Linux permissions `0700`.
-Completed snapshots use `0600`. Do not commit snapshots to the repository.
+Exports are disabled unless `MONKEY_EXPORT_PATH` is set. Docker initializes a
+named volume with the correct owner, so no `chown` or `chmod` is needed. Completed
+snapshots use `0600`. Do not commit snapshots to the repository.
 
-Add the following settings and mount to your existing `app` service, preserving
-its other environment entries and volumes. This is a partial edit, not a complete
-Compose file; replace the example host path deliberately:
+Add the following settings, mount and volume to your existing `app` service and
+top-level `volumes`, preserving other entries. This is a partial edit, not a
+complete Compose file:
 
 ```yaml
 services:
@@ -102,12 +102,13 @@ services:
       MONKEY_EXPORT_PATH: /exports
       MONKEY_EXPORT_KEEP_COUNT: "30"
     volumes:
-      - type: bind
-        source: /srv/pocket-monkey/exports
-        target: /exports
-        bind:
-          create_host_path: false
+      - monkey-exports:/exports
+volumes:
+  monkey-exports:
 ```
+
+To write to a host directory instead, replace the mount with a bind mount whose
+directory is writable by UID/GID `10001:10001` (`0700` recommended).
 
 Recreate the application with `docker compose -f compose.yaml up -d --no-build`.
 The export directory must be outside `MONKEY_DATA_PATH`. With a repository

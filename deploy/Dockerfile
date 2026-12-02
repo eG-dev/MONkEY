@@ -51,9 +51,9 @@ RUN apt-get update \
     && apt-get install --yes --no-install-recommends libatomic1 supervisor tini tzdata \
     && rm -rf /var/lib/apt/lists/* \
     && useradd --uid 10001 --user-group --no-create-home --shell /usr/sbin/nologin pocketmonkey \
-    && mkdir /data \
-    && chown 10001:10001 /data \
-    && chmod 0700 /data
+    && mkdir /data /exports \
+    && chown 10001:10001 /data /exports \
+    && chmod 0700 /data /exports
 
 COPY --from=web-build /usr/local/bin/node /usr/local/bin/node
 COPY --from=web-build /usr/local/LICENSE /usr/local/share/licenses/node/LICENSE
