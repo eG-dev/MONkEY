@@ -368,8 +368,8 @@ try {
   assert.deepEqual(Object.keys(generated.volumes), ['monkey-data']);
   const exports = YAML.parse(fs.readFileSync(path.join(deploymentFixture, 'bundle/compose.exports.yaml'), 'utf8'));
   assert.equal(exports.services.app.environment.MONKEY_EXPORT_KEEP_COUNT, '30');
-  assert.equal(exports.services.app.volumes[0].source, '/srv/pocket-monkey/exports');
-  assert.equal(exports.services.app.volumes[0].bind.create_host_path, false);
+  assert.deepEqual(exports.services.app.volumes, ['monkey-exports:/exports']);
+  assert.deepEqual(Object.keys(exports.volumes), ['monkey-exports']);
   assert(!fs.existsSync(path.join(deploymentFixture, 'bundle/compose.env.example')));
   const guide = fs.readFileSync(path.join(deploymentFixture, 'bundle/DEPLOYMENT.md'), 'utf8');
   assert(guide.startsWith(fs.readFileSync(path.join(root, 'docs/wiki/operators/Release-Deployment.md'), 'utf8')));
