@@ -35,7 +35,6 @@ public sealed partial class FinancialExportStore
         else
         {
             Directory.CreateDirectory(directory, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
-            RequirePrivate(directory);
         }
 
         var probe = Path.Combine(directory, $".financial-write-{Guid.NewGuid():N}.tmp");

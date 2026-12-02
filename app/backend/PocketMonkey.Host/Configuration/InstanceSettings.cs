@@ -132,6 +132,8 @@ public sealed record InstanceSettings
         };
     }
 
+    private static volatile bool publicPermissionsWarned;
+
     public void PrepareStorage()
     {
         foreach (var directory in new[] { DataPath, ImagesPath, KeysPath })
@@ -153,9 +155,10 @@ public sealed record InstanceSettings
                     UnixFileMode.OtherWrite |
                     UnixFileMode.OtherExecute;
 
-                if ((File.GetUnixFileMode(directory) & publicPermissions) != 0)
+                if ((File.GetUnixFileMode(directory) & publicPermissions) != 0 && !publicPermissionsWarned)
                 {
-                    throw new InvalidOperationException("MONKEY_DATA_PATH and its image/key directories must have private owner-only permissions.");
+                    publicPermissionsWarned = true;
+                    Console.Error.WriteLine($"Warning: {directory} is accessible to group or other users. Restrict it to the application user (for example chmod 0700); files the application creates remain owner-only.");
                 }
             }
 

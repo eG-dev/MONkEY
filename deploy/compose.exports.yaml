@@ -4,8 +4,6 @@ services:
       MONKEY_EXPORT_PATH: /exports
       MONKEY_EXPORT_KEEP_COUNT: "30"
     volumes:
-      - type: bind
-        source: /srv/pocket-monkey/exports
-        target: /exports
-        bind:
-          create_host_path: false
+      - monkey-exports:/exports
+volumes:
+  monkey-exports:

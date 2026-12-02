@@ -21,7 +21,7 @@ manual test scenarios. This does not replace a complete installation backup.
 - Keep money as exact decimal strings, 64-bit identifiers/counters as integer
   strings and timestamps as precise UTC instants. Preserve stored balances rather
   than reconstructing them from history that may have been pruned.
-- Opt in through a private separate export directory. Check daily at 01:00 in
+- Opt in through a separate export directory (a named volume by default); the application creates its files owner-only. Check daily at 01:00 in
   business `TZ`. Publish only changed content compared with the last successful
   snapshot, ignoring capture metadata and the retention scan-completion heartbeat
   (still preserved in exported JSON). Actual pruning and safety counters remain
@@ -67,6 +67,7 @@ the durable allowance identities in [ADR-0016](ADR-0016-monthly-allowance-execut
 
 ## Change History
 
+- 2026-12-02: Exports default to a named volume with owner-only files; directory ownership is no longer pre-created by operators.
 - 2026-11-28: Permit an explicit external development-only reset of designated Compose named volumes, with fresh Manager bootstrap and no automatic backup.
 - 2026-10-30: Confirmed that financial-only recovery leaves access assignments empty for deliberate Manager reassignment; full installation backups preserve them.
 - 2026-10-28: Clarified that prerelease imports need not support incompatible snapshot versions; unsupported formats are rejected.

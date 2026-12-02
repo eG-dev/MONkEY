@@ -45,7 +45,7 @@ services:
       # MONKEY_EXPORT_KEEP_COUNT: "30"
     volumes:
       - monkey-data:/data
-      # - /srv/pocket-monkey/exports:/exports
+      # - monkey-exports:/exports
     networks: [proxy]
     labels:
       traefik.enable: "true"
@@ -56,6 +56,7 @@ services:
       traefik.http.services.monkey.loadbalancer.server.port: "8080"
 volumes:
   monkey-data:
+  # monkey-exports:
 networks:
   proxy:
     external: true
@@ -106,9 +107,9 @@ Recovery requires another password change after login; there is no email recover
 
 ## Financial Export and Import
 
-Uncomment the export settings and mount in the Compose example. Pre-create the
-private host directory with owner UID/GID `10001` and permissions `0700`. An initial
-JSON snapshot is created on startup; subsequent checks run at 01:00 in `TZ` and
+Uncomment the export settings, mount and `monkey-exports` volume in the Compose
+example; Docker prepares the volume with the correct owner. To use a host directory
+instead, make it writable by UID/GID `10001`. An initial JSON snapshot is created on startup; subsequent checks run at 01:00 in `TZ` and
 write only changed financial data. Copy exports off-host.
 
 Import offline into a fresh data volume, with currency, timezone and transaction
