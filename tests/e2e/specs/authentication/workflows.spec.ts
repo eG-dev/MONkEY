@@ -54,10 +54,15 @@ test('manager browser login, theme preference, and logout survive SSR', async ({
   await expect(page.locator('#profile-theme-light')).toBeChecked();
   await expect(page.getByRole('radio', { name: 'Light' })).toBeVisible();
 
-  const panel = page.locator('.setting-row').first();
   const passwordButton = page.locator('#profile-change-password');
 
-  await expect(panel).toHaveCSS('border-top-width', '1px');
+  for (const name of ['Language', 'Appearance', 'Password']) {
+    const pane = page.getByRole('region', { name, exact: true });
+
+    await expect(pane).toHaveCSS('border-top-width', '0px');
+    await expect(pane).toHaveCSS('background-color', 'rgb(245, 245, 245)');
+  }
+
   await expect(passwordButton).toHaveCSS('background-color', 'rgb(235, 235, 235)');
   await passwordButton.click();
 
@@ -82,6 +87,7 @@ test('manager browser login, theme preference, and logout survive SSR', async ({
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await expect(page.locator('html')).toHaveAttribute('tuiTheme', 'dark');
   await expect(page.locator('#profile-theme-dark')).toBeChecked();
+  await expect(page.getByRole('region', { name: 'Appearance' })).toHaveCSS('background-color', 'rgb(30, 30, 30)');
   await expect(passwordButton).toHaveCSS('background-color', 'rgb(51, 51, 51)');
 
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);

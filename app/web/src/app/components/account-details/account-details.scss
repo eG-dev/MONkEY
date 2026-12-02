@@ -166,10 +166,11 @@
 }
 
 .balance {
+  margin-top: var(--space-3);
   font: var(--type-display);
   font-weight: var(--weight-medium);
   font-variant-numeric: tabular-nums;
-  text-align: end;
+  text-align: start;
   overflow-wrap: anywhere;
 
   &.muted {

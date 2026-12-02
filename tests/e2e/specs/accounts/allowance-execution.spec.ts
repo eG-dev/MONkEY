@@ -88,12 +88,25 @@ test('hosted allowance worker resumes interrupted credits after a crash without 
   await expect(page.locator('#account-details-balance')).toHaveText('+13.75 €');
 
   const panels = await page.evaluate(() => {
+    const balanceLabel = document.getElementById('account-details-balance-label')!.getBoundingClientRect();
+    const balanceAmount = document.getElementById('account-details-balance')!.getBoundingClientRect();
+    const balanceAlignment = getComputedStyle(document.getElementById('account-details-balance')!).textAlign;
     const balance = document.getElementById('account-details-balance-label')!.closest('section')!.getBoundingClientRect();
     const allowance = document.getElementById('account-details-allowance-title')!.closest('section')!.getBoundingClientRect();
 
-    return { balanceBottom: balance.bottom, balanceLeft: balance.left, allowanceTop: allowance.top, allowanceLeft: allowance.left };
+    return {
+      amountTop: balanceAmount.top,
+      amountAlignment: balanceAlignment,
+      balanceBottom: balance.bottom,
+      balanceLeft: balance.left,
+      labelBottom: balanceLabel.bottom,
+      allowanceTop: allowance.top,
+      allowanceLeft: allowance.left,
+    };
   });
 
+  expect(panels.amountTop).toBeGreaterThan(panels.labelBottom);
+  expect(panels.amountAlignment).toBe('start');
   expect(panels.allowanceTop).toBeGreaterThanOrEqual(panels.balanceBottom);
   expect(panels.allowanceLeft).toBeCloseTo(panels.balanceLeft, 0);
   await page.locator('#account-details-tab-bookings').click();
