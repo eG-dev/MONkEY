@@ -5,8 +5,30 @@ bump the major version and carry migration notes.
 
 ## Unreleased
 
+- Show each design-note scope as a bold label. When scenario options or
+  checkboxes cover the scope (declared `conditions`, or a control named like the
+  attribute), add a *Show in prototype* checkbox that is ticked while it applies,
+  switches to its scenario and returns to the default scenario when unticked;
+  other scopes stay plain text. Add guidance on when to simulate a scope and when
+  to keep it static. Existing note texts need no changes.
+- Remove the visible resize icon from the dialog corner, where the scrollbar
+  covered it; the corner remains a drag and keyboard resize handle.
+- Center the review dialog initially and replace side docking with maximize and
+  restore. Maximized review fills and tracks the browser viewport and stays
+  expanded; restoring keeps the floating size and position. Saved docked layouts
+  open as floating dialogs, retaining any saved floating geometry.
+
+## 4.0.0 - 2026-12-02
+
 - Refresh review markers when target visibility changes through attributes,
   styles or classes, and clear highlights when their target is hidden.
+- The review panel opens as a large movable and resizable dialog by default; the
+  side-docked panel remains available. Layout and geometry persist per browser.
+- The panel collapses to its header when the pointer leaves it (after 400 ms) and
+  expands when the header is hovered. It hides while a note or marker highlight is shown;
+  a transparent click shield then makes the next click only bring the panel back,
+  while markers stay clickable. Embedded views forward clicks and Escape to the
+  hosting shell and show their own shield.
 
 ## 3.0.0 - 2026-12-01
 

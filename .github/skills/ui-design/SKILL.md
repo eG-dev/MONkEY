@@ -239,7 +239,7 @@ clicking it highlights the element.
 
 ### Annotation scopes
 
-- Put conditional details under short bracketed scope headers on their own lines, with the detail below. The panel shows header lines in bold.
+- Put conditional details under short bracketed scope headers on their own lines, with the detail below. The panel shows the scope as a bold label above its details.
 - Adjacent brackets mean every condition must apply: `[role: manager][state: retired]` applies only to managers viewing a retired item. Add more conditions the same way, such as `[role: manager][state: retired][device: phone]`.
 - Write attributes in the profile's order (default: role, state, device or viewport). Do not split one combined condition across headers or put several attributes in one bracket.
 - Use separate sections for differing behavior. `[roles: manager, member]` marks a detail shared by either listed role, not both at once.
@@ -247,6 +247,8 @@ clicking it highlights the element.
 - Introduce a new attribute when a detail genuinely varies along another dimension, such as `direction: rtl`, `language: ar` or `theme: dark`. Choose a short lowercase name, add it with its values and position in the order to the profile's vocabulary, and reuse it consistently. Take business values such as roles or domain states from requirements; never invent them to justify an attribute.
 - Put an empty line before a header that follows other text, not before the first line. General details need no header.
 - Order each note: general details first, then the scoped groups. Each distinct scope combination appears at most once per note; collect all its details under that single header instead of repeating it.
+- Decide per scope whether to simulate it or keep it static. Add a scenario when the condition changes what the user sees or can do and is cheap to fake: role or permission differences, read only, empty, loading, error, conflict. Keep data-driven combinations, rare races, device or viewport details and anything needing disproportionate fake data as static notes. The profile lists which attributes the project simulates.
+- Link simulated scopes to their scenario: a select option or checkbox declares the conditions it shows, for example `conditions: ['role: manager']`. A control named like the attribute can also match option values, with spaces written as hyphens (`state: read only` matches `read-only`). When enabled controls cover every condition of a scope, the label gets a *Show in prototype* checkbox: it is ticked while the scope applies, ticking switches to that scenario and unticking returns those controls to their default (the first option, or off). Make the first option of a scenario select the unconditioned default. Scopes no scenario covers stay plain text and are checked manually.
 
 Example note text:
 
@@ -284,13 +286,21 @@ Reuse the existing helper; when none exists, use the
 first two from this package rather than copying them), whose styles use the
 design-system tokens with fallbacks.
 
-- A small circular launcher in a movable corner opens a non-modal panel docked
-  to the side of the window. It overlays the view so the prototype keeps its
-  viewport, and opens wide (1000 px in the starter) when the window leaves part
-  of the view visible beside it. The reviewer can resize it within bounds by pointer and keyboard and
-  switch it to the other side; long content scrolls inside it. Escape closes it
-  and restores focus. A keyboard shortcut hides or shows the launcher for clean
-  screenshots.
+- A small circular launcher in a movable corner opens a large non-modal dialog
+  (960 x 720 px in the starter) centered in the window initially. It overlays the view so the
+  prototype keeps its viewport. The reviewer can move it by its title or move
+  button and resize it by its corner grip, by pointer and keyboard, within the
+  window, or maximize it to fill the browser viewport. Restore returns to its
+  floating geometry; maximized dialogs stay expanded. The chosen layout and geometry persist per browser. Long
+  content scrolls inside it. Escape closes it and restores focus. A keyboard
+  shortcut hides or shows the launcher for clean screenshots.
+- The panel stays out of the way: when the pointer leaves it, it collapses to
+  its header, and hovering the header expands it again; keyboard focus inside
+  it keeps it expanded. Choosing a note or page marker hides the panel and keeps
+  the element highlighted. Meanwhile a transparent shield below the markers takes
+  the next click, so that click only brings the panel back (without moving focus)
+  and never activates the element underneath; markers stay clickable and the
+  wheel still scrolls. Escape or the launcher brings it back and refocuses the note.
 - The header names the active view and shows its stage, which the runtime
   reads from the page's meta element. While a shown view is not complete, a
   badge with a warning icon and its stage (*Rough stage*, *Interactive stage*)
@@ -299,8 +309,9 @@ design-system tokens with fallbacks.
 - Organize four accessible tabs with selected state, tab/tabpanel relationships
   and keyboard navigation. Show only the selected tab; switching tabs preserves
   control values and view state.
-  - *Notes*: the view's design notes, with highlighting and page markers (on by default before
-    the complete stage, shown with the note on hover).
+  - *Notes*: the view's design notes, with highlighting, page markers (on by default before
+    the complete stage, shown with the note on hover), and a *Show in prototype* checkbox
+    on each scope a scenario covers.
   - *Scenarios*: sample states as a list grouped by area, showing only the
     selected option's explanation, then failure switches, then reset. Give
     scenarios descriptive labels and explain required navigation, dialog
@@ -334,8 +345,9 @@ actual navigation. Exercise changed flows, owning-view dialogs, shell context an
 the profile's matrix of roles, languages, themes, states and breakpoints, in both
 presentations while the rough one exists. Check keyboard and focus behavior, overflow and console errors.
 For design-note changes, check that each note highlights its element. For
-review-panel changes, also verify the stage and badge, docking, resizing and side switching, viewport
-containment, tab keyboard navigation, retained values when switching tabs, and
+review-panel changes, also verify the stage and badge, moving and resizing the dialog,
+maximizing and restoring, saved-layout migration, viewport containment, collapsing away from the floating dialog,
+hiding and returning around highlights with the click shield (also across embedded views), tab keyboard navigation, retained values when switching tabs, and
 note highlighting and markers in embedded views.
 
 Rough and interactive stages need only the checks that support their feedback.

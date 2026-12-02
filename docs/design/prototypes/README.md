@@ -152,10 +152,20 @@ into the prototypes. Keep all assets offline; no styled framework or CDN.
 
 ## Review Panel
 
-The circular launcher opens a non-modal side-docked overlay without changing the
-prototype viewport. It opens at 1000px where space allows, is resizable by pointer
-or keyboard, switches sides with the dock button and closes with Escape (focus
-returns to the launcher). On narrow windows it fits within the viewport.
+The circular launcher opens a large non-modal dialog (960 x 720 px) centered in
+the window initially, unless a floating position was saved. It overlays the view
+without changing the prototype viewport. Move it by its title or move button and
+resize it by its corner grip, by pointer or arrow keys; it stays within the window.
+The maximize button fills and tracks the browser viewport; restore returns to the floating
+size and position. Maximized dialogs stay expanded and cannot be moved or resized.
+Layout and floating geometry persist per browser. Older saved docked layouts open
+as floating dialogs, centered unless a floating position was saved. Escape closes
+it (focus returns to the launcher). When the pointer leaves the floating dialog,
+it collapses to its header; hovering the header expands it.
+Choosing a note or marker hides the panel and keeps the element highlighted; a click
+elsewhere, Escape or the launcher ends the highlight and brings the panel back. A
+transparent shield takes that click so it never activates the element underneath;
+markers stay clickable above it.
 Move the launcher between corners by dragging or arrow keys; Alt+Shift+R hides
 or shows the tooling for screenshots. The header shows the view and stage;
 unfinished stages also show a badge beside the closed launcher.
@@ -166,6 +176,8 @@ Four accessible tabs preserve control values:
   numbered markers. Markers default on before completion. Hover a marker to read
   its note; click it to highlight the element. Notes for conditional content can
   say Not shown/Not in page until the applicable scenario, user or tab is active.
+  Scopes render as bold labels; those a scenario or the sample user covers have a
+  *Show in prototype* checkbox that switches there and back to the default.
 - **Scenarios:** descriptive sample states and their explanations, Next save
   fails (one simulated failure), then Reset prototype data.
 - **View:** language/theme, plus sample user and navigation mode on shell pages.
@@ -212,8 +224,17 @@ has no independent stage.
 
 Verify standalone first and integrated through actual navigation, using the
 [profile matrix](../ui-design-profile.md#verification). Check note targets in
-applicable states, highlighting/markers, docking/resizing/side switching,
+applicable states, highlighting/markers, maximizing/restoring, resizing,
 keyboard/focus, retained values, changed flows, overflow and console errors.
+
+Review-panel centering/maximize updates were checked on 2026-12-02 (#31354):
+
+| Scope | Checks | Result |
+| --- | --- | --- |
+| Standalone Accounts | Initial centering at 1024 x 768 and 1920 x 1080; maximize/restore fills and returns; floating collapse/hover | Pass; no script errors. |
+| Review-panel runtime | Saved docked-layout migration, persisted floating position, viewport resize/clamping; maximize across 1920 x 1080 → 1024 x 768 → 1600 x 900 → 1920 x 1080; retained controls, Escape focus restoration | Pass. |
+
+These are focused tooling checks, not a new verification of account workflows.
 
 Current account-details checks in integrated Chromium:
 
