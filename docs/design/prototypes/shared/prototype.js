@@ -455,7 +455,7 @@
     const prefs = state.prefs;
     const folder = location.pathname.split('/').slice(-2, -1)[0];
     const view = REVIEW_VIEWS[folder] ?? { title: document.title, notes: [] };
-    const choice = (name, label, group, value, entries) => ({ name, label, group, type: 'select', value, options: entries.map(([optionValue, optionLabel]) => ({ value: optionValue, label: optionLabel })) });
+    const choice = (name, label, group, value, entries) => ({ name, label, group, type: 'select', value, options: entries.map(([optionValue, optionLabel, conditions]) => ({ value: optionValue, label: optionLabel, conditions })) });
     const states = options.states ?? [];
     const controls = [
       choice('language', 'Language', 'Settings', prefs.language, [['en', 'English'], ['de', 'Deutsch']]),
@@ -464,7 +464,7 @@
 
     if (shell) {
       controls.push(
-        choice('user', 'Signed in as', 'Settings', prefs.user, [['mara', 'Manager (Mara)'], ['emma', 'Member (Emma)']]),
+        choice('user', 'Signed in as', 'Settings', prefs.user, [['mara', 'Manager (Mara)', ['role: manager']], ['emma', 'Member (Emma)', ['role: member']]]),
         choice('layout', 'Navigation', 'Settings', prefs.layout, [['auto', 'Auto'], ['compact', 'Compact'], ['wide', 'Wide']])
       );
     }

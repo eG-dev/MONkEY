@@ -44,8 +44,12 @@ No shared mount or pointer skill is used.
   the skill's review stylesheet directly. Complete prototypes have no Rough
   presentation control. If adding a rough view, wire its presentation setting
   and neutral styles without creating another document or resetting state.
-- The docked review panel has Notes, Scenarios, View and About tabs. Sample user,
-  language, theme and navigation mode remain review settings, never product UI.
+- The shared review panel opens as a centered, movable and resizable dialog
+  (960 x 720 px), with maximize/restore to fill the browser viewport and return
+  to its floating geometry. Maximized dialogs stay expanded; floating dialogs
+  collapse to their header when the pointer leaves. It has Notes, Scenarios,
+  View and About tabs. Sample user, language, theme and navigation mode remain
+  review settings, never product UI.
 - Fictional seed data and preferences use project-namespaced local storage.
   Preserve neutral runtime globals and exact integer-cent arithmetic.
 
@@ -86,13 +90,20 @@ edge-case: e.g. duplicate names
 Adjacent headers are one combined condition, e.g.
 `[role: manager][state: retired]`. `roles: manager, member` means either role.
 
+Scopes the review panel can show get a *Show in prototype* checkbox: `role` through
+*Signed in as*, and the Overview and Login states that have a scenario option
+(`empty`, `uninitialized` and `setup status unavailable` on Login). The default
+sign-in form (`signed out`, `initialized`) and `retired`, `uninitialized` on account
+pages, `device` and `viewport` stay static notes: open the matching sample account or
+resize the window.
+
 ## Verification
 
 - Check standalone, then integrated through actual navigation: Manager/Member,
   English/German, light/dark, 1440px/360px and relevant scenarios/dialogs.
 - Check every note target in its applicable state, markers and highlighting.
-  For panel changes also check stages/badges, docking, resizing, side switching,
-  keyboard tabs, retained values, viewport containment and focus restoration.
+  For panel changes also check stages/badges, centering, maximizing/restoring,
+  resizing, keyboard tabs, retained values, viewport containment and focus restoration.
 - Exercise failed saves with retained input using Next save fails.
 - Record current evidence separately for standalone and integrated scopes in the
   [prototype README](prototypes/README.md#verification); disclose blocked checks.

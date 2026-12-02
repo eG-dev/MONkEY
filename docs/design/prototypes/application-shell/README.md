@@ -12,11 +12,12 @@ The page's stage meta element is the only current review state.
 
 ## Review
 
-Open the circular launcher for Notes, Scenarios, View and About. The panel docks
-to either side, resizes by pointer/keyboard and closes with Escape. View controls
-select language, theme, sample user and navigation mode; Notes highlights shell
-elements and optionally shows numbered markers. No prototype-only controls belong
-in the product chrome.
+Open the circular launcher for Notes, Scenarios, View and About. The centered
+panel moves and resizes by pointer/keyboard, maximizes to the browser viewport,
+restores its floating geometry and closes with Escape. View controls select
+language, theme, sample user and navigation mode; Notes highlights shell elements
+and optionally shows numbered markers. No prototype-only controls belong in the
+product chrome.
 
 Verify the shell standalone and in the [integrated application](../index.html)
 through actual navigation. Preferences, sample role and fictional data persist;
