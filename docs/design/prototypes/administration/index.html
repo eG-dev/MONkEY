@@ -16,7 +16,7 @@
     .profile-username { display: block; margin-top: var(--space-1); color: var(--text-secondary); }
     .profile-name-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
     .profile-role { padding: var(--space-1) var(--space-3); border-radius: var(--radius-pill); background: var(--count-bg); color: var(--count-fg); font: var(--type-caption); }
-    .setting-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-5); padding: var(--space-5) 0; border-top: 1px solid var(--border-subtle); }
+    .setting-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-5); }
     .setting-row h2 { margin: 0; font: var(--type-h3); }
     .setting-description { margin: var(--space-2) 0 0; color: var(--text-secondary); font: var(--type-body); }
     .setting-control { min-width: 240px; margin: 0; padding: 0; border: 0; }
@@ -64,25 +64,25 @@
             <span class="profile-username" x-text="user.username"></span>
           </div>
         </header>
-        <section class="setting-row" id="profile-language" aria-labelledby="language-title">
+        <section class="panel setting-row" id="profile-language" aria-labelledby="language-title">
           <div><h2 id="language-title" x-text="Proto.t('language')"></h2><p class="setting-description" x-text="Proto.t('languageDescription')"></p></div>
           <fieldset class="setting-control"><legend class="visually-hidden" x-text="Proto.t('language')"></legend>
-            <div class="segments">
+            <div class="segments segments-block">
               <label><input type="radio" name="profile-language" value="de" x-ref="languageGerman" :checked="Proto.prefs.language === 'de'" @change="changeLanguage('de')"><span>Deutsch</span></label>
               <label><input type="radio" name="profile-language" value="en" x-ref="languageEnglish" :checked="Proto.prefs.language === 'en'" @change="changeLanguage('en')"><span>English</span></label>
             </div>
           </fieldset>
         </section>
-        <section class="setting-row" id="profile-appearance" aria-labelledby="appearance-title">
+        <section class="panel setting-row" id="profile-appearance" aria-labelledby="appearance-title">
           <div><h2 id="appearance-title" x-text="Proto.t('appearance')"></h2><p class="setting-description" x-text="Proto.t('appearanceDescription')"></p></div>
           <fieldset class="setting-control"><legend class="visually-hidden" x-text="Proto.t('appearance')"></legend>
-            <div class="segments">
+            <div class="segments segments-block">
               <label><input type="radio" name="profile-theme" value="light" x-ref="themeLight" :checked="!Proto.prefs.dark" @change="chooseTheme(false)"><span x-text="Proto.t('light')"></span></label>
               <label><input type="radio" name="profile-theme" value="dark" x-ref="themeDark" :checked="Proto.prefs.dark" @change="chooseTheme(true)"><span x-text="Proto.t('dark')"></span></label>
             </div>
           </fieldset>
         </section>
-        <section class="setting-row" aria-labelledby="password-title">
+        <section class="panel setting-row" aria-labelledby="password-title">
           <div><h2 id="password-title" x-text="Proto.t('password')"></h2><p class="setting-description" x-text="Proto.t('passwordDescription')"></p></div>
           <button class="button button-secondary" id="change-password" type="button" @click="openPasswordChange()" x-text="Proto.t('changePassword')"></button>
         </section>

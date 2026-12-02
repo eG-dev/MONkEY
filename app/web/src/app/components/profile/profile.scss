@@ -38,13 +38,16 @@
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--space-5);
-  padding: var(--space-5) 0;
-  border-top: 1px solid var(--border-subtle);
 
   h3 {
     margin: 0;
     font: var(--type-h3);
   }
+}
+
+.setting-row + .setting-row,
+.message + .setting-row {
+  margin-top: var(--space-5);
 }
 
 .setting-description {

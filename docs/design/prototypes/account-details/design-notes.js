@@ -13,7 +13,9 @@ After opening balance exists, open the deposit/withdrawal dialog. Preserve the d
 [role: manager][device: phone]
 Wrap header actions and open the same dialog full-screen.
 
-## #account-balance Opening balance
+## #account-balance Balance
+Place the amount directly below its label, left-aligned.
+
 [role: manager][state: uninitialized]
 Show a signed opening amount form below Balance and confirm before posting.
 

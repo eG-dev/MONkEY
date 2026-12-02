@@ -3,7 +3,7 @@
 Semantic versioning. Breaking changes to the runtime API, page conventions or the profile contract
 bump the major version and carry migration notes.
 
-## Unreleased
+## 4.1.0 - 2026-12-02
 
 - Show each design-note scope as a bold label. When scenario options or
   checkboxes cover the scope (declared `conditions`, or a control named like the
@@ -17,6 +17,7 @@ bump the major version and carry migration notes.
   restore. Maximized review fills and tracks the browser viewport and stays
   expanded; restoring keeps the floating size and position. Saved docked layouts
   open as floating dialogs, retaining any saved floating geometry.
+- Link the offline example's About tab to the bundled package README.
 
 ## 4.0.0 - 2026-12-02
 

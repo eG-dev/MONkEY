@@ -72,7 +72,8 @@ full-screen on phones. No transaction form is embedded in the regular view.
 Opening amount requires confirmation; Members see explanatory read-only content.
 The default Overview tab prioritizes balance and monthly allowance in stacked,
 left-aligned panels up to 760px wide, matching Members and Profile settings.
-Balance uses its content-driven height.
+The balance amount sits directly below its label, left-aligned; the pane uses
+its content-driven height.
 Bookings shows credit alerts and transactions. Uninitialized
 accounts hide Monthly allowance and Bookings until an opening amount is posted.
 
@@ -98,8 +99,10 @@ account links show the same not-found response.
 
 ### Administration
 
-Profile offers language/theme preferences and Change password (current, new and
-confirmation); successful password changes end sessions. Users is Manager-only:
+Profile places Language, Appearance, and Password in separate panes. Each keeps
+its control beside the description on desktop and below it on phones. Change
+password asks for the current, new and confirmation passwords; successful password
+changes end sessions. Users is Manager-only:
 create/edit and reset, last-active-Manager protection, one-time grouped temporary
 passwords and no delete action. Rows show display name, role/username and only
 special-state badges: neutral Inactive and warning Must change password.
@@ -227,6 +230,13 @@ Verify standalone first and integrated through actual navigation, using the
 applicable states, highlighting/markers, maximizing/restoring, resizing,
 keyboard/focus, retained values, changed flows, overflow and console errors.
 
+Current Administration Profile checks in Chromium:
+
+| Scope | Checks | Result |
+| --- | --- | --- |
+| Standalone | Manager/Member, English/German, light/dark at 1440px/360px: three separate panes, aligned controls on desktop and stacked controls on phones. | Pass; 16 combinations without overflow or console errors. |
+| Integrated | Navigate from Overview to Administration with the same matrix. Both scopes also checked keyboard preference changes, password failure with retained input, focus restoration and setting-note highlights. | Pass; 16 combinations without overflow or console errors. |
+
 Review-panel centering/maximize updates were checked on 2026-12-02 (#31354):
 
 | Scope | Checks | Result |
@@ -240,6 +250,7 @@ Current account-details checks in integrated Chromium:
 
 | Scope | Checks | Result |
 | --- | --- | --- |
+| Standalone and integrated | Manager/Member, English/German, light/dark at 1440px/360px: Balance amount below label, left-aligned, without horizontal overflow. Integrated checks navigated Overview → Emma. | Pass; 16 combinations per scope. |
 | Standalone and integrated | Members access explanation in English/German and light/dark at 1440px/360px; placement, wrapping and complete-stage badge. Standalone also checked loading/error, Member visibility, switch saving and note highlighting. | Pass. |
 | Standalone | Manager/Member, English/German, light/dark at 1440px/360px: Overview pane widths and Balance note; left-aligned filter and single-column amount-first Booking rows without overflow. Keyboard filtering, pagination reset and empty allowance state. English/German, light/dark, desktop/phone: comment above dimmed metadata, including rows without comments. | Pass. |
 | Standalone | Manager assignment/removal, inactive and duplicate names, loading, errors, retry, retired read-only, keyboard focus and Members note highlighting; German/dark phone list. | Pass; failed saves left the switch unchanged. |
