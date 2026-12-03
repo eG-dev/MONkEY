@@ -42,7 +42,7 @@ jobs:
           fetch-depth: 0
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
         with:
-          node-version: "26.13.1"
+          node-version: "26.14.0"
           cache: npm
           cache-dependency-path: |
             app/web/package-lock.json
@@ -84,7 +84,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
         with:
-          node-version: "26.13.1"
+          node-version: "26.14.0"
       - name: Run script safety tests
         run: node --test tests/scripts/migration-layout.test.mjs tests/scripts/prerelease.test.mjs
 
@@ -98,7 +98,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
         with:
-          node-version: "26.13.1"
+          node-version: "26.14.0"
           cache: npm
           cache-dependency-path: |
             app/web/package-lock.json
@@ -131,7 +131,7 @@ jobs:
           fetch-depth: 0
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
         with:
-          node-version: "26.13.1"
+          node-version: "26.14.0"
           cache: npm
           cache-dependency-path: |
             app/web/package-lock.json

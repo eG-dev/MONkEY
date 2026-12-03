@@ -3,6 +3,7 @@
   "extends": [
     "config:recommended"
   ],
+  "minimumReleaseAge": "3 days",
   "dependencyDashboardApproval": true,
   "dependencyDashboard": {
     "header": "Update notifications only: dependency updates are applied and verified with Copilot. Leave approval checkboxes unchecked; selecting one explicitly requests a Renovate branch and PR."
