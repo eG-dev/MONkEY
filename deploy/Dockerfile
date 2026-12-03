@@ -1,4 +1,4 @@
-FROM node:26.13.1-bookworm-slim@sha256:0042e17d232a87a2cd485be1da7900fca4d10a4ad11b29e9285da1d2e54798c9 AS web-build
+FROM node:26.14.0-bookworm-slim@sha256:c54438ba7af5c051f986abcbd084d07111a0c442343f3c27941806a4dddcb57c AS web-build
 WORKDIR /build/app/web
 
 COPY app/web/package.json app/web/package-lock.json ./
@@ -20,7 +20,7 @@ RUN MONKEY_PACKAGED_BUILD=1 \
     MONKEY_BUILD_DIRTY="${BUILD_DIRTY}" \
     MONKEY_BUILD_REPOSITORY="${BUILD_REPOSITORY}" npm run build
 
-FROM mcr.microsoft.com/dotnet/sdk:11.0.100-resolute@sha256:2794448a07118a6eaf00f29ab5d2bf44928517ce5ff86505a63a69230374f599 AS backend-build
+FROM mcr.microsoft.com/dotnet/sdk:11.0.100-resolute@sha256:df45bb838cf806ad4436aac1bf2246187824dd6b87c7c6d08b35238a33a57112 AS backend-build
 WORKDIR /build
 
 COPY global.json Directory.Build.props Directory.Packages.props NuGet.Config ./
@@ -31,7 +31,7 @@ RUN dotnet restore app/backend/PocketMonkey.Host/PocketMonkey.Host.csproj --lock
 COPY app/backend/ ./app/backend/
 RUN dotnet publish app/backend/PocketMonkey.Host/PocketMonkey.Host.csproj --configuration Release --no-restore --output /publish /p:UseAppHost=false
 
-FROM mcr.microsoft.com/dotnet/aspnet:11.0.0-resolute@sha256:ca396ece3f2a2e62c7a03f1d7d710b8bc7e8c9dea5597d091178d9f5bfca13f0
+FROM mcr.microsoft.com/dotnet/aspnet:11.0.0-resolute@sha256:529e320c926237e4e65460db697c580d8f83c0c573bb340e6846a7e8d46cb8bf
 
 ARG BUILD_VERSION
 ARG BUILD_REVISION
