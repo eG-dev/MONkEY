@@ -6,37 +6,37 @@ Curated collection: COMPLETE. Collection status is not legal approval.
 
 Angular
 -------
-@angular/common 22.2.3
+@angular/common 22.3.2
 Licensing: MIT; review: reviewed
-Source: https://github.com/angular/angular/tree/22.2.3/packages/common
+Source: https://github.com/angular/angular/tree/22.3.2/packages/common
 Documents: angular-license
-@angular/compiler 22.2.3
+@angular/compiler 22.3.2
 Licensing: MIT; review: reviewed
-Source: https://github.com/angular/angular/tree/22.2.3/packages/compiler
+Source: https://github.com/angular/angular/tree/22.3.2/packages/compiler
 Documents: angular-license
-@angular/core 22.2.3
+@angular/core 22.3.2
 Licensing: MIT; review: reviewed
-Source: https://github.com/angular/angular/tree/22.2.3/packages/core
+Source: https://github.com/angular/angular/tree/22.3.2/packages/core
 Documents: angular-license
-@angular/forms 22.2.3
+@angular/forms 22.3.2
 Licensing: MIT; review: reviewed
-Source: https://github.com/angular/angular/tree/22.2.3/packages/forms
+Source: https://github.com/angular/angular/tree/22.3.2/packages/forms
 Documents: angular-license
-@angular/platform-browser 22.2.3
+@angular/platform-browser 22.3.2
 Licensing: MIT; review: reviewed
-Source: https://github.com/angular/angular/tree/22.2.3/packages/platform-browser
+Source: https://github.com/angular/angular/tree/22.3.2/packages/platform-browser
 Documents: angular-license
-@angular/platform-server 22.2.3
+@angular/platform-server 22.3.2
 Licensing: MIT; review: reviewed
-Source: https://github.com/angular/angular/tree/22.2.3/packages/platform-server
+Source: https://github.com/angular/angular/tree/22.3.2/packages/platform-server
 Documents: angular-license
-@angular/router 22.2.3
+@angular/router 22.3.2
 Licensing: MIT; review: reviewed
-Source: https://github.com/angular/angular/tree/22.2.3/packages/router
+Source: https://github.com/angular/angular/tree/22.3.2/packages/router
 Documents: angular-license
-@angular/ssr 22.2.4
+@angular/ssr 22.3.0
 Licensing: MIT; review: reviewed
-Source: https://github.com/angular/angular-cli/tree/22.2.4
+Source: https://github.com/angular/angular-cli/tree/22.3.0
 Documents: angular-license
 
 .NET
@@ -117,26 +117,26 @@ Documents: sqlite-public-domain, sqlite-package-license, sqlite-package-copyrigh
 
 Taiga UI
 --------
-@taiga-ui/cdk 5.29.0
+@taiga-ui/cdk 5.35.0
 Licensing: Apache-2.0; review: reviewed
-Source: https://github.com/taiga-family/taiga-ui/tree/v5.29.0
+Source: https://github.com/taiga-family/taiga-ui/tree/v5.35.0
 Documents: taiga-ui-license
-@taiga-ui/core 5.29.0
+@taiga-ui/core 5.35.0
 Licensing: Apache-2.0; review: reviewed
-Source: https://github.com/taiga-family/taiga-ui/tree/v5.29.0
+Source: https://github.com/taiga-family/taiga-ui/tree/v5.35.0
 Documents: taiga-ui-license
-@taiga-ui/i18n 5.29.0
+@taiga-ui/i18n 5.35.0
 Licensing: Apache-2.0; review: reviewed
-Source: https://github.com/taiga-family/taiga-ui/tree/v5.29.0
+Source: https://github.com/taiga-family/taiga-ui/tree/v5.35.0
 Documents: taiga-ui-license
-@taiga-ui/styles 5.29.0
+@taiga-ui/styles 5.35.0
 Licensing: Apache-2.0; review: reviewed
-Source: https://github.com/taiga-family/taiga-ui/tree/v5.29.0
+Source: https://github.com/taiga-family/taiga-ui/tree/v5.35.0
 Documents: taiga-ui-license
 
 Lucide
 ------
-lucide-static 1.61.0
+lucide-static 1.87.0
 Licensing: ISC AND MIT; review: reviewed
 Source: https://lucide.dev
 Documents: lucide-license
@@ -161,7 +161,7 @@ Documents: transloco-license
 
 ng-web-apis (universal)
 -----------------------
-@ng-web-apis/universal 5.4.0
+@ng-web-apis/universal 5.5.0
 Licensing: Apache-2.0; review: reviewed
 Source: https://github.com/taiga-family/ng-web-apis
 Documents: ng-web-apis-universal-license
@@ -203,31 +203,31 @@ Documents: rxjs-license
 
 tslib
 -----
-tslib 2.8.1
+tslib 2.9.1
 Licensing: 0BSD; review: reviewed
 Source: https://github.com/microsoft/tslib
 Documents: tslib-license, tslib-copyright
 
 SkiaSharp
 ---------
-SkiaSharp 4.153.1
+SkiaSharp 4.159.0
 Licensing: MIT; review: reviewed
-Source: https://github.com/mono/SkiaSharp/tree/4783f51448f9b070dda4f87b83e941c9599e466e
+Source: https://www.nuget.org/packages/SkiaSharp/4.159.0
 Documents: skiasharp-license
 
 SkiaSharp.NativeAssets
 ----------------------
-SkiaSharp.NativeAssets.Linux.NoDependencies 4.153.1
+SkiaSharp.NativeAssets.Linux.NoDependencies 4.159.0
 Licensing: MIT; review: reviewed
-Source: https://github.com/mono/SkiaSharp/tree/4783f51448f9b070dda4f87b83e941c9599e466e
+Source: https://www.nuget.org/packages/SkiaSharp.NativeAssets.Linux.NoDependencies/4.159.0
 Documents: skiasharp-license, skiasharp-third-party-notices
-SkiaSharp.NativeAssets.Win32 4.153.1
+SkiaSharp.NativeAssets.Win32 4.159.0
 Licensing: MIT; review: reviewed
-Source: https://github.com/mono/SkiaSharp/tree/4783f51448f9b070dda4f87b83e941c9599e466e
+Source: https://www.nuget.org/packages/SkiaSharp.NativeAssets.Win32/4.159.0
 Documents: skiasharp-license, skiasharp-third-party-notices
-SkiaSharp.NativeAssets.macOS 4.153.1
+SkiaSharp.NativeAssets.macOS 4.159.0
 Licensing: MIT; review: reviewed
-Source: https://github.com/mono/SkiaSharp/tree/4783f51448f9b070dda4f87b83e941c9599e466e
+Source: https://www.nuget.org/packages/SkiaSharp.NativeAssets.macOS/4.159.0
 Documents: skiasharp-license, skiasharp-third-party-notices
 
 OpenAPI.NET
@@ -245,7 +245,7 @@ Source: https://github.com/dotnet/runtime/tree/v11.0.0/src/libraries/Microsoft.E
 Documents: dotnet-license, dotnet-dependency-model-third-party-notices
 
 === angular-license (license) ===
-Applies to: @angular/common 22.2.3; @angular/compiler 22.2.3; @angular/core 22.2.3; @angular/forms 22.2.3; @angular/platform-browser 22.2.3; @angular/platform-server 22.2.3; @angular/router 22.2.3; @angular/ssr 22.2.4
+Applies to: @angular/common 22.3.2; @angular/compiler 22.3.2; @angular/core 22.3.2; @angular/forms 22.3.2; @angular/platform-browser 22.3.2; @angular/platform-server 22.3.2; @angular/router 22.3.2; @angular/ssr 22.3.0
 Source: https://registry.npmjs.org/@angular/core/-/core-22.2.3.tgz
 Revision: @angular/core@22.2.3: package/LICENSE; identical LICENSE supplied by all eight mapped Angular packages
 SHA-256: 15e77c4692114f87c2020353626c868472c23954a4ed37ecc4c1522d14be1eb7
@@ -3346,7 +3346,7 @@ If you unpack this source repository and then run the command above, what
 is left will be 100% public domain.
 
 === taiga-ui-license (license) ===
-Applies to: @taiga-ui/cdk 5.29.0; @taiga-ui/core 5.29.0; @taiga-ui/i18n 5.29.0; @taiga-ui/styles 5.29.0
+Applies to: @taiga-ui/cdk 5.35.0; @taiga-ui/core 5.35.0; @taiga-ui/i18n 5.35.0; @taiga-ui/styles 5.35.0
 Source: https://registry.npmjs.org/@taiga-ui/core/-/core-5.29.0.tgz
 Revision: @taiga-ui/core@5.29.0: package/LICENSE; identical LICENSE supplied by all four mapped Taiga UI packages
 SHA-256: 2f1cfd7c0c5c6cfe39c03fc8c8f0028ea11c82bf8a24ab55892dc213784d050b
@@ -3543,7 +3543,7 @@ SHA-256: 2f1cfd7c0c5c6cfe39c03fc8c8f0028ea11c82bf8a24ab55892dc213784d050b
    limitations under the License.
 
 === lucide-license (license) ===
-Applies to: lucide-static 1.61.0
+Applies to: lucide-static 1.87.0
 Source: https://registry.npmjs.org/lucide-static/-/lucide-static-1.61.0.tgz
 Revision: lucide-static@1.61.0: package/LICENSE; ISC for Lucide and MIT for the listed Feather-derived icons
 SHA-256: b495047bd93a9b06913511076f504daba17d5bbeb3e0650f3bb53a4220329c57
@@ -3722,10 +3722,10 @@ THE SOFTWARE.
 
 
 === ng-web-apis-universal-license (license) ===
-Applies to: @ng-web-apis/universal 5.4.0
-Source: https://registry.npmjs.org/@ng-web-apis/universal/-/universal-5.4.0.tgz
-Revision: @ng-web-apis/universal@5.4.0: package/LICENSE, including Acpekt copyright; archive verified against npm lockfile SHA-512 integrity
-SHA-256: 23f18e04a369155c00f20bb98015fbb4c40cd227b1a6d096467b8ddcdb707dfe
+Applies to: @ng-web-apis/universal 5.5.0
+Source: https://registry.npmjs.org/@ng-web-apis/universal/-/universal-5.5.0.tgz
+Revision: @ng-web-apis/universal@5.5.0: package/LICENSE, including Pineopticone copyright; archive verified against npm lockfile SHA-512 integrity
+SHA-256: 2f1cfd7c0c5c6cfe39c03fc8c8f0028ea11c82bf8a24ab55892dc213784d050b
 
                                  Apache License
                            Version 2.0, January 2004
@@ -3904,7 +3904,7 @@ SHA-256: 23f18e04a369155c00f20bb98015fbb4c40cd227b1a6d096467b8ddcdb707dfe
 
    END OF TERMS AND CONDITIONS
 
-   Copyright 2024 Acpekt
+   Copyright 2026 Pineopticone
 
    Licensed under the Apache License, Version 2.0 (the "License");
    you may not use this file except in compliance with the License.
@@ -4250,7 +4250,7 @@ SHA-256: 81c407ac717813b0e3795402960e04003c7bba8ba59b621624707028531c9ade
  
 
 === tslib-license (license) ===
-Applies to: tslib 2.8.1
+Applies to: tslib 2.9.1
 Source: https://registry.npmjs.org/tslib/-/tslib-2.8.1.tgz
 Revision: tslib@2.8.1: package/LICENSE.txt; archive verified against npm lockfile SHA-512 integrity
 SHA-256: 210b19e543130388c68654b7497e967119ce17145f66ab7d85688fbd70f08751
@@ -4269,7 +4269,7 @@ OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR
 PERFORMANCE OF THIS SOFTWARE.
 
 === tslib-copyright (copyright) ===
-Applies to: tslib 2.8.1
+Applies to: tslib 2.9.1
 Source: https://registry.npmjs.org/tslib/-/tslib-2.8.1.tgz
 Revision: tslib@2.8.1: complete unchanged package/CopyrightNotice.txt, retained separately from LICENSE.txt; archive verified against npm lockfile SHA-512 integrity
 SHA-256: da16ddb65f8ca390998fb99223d0112498b56b45784d00afd77ff8ce1ac4de8b
@@ -4291,7 +4291,7 @@ PERFORMANCE OF THIS SOFTWARE.
 
 
 === skiasharp-license (license) ===
-Applies to: SkiaSharp 4.153.1; SkiaSharp.NativeAssets.Linux.NoDependencies 4.153.1; SkiaSharp.NativeAssets.Win32 4.153.1; SkiaSharp.NativeAssets.macOS 4.153.1
+Applies to: SkiaSharp 4.159.0; SkiaSharp.NativeAssets.Linux.NoDependencies 4.159.0; SkiaSharp.NativeAssets.Win32 4.159.0; SkiaSharp.NativeAssets.macOS 4.159.0
 Source: https://api.nuget.org/v3-flatcontainer/skiasharp/4.153.1/skiasharp.4.153.1.nupkg
 Revision: SkiaSharp 4.153.1: complete LICENSE.txt; identical bytes supplied by all four mapped managed/native packages; nuspec repository commit 4783f51448f9b070dda4f87b83e941c9599e466e; NuGet signature-aware content hashes verified against packages.lock.json
 SHA-256: 89101e35a8c66fd4d6dffc1763259161d35cb564c169714ec227a768c89f2938
@@ -4317,7 +4317,7 @@ IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 === skiasharp-third-party-notices (notice) ===
-Applies to: SkiaSharp.NativeAssets.Linux.NoDependencies 4.153.1; SkiaSharp.NativeAssets.Win32 4.153.1; SkiaSharp.NativeAssets.macOS 4.153.1
+Applies to: SkiaSharp.NativeAssets.Linux.NoDependencies 4.159.0; SkiaSharp.NativeAssets.Win32 4.159.0; SkiaSharp.NativeAssets.macOS 4.159.0
 Source: https://api.nuget.org/v3-flatcontainer/skiasharp.nativeassets.linux.nodependencies/4.153.1/skiasharp.nativeassets.linux.nodependencies.4.153.1.nupkg
 Revision: SkiaSharp.NativeAssets.Linux.NoDependencies 4.153.1: complete unchanged THIRD-PARTY-NOTICES.txt; byte-identical to Win32 and macOS 4.153.1 originals; retained as an upstream bundle, not a claim that all listed projects occur in each native binary
 SHA-256: 21504c46c4c58aa64c1055bd2dcbc5f9a136b4b8c412ed3cc6740e22c5b127f5
