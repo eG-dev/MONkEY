@@ -79,53 +79,32 @@ publishing. HTTPS is required for authentication cookies.
 Set these under `app.environment`; apply changes with `docker compose up -d`.
 
 Set the public HTTPS origin and business timezone, preserve the data volume and
-trust only your actual reverse proxies. Language and display currency are
-independent settings. See the maintained [configuration reference](docs/wiki/operators/Configuration.md)
-for defaults, validation, retention and optional financial exports.
+trust only the actual reverse proxies. Language and display currency are
+independent settings. See the [configuration reference](docs/wiki/operators/Configuration.md).
 
 ## First Manager and Password Reset
 
-Restrict access to a new or restored empty instance until its first Manager is
-created: any visitor who can reach it can claim it, even over HTTPS. With the app
-running, create the first Manager at the configured HTTPS URL, or use:
+Restrict access to a new or restored empty instance until setup completes. With
+the app running, open its HTTPS URL and create the first Manager in the browser,
+then sign in. There is no default account or public registration.
 
-```sh
-docker compose exec app dotnet /app/backend/PocketMonkey.Host.dll bootstrap-manager
-```
-
-Then sign in at your HTTPS URL. There is no default account or general public
-registration. Passwords need 12 to 32 UTF-16 code units, upper/lowercase letters
-and a digit. Create further users and reset their passwords in user administration.
-
-To recover an existing Manager's access:
+See [Getting Started](docs/wiki/operators/Getting-Started.md) for setup and
+user creation. To recover an existing Manager's password:
 
 ```sh
 docker compose exec app dotnet /app/backend/PocketMonkey.Host.dll recover-manager
 ```
 
-Recovery requires another password change after login; there is no email recovery.
+The complete [recovery procedure](docs/wiki/operators/Backup-Restore-and-Upgrades.md#recover-manager-access)
+includes the required follow-up password change.
 
-## Financial Export and Import
+## Backup and Recovery
 
-Uncomment the export settings, mount and `monkey-exports` volume in the Compose
-example; Docker prepares the volume with the correct owner. To use a host directory
-instead, make it writable by UID/GID `10001`. An initial JSON snapshot is created on startup; subsequent checks run at 01:00 in `TZ` and
-write only changed financial data. Copy exports off-host.
-
-Import offline into a fresh data volume, with currency, timezone and transaction
-retention matching the snapshot. Replace the snapshot directory and filename:
-
-```sh
-docker compose stop app
-docker compose run --rm --no-deps --entrypoint dotnet --volume /absolute/private/snapshots:/recovery:ro app /app/backend/PocketMonkey.Host.dll import-financial /recovery/snapshot.json
-docker compose up -d
-```
-
-Imports never merge or overwrite existing financial state. Bootstrap a new Manager
-afterward, then recreate other users in user administration. Exports exclude users,
-passwords, authentication keys and images; they are **not full backups**. For a full
-backup, stop the app and preserve the complete `/data` volume and configuration. See
-[financial recovery details](docs/wiki/operators/Backup-Restore-and-Upgrades.md).
+Preserve the complete stopped `/data` volume and deployment configuration for
+full backups. Optional financial exports are useful for portable recovery but
+exclude users, passwords, authentication keys and images; they are not full
+backups. See [Backup, Restore and Upgrades](docs/wiki/operators/Backup-Restore-and-Upgrades.md)
+for backups, exports, imports and recovery.
 
 ## Project Background
 

@@ -18,12 +18,8 @@ docker compose -f compose.yaml pull
 docker compose -f compose.yaml up -d --no-build
 ```
 
-On releases that support web setup, create the first Manager at the configured
-HTTPS URL and then sign in. Alternatively, or on older releases, use:
-
-```sh
-docker compose -f compose.yaml exec app dotnet /app/backend/PocketMonkey.Host.dll bootstrap-manager
-```
+Open the configured HTTPS URL, create the first Manager in the setup form, and
+then sign in. Keep access restricted until setup is complete.
 
 Before upgrading, stop the instance and back up the complete data volume and
 private configuration. Rehearse restoration separately. An image rollback does

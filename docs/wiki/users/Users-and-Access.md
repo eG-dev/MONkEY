@@ -48,9 +48,9 @@ For HTTPS, cookie or access problems, see [Troubleshooting](../operators/Trouble
 
 ## Create a User
 
-The first Manager is created by the operator during
-[Getting Started](../operators/Getting-Started.md). After that, a Manager can create users in
-the application:
+The first Manager is created through the browser during
+[Getting Started](../operators/Getting-Started.md). After that, a Manager can
+create users in the application:
 
 1. Open user administration and choose the create-user action.
 2. Enter a username and display name. Both are required, trimmed and limited to
@@ -104,9 +104,10 @@ There is no emailed reset link or public recovery bypass.
 
 Operator recovery is different from in-app administration. It targets an existing
 Manager, resets their password, clears lockout, reactivates them and requires a
-password change. Bootstrap is only for an installation with no users; it is not
-a way to add another Manager to an existing installation. Host access is a
-privileged operator capability, not something the Manager role itself grants.
+password change. First-Manager setup is available only for an installation with
+no users; it is not a way to add another Manager to an existing installation.
+Host access is a privileged operator capability, not something the Manager role
+itself grants.
 
 Follow the linked interactive procedure against the intended persistent data
 directory. Enter passwords directly at its hidden terminal prompts, never as

@@ -55,31 +55,14 @@ configure its approved CA trust; never disable certificate verification.
 There are no default credentials. Start the development launcher and create the
 first Manager in the browser, then sign in. Restrict access to a new or restored
 empty instance until setup completes; any visitor who reaches it can claim it.
+Open the launcher's public URL, enter a username, display name and password in
+the setup form, and confirm the password. Passwords must have 12 to 32 UTF-16
+code units, uppercase and lowercase letters, and a digit. The form is available
+only while no users exist.
 
-Alternatively, create the Manager with the host command before starting the
-launcher. If the launcher is already running, press Ctrl+C in its terminal and
-wait for both processes to stop first: on Windows, `dotnet run` can otherwise
-encounter locked backend build output. From the repository root in PowerShell:
-
-```powershell
-$env:ASPNETCORE_ENVIRONMENT = 'Development'
-$env:MONKEY_PUBLIC_URL = 'http://127.0.0.1:4180'
-$env:MONKEY_DATA_PATH = Join-Path (Get-Location).Path '.local\dev'
-dotnet run --project app/backend/PocketMonkey.Host --no-launch-profile -- bootstrap-manager
-```
-
-The command prints the data directory before prompting: confirm it is this
-checkout's `.local\dev`. Enter a username and password at the terminal prompts;
-passwords are hidden and must have 12 to 32 UTF-16 code units, uppercase and
-lowercase letters, and a digit. Never put passwords in arguments or chat.
-Confirm the password and check for the success message. Bootstrap only works
-when there are no users. For an existing Manager, stop the launcher and use
-`recover-manager` instead; it resets the password and requires a change at login.
-
-These environment variables apply to this PowerShell session, not other
-terminals. If using a different web port, set `MONKEY_PUBLIC_URL` above to the
-same origin as the launcher. Do not delete the data directory to resolve a
-bootstrap error.
+For an existing Manager who cannot sign in, stop the launcher and use the
+operator `recover-manager` command described in the [recovery guide](../operators/Backup-Restore-and-Upgrades.md#recover-manager-access)
+instead. It resets the password and requires a change at login.
 
 ## Start Source Development
 
@@ -90,7 +73,7 @@ npm --prefix app/web run dev
 The launcher starts `dotnet watch` and Angular's SSR development server, prints
 the public origin and resolved persistent data directory, and stops both process
 trees on Ctrl+C. An unexpected child exit stops the other process too.
-Confirm its data directory matches the one used for bootstrap.
+Confirm the resolved data directory is this checkout's `.local\dev`.
 
 Open `http://127.0.0.1:4180` and sign in with the Manager credentials. The backend
 listens on loopback port `5180`; development OpenAPI is at
