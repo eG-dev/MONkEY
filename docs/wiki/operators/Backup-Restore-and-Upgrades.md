@@ -164,12 +164,11 @@ Start the recovery instance:
 
 ```sh
 docker compose -f compose.yaml up -d --no-build
-docker compose -f compose.yaml exec app dotnet /app/backend/PocketMonkey.Host.dll bootstrap-manager
 ```
 
-Bootstrap is needed only when the target has no users. Existing separately
-created users can remain; otherwise create the first Manager interactively and
-recreate other users through user administration. Imported historical actors
+If the target has no users, open its configured HTTPS URL and create the first
+Manager in the setup form. Existing separately created users can remain. Then
+recreate the other users through user administration. Imported historical actors
 remain historical attribution, not login users. Accounts use default images.
 
 Verify exact balances, retained history and allowance state before allowing normal

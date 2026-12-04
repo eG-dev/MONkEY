@@ -108,9 +108,10 @@ persists; do not replay captured credentials or remove the antiforgery check.
 
 ## Access Is Locked or a Password Must Change
 
-There is no public registration, default password or email recovery. Bootstrap
-creates the first Manager only while the installation has no users. A restored
-complete installation already contains its users; financial-only recovery does not.
+There is no public registration, default password or email recovery.
+First-Manager setup creates the first Manager only while the installation has no
+users. A restored complete installation already contains its users;
+financial-only recovery does not.
 Restrict access before starting an empty instance because any reachable visitor
 can create the first Manager. If setup reports temporary storage contention,
 retry; if it reports that setup is complete, sign in instead. Setup has its own
