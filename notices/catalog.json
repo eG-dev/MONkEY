@@ -19,7 +19,9 @@
     {
       "id": "dotnet",
       "displayName": ".NET",
-      "componentIds": ["dotnet-runtime"]
+      "componentIds": [
+        "dotnet-runtime"
+      ]
     },
     {
       "id": "aspnet-core",
@@ -76,7 +78,10 @@
         {
           "id": "engine",
           "titleKey": "sqliteEngine",
-          "componentIds": ["sqlite-native-package", "sqlite-engine"]
+          "componentIds": [
+            "sqlite-native-package",
+            "sqlite-engine"
+          ]
         }
       ]
     },
@@ -93,57 +98,80 @@
     {
       "id": "lucide",
       "displayName": "Lucide",
-      "componentIds": ["lucide-static"]
+      "componentIds": [
+        "lucide-static"
+      ]
     },
     {
       "id": "roboto",
       "displayName": "Roboto",
-      "componentIds": ["roboto-fonts"]
+      "componentIds": [
+        "roboto-fonts"
+      ]
     },
     {
       "id": "transloco",
       "displayName": "Transloco",
-      "componentIds": ["transloco", "transloco-messageformat"]
+      "componentIds": [
+        "transloco",
+        "transloco-messageformat"
+      ]
     },
     {
       "id": "ng-web-apis",
       "displayName": "ng-web-apis (universal)",
-      "componentIds": ["ng-web-apis-universal"]
+      "componentIds": [
+        "ng-web-apis-universal"
+      ]
     },
     {
       "id": "cookie-parser",
       "displayName": "cookie-parser",
-      "componentIds": ["cookie-parser"]
+      "componentIds": [
+        "cookie-parser"
+      ]
     },
     {
       "id": "express",
       "displayName": "Express",
-      "componentIds": ["express"]
+      "componentIds": [
+        "express"
+      ]
     },
     {
       "id": "http-proxy",
       "displayName": "http-proxy",
-      "componentIds": ["http-proxy"]
+      "componentIds": [
+        "http-proxy"
+      ]
     },
     {
       "id": "negotiator",
       "displayName": "negotiator",
-      "componentIds": ["negotiator"]
+      "componentIds": [
+        "negotiator"
+      ]
     },
     {
       "id": "rxjs",
       "displayName": "RxJS",
-      "componentIds": ["rxjs"]
+      "componentIds": [
+        "rxjs"
+      ]
     },
     {
       "id": "tslib",
       "displayName": "tslib",
-      "componentIds": ["tslib"]
+      "componentIds": [
+        "tslib"
+      ]
     },
     {
       "id": "skiasharp",
       "displayName": "SkiaSharp",
-      "componentIds": ["skiasharp"]
+      "componentIds": [
+        "skiasharp"
+      ]
     },
     {
       "id": "skiasharp-native-assets",
@@ -157,12 +185,16 @@
     {
       "id": "openapi-net",
       "displayName": "OpenAPI.NET",
-      "componentIds": ["microsoft-openapi"]
+      "componentIds": [
+        "microsoft-openapi"
+      ]
     },
     {
       "id": "dotnet-dependency-model",
       "displayName": ".NET DependencyModel",
-      "componentIds": ["microsoft-extensions-dependencymodel"]
+      "componentIds": [
+        "microsoft-extensions-dependencymodel"
+      ]
     }
   ],
   "components": [
@@ -181,7 +213,9 @@
       "licenseExpression": "MIT",
       "licensingStatus": "licensed",
       "reviewStatus": "reviewed",
-      "documentIds": ["angular-license"]
+      "documentIds": [
+        "angular-license"
+      ]
     },
     {
       "id": "angular-compiler",
@@ -198,7 +232,9 @@
       "licenseExpression": "MIT",
       "licensingStatus": "licensed",
       "reviewStatus": "reviewed",
-      "documentIds": ["angular-license"]
+      "documentIds": [
+        "angular-license"
+      ]
     },
     {
       "id": "angular-core",
@@ -215,7 +251,9 @@
       "licenseExpression": "MIT",
       "licensingStatus": "licensed",
       "reviewStatus": "reviewed",
-      "documentIds": ["angular-license"]
+      "documentIds": [
+        "angular-license"
+      ]
     },
     {
       "id": "angular-forms",
@@ -232,7 +270,9 @@
       "licenseExpression": "MIT",
       "licensingStatus": "licensed",
       "reviewStatus": "reviewed",
-      "documentIds": ["angular-license"]
+      "documentIds": [
+        "angular-license"
+      ]
     },
     {
       "id": "angular-platform-browser",
@@ -249,7 +289,9 @@
       "licenseExpression": "MIT",
       "licensingStatus": "licensed",
       "reviewStatus": "reviewed",
-      "documentIds": ["angular-license"]
+      "documentIds": [
+        "angular-license"
+      ]
     },
     {
       "id": "angular-platform-server",
@@ -266,7 +308,9 @@
       "licenseExpression": "MIT",
       "licensingStatus": "licensed",
       "reviewStatus": "reviewed",
-      "documentIds": ["angular-license"]
+      "documentIds": [
+        "angular-license"
+      ]
     },
     {
       "id": "angular-router",
@@ -283,7 +327,9 @@
       "licenseExpression": "MIT",
       "licensingStatus": "licensed",
       "reviewStatus": "reviewed",
-      "documentIds": ["angular-license"]
+      "documentIds": [
+        "angular-license"
+      ]
     },
     {
       "id": "angular-ssr",
@@ -300,7 +346,9 @@
       "licenseExpression": "MIT",
       "licensingStatus": "licensed",
       "reviewStatus": "reviewed",
-      "documentIds": ["angular-license"]
+      "documentIds": [
+        "angular-license"
+      ]
     },
     {
       "id": "dotnet-runtime",
@@ -322,7 +370,10 @@
       "licenseExpression": "MIT",
       "licensingStatus": "licensed",
       "reviewStatus": "reviewed",
-      "documentIds": ["dotnet-license", "dotnet-third-party-notices"]
+      "documentIds": [
+        "dotnet-license",
+        "dotnet-third-party-notices"
+      ]
     },
     {
       "id": "aspnet-core-runtime",
@@ -344,7 +395,10 @@
       "licenseExpression": "MIT",
       "licensingStatus": "licensed",
       "reviewStatus": "reviewed",
-      "documentIds": ["dotnet-license", "aspnet-core-third-party-notices"]
+      "documentIds": [
+        "dotnet-license",
+        "aspnet-core-third-party-notices"
+      ]
     },
     {
       "id": "microsoft-entityframeworkcore",
@@ -362,7 +416,9 @@
       "licenseExpression": "MIT",
       "licensingStatus": "licensed",
       "reviewStatus": "reviewed",
-      "documentIds": ["ef-core-license"]
+      "documentIds": [
+        "ef-core-license"
+      ]
     },
     {
       "id": "microsoft-entityframeworkcore-sqlite",
@@ -380,7 +436,9 @@
       "licenseExpression": "MIT",
       "licensingStatus": "licensed",
       "reviewStatus": "reviewed",
-      "documentIds": ["ef-core-license"]
+      "documentIds": [
+        "ef-core-license"
+      ]
     },
     {
       "id": "microsoft-entityframeworkcore-sqlite-core",
@@ -398,7 +456,9 @@
       "licenseExpression": "MIT",
       "licensingStatus": "licensed",
       "reviewStatus": "reviewed",
-      "documentIds": ["ef-core-license"]
+      "documentIds": [
+        "ef-core-license"
+      ]
     },
     {
       "id": "microsoft-data-sqlite-core",
@@ -416,7 +476,9 @@
       "licenseExpression": "MIT",
       "licensingStatus": "licensed",
       "reviewStatus": "reviewed",
-      "documentIds": ["ef-core-license"]
+      "documentIds": [
+        "ef-core-license"
+      ]
     },
     {
       "id": "sqlitepclraw-core",
@@ -573,7 +635,9 @@
       "licenseExpression": "Apache-2.0",
       "licensingStatus": "licensed",
       "reviewStatus": "reviewed",
-      "documentIds": ["taiga-ui-license"]
+      "documentIds": [
+        "taiga-ui-license"
+      ]
     },
     {
       "id": "taiga-ui-core",
@@ -590,7 +654,9 @@
       "licenseExpression": "Apache-2.0",
       "licensingStatus": "licensed",
       "reviewStatus": "reviewed",
-      "documentIds": ["taiga-ui-license"]
+      "documentIds": [
+        "taiga-ui-license"
+      ]
     },
     {
       "id": "taiga-ui-i18n",
@@ -607,7 +673,9 @@
       "licenseExpression": "Apache-2.0",
       "licensingStatus": "licensed",
       "reviewStatus": "reviewed",
-      "documentIds": ["taiga-ui-license"]
+      "documentIds": [
+        "taiga-ui-license"
+      ]
     },
     {
       "id": "taiga-ui-styles",
@@ -624,7 +692,9 @@
       "licenseExpression": "Apache-2.0",
       "licensingStatus": "licensed",
       "reviewStatus": "reviewed",
-      "documentIds": ["taiga-ui-license"]
+      "documentIds": [
+        "taiga-ui-license"
+      ]
     },
     {
       "id": "lucide-static",
@@ -641,7 +711,9 @@
       "licenseExpression": "ISC AND MIT",
       "licensingStatus": "licensed",
       "reviewStatus": "reviewed",
-      "documentIds": ["lucide-license"]
+      "documentIds": [
+        "lucide-license"
+      ]
     },
     {
       "id": "roboto-fonts",
@@ -674,7 +746,9 @@
       "licenseExpression": "OFL-1.1",
       "licensingStatus": "licensed",
       "reviewStatus": "reviewed",
-      "documentIds": ["roboto-ofl"]
+      "documentIds": [
+        "roboto-ofl"
+      ]
     },
     {
       "id": "transloco",
@@ -691,7 +765,9 @@
       "licenseExpression": "MIT",
       "licensingStatus": "licensed",
       "reviewStatus": "reviewed",
-      "documentIds": ["transloco-license"]
+      "documentIds": [
+        "transloco-license"
+      ]
     },
     {
       "id": "transloco-messageformat",
@@ -708,7 +784,9 @@
       "licenseExpression": "MIT",
       "licensingStatus": "licensed",
       "reviewStatus": "reviewed",
-      "documentIds": ["transloco-license"]
+      "documentIds": [
+        "transloco-license"
+      ]
     },
     {
       "id": "ng-web-apis-universal",
@@ -725,7 +803,9 @@
       "licenseExpression": "Apache-2.0",
       "licensingStatus": "licensed",
       "reviewStatus": "reviewed",
-      "documentIds": ["ng-web-apis-universal-license"]
+      "documentIds": [
+        "ng-web-apis-universal-license"
+      ]
     },
     {
       "id": "cookie-parser",
@@ -742,7 +822,9 @@
       "licenseExpression": "MIT",
       "licensingStatus": "licensed",
       "reviewStatus": "reviewed",
-      "documentIds": ["cookie-parser-license"]
+      "documentIds": [
+        "cookie-parser-license"
+      ]
     },
     {
       "id": "express",
@@ -759,7 +841,9 @@
       "licenseExpression": "MIT",
       "licensingStatus": "licensed",
       "reviewStatus": "reviewed",
-      "documentIds": ["express-license"]
+      "documentIds": [
+        "express-license"
+      ]
     },
     {
       "id": "http-proxy",
@@ -776,7 +860,9 @@
       "licenseExpression": "MIT",
       "licensingStatus": "licensed",
       "reviewStatus": "reviewed",
-      "documentIds": ["http-proxy-license"]
+      "documentIds": [
+        "http-proxy-license"
+      ]
     },
     {
       "id": "negotiator",
@@ -793,7 +879,9 @@
       "licenseExpression": "MIT",
       "licensingStatus": "licensed",
       "reviewStatus": "reviewed",
-      "documentIds": ["negotiator-license"]
+      "documentIds": [
+        "negotiator-license"
+      ]
     },
     {
       "id": "rxjs",
@@ -810,7 +898,9 @@
       "licenseExpression": "Apache-2.0",
       "licensingStatus": "licensed",
       "reviewStatus": "reviewed",
-      "documentIds": ["rxjs-license"]
+      "documentIds": [
+        "rxjs-license"
+      ]
     },
     {
       "id": "tslib",
@@ -827,7 +917,10 @@
       "licenseExpression": "0BSD",
       "licensingStatus": "licensed",
       "reviewStatus": "reviewed",
-      "documentIds": ["tslib-license", "tslib-copyright"]
+      "documentIds": [
+        "tslib-license",
+        "tslib-copyright"
+      ]
     },
     {
       "id": "skiasharp",
@@ -845,7 +938,9 @@
       "licenseExpression": "MIT",
       "licensingStatus": "licensed",
       "reviewStatus": "reviewed",
-      "documentIds": ["skiasharp-license"]
+      "documentIds": [
+        "skiasharp-license"
+      ]
     },
     {
       "id": "skiasharp-native-linux",
@@ -863,7 +958,10 @@
       "licenseExpression": "MIT",
       "licensingStatus": "licensed",
       "reviewStatus": "reviewed",
-      "documentIds": ["skiasharp-license", "skiasharp-third-party-notices"]
+      "documentIds": [
+        "skiasharp-license",
+        "skiasharp-third-party-notices"
+      ]
     },
     {
       "id": "skiasharp-native-win32",
@@ -881,7 +979,10 @@
       "licenseExpression": "MIT",
       "licensingStatus": "licensed",
       "reviewStatus": "reviewed",
-      "documentIds": ["skiasharp-license", "skiasharp-third-party-notices"]
+      "documentIds": [
+        "skiasharp-license",
+        "skiasharp-third-party-notices"
+      ]
     },
     {
       "id": "skiasharp-native-macos",
@@ -899,7 +1000,10 @@
       "licenseExpression": "MIT",
       "licensingStatus": "licensed",
       "reviewStatus": "reviewed",
-      "documentIds": ["skiasharp-license", "skiasharp-third-party-notices"]
+      "documentIds": [
+        "skiasharp-license",
+        "skiasharp-third-party-notices"
+      ]
     },
     {
       "id": "microsoft-aspnetcore-identity-entityframeworkcore",
@@ -917,7 +1021,10 @@
       "licenseExpression": "MIT",
       "licensingStatus": "licensed",
       "reviewStatus": "reviewed",
-      "documentIds": ["dotnet-license", "aspnet-core-third-party-notices"]
+      "documentIds": [
+        "dotnet-license",
+        "aspnet-core-third-party-notices"
+      ]
     },
     {
       "id": "microsoft-aspnetcore-openapi",
@@ -935,7 +1042,10 @@
       "licenseExpression": "MIT",
       "licensingStatus": "licensed",
       "reviewStatus": "reviewed",
-      "documentIds": ["dotnet-license", "aspnet-core-third-party-notices"]
+      "documentIds": [
+        "dotnet-license",
+        "aspnet-core-third-party-notices"
+      ]
     },
     {
       "id": "microsoft-openapi",
@@ -953,7 +1063,9 @@
       "licenseExpression": "MIT",
       "licensingStatus": "licensed",
       "reviewStatus": "reviewed",
-      "documentIds": ["openapi-net-license"]
+      "documentIds": [
+        "openapi-net-license"
+      ]
     },
     {
       "id": "microsoft-entityframeworkcore-abstractions",
@@ -971,7 +1083,9 @@
       "licenseExpression": "MIT",
       "licensingStatus": "licensed",
       "reviewStatus": "reviewed",
-      "documentIds": ["ef-core-license"]
+      "documentIds": [
+        "ef-core-license"
+      ]
     },
     {
       "id": "microsoft-entityframeworkcore-relational",
@@ -989,7 +1103,9 @@
       "licenseExpression": "MIT",
       "licensingStatus": "licensed",
       "reviewStatus": "reviewed",
-      "documentIds": ["ef-core-license"]
+      "documentIds": [
+        "ef-core-license"
+      ]
     },
     {
       "id": "microsoft-extensions-dependencymodel",
