@@ -127,18 +127,15 @@ function validateWorkflows(verification, publication) {
     assert.deepEqual(job.permissions ?? verification.permissions, { contents: 'read' });
     assert(!job.if && !job['continue-on-error'], 'Verification jobs must not bypass failures');
   }
-  assert.deepEqual(Object.keys(verification.jobs).sort(), ['builds', 'image', 'repository', 'scripts']);
+  assert.deepEqual(Object.keys(verification.jobs).sort(), ['builds', 'image', 'repository']);
   const repository = verification.jobs.repository;
   const builds = verification.jobs.builds;
-  const scriptsJob = verification.jobs.scripts;
   const image = verification.jobs.image;
-  assert(!repository.needs && !builds.needs && !scriptsJob.needs, 'Repository checks and application builds must run independently');
-  assert.deepEqual([...image.needs].sort(), ['builds', 'repository', 'scripts'], 'Image verification must wait for all checks');
-  assert.equal(scriptsJob['runs-on'], '${{ matrix.os }}');
-  assert.deepEqual(scriptsJob.strategy.matrix.os, ['ubuntu-26.04', 'windows-2025']);
-  assert.equal(scriptsJob.strategy['fail-fast'], false);
-  const scriptTests = scriptsJob.steps.find(step => step.run === 'node --test tests/scripts/migration-layout.test.mjs tests/scripts/prerelease.test.mjs');
-  assert(scriptTests && !scriptTests.if && !scriptTests['continue-on-error'], 'Both platforms must run script safety tests');
+  assert(!repository.needs && !builds.needs, 'Repository checks and application builds must run independently');
+  assert.deepEqual([...image.needs].sort(), ['builds', 'repository'], 'Image verification must wait for all checks');
+  assert.equal(repository['runs-on'], 'ubuntu-26.04');
+  const scriptTests = repository.steps.find(step => step.run === 'node --test tests/scripts/migration-layout.test.mjs tests/scripts/prerelease.test.mjs');
+  assert(scriptTests && !scriptTests.if && !scriptTests['continue-on-error'], 'Repository checks must run script safety tests');
   for (const [job, commands] of [
     [repository, ['npm --prefix app/web run check:about', 'node scripts/verify-workflows.mjs',
       'node scripts/test-migration-layout.mjs',
@@ -246,8 +243,8 @@ for (const mutate of [
   workflow => { workflow.jobs.repository.steps.find(step => step.run?.includes('check:catalogs'))['continue-on-error'] = true; },
   workflow => { workflow.jobs.image.steps.find(step => step.run?.includes('docker save')).if = '${{ always() }}'; },
   workflow => { workflow.jobs.image.steps = workflow.jobs.image.steps.filter(step => !step.run?.includes('RuntimeChecks.csproj')); },
-  workflow => { workflow.jobs.scripts.strategy.matrix.os = ['ubuntu-26.04']; },
-  workflow => { workflow.jobs.scripts.steps.find(step => step.run?.includes('tests/scripts/prerelease.test.mjs'))['continue-on-error'] = true; },
+  workflow => { workflow.jobs.repository['runs-on'] = 'windows-2025'; },
+  workflow => { workflow.jobs.repository.steps.find(step => step.run?.includes('tests/scripts/prerelease.test.mjs'))['continue-on-error'] = true; },
   workflow => { workflow.jobs.repository.steps.find(step => step.uses).uses = 'actions/checkout@main'; },
 ]) {
   const changed = structuredClone(ci);

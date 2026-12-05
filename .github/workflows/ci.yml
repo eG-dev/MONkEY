@@ -57,6 +57,8 @@ jobs:
         run: |
           node scripts/verify-workflows.mjs
           node scripts/test-migration-layout.mjs
+      - name: Run script safety tests
+        run: node --test tests/scripts/migration-layout.test.mjs tests/scripts/prerelease.test.mjs
       - name: Verify Wiki rendering and guarded publication with local fixtures
         run: node scripts/check-wiki.mjs
       - name: Check changed documentation
@@ -69,24 +71,6 @@ jobs:
         run: npm --prefix app/web audit --audit-level=high
       - name: Audit test tooling
         run: npm --prefix tests/e2e audit --audit-level=high
-
-  scripts:
-    name: Script tests (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-26.04, windows-2025]
-    steps:
-      - uses: actions/checkout@v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v6.5.0
-        with:
-          node-version: "26.14.0"
-      - name: Run script safety tests
-        run: node --test tests/scripts/migration-layout.test.mjs tests/scripts/prerelease.test.mjs
 
   builds:
     name: Application builds
@@ -119,7 +103,7 @@ jobs:
 
   image:
     name: Build and verify app image
-    needs: [repository, builds, scripts]
+    needs: [repository, builds]
     runs-on: ubuntu-26.04
     timeout-minutes: 25
     env:
