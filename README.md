@@ -28,26 +28,35 @@ Linux amd64 pre-release images are available from
 digest-pinned deployment bundle and [Getting Started](docs/wiki/operators/Getting-Started.md).
 These beta releases are for acceptance testing, not a production-readiness claim.
 
-The standalone template below is an alternative for the existing beta.2 image and
-Traefik setup; it retains beta.2's named-volume storage. Newer deployment bundles
-use host-backed storage as described in their matching operator guide.
-Set the exact published image and application settings directly in `compose.yaml`,
-replacing the domain and Traefik names as appropriate. No environment file is required.
+The standalone template below is an alternative for an existing Traefik setup.
+Replace the image placeholder with the digest-pinned image from a published
+release bundle that supports this storage setup; the older beta.2 image does not.
+Set the domain, Traefik names and application settings directly in `compose.yaml`.
+No environment file is required.
 
 ```yaml
 services:
   app:
-    image: ghcr.io/eg-dev/monkey:0.1.0-beta.2
+    image: "<compatible-release-image@sha256:digest>"
+    user: "0:0"
+    cap_drop: [ALL]
+    cap_add: [CHOWN, SETUID, SETGID, SETPCAP]
     restart: on-failure
     stop_grace_period: 25s
     environment:
       MONKEY_PUBLIC_URL: https://monkey.example.com
       TZ: Europe/Berlin
-      # MONKEY_EXPORT_PATH: /exports
+      USERMAP_UID: "10001"
+      USERMAP_GID: "10001"
+      MONKEY_DATA_PATH: /storage/data
+      MONKEY_DEFAULT_LOCALE: de-DE
+      MONKEY_CURRENCY: EUR
+      MONKEY_TRANSACTION_RETENTION_MONTHS: "24"
+      MONKEY_TRUSTED_PROXIES: ""
+      # MONKEY_EXPORT_PATH: /storage/exports
       # MONKEY_EXPORT_KEEP_COUNT: "30"
     volumes:
-      - monkey-data:/data
-      # - monkey-exports:/exports
+      - ./storage:/storage
     networks: [proxy]
     labels:
       traefik.enable: "true"
@@ -56,13 +65,12 @@ services:
       traefik.http.routers.monkey.entrypoints: websecure
       traefik.http.routers.monkey.tls.certresolver: letsencrypt
       traefik.http.services.monkey.loadbalancer.server.port: "8080"
-volumes:
-  monkey-data:
-  # monkey-exports:
 networks:
   proxy:
     external: true
 ```
+
+Restrict access to a new instance until the first Manager is created.
 
 ```sh
 docker compose pull
@@ -80,8 +88,13 @@ publishing. HTTPS is required for authentication cookies.
 
 Set these under `app.environment`; apply changes with `docker compose up -d`.
 
-Set the public HTTPS origin and business timezone, preserve the data volume and
-trust only the actual reverse proxies. Language and display currency are
+The app creates missing data and optional export directories under `./storage`,
+then runs as the configured `USERMAP_UID` and `USERMAP_GID` (both default to
+`10001`). Existing directories are not modified and must already be writable by
+that identity.
+
+Set the public HTTPS origin and business timezone, preserve the storage directory
+and trust only the actual reverse proxies. Language and display currency are
 independent settings. See the [configuration reference](docs/wiki/operators/Configuration.md).
 
 ## First Manager and Password Reset
@@ -96,6 +109,9 @@ user creation. To recover an existing Manager's password:
 ```sh
 docker compose exec --user 10001:10001 app dotnet /app/backend/PocketMonkey.Host.dll recover-manager
 ```
+
+If you changed `USERMAP_UID` or `USERMAP_GID`, use the configured pair after
+`--user` instead of `10001:10001`.
 
 The complete [recovery procedure](docs/wiki/operators/Backup-Restore-and-Upgrades.md#recover-manager-access)
 includes the required follow-up password change.

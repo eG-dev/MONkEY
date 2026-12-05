@@ -19,8 +19,8 @@ Compose interpolation; an explicit `environment` entry takes precedence over it.
 | `MONKEY_PUBLIC_URL` | Required in production | Public HTTPS origin used for redirects and origin validation. |
 | `TZ` | `UTC` | IANA business timezone, for example `Europe/Berlin`, shared by Node and .NET. |
 | `MONKEY_DATA_PATH` | `/data` | Absolute container path containing persistent application state. |
-| `USERMAP_UID` | `10001` | Positive numeric UID for the application and newly created storage directories. |
-| `USERMAP_GID` | `10001` | Positive numeric GID for the application and newly created storage directories. |
+| `USERMAP_UID` | `10001` | Positive decimal UID without leading zeros for the application and newly created storage directories. |
+| `USERMAP_GID` | `10001` | Positive decimal GID without leading zeros for the application and newly created storage directories. |
 | `MONKEY_LOG_LEVEL` | `Information` | Shared application logging level. |
 | `MONKEY_DEFAULT_LOCALE` | `de-DE` | Instance presentation fallback: `de-DE` or `en-US`. |
 | `MONKEY_CURRENCY` | `EUR` | Display unit: `EUR` or `USD`; changing it does not convert stored values. |
@@ -70,11 +70,11 @@ enabled, `exports` directories as UID/GID `USERMAP_UID:USERMAP_GID` with `0700`
 permissions, then drops all capabilities before starting application processes
 as that identity. Both settings default to `10001`; set them in the Compose
 environment to match an existing host bind mount when needed. Values must be
-positive numeric IDs. Existing directories and their contents are not changed;
-existing paths must already be writable and accessible by the configured
-identity. The entrypoint rejects symbolic links. Rootless Docker, user-namespace
-mappings and restrictive filesystems may require host preparation; do not make
-storage world-writable to bypass an error.
+positive decimal IDs without leading zeros. Existing directories and their
+contents are not changed; existing paths must already be writable and accessible
+by the configured identity. The entrypoint rejects symbolic links. Rootless
+Docker, user-namespace mappings and restrictive filesystems may require host
+preparation; do not make storage world-writable to bypass an error.
 
 The Compose service runs the entrypoint as root only for this initialization.
 For interactive operator commands, specify `--user` with the configured

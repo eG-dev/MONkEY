@@ -17,11 +17,12 @@ includes an existing Traefik example.
 
 ## Download a Release
 
-Choose a published version from [Releases](https://github.com/eG-dev/MONkEY/releases).
-The example uses the published beta.2, not a moving `latest` tag:
+Choose an exact published version from [Releases](https://github.com/eG-dev/MONkEY/releases)
+and replace the placeholder below with its version without the `v` prefix. Do not
+use a moving `latest` tag:
 
 ```sh
-VERSION=0.1.0-beta.2
+VERSION=REPLACE_WITH_RELEASE_VERSION
 mkdir pocket-monkey-test
 cd pocket-monkey-test
 for asset in deployment.tar.gz SHA256SUMS image.json build-info.json release-identity.json; do
@@ -35,35 +36,21 @@ Stop if a download or checksum fails. Checksums detect corruption or inconsisten
 downloads; they are not a separate cryptographic signature. Keep the bundle and
 build records together. The bundled Compose file already pins the image by digest.
 The [release deployment quick reference](Release-Deployment.md) is also included
-in the bundle with links to the matching source revision.
+in the bundle with links to the matching source revision. Use the documentation
+matching the chosen release: older images and bundles do not necessarily support
+the current host-backed storage or UID/GID settings.
 
 ## Configure the Instance
 
-Edit `services.app.environment` directly in `compose.yaml` before starting. Set
-the public HTTPS origin, business timezone and presentation/retention values. See
+Edit `services.app.environment` directly in the current `compose.yaml` before
+starting. Set the public HTTPS origin, business timezone and
+presentation/retention values. The default UID and GID are `10001`; change
+`USERMAP_UID` and `USERMAP_GID` only if needed for your storage. See
 [Configuration](Configuration.md#environment-variables).
 
-Published beta.2 bundles still contain environment-file interpolation. To use
-direct settings with that immutable bundle, replace only its top-level `name`
-value and `services.app.environment` mapping as below. Keep its digest-pinned
-`image`, ports and volumes unchanged. New bundles use direct values by default.
-
-```yaml
-name: pocket-monkey
-services:
-  app:
-    environment:
-      MONKEY_PUBLIC_URL: https://monkey.example.com
-      TZ: Europe/Berlin
-      MONKEY_DEFAULT_LOCALE: de-DE
-      MONKEY_CURRENCY: EUR
-      MONKEY_TRANSACTION_RETENTION_MONTHS: "24"
-      MONKEY_TRUSTED_PROXIES: ""
-```
-
-The snippet is a partial edit, not a complete Compose file. Replace the example
-HTTPS origin with your own. Preserve your settings and data mount when adopting
-a new release bundle; do not blindly overwrite your configured Compose file.
+Keep the bundle's digest-pinned image and preserve your settings and data mount
+when adopting a new release bundle; do not blindly overwrite your configured
+Compose file.
 
 Arrange HTTPS termination and Docker networking using the
 [reverse-proxy guide](Configuration.md#https-and-proxy-trust).

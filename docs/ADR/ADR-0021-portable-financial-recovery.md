@@ -12,7 +12,7 @@ manual test scenarios. This does not replace a complete installation backup.
 
 ## Decision
 
-- Before 1.0, compatibility with older or newer snapshot formats is not guaranteed. Reject an unsupported format rather than guessing or importing incomplete state. Do not publish a snapshot that cannot represent the current financial state; suspend incompatible import and export with a clear operator-facing reason until the contract supports it. Preserve existing snapshot files. Recovery scenarios remain deferred until requested or needed for 1.0. The requirements below apply when compatible recovery is enabled.
+- Before 1.0, compatibility with older or newer snapshot formats is not guaranteed. Reject an unsupported format rather than guessing or importing incomplete state. Do not publish a snapshot that cannot represent the current financial state; suspend incompatible import and export with a clear operator-facing reason until the contract supports it. Preserve existing snapshot files. Support recovery scenarios using compatible snapshots under the requirements below.
 - Export one versioned JSON snapshot of accounts, exact stored balances, retained
   ledger details, audit metadata, allowance revisions/executions, retired posting
   keys and ledger maintenance counters. Preserve historical attribution. Exclude
@@ -67,6 +67,7 @@ the durable allowance identities in [ADR-0016](ADR-0016-monthly-allowance-execut
 
 ## Change History
 
+- 2026-12-05: Remove the deferral of compatible recovery scenarios while retaining safeguards for incompatible formats and incomplete financial state.
 - 2026-12-05: Use a host-backed export directory by default, initialized alongside application storage, for operator-visible files.
 - 2026-12-02: Exports default to a named volume with owner-only files; directory ownership is no longer pre-created by operators.
 - 2026-11-28: Permit an explicit external development-only reset of designated Compose named volumes, with fresh Manager bootstrap and no automatic backup.
