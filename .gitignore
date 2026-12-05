@@ -1,5 +1,6 @@
 # Local development databases, media, and authentication keys
 /.local/
+/deploy/storage/
 
 # .NET build outputs and diagnostics
 [Bb]in/

@@ -1,0 +1,113 @@
+import { test, expect } from '@playwright/test';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { parse, stringify } from 'yaml';
+
+import { bootstrapManager, containerOrigin, csrfWrite, docker, image, login, secureOrigin, waitReady } from '../../fixtures';
+
+test('Compose initializes bind storage and preserves application data across replacement @desktop', async ({ playwright }) => {
+  test.setTimeout(120_000);
+  const directory = mkdtempSync(join(tmpdir(), 'monkey-compose-storage-'));
+  const project = `monkey-storage-${randomUUID()}`;
+  const compose = parse(readFileSync(resolve(__dirname, '../../../../deploy/compose.yaml'), 'utf8'));
+  const exports = readFileSync(resolve(__dirname, '../../../../deploy/compose.exports.yaml'), 'utf8');
+  compose.services.app.image = image;
+  compose.services['storage-init'].image = image;
+  delete compose.services.app.build;
+  compose.services.app.ports = ['127.0.0.1::8080'];
+  compose.services.app.environment.MONKEY_PUBLIC_URL = 'https://localhost';
+  writeFileSync(join(directory, 'compose.yaml'), stringify(compose));
+  writeFileSync(join(directory, 'compose.exports.yaml'), exports);
+  const args = ['compose', '--project-name', project, '-f', join(directory, 'compose.yaml'), '-f', join(directory, 'compose.exports.yaml')];
+  const run = (...command: string[]) => execFileSync('docker', [...args, ...command], { encoding: 'utf8', timeout: 60_000 }).trim();
+
+  try {
+    run('up', '-d', '--no-build');
+    let container = run('ps', '-q', 'app');
+    let origin = containerOrigin(container);
+    await waitReady(origin);
+    const account = bootstrapManager({ container, origin, volume: '' });
+    const proxy = await secureOrigin({ container, origin, volume: '' });
+    const client = await playwright.request.newContext({ baseURL: proxy.origin, ignoreHTTPSErrors: true });
+
+    try {
+      await login(client, account);
+      const created = await csrfWrite(client, 'POST', '/api/accounts', { name: 'Bind mount account' });
+      expect(created.status()).toBe(201);
+      const saved = await created.json();
+
+      expect(docker('exec', container, 'stat', '-c', '%a %u:%g', '/storage/data', '/storage/exports').split('\n'))
+        .toEqual(['700 10001:10001', '700 10001:10001']);
+      await expect.poll(() => docker('exec', container, 'sh', '-c',
+        'find /storage/exports -maxdepth 1 -name "pocket-monkey-*.json" -type f | wc -l')).not.toBe('0');
+      run('up', '-d', '--no-build', '--force-recreate', 'app');
+      container = run('ps', '-q', 'app');
+      origin = containerOrigin(container);
+      await waitReady(origin);
+
+      const newProxy = await secureOrigin({ container, origin, volume: '' });
+      const after = await playwright.request.newContext({ baseURL: newProxy.origin, ignoreHTTPSErrors: true });
+      try {
+        await login(after, account);
+        expect(await (await after.get(`/api/accounts/${saved.id}`)).json()).toEqual(saved);
+      } finally {
+        await after.dispose();
+        await newProxy.close();
+      }
+    } finally {
+      await client.dispose();
+      await proxy.close();
+    }
+  } finally {
+    if (test.info().status !== test.info().expectedStatus) {
+      const logs = spawnSync('docker', [...args, 'logs', '--no-color'], { encoding: 'utf8', timeout: 30_000 });
+      await test.info().attach('compose-storage.log', { body: logs.stdout + logs.stderr, contentType: 'text/plain' });
+    }
+
+    const result = spawnSync('docker', [...args, 'down', '--volumes', '--remove-orphans'], { encoding: 'utf8', timeout: 60_000 });
+    rmSync(directory, { recursive: true, force: true });
+    expect(result.status, result.stderr).toBe(0);
+  }
+});
+
+test('storage initialization refuses existing unusable directories and symbolic links without changing them @desktop', () => {
+  const volume = `monkey-init-${randomUUID()}`;
+  const mount = `type=volume,source=${volume},target=/storage`;
+  docker('volume', 'create', volume);
+
+  try {
+    docker('run', '--rm', '--user', '0:0', '--entrypoint', 'sh', '--mount', mount, image, '-c',
+      'mkdir -m 700 /storage/data; touch /storage/data/keep');
+    const init = () => spawnSync('docker', ['run', '--rm', '--user', '0:0', '--network', 'none',
+      '--cap-drop', 'ALL', '--cap-add', 'CHOWN', '--cap-add', 'SETUID', '--cap-add', 'SETGID',
+      '--entrypoint', '/app/init-storage.sh', '--mount', mount, image, 'data'], { encoding: 'utf8', timeout: 30_000 });
+    const denied = init();
+
+    expect(denied.status).not.toBe(0);
+    expect(denied.stderr).toContain('must be writable and accessible');
+    expect(docker('run', '--rm', '--user', '0:0', '--entrypoint', 'sh', '--mount', mount, image, '-c',
+      'stat -c "%a %u:%g" /storage/data; test -f /storage/data/keep')).toBe('700 0:0');
+
+    docker('run', '--rm', '--user', '0:0', '--entrypoint', 'sh', '--mount', mount, image, '-c',
+      'chown 10001:10001 /storage/data; chmod 750 /storage/data');
+    const existing = init();
+
+    expect(existing.status, existing.stderr).toBe(0);
+    expect(docker('run', '--rm', '--user', '0:0', '--entrypoint', 'sh', '--mount', mount, image, '-c',
+      'stat -c "%a %u:%g" /storage/data; test -f /storage/data/keep')).toBe('750 10001:10001');
+
+    docker('run', '--rm', '--user', '0:0', '--entrypoint', 'sh', '--mount', mount, image, '-c',
+      'mv /storage/data /storage/original; ln -s original /storage/data');
+    const linked = init();
+
+    expect(linked.status).not.toBe(0);
+    expect(linked.stderr).toContain('must not be a symbolic link');
+    expect(docker('run', '--rm', '--user', '0:0', '--entrypoint', 'test', '--mount', mount, image,
+      '-f', '/storage/original/keep')).toBe('');
+  } finally {
+    docker('volume', 'rm', volume);
+  }
+});

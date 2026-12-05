@@ -1,9 +1,7 @@
 services:
+  storage-init:
+    command: ["data", "exports"]
   app:
     environment:
-      MONKEY_EXPORT_PATH: /exports
+      MONKEY_EXPORT_PATH: /storage/exports
       MONKEY_EXPORT_KEEP_COUNT: "30"
-    volumes:
-      - monkey-exports:/exports
-volumes:
-  monkey-exports:

@@ -28,7 +28,9 @@ Linux amd64 pre-release images are available from
 digest-pinned deployment bundle and [Getting Started](docs/wiki/operators/Getting-Started.md).
 These beta releases are for acceptance testing, not a production-readiness claim.
 
-The standalone template below is an alternative for an existing Traefik setup.
+The standalone template below is an alternative for the existing beta.2 image and
+Traefik setup; it retains beta.2's named-volume storage. Newer deployment bundles
+use host-backed storage as described in their matching operator guide.
 Set the exact published image and application settings directly in `compose.yaml`,
 replacing the domain and Traefik names as appropriate. No environment file is required.
 
@@ -100,7 +102,7 @@ includes the required follow-up password change.
 
 ## Backup and Recovery
 
-Preserve the complete stopped `/data` volume and deployment configuration for
+Preserve the complete stopped data root and deployment configuration for
 full backups. Optional financial exports are useful for portable recovery but
 exclude users, passwords, authentication keys and images; they are not full
 backups. See [Backup, Restore and Upgrades](docs/wiki/operators/Backup-Restore-and-Upgrades.md)

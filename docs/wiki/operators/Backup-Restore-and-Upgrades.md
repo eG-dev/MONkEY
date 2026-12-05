@@ -36,8 +36,9 @@ override before operating the instance.
    ```
 
 3. Using your host's backup tooling, copy the complete mounted data root while
-   the application remains stopped. The default container path is `/data`;
-   identify the actual named volume or host bind in your configured Compose file.
+   the application remains stopped. The bundled Compose path is `/storage/data`;
+   older bundles and the standalone image default to `/data`. Identify the actual
+   named volume or host bind in your configured Compose file.
    Preserve all files, including any SQLite WAL/journal files, `images/` and
    `keys/`, with their ownership and private permissions. Do not copy only
    `monkey.db` or take an ordinary live filesystem copy of an active database.
@@ -87,33 +88,18 @@ the same data root.
 
 ## Enable Financial Snapshots
 
-Exports are disabled unless `MONKEY_EXPORT_PATH` is set. Docker initializes a
-named volume with the correct owner, so no `chown` or `chmod` is needed. Completed
-snapshots use `0600`. Do not commit snapshots to the repository.
+Exports are disabled unless `MONKEY_EXPORT_PATH` is set. Completed snapshots use
+`0600`. Do not commit snapshots to the repository.
 
-Add the following settings, mount and volume to your existing `app` service and
-top-level `volumes`, preserving other entries. This is a partial edit, not a
-complete Compose file:
+Use the bundled `compose.exports.yaml` together with the base Compose file:
 
-```yaml
-services:
-  app:
-    environment:
-      MONKEY_EXPORT_PATH: /exports
-      MONKEY_EXPORT_KEEP_COUNT: "30"
-    volumes:
-      - monkey-exports:/exports
-volumes:
-  monkey-exports:
+```sh
+docker compose -f compose.yaml -f compose.exports.yaml up -d --no-build
 ```
 
-To write to a host directory instead, replace the mount with a bind mount whose
-directory is writable by UID/GID `10001:10001` (`0700` recommended).
-
-Recreate the application with `docker compose -f compose.yaml up -d --no-build`.
-The export directory must be outside `MONKEY_DATA_PATH`. With a repository
-deployment, the checked-in [export override](../../../deploy/compose.exports.yaml)
-provides these settings instead; use it together with the base Compose file.
+The initializer creates `./storage/exports` if missing; existing directories are
+not modified. Use both Compose files for subsequent operations. The export
+directory must be outside `MONKEY_DATA_PATH`.
 
 An initial snapshot is created on first enabled startup. Subsequent checks run at
 01:00 in business `TZ`, publishing only changed financial content. After downtime,

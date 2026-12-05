@@ -250,7 +250,8 @@ jobs:
         run: |
           mkdir bundle
           jq '.name = "pocket-monkey" |
-            .services.app.image = (env.IMAGE + "@" + env.DIGEST)' verified/deployment.json > bundle/compose.yaml
+            .services.app.image = (env.IMAGE + "@" + env.DIGEST) |
+            .services["storage-init"].image = .services.app.image' verified/deployment.json > bundle/compose.yaml
           cp verified/compose.exports.yaml bundle/
           cp verified/DEPLOYMENT.md bundle/DEPLOYMENT.md
           printf '\nFull setup: https://github.com/%s/blob/%s/docs/wiki/operators/Getting-Started.md\nBackup and recovery: https://github.com/%s/blob/%s/docs/wiki/operators/Backup-Restore-and-Upgrades.md\n' \

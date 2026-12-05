@@ -48,7 +48,7 @@ LABEL org.opencontainers.image.title="POCKET MONkEY" \
     org.pocketmonkey.build.dirty="${BUILD_DIRTY}"
 
 RUN apt-get update \
-    && apt-get install --yes --no-install-recommends libatomic1 supervisor tini tzdata \
+    && apt-get install --yes --no-install-recommends libatomic1 supervisor tini tzdata util-linux \
     && rm -rf /var/lib/apt/lists/* \
     && useradd --uid 10001 --user-group --no-create-home --shell /usr/sbin/nologin pocketmonkey \
     && mkdir /data /exports \
@@ -63,6 +63,7 @@ COPY --from=backend-build /publish /app/backend
 
 COPY deploy/supervisord.conf deploy/process_events.py /app/
 COPY --chmod=755 deploy/start.sh /app/start.sh
+COPY --chmod=755 deploy/init-storage.sh /app/init-storage.sh
 
 WORKDIR /app
 USER 10001:10001
