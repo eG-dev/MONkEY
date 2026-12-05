@@ -1,25 +1,18 @@
 services:
-  storage-init:
-    image: pocket-monkey:local
-    user: "0:0"
-    entrypoint: ["/app/init-storage.sh"]
-    command: ["data"]
-    network_mode: none
-    cap_drop: [ALL]
-    cap_add: [CHOWN, SETUID, SETGID]
-    volumes:
-      - ./storage:/storage
-    healthcheck:
-      disable: true
   app:
     image: pocket-monkey:local
     build:
       context: ..
       dockerfile: deploy/Dockerfile
+    user: "0:0"
+    cap_drop: [ALL]
+    cap_add: [CHOWN, SETUID, SETGID, SETPCAP]
     ports:
       - "127.0.0.1:8080:8080"
     environment:
       TZ: Europe/Berlin
+      USERMAP_UID: "10001"
+      USERMAP_GID: "10001"
       MONKEY_PUBLIC_URL: https://monkey.home.example
       MONKEY_DATA_PATH: /storage/data
       MONKEY_DEFAULT_LOCALE: de-DE
@@ -28,8 +21,5 @@ services:
       MONKEY_TRUSTED_PROXIES: ""
     volumes:
       - ./storage:/storage
-    depends_on:
-      storage-init:
-        condition: service_completed_successfully
     restart: on-failure
     stop_grace_period: 25s

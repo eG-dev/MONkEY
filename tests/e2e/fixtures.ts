@@ -86,6 +86,8 @@ export function operator(
     [
       "exec",
       "-i",
+      "--user",
+      "10001:10001",
       instance.container,
       "dotnet",
       "/app/backend/PocketMonkey.Host.dll",

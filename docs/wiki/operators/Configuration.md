@@ -19,6 +19,8 @@ Compose interpolation; an explicit `environment` entry takes precedence over it.
 | `MONKEY_PUBLIC_URL` | Required in production | Public HTTPS origin used for redirects and origin validation. |
 | `TZ` | `UTC` | IANA business timezone, for example `Europe/Berlin`, shared by Node and .NET. |
 | `MONKEY_DATA_PATH` | `/data` | Absolute container path containing persistent application state. |
+| `USERMAP_UID` | `10001` | Positive numeric UID for the application and newly created storage directories. |
+| `USERMAP_GID` | `10001` | Positive numeric GID for the application and newly created storage directories. |
 | `MONKEY_LOG_LEVEL` | `Information` | Shared application logging level. |
 | `MONKEY_DEFAULT_LOCALE` | `de-DE` | Instance presentation fallback: `de-DE` or `en-US`. |
 | `MONKEY_CURRENCY` | `EUR` | Display unit: `EUR` or `USD`; changing it does not convert stored values. |
@@ -28,7 +30,7 @@ Compose interpolation; an explicit `environment` entry takes precedence over it.
 | `MONKEY_TRUSTED_PROXIES` | Empty; trust none | Explicit proxy IP addresses or CIDRs allowed to supply forwarded headers. |
 
 The default Compose bind mount uses `./storage` relative to the base Compose
-file. Change its source in both `app` and `storage-init` to the same host path.
+file. Change its source under the app service to the desired host path.
 Host ports and storage paths are Compose settings, not overrides of the internal
 backend address. Keep the project name and existing mounts stable when upgrading.
 
@@ -62,14 +64,21 @@ Persist the entire data root on private local disk. It contains `monkey.db`,
 is recoverable. SQLite is single-instance storage, not a shared multi-replica database.
 
 The default Compose setup mounts `./storage` at `/storage` and sets
-`MONKEY_DATA_PATH=/storage/data`. A short-lived, networkless initialization
-service runs as root before the non-root app, creating missing `data` and, when
-exports are enabled, `exports` directories as UID/GID `10001:10001` with `0700`
-permissions. It does not change existing directories or their contents and
-rejects symbolic links or paths not writable and accessible by that identity.
-Inspect `docker compose logs storage-init` if initialization fails. Rootless
-Docker, user-namespace mappings and restrictive filesystems may require host
-preparation; do not make storage world-writable to bypass an error.
+`MONKEY_DATA_PATH=/storage/data`. The container entrypoint starts with a
+restricted set of capabilities, creates missing `data` and, when exports are
+enabled, `exports` directories as UID/GID `USERMAP_UID:USERMAP_GID` with `0700`
+permissions, then drops all capabilities before starting application processes
+as that identity. Both settings default to `10001`; set them in the Compose
+environment to match an existing host bind mount when needed. Values must be
+positive numeric IDs. Existing directories and their contents are not changed;
+existing paths must already be writable and accessible by the configured
+identity. The entrypoint rejects symbolic links. Rootless Docker, user-namespace
+mappings and restrictive filesystems may require host preparation; do not make
+storage world-writable to bypass an error.
+
+The Compose service runs the entrypoint as root only for this initialization.
+For interactive operator commands, specify `--user` with the configured
+UID/GID pair (default `10001:10001`), as in the Manager recovery procedure.
 
 Existing directories should be private (`0700`); broader permissions only log a
 startup warning. An invalid or unwritable path fails rather than falling back to
@@ -114,14 +123,14 @@ only the actual proxy IP or CIDR seen by the application, if needed.
 ## Optional Financial Exports
 
 The optional export override uses `/storage/exports`, separate from
-`/storage/data`. The paths must not overlap or use symbolic links. Existing
-directories must be writable by UID/GID `10001`; owner-only permissions such as
-`0700` are recommended, not enforced.
+`/storage/data`. The paths must not overlap or use symbolic links.
 
 When enabled, exports check on startup and daily at 01:00 business time, writing
-only changed financial data. Retention counts completed snapshots, not their age.
-No export interval or schedule setting exists. A no-op transaction-retention scan
-does not by itself create another export.
+only changed financial data. Existing export directories must be writable by the
+configured UID/GID; owner-only permissions such as `0700` are recommended, not
+enforced. Retention counts completed snapshots, not their age. No export interval
+or schedule setting exists. A no-op transaction-retention scan does not by itself
+create another export.
 
 Financial exports omit Identity users, passwords, authentication keys and images.
 Copy them off-host, but also maintain full-volume backups. See the

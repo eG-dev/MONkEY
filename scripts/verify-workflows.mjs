@@ -411,17 +411,18 @@ try {
   const generated = YAML.parse(fs.readFileSync(path.join(deploymentFixture, 'bundle/compose.yaml'), 'utf8'));
   assert.equal(generated.name, 'pocket-monkey');
   assert.equal(generated.services.app.image, `ghcr.io/eg-dev/monkey@${indexDigest}`);
-  assert.equal(generated.services['storage-init'].image, generated.services.app.image);
   assert(!generated.services.app.build);
   assert.deepEqual(generated.services.app.environment, compose.services.app.environment);
   assert.deepEqual(generated.services.app.volumes, ['./storage:/storage']);
-  assert.deepEqual(generated.services['storage-init'].volumes, ['./storage:/storage']);
   assert.equal(generated.services.app.environment.MONKEY_DATA_PATH, '/storage/data');
-  assert.equal(generated.services.app.depends_on['storage-init'].condition, 'service_completed_successfully');
+  assert.equal(generated.services.app.user, '0:0');
+  assert.deepEqual(generated.services.app.cap_drop, ['ALL']);
+  assert.deepEqual(generated.services.app.cap_add, ['CHOWN', 'SETUID', 'SETGID', 'SETPCAP']);
+  assert.equal(generated.services['storage-init'], undefined);
   const exports = YAML.parse(fs.readFileSync(path.join(deploymentFixture, 'bundle/compose.exports.yaml'), 'utf8'));
   assert.equal(exports.services.app.environment.MONKEY_EXPORT_KEEP_COUNT, '30');
   assert.equal(exports.services.app.environment.MONKEY_EXPORT_PATH, '/storage/exports');
-  assert.deepEqual(exports.services['storage-init'].command, ['data', 'exports']);
+  assert.equal(exports.services['storage-init'], undefined);
   assert(!fs.existsSync(path.join(deploymentFixture, 'bundle/compose.env.example')));
   const guide = fs.readFileSync(path.join(deploymentFixture, 'bundle/DEPLOYMENT.md'), 'utf8');
   assert(guide.startsWith(fs.readFileSync(path.join(root, 'docs/wiki/operators/Release-Deployment.md'), 'utf8')));
@@ -431,7 +432,7 @@ try {
 } finally {
   fs.rmSync(deploymentFixture, { recursive: true, force: true });
 }
-console.log('PASS: release bundle pins both services and preserves bind storage and optional exports without an environment file');
+console.log('PASS: release bundle pins the app and preserves bind storage and optional exports without an initializer service or environment file');
 
 const exportFixture = fs.mkdtempSync(path.join(tmpdir(), 'pocket-monkey-artifact-export-'));
 try {

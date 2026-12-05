@@ -15,9 +15,10 @@ test('Compose initializes bind storage and preserves application data across rep
   const compose = parse(readFileSync(resolve(__dirname, '../../../../deploy/compose.yaml'), 'utf8'));
   const exports = readFileSync(resolve(__dirname, '../../../../deploy/compose.exports.yaml'), 'utf8');
   compose.services.app.image = image;
-  compose.services['storage-init'].image = image;
   delete compose.services.app.build;
   compose.services.app.ports = ['127.0.0.1::8080'];
+  compose.services.app.environment.USERMAP_UID = '10001';
+  compose.services.app.environment.USERMAP_GID = '10001';
   compose.services.app.environment.MONKEY_PUBLIC_URL = 'https://localhost';
   writeFileSync(join(directory, 'compose.yaml'), stringify(compose));
   writeFileSync(join(directory, 'compose.exports.yaml'), exports);
@@ -39,9 +40,11 @@ test('Compose initializes bind storage and preserves application data across rep
       expect(created.status()).toBe(201);
       const saved = await created.json();
 
-      expect(docker('exec', container, 'stat', '-c', '%a %u:%g', '/storage/data', '/storage/exports').split('\n'))
+      expect(docker('exec', '--user', '10001:10001', container, 'stat', '-c', '%a %u:%g', '/storage/data', '/storage/exports').split('\n'))
         .toEqual(['700 10001:10001', '700 10001:10001']);
-      await expect.poll(() => docker('exec', container, 'sh', '-c',
+      expect(docker('exec', '--user', '10001:10001', container, 'sh', '-c', "awk '/^Uid:/ { print $2 }' /proc/1/status")).toBe('10001');
+      expect(docker('exec', '--user', '10001:10001', container, 'sh', '-c', "awk '/^CapEff:/ { print $2 }' /proc/1/status")).toBe('0000000000000000');
+      await expect.poll(() => docker('exec', '--user', '10001:10001', container, 'sh', '-c',
         'find /storage/exports -maxdepth 1 -name "pocket-monkey-*.json" -type f | wc -l')).not.toBe('0');
       run('up', '-d', '--no-build', '--force-recreate', 'app');
       container = run('ps', '-q', 'app');
@@ -73,18 +76,53 @@ test('Compose initializes bind storage and preserves application data across rep
   }
 });
 
-test('storage initialization refuses existing unusable directories and symbolic links without changing them @desktop', () => {
+test('container entrypoint uses configured UID/GID and rejects root mappings @desktop', async () => {
+  test.setTimeout(90_000);
+  const volume = `monkey-usermap-${randomUUID()}`;
+  const container = `${volume}-app`;
+  const mount = `type=volume,source=${volume},target=/storage`;
+  docker('volume', 'create', volume);
+  const appOptions = ['--network', 'none', '--user', '0:0',
+    '--cap-drop', 'ALL', '--cap-add', 'CHOWN', '--cap-add', 'SETUID', '--cap-add', 'SETGID', '--cap-add', 'SETPCAP',
+    '--env', 'MONKEY_DATA_PATH=/storage/data', '--env', 'MONKEY_PUBLIC_URL=https://localhost',
+    '--mount', mount];
+
+  try {
+    const rootMapping = spawnSync('docker', ['run', '--rm', ...appOptions,
+      '--env', 'USERMAP_UID=0', '--env', 'USERMAP_GID=10003', image], { encoding: 'utf8', timeout: 30_000 });
+
+    expect(rootMapping.status).not.toBe(0);
+    expect(rootMapping.stderr).toContain('USERMAP_UID must be a positive decimal ID');
+    expect(docker('run', '--rm', '--entrypoint', 'sh', '--mount', mount, image, '-c', 'test ! -e /storage/data')).toBe('');
+
+    docker('run', '--detach', '--name', container, ...appOptions,
+      '--env', 'USERMAP_UID=10002', '--env', 'USERMAP_GID=10003', image);
+
+    await expect.poll(() => docker('inspect', '--format', '{{.State.Running}}', container)).toBe('true');
+    expect(docker('exec', '--user', '10002:10003', container, 'sh', '-c', "awk '/^Uid:/ { print $2 }' /proc/1/status")).toBe('10002');
+    expect(docker('exec', '--user', '10002:10003', container, 'sh', '-c', "awk '/^Gid:/ { print $2 }' /proc/1/status")).toBe('10003');
+    expect(docker('exec', '--user', '10002:10003', container, 'stat', '-c', '%a %u:%g', '/storage/data')).toBe('700 10002:10003');
+    expect(docker('exec', '--user', '10002:10003', container, 'sh', '-c', "awk '/^CapEff:/ { print $2 }' /proc/1/status")).toBe('0000000000000000');
+  } finally {
+    spawnSync('docker', ['rm', '--force', container], { encoding: 'utf8', timeout: 30_000 });
+    docker('volume', 'rm', volume);
+  }
+});
+
+test('container entrypoint refuses existing unusable directories and symbolic links without changing them @desktop', async () => {
   const volume = `monkey-init-${randomUUID()}`;
+  const container = `${volume}-app`;
   const mount = `type=volume,source=${volume},target=/storage`;
   docker('volume', 'create', volume);
 
   try {
     docker('run', '--rm', '--user', '0:0', '--entrypoint', 'sh', '--mount', mount, image, '-c',
       'mkdir -m 700 /storage/data; touch /storage/data/keep');
-    const init = () => spawnSync('docker', ['run', '--rm', '--user', '0:0', '--network', 'none',
-      '--cap-drop', 'ALL', '--cap-add', 'CHOWN', '--cap-add', 'SETUID', '--cap-add', 'SETGID',
-      '--entrypoint', '/app/init-storage.sh', '--mount', mount, image, 'data'], { encoding: 'utf8', timeout: 30_000 });
-    const denied = init();
+    const appOptions = ['--network', 'none', '--user', '0:0',
+      '--cap-drop', 'ALL', '--cap-add', 'CHOWN', '--cap-add', 'SETUID', '--cap-add', 'SETGID', '--cap-add', 'SETPCAP',
+      '--env', 'MONKEY_DATA_PATH=/storage/data', '--env', 'MONKEY_PUBLIC_URL=https://localhost',
+      '--mount', mount];
+    const denied = spawnSync('docker', ['run', '--rm', ...appOptions, image], { encoding: 'utf8', timeout: 30_000 });
 
     expect(denied.status).not.toBe(0);
     expect(denied.stderr).toContain('must be writable and accessible');
@@ -93,21 +131,24 @@ test('storage initialization refuses existing unusable directories and symbolic 
 
     docker('run', '--rm', '--user', '0:0', '--entrypoint', 'sh', '--mount', mount, image, '-c',
       'chown 10001:10001 /storage/data; chmod 750 /storage/data');
-    const existing = init();
+    docker('run', '--detach', '--name', container, ...appOptions, image);
 
-    expect(existing.status, existing.stderr).toBe(0);
-    expect(docker('run', '--rm', '--user', '0:0', '--entrypoint', 'sh', '--mount', mount, image, '-c',
-      'stat -c "%a %u:%g" /storage/data; test -f /storage/data/keep')).toBe('750 10001:10001');
+    await expect.poll(() => docker('inspect', '--format', '{{.State.Running}}', container)).toBe('true');
+    expect(docker('exec', '--user', '10001:10001', container, 'sh', '-c', "awk '/^Uid:/ { print $2 }' /proc/1/status")).toBe('10001');
+    expect(docker('exec', '--user', '10001:10001', container, 'stat', '-c', '%a %u:%g', '/storage/data')).toBe('750 10001:10001');
+    docker('stop', '--time', '1', container);
+    docker('rm', container);
 
     docker('run', '--rm', '--user', '0:0', '--entrypoint', 'sh', '--mount', mount, image, '-c',
       'mv /storage/data /storage/original; ln -s original /storage/data');
-    const linked = init();
+    const linked = spawnSync('docker', ['run', '--rm', ...appOptions, image], { encoding: 'utf8', timeout: 30_000 });
 
     expect(linked.status).not.toBe(0);
-    expect(linked.stderr).toContain('must not be a symbolic link');
+    expect(linked.stderr).toContain('symbolic link');
     expect(docker('run', '--rm', '--user', '0:0', '--entrypoint', 'test', '--mount', mount, image,
       '-f', '/storage/original/keep')).toBe('');
   } finally {
+    spawnSync('docker', ['rm', '--force', container], { encoding: 'utf8', timeout: 30_000 });
     docker('volume', 'rm', volume);
   }
 });

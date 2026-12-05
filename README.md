@@ -94,7 +94,7 @@ See [Getting Started](docs/wiki/operators/Getting-Started.md) for setup and
 user creation. To recover an existing Manager's password:
 
 ```sh
-docker compose exec app dotnet /app/backend/PocketMonkey.Host.dll recover-manager
+docker compose exec --user 10001:10001 app dotnet /app/backend/PocketMonkey.Host.dll recover-manager
 ```
 
 The complete [recovery procedure](docs/wiki/operators/Backup-Restore-and-Upgrades.md#recover-manager-access)

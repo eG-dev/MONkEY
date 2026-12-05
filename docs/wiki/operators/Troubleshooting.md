@@ -14,7 +14,6 @@ use only `compose.yaml`; include your networking or export overrides when applic
 ```sh
 docker compose -f compose.yaml config --quiet
 docker compose -f compose.yaml ps --all
-docker compose -f compose.yaml logs --tail 100 storage-init
 docker compose -f compose.yaml logs --tail 100 app
 ```
 
@@ -150,10 +149,11 @@ JSON import intentionally restores accounts with default images and does not
 restore login users or authentication keys. Missing image files also use the
 account's fallback display; compare what your recovery source actually includes.
 
-Linux bind mounts must be writable by UID/GID `10001:10001` and should have
-owner-only permissions such as `0700`; group or other access only logs a startup
-warning. Correct only the intended mount's ownership and permissions. Do not run the application as root or grant
-world access. Use local disk and a single application instance per data root.
+Linux bind mounts must be writable by the configured UID/GID (default
+`10001:10001`) and should have owner-only permissions such as `0700`; group or
+other access only logs a startup warning. Correct only the intended mount's
+ownership and permissions. Do not run the application as root or grant world
+access. Use local disk and a single application instance per data root.
 
 ## Financial Exports or Import Fail
 

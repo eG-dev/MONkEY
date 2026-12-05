@@ -81,7 +81,7 @@ for (const mode of ['readonly']) {
       expect(result.signal).toBeNull();
       expect(result.status).toBe(1);
 
-      expect(logs).toMatch(/[Rr]ead-only file system/);
+      expect(logs).toContain('directory must be writable and accessible');
     } finally {
       spawnSync('docker', ['rm', '--force', '--volumes', name], { encoding: 'utf8', timeout: 10_000 });
       docker('volume', 'rm', volume);

@@ -63,7 +63,7 @@ COPY --from=backend-build /publish /app/backend
 
 COPY deploy/supervisord.conf deploy/process_events.py /app/
 COPY --chmod=755 deploy/start.sh /app/start.sh
-COPY --chmod=755 deploy/init-storage.sh /app/init-storage.sh
+COPY --chmod=755 deploy/entrypoint.sh /app/entrypoint.sh
 
 WORKDIR /app
 USER 10001:10001
@@ -79,11 +79,13 @@ ENV NODE_ENV=production \
     MONKEY_DATA_PATH=/data \
     MONKEY_DEFAULT_LOCALE=de-DE \
     MONKEY_LOG_LEVEL=Information \
-    MONKEY_TRUSTED_PROXIES=
+    MONKEY_TRUSTED_PROXIES= \
+    USERMAP_UID=10001 \
+    USERMAP_GID=10001
 
 EXPOSE 8080
 VOLUME /data
 
 HEALTHCHECK --interval=15s --timeout=6s --start-period=20s --retries=3 CMD ["node", "-e", "fetch('http://127.0.0.1:8080/health/ready',{signal:AbortSignal.timeout(5000)}).then(response=>process.exit(response.ok?0:1)).catch(()=>process.exit(1))"]
 
-ENTRYPOINT ["/usr/bin/tini", "--", "/app/start.sh"]
+ENTRYPOINT ["/app/entrypoint.sh"]
