@@ -1,74 +1,69 @@
-# ADR-0020 Third-Party Notices and Dependency Reporting
+# ADR-0020 Third-Party Dependency Overview and Notices
 
 _Creation date_: 2026-10-18
 
-_Updated_: 2026-11-29
-
-_Consolidated_: ADR-0021 merged into this record by explicit approval on
-2026-10-18. The earlier automated approach is retained under Alternatives.
+_Updated_: 2026-12-05
 
 ## Context
 
-Recipients need the license, copyright and NOTICE material required for software
-and assets redistributed with POCKET MONkEY. Direct dependency manifests and image
-scans alone do not establish that scope: browser/server bundles, transitive and
-native dependencies, copied assets and runtime/OS components all matter.
-Automated identification provides evidence but cannot decide attribution,
-compatibility, rights or source obligations. Mandatory archive reconciliation on
-every build adds maintenance without replacing that review. External package
-links alone do not satisfy obligations requiring accompanying material or offline
-access.
+Recipients need information about third-party dependencies and applicable
+license, copyright and NOTICE material. Maintaining a separate curated catalog
+of component versions, document mappings and evidence duplicates dependency
+reporting and requires disproportionate routine maintenance.
 
-A useful human-facing About list is not a complete dependency inventory.
-Manually cataloging every transitive dependency duplicates automated discovery
-and creates disproportionate maintenance. Distribution obligations concern the
-material delivered to recipients, not the number of individually curated UI
-entries.
+GitHub provides an exportable dependency-graph SBOM with package identities,
+versions and available license metadata. It is an accessible snapshot, not an
+inventory of the distribution: it can include development tools and omit
+transitive dependencies, runtimes, native code, operating-system packages and
+copied assets. Its metadata does not necessarily include complete license texts,
+copyright notices or other material required for distribution.
 
 ## Decision
 
-- Use GitHub's dependency graph and exportable SBOM for a dependency overview and Dependabot alerts for known vulnerabilities. Keep automated update pull requests disabled alongside notifier-only Renovate. The graph may include development tools and omit shipped runtimes, native code and assets; it is not a substitute for accompanying notices. Review significant changes rather than manually cataloging the entire graph. ORT and a bespoke inventory engine are not required.
-- Maintain explicit component, About-entry and document mappings in a versioned `catalog.json`, with unmodified original documents in its sibling `originals/` directory. Record exact identities/versions, evidence, provenance and document hashes. Generate the canonical root [THIRD-PARTY-NOTICES.txt](../../THIRD-PARTY-NOTICES.txt) deterministically from those reviewed inputs and commit it for source recipients; do not hand-edit a second combined bundle. This curated input is not a complete dependency graph or a competing discovery engine. Original notices may be collected manually; ORT downloading, scanning and notice generation are optional capabilities to evaluate, not prerequisites for adoption.
-- Use the exact shipped package or matching upstream release/revision as the primary source of license, copyright and NOTICE material. Preserve supplied texts unchanged with provenance. Reasonably rely on upstream-provided information unless there are obvious gaps or contradictions; do not routinely audit upstream authorship or reconstruct its compliance process. Check applicability to the actual component/version and bundled material, record missing or conflicting information as unresolved findings, and do not invent notices or assume one project's license covers all its dependencies. This proportional review approach does not establish legal completeness or waive distribution obligations.
-- Deliver notices incrementally. Start with a handcrafted, reviewed set for Angular, .NET, ASP.NET Core, Entity Framework Core, SQLite, Taiga UI, Lucide and Roboto, identifying the actual shipped packages/assets and versions and retaining their required original texts and attributions. Include the SQLite provider/binding/native bundle chain, not only the engine name; distinguish the SQLite engine's public-domain status from the separate terms of its wrappers and packaging. This set and its About presentation do not depend on ORT. Mark an unfinished curated collection as partial, without equating its eventual completion with a complete dependency inventory or distribution review.
-- Separate accepted curated-collection completion from release review. The catalog's `coverage` records whether the agreed collection is `partial` or `complete`; a completed collection uses About's existing state without a partial warning. Release validation requires completed coverage and resolved component findings. Perform a brief manual distribution check before tagging; no persistent review flag or separate pre-export approval is required. Collection acceptance and scanner success do not establish distribution rights.
-- Keep About's individually curated entries focused on direct application dependencies, selected frameworks/assets and significant separately shipped backend/native components. Do not require an individual About entry, manual catalog record or manual original-file download for every transitive or OS package. Required material may instead accompany the distribution in reviewed upstream notice bundles, package license files or generated notices; preserve its applicability and recipient access without duplicating every component in the UI. Keep the canonical root bundle for the curated inputs and preserve supplemental upstream material alongside it as appropriate.
-- Use GitHub dependency reporting and supplemental asset/runtime checks to identify gaps, not to create an exhaustive manual collection backlog. Target missing/conflicting license or notice material, changed terms, separately shipped native code and applicable copyleft/source obligations. Add curated entries where useful, but resolve required distribution material regardless of its UI representation. Staging the overview does not defer obligations already applicable to distributed material: satisfy those before distribution, preserve accompanying upstream notices, or withhold the affected artifact until resolved.
-- Review reporting coverage against redistributed browser/server packages and transitives, backend/native dependencies, fonts/artwork, and container/runtime software. Record gaps and supplement the overview where necessary; package-manager analysis alone does not prove complete redistribution coverage. Distinguish actual delivery from build-only tools and metadata-only dependencies. Include redistributed native payloads regardless of execution platform; their presence does not establish platform support.
-- Preserve required component-specific copyright and attribution notices. Shared identical license texts may appear once with explicit component associations. Retain applicable NOTICE material; package/source links supplement rather than replace local text.
-- Store reviewed originals for all currently cataloged packages, runtimes, engines and assets under their respective `MAJOR.x` folders. Assume licensing stays unchanged across minor and patch releases within each major series; routine updates do not require repeat downloads or duplicate originals. Keep exact shipped component versions and the captured document's real upstream URL, revision and hash. The folder is a storage convention, not a wildcard version or source revision. Review a new major series before reusing its documents. Revisit reuse when upstream announces changed terms or obvious contradictory material appears; this trust does not automatically cover separate uncataloged dependencies or replace component-specific notices.
-- Assemble the combined document and static About data/local documents from the same maintained inputs. Ordinary development/PR builds package the maintained notices without enforcing dependency evidence, document hashes, or assembled-bundle consistency. Enforce those consistency checks for release builds; explicit manual checks remain available. Capture the catalog and original documents in prepared inputs, adding validated dependency/asset evidence for releases. Maintain originals/mappings and the generated root distribution output in source control, not generated web assets. Do not download notices at runtime or introduce consent state, backend endpoints or a separate compliance engine.
-- Check significant changes to shipped dependencies, assets, runtimes and OS inputs before each release. Resolve known missing attribution, rights and applicable source/source-offer/relinking obligations; notices do not satisfy every license obligation by themselves.
-- Use GitHub dependency reports, package/build metadata and targeted initial/release audits to assist the review. Keep analysis separate from ordinary application builds until its coverage is verified. Do not require bespoke NuGet archive parsing, emitted-byte inventory, full-image scanning/reconciliation, or their parser dependencies in every development/CI build. Preserve upstream runtime and OS notices already supplied in the image. Do not modify or rebuild the tested artifact for publication.
-- Distinguish source-only public development from published Docker images and versioned releases. A public development repository does not require completed ORT setup, comprehensive dependency/asset reporting or About integration. It still requires rights to publish the included source/assets and retention of applicable license, copyright and NOTICE material; repository visibility does not waive those obligations.
-- Complete the release dependency/asset review during release preparation, separately from source-only public development. A curated notice set/About presentation need not grow into an exhaustive inventory. Keep incomplete distribution material explicitly marked as draft. Ordinary development builds may use it, but public image/release distribution requires the applicable accompanying notices, resolved review findings, applicable source delivery and the independent release gates. Neither a complete direct-package list nor successful generation, copying or scanning is legal approval.
+- Keep a GitHub dependency-graph SBOM in the repository as the source for a
+  generated, searchable third-party dependency overview in About. Show available
+  package identities, versions, license information and the snapshot date.
+  Do not present it as a verified list of shipped components or represent
+  missing or unknown metadata as reviewed or complete.
+- Refresh the snapshot during release preparation and when appropriate after
+  significant dependency changes. GitHub's graph reflects its available
+  default-branch data; an export does not by itself establish the dependencies
+  of an arbitrary commit or image. Keep the snapshot and generated output local;
+  ordinary builds and the running application must not fetch registry data.
+- Retain existing local third-party license, copyright and NOTICE material
+  in one local notices bundle, separately accessible from the SBOM-derived
+  overview in About and without relying on external links. Maintain applicable
+  material as dependencies and distributions change; an SBOM license identifier
+  is not a replacement for the original text or component-specific attribution.
+- Do not require a separately curated About entry, version-evidence record or
+  document mapping for every dependency. Do not equate generation of the
+  overview or retained notices with a complete inventory, legal review or
+  permission to distribute.
+- Before release, review significant changes to dependencies, assets, runtimes
+  and image inputs, and resolve known missing notices, rights and applicable
+  source or other distribution obligations. Preserve applicable upstream
+  material supplied with the distribution. Source publication and distributed
+  images have their own applicable obligations; accepting a simplified overview
+  does not waive them.
 
-This refines [build identity and About assets](ADR-0019-build-identity-and-about-assets.md)
-and [GitHub delivery](ADR-0006-github-delivery.md), without changing application
-identity or project-license generation. Operational review guidance is maintained
-in the [notice guide](../../notices/README.md).
+This complements [build identity and About assets](ADR-0019-build-identity-and-about-assets.md)
+and [GitHub delivery](ADR-0006-github-delivery.md). Maintainer procedures belong
+in the [notice guide](../../notices/README.md) and
+[build and release guide](../wiki/maintainers/Builds-and-Releases.md).
 
 ## Alternatives
 
-- Manifest-based npm tooling can retain development-only packages and cannot prove which bundled or copied material ships.
-- Image-only scanning misses bundled npm identities and NuGet notice material. Requiring a DLL for each NuGet identity also loses native and metadata-only packages.
-- Mandatory hybrid collection combining Angular emitted-byte statistics, locked NuGet archive/publish verification and a digest-pinned final-image scan was evaluated. It provides stronger input evidence but adds parser dependencies, binary reconciliation and image-export complexity without replacing human notice/source review. Prefer optional initial/release audits over this machinery in every build.
-- External package/source links alone do not retain required local license, copyright or NOTICE material.
-- ORT was evaluated for dependency and license discovery. GitHub dependency reporting plus targeted distribution review was selected instead to keep tooling proportional; this does not provide equivalent license-scanning coverage.
+- A manually curated catalog with component-to-document mappings offers more
+  control over the presentation and evidence, but duplicates the dependency
+  graph and creates ongoing bookkeeping.
+- A complete automated distribution inventory and license scan would provide
+  additional evidence, but would add tooling and still require judgment about
+  obligations. The GitHub SBOM is preferred as a proportionate overview.
+- External package links or SBOM license identifiers alone do not retain
+  applicable license, copyright and NOTICE material for recipients.
 
 ## Change History
 
-- 2026-10-25: Owner selected GitHub's dependency graph and Dependabot alerts instead of ORT. Retained release-only consistency checks, accompanying notices and the independent distribution review; dependency reporting alone is not release approval.
-- 2026-11-29: Use the GitHub SBOM as an overview and a short manual pre-tag check instead of a persistent review flag or separate pre-export approval; retain shipped notices and publication approval.
-- 2026-10-25: Approved release-only notice-consistency enforcement so routine dependency PRs do not require notice bookkeeping. Development builds continue packaging maintained notices; strict consistency and review checks remain release gates.
-- 2026-10-18: Selected ORT by explicit user approval to provide the dependency/license overview, replacing the bespoke inventory and review baseline. Manual original-notice collection remains acceptable; application build identity, exact notice delivery and release obligations are unchanged.
-- 2026-10-19: Approved source-only public development before ORT/comprehensive asset review and About integration. Required rights/notices for repository contents remain a source-publication gate; Docker images and releases retain their separate distribution gates.
-- 2026-10-19: Approved an initial manually reviewed Angular/.NET/EF Core/Taiga UI/Lucide/Roboto notice set and About presentation independent of ORT, followed by tool-assisted coverage expansion. Partial overview delivery is not a waiver of existing redistribution obligations.
-- 2026-10-19: Expanded the initial set to ASP.NET Core and SQLite, including the provider/binding/native bundle distinction. The user accepts known coverage gaps in the staged overview; this does not establish completed review or change distribution obligations.
-- 2026-10-19: Made upstream reliance explicit: collect supplied original material faithfully, check applicability and obvious inconsistencies, and document gaps without routinely reconstructing upstream authorship or compliance work.
-- 2026-10-19: Approved Manual Mapping Concept R1: maintain explicit component/entry/document mappings and original texts, generate the canonical root bundle and About assets from them, and first prove the path with one managed package and Roboto. Tool-assisted population is separate from presentation and review.
-- 2026-10-23: Approved trusted .NET/EF Core `10.0.x` license-folder reuse across patch updates while preserving exact component identities and captured original-document provenance; routine patches do not require duplicate texts or repeat downloads.
-- 2026-10-23: Approved Angular `22.x` original-folder reuse across its major release series on the same provenance and changed-material terms, avoiding duplicate originals for minor and patch updates.
-- 2026-10-24: Approved `MAJOR.x` original-folder reuse for all currently cataloged components, including Taiga UI, Lucide and Roboto; expanded the earlier .NET/EF Core patch-series rule to major-series reuse. Assume unchanged licensing for routine minor/patch updates while retaining exact versions, original provenance and the changed-material exception.
-- 2026-10-24: Approved proportional notice maintenance: automated discovery, targeted exception review and preserved upstream material instead of manually cataloging every transitive or OS package. About remains curated; distribution obligations and release gates are unchanged.
-- 2026-10-24: Accepted the current curated collection as complete and removed its partial presentation. Separated pending release review from collection status so ORT and associated findings can wait until final 1.0.0 preparation without blocking ongoing development or implicitly approving distribution.
+- 2026-12-05: Replaced the curated catalog decision with a committed GitHub
+  SBOM-derived About overview to reduce routine maintenance; retained separate
+  local notices and distribution review. Earlier decisions are preserved in Git.

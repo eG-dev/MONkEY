@@ -7,7 +7,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import semver from 'semver';
 
-import { assembleNotices } from './assemble-notices.mjs';
+import { dependencyOverview, sbomPath } from './dependency-overview.mjs';
 
 export const webRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -82,6 +82,8 @@ export function prepareAbout({ root = webRoot, check = false, packaged = false, 
   const notices = readFileSync(resolve(packaged ? snapshotRoot : repositoryRoot, 'THIRD-PARTY-NOTICES.txt'));
   let info;
 
+  assert(notices.length > 0, 'Third-party notices are empty.');
+
   if (packaged) {
     assert(!releaseTag && !repository, 'Packaged builds must use the captured input, not override its provenance.');
     info = JSON.parse(readFileSync(resolve(snapshotRoot, 'build-info.json'), 'utf8'));
@@ -116,23 +118,7 @@ export function prepareAbout({ root = webRoot, check = false, packaged = false, 
   }
 
   validate(info, manifest.version, license);
-  const assembled = assembleNotices({
-    inputRoot: packaged ? resolve(snapshotRoot, 'inputs') : repositoryRoot,
-    release: info.kind === 'release',
-    verify: info.kind === 'release',
-  });
-
-  if (info.kind === 'release') {
-    assert(notices.equals(assembled.bundle), 'Stale assembled THIRD-PARTY-NOTICES.txt; run assemble:notices.');
-  }
-
-  if (packaged) {
-    for (const [path, bytes] of assembled.inputs) {
-      if (path.startsWith('app/web/')) {
-        assert(readFileSync(resolve(root, path.slice('app/web/'.length))).equals(bytes), `Packaged web input drift: ${path}`);
-      }
-    }
-  }
+  const overview = dependencyOverview(packaged ? resolve(snapshotRoot, 'inputs') : repositoryRoot);
 
   if (packaged) {
     for (const [variable, expected] of [
@@ -153,10 +139,7 @@ export function prepareAbout({ root = webRoot, check = false, packaged = false, 
       rmSync(resolve(snapshotRoot, 'inputs'), { recursive: true, force: true });
     }
 
-    for (const [path, bytes] of assembled.inputs) {
-      output(resolve(snapshotRoot, 'inputs', path), bytes, check);
-    }
-
+    output(resolve(snapshotRoot, 'inputs', sbomPath), overview.bytes, check);
     output(resolve(snapshotRoot, 'LICENSE'), license, check);
     output(resolve(snapshotRoot, 'THIRD-PARTY-NOTICES.txt'), notices, check);
     output(resolve(snapshotRoot, 'build-info.json'), metadata, check);
@@ -167,13 +150,7 @@ export function prepareAbout({ root = webRoot, check = false, packaged = false, 
   output(resolve(generatedRoot, 'AGPL-3.0-only.txt'), license, check);
   output(resolve(generatedRoot, 'THIRD-PARTY-NOTICES.txt'), notices, check);
 
-  if (!check) {
-    rmSync(resolve(generatedRoot, 'notices'), { recursive: true, force: true });
-  }
-
-  for (const [path, bytes] of assembled.files) {
-    output(resolve(generatedRoot, path), bytes, check);
-  }
+  output(resolve(generatedRoot, 'third-party.json'), `${JSON.stringify(overview.about, null, 2)}\n`, check);
 
   return info;
 }

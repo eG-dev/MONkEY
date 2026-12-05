@@ -122,10 +122,16 @@ values and translate field errors. Overlong passwords are rejected, not truncate
 
 Shared modal from shell/login and the standalone host, with Overview, Project
 license, Third-party notices and Legal information tabs. The complete unchanged
-project license is immediately visible. Search preserves package context;
-documents expand independently and link to local originals. Notice bodies are
-explicitly illustrative placeholders, not a release inventory. Phone layouts
-wrap metadata, keep tabs reachable and use one dialog content scroller.
+project license is immediately visible. Third-party notices offer a local bundle
+and a searchable example GitHub SBOM overview, which is not a shipped inventory.
+Phone layouts wrap metadata, keep tabs reachable and use one dialog content
+scroller.
+
+The SBOM overview was checked in the standalone About host and through shell
+navigation in the integrated entry for Manager/Member, English/German, light/dark
+and 1440px/360px. Search, unknown licenses, the local bundle link, wrapping,
+keyboard tab navigation and the standalone note target were checked; no page
+errors were observed.
 
 ## Runtime and Assets
 

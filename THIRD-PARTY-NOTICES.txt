@@ -1,8 +1,8 @@
 POCKET MONkEY - Third-Party Notices
 =================================
 
-Generated from notices/catalog.json; do not edit this assembled file.
-Curated collection: COMPLETE. Collection status is not legal approval.
+Retained third-party material. This collection is not a complete inventory
+or legal approval. Component versions below reflect the original collection.
 
 Angular
 -------

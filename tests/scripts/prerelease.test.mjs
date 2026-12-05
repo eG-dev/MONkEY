@@ -27,14 +27,13 @@ function fixture(t) {
   const write = (name, content) => fs.writeFileSync(path.join(root, name), content);
   write('app/web/package.json', '{"name":"fixture","version":"1.0.0-beta.1","private":true}');
   write('app/web/package-lock.json', '{"name":"fixture","version":"1.0.0-beta.1","lockfileVersion":3,"packages":{"":{"name":"fixture","version":"1.0.0-beta.1"}}}');
-  write('notices/catalog.json', '{"coverage":"partial"}');
+  write('notices/dependency-graph.spdx.json', '{"valid":false}');
   write('THIRD-PARTY-NOTICES.txt', 'fixture');
-  write('app/web/scripts/assemble-notices.mjs', `
+  write('app/web/scripts/dependency-overview.mjs', `
 import { readFileSync } from 'node:fs';
-export function assembleNotices({ inputRoot, release }) {
-  const catalog = JSON.parse(readFileSync(inputRoot + '/notices/catalog.json', 'utf8'));
-  if (!release || catalog.coverage !== 'complete') throw new Error('Release notice coverage is partial.');
-  return { bundle: readFileSync(inputRoot + '/THIRD-PARTY-NOTICES.txt') };
+export function dependencyOverview(inputRoot) {
+  const sbom = JSON.parse(readFileSync(inputRoot + '/notices/dependency-graph.spdx.json', 'utf8'));
+  if (!sbom.valid) throw new Error('Invalid SBOM.');
 }
 `);
   localGit('add', '.');
@@ -65,10 +64,10 @@ export function assembleNotices({ inputRoot, release }) {
     run: (action, version, overrides = {}) => invokePrerelease({ ...options, action, version, ...overrides }),
     answer: value => { answer = value; },
     conclusion: value => { conclusion = value; },
-    completeCoverage: () => {
-      write('notices/catalog.json', '{"coverage":"complete"}');
-      localGit('add', 'notices/catalog.json');
-      localGit('commit', '--quiet', '-m', 'Review fixture');
+    completeSnapshot: () => {
+      write('notices/dependency-graph.spdx.json', '{"valid":true}');
+      localGit('add', 'notices/dependency-graph.spdx.json');
+      localGit('commit', '--quiet', '-m', 'Update fixture snapshot');
       localGit('push', '--quiet', 'origin', 'main');
     },
   };
@@ -111,10 +110,10 @@ test('tagging refuses a dirty, divergent, or non-main checkout and mismatched ve
   assert.equal(f.git('tag', '--list'), '');
 });
 
-test('tagging requires successful latest CI, complete notices and confirmation; tags cannot be reused', async t => {
+test('tagging requires successful latest CI, valid notice inputs and confirmation; tags cannot be reused', async t => {
   const f = fixture(t);
   await assert.rejects(f.run('Tag'), /Release notice validation failed/);
-  f.completeCoverage();
+  f.completeSnapshot();
   f.conclusion('failure');
   await assert.rejects(f.run('Tag'), /No successful latest main CI run/);
   f.conclusion('success');
@@ -140,7 +139,7 @@ test('preparation rechecks the remote branch after confirmation', async t => {
 
 test('tagging rechecks the worktree and tag after confirmation', async t => {
   const f = fixture(t);
-  f.completeCoverage();
+  f.completeSnapshot();
   f.answer(() => {
     f.write('untracked.txt', 'fixture');
     return 'v1.0.0-beta.1';
@@ -190,7 +189,7 @@ test('workflow preparation accepts stable versions while the local prerelease he
 
 test('workflow tags the validated main commit with an annotated GitHub App tag', async t => {
   const f = fixture(t);
-  f.completeCoverage();
+  f.completeSnapshot();
   const calls = [];
   const run = (command, args, options) => {
     assert.equal(command, 'git');
@@ -219,7 +218,7 @@ test('workflow tags the validated main commit with an annotated GitHub App tag',
 
 test('workflow surfaces a failed tag push', async t => {
   const f = fixture(t);
-  f.completeCoverage();
+  f.completeSnapshot();
   let calls = 0;
   await assert.rejects(runVersionWorkflow({
     action: 'Tag', version: '1.0.0-beta.1', confirmation: 'v1.0.0-beta.1',
@@ -234,7 +233,7 @@ test('workflow surfaces a failed tag push', async t => {
 
 test('workflow pushes an annotated tag to the selected verified commit', async t => {
   const f = fixture(t);
-  f.completeCoverage();
+  f.completeSnapshot();
   await runVersionWorkflow({
     action: 'Tag', version: '1.0.0-beta.1', confirmation: 'v1.0.0-beta.1',
     token: 'fixture-token', repositoryRoot: f.root,
@@ -260,7 +259,7 @@ test('workflow can tag a stable version only after the same CI and notice checks
   await assert.rejects(f.run('Tag', undefined, { allowStable: true, pushTag: () => { tagged = true; } }),
     /Release notice validation failed/);
   assert.equal(tagged, false);
-  f.completeCoverage();
+  f.completeSnapshot();
   await f.run('Tag', undefined, { allowStable: true, pushTag: ({ tag, revision }) => {
     assert.equal(tag, 'v1.0.0');
     assert.equal(revision, f.git('rev-parse', 'HEAD'));
