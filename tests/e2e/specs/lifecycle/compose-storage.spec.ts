@@ -71,8 +71,11 @@ test('Compose initializes bind storage and preserves application data across rep
     }
 
     const result = spawnSync('docker', [...args, 'down', '--volumes', '--remove-orphans'], { encoding: 'utf8', timeout: 60_000 });
+    const cleanup = spawnSync('docker', ['run', '--rm', '--user', '0:0', '--entrypoint', 'sh', '-v', `${directory}:/cleanup`, image, '-c',
+      'rm -rf /cleanup/storage'], { encoding: 'utf8', timeout: 60_000 });
     rmSync(directory, { recursive: true, force: true });
     expect(result.status, result.stderr).toBe(0);
+    expect(cleanup.status, cleanup.stderr).toBe(0);
   }
 });
 
