@@ -1,6 +1,4 @@
 services:
-  storage-init:
-    command: ["data", "exports"]
   app:
     environment:
       MONKEY_EXPORT_PATH: /storage/exports

@@ -24,7 +24,7 @@ standalone(
         "--env",
         "MONKEY_PUBLIC_URL=https://localhost",
         "--env",
-        "MONKEY_DATA_PATH=/data/offline",
+        "MONKEY_DATA_PATH=/data",
         "--env",
         "MONKEY_DEFAULT_LOCALE=en-US",
         "--env",

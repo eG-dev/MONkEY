@@ -64,9 +64,10 @@ into separate disposable storage.
 2. Prepare an empty compatible target volume or host directory. Restore the
    complete data backup and its matching configuration, not a mixture of files
    from different backup times. Keep the original image digest available.
-3. Restore private permissions and application UID/GID `10001:10001` ownership.
-   On Linux, keep data directories owner-only (`0700`). Do not work
-   around permission failures by running the application as root.
+3. Restore private permissions and ownership accessible to the configured
+   application UID/GID (default `10001:10001`). On Linux, keep data directories
+   owner-only (`0700`). Do not work around permission failures by running the
+   application as root.
 4. Select an image compatible with the restored schema. Confirm the target
    mount, Compose identity, public HTTPS origin, currency, business `TZ` and
    transaction-retention settings before startup.
@@ -97,7 +98,7 @@ Use the bundled `compose.exports.yaml` together with the base Compose file:
 docker compose -f compose.yaml -f compose.exports.yaml up -d --no-build
 ```
 
-The initializer creates `./storage/exports` if missing; existing directories are
+The app entrypoint creates `./storage/exports` if missing; existing directories are
 not modified. Use both Compose files for subsequent operations. The export
 directory must be outside `MONKEY_DATA_PATH`.
 
@@ -200,8 +201,11 @@ For an existing Manager who cannot sign in, run the interactive operator command
 against the running intended instance:
 
 ```sh
-docker compose -f compose.yaml exec app dotnet /app/backend/PocketMonkey.Host.dll recover-manager
+docker compose -f compose.yaml exec --user 10001:10001 app dotnet /app/backend/PocketMonkey.Host.dll recover-manager
 ```
+
+If `USERMAP_UID` or `USERMAP_GID` is customized, use that configured pair after
+`--user` instead of `10001:10001`.
 
 Recovery resets that Manager's password, clears lockout, reactivates the account
 and requires a password change after sign-in. It is not financial recovery and
