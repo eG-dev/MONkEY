@@ -44,7 +44,7 @@
     administration: { title: 'Administration', notes: ['Profile for everyone; Users for Managers. Member account assignments are managed in Account details.'] },
     'application-shell': { title: 'Application shell', notes: ['Header, navigation drawer and user menu around an empty content area.'] },
     login: { title: 'Login', notes: ['Every fictional user signs in with pocket-monkey: emma (Member), mara (Manager), lena (must change password). Five wrong passwords lock sign-in; add ?expired=1 for an expired session.', 'Setup is simulated: it does not create a user or retain the entered password. Use the existing sample credentials after setup.'] },
-    about: { title: 'About', notes: ['Hosts the shared About dialog. Release/source URLs and notice bodies are illustrative placeholders.', 'Open question: confirm the assignment-access privacy presentation; legal wording and notice coverage require separate review.'] }
+    about: { title: 'About', notes: ['Hosts the shared About dialog. Release/source URLs and dependency entries are illustrative.', 'Open question: confirm the assignment-access privacy presentation; legal wording and notice coverage require separate review.'] }
   };
   const REVIEW_NOTE = 'Fictional local-storage data with the business date fixed to 10 Oct 2026. The prototype illustrates behavior; it enforces no security.';
 

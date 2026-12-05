@@ -10,20 +10,6 @@ import projectLicense from '../../../generated/about/project-license.json';
 import thirdParty from '../../../generated/about/third-party.json';
 
 type AboutTab = 'overview' | 'license' | 'notices' | 'legal';
-type NoticeMember = (typeof thirdParty.entries)[number]['components'][number];
-
-function distinctMetadata(members: readonly NoticeMember[]): NoticeMember[] {
-  return members.filter(
-    (member, index) =>
-      members.findIndex(
-        (candidate) =>
-          candidate.version === member.version &&
-          candidate.licenseExpression === member.licenseExpression &&
-          candidate.licensingStatus === member.licensingStatus,
-      ) === index,
-  );
-}
-
 @Component({
   selector: 'app-about-dialog',
   imports: [ModalDialog, TranslocoDirective, TuiButton],
@@ -49,42 +35,16 @@ export class AboutDialog {
   protected readonly tabs: readonly AboutTab[] = ['overview', 'license', 'notices', 'legal'];
   protected readonly selected = signal<AboutTab>('overview');
   protected readonly search = signal('');
-  protected readonly expanded = signal<ReadonlySet<string>>(new Set());
-  protected readonly expandedDocuments = signal<ReadonlySet<string>>(new Set());
-  protected readonly noticesCoverage = thirdParty.coverage;
-  private readonly components = thirdParty.entries.map((entry) => ({
-    id: entry.id,
-    name: entry.displayName,
-    metadata: distinctMetadata(entry.components),
-    members: entry.components,
-    groups: entry.groups.map((group) => {
-      const members = entry.components.filter((member) => group.componentIds.includes(member.id));
-      const licenses = [...new Set(members.map((member) => member.licenseExpression))];
-      const licenseExpression = licenses.length === 1 ? licenses[0] : null;
-
-      return {
-        id: `about-group-${entry.id}-${group.id}`,
-        testId: `about-group-${group.id}`,
-        titleKey: group.titleKey ? `about.noticeGroups.${group.titleKey}` : null,
-        metadata: distinctMetadata(members),
-        members,
-        licenseExpression,
-        documents: thirdParty.documents
-          .filter((document) => members.every((member) => member.documentIds.includes(document.id)))
-          .map((document) => ({
-            ...document,
-            controlId: `about-document-${entry.id}-${group.id}-${document.id}`,
-            titleKey: document.kind === 'license' && licenseExpression ? 'about.licenseDocument' : `about.documentTitles.${document.kind}`,
-          })),
-      };
-    }),
-  }));
+  protected readonly snapshotCreated = computed(() =>
+    new Intl.DateTimeFormat(this.language.locale(), { timeZone: 'UTC', year: 'numeric', month: '2-digit', day: '2-digit' })
+      .format(new Date(thirdParty.created)),
+  );
   protected readonly filteredComponents = computed(() => {
     const locale = this.language.locale();
     const query = this.search().trim().toLocaleLowerCase(locale);
 
-    return this.components.filter((entry) =>
-      [entry.name, ...entry.members.flatMap((component) => [component.name, component.version, component.licenseExpression])]
+    return thirdParty.entries.filter((entry) =>
+      [entry.name, entry.version, entry.licenseExpression]
         .join(' ')
         .toLocaleLowerCase(locale)
         .includes(query),
@@ -120,43 +80,9 @@ export class AboutDialog {
     this.select(this.tabs[next], true);
   }
 
-  protected toggleComponent(id: string, details: HTMLDetailsElement): void {
-    if (!details.isConnected || this.expanded().has(id) === details.open) {
-      return;
-    }
-
-    this.expanded.update((current) => {
-      const next = new Set(current);
-
-      if (details.open) {
-        next.add(id);
-      } else {
-        next.delete(id);
-      }
-
-      return next;
-    });
-  }
-
   protected close(): void {
     this.about.close();
     this.selected.set('overview');
     this.search.set('');
-    this.expanded.set(new Set());
-    this.expandedDocuments.set(new Set());
-  }
-
-  protected toggleDocument(id: string): void {
-    this.expandedDocuments.update((current) => {
-      const next = new Set(current);
-
-      if (next.has(id)) {
-        next.delete(id);
-      } else {
-        next.add(id);
-      }
-
-      return next;
-    });
   }
 }

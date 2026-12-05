@@ -38,31 +38,14 @@ interaction requirements. Each prototype records its own stage under the
 
 ## Notice Document Hierarchy
 
-Within an expanded third-party component, separate package/license applicability
-groups with a heading, shared version/license metadata and one package/source
-list. Keep differing member metadata beside the member rather than implying
-that every package shares one version or license.
+The About dialog lists dependency-snapshot entries with their individual version
+and license metadata. Missing information is identified as unknown. A separate
+link opens the local third-party notices bundle; the snapshot does not assign
+the bundle's documents to individual packages.
 
-Use `--surface-panel` with a restrained `--border-default` group boundary.
-This is a scoped semantic boundary: it identifies which packages the enclosed
-legal documents apply to, not a return to decorative nested panel frames.
-Separate document rows with `--border-subtle`; use the existing sunken surface
-and a start border for an expanded original-text body. No new tokens or color
-pairs are introduced.
-
-Give each document a readable translated title, an independent button with
-`aria-expanded`/`aria-controls`, and a separately named Open original link.
-Initially close all documents; do not repeat the package list for each document.
-Expanded production bodies contain the complete unchanged legal text, not
-translated or paraphrased terms. Prototype placeholders are explicitly labelled
-and link to existing originals.
-
-At phone widths, stack group metadata and original-file actions and wrap long
-package names/titles/links. Keep one dialog content scroller, not nested legal-text
-scroll boxes. Preserve expansion during search and tab changes, resetting only
-on dialog close. The [prototype notes](../prototypes/README.md#about)
-describe the current dialog. Angular maps this pattern into its About SCSS and
-renders complete original legal bodies.
+Wrap long package names and metadata on phones. Keep a single dialog content
+scroller and preserve the search while switching tabs. The
+[prototype notes](../prototypes/README.md#about) describe the dialog.
 
 ## View Headers
 

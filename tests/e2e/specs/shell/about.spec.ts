@@ -216,242 +216,48 @@ test("public About preserves sign-in values, supports keyboard tabs, and bundles
   expect(noticesResponse.status()).toBe(200);
 
   const notices: {
-    coverage: string;
-    entries: {
-      id: string;
-      displayName: string;
-      groups: { id: string; titleKey: string | null; componentIds: string[] }[];
-      components: { id: string; name: string; version: string; licenseExpression: string | null; licensingStatus: string; upstreamUrl: string; documentIds: string[] }[];
-    }[];
-    documents: { id: string; kind: string; url: string; text: string; sha256: string }[];
+    created: string;
+    entries: { id: string; name: string; version: string | null; licenseExpression: string | null }[];
   } = await noticesResponse.json();
+  const sbom: {
+    creationInfo: { created: string };
+    packages: { SPDXID: string; name: string }[];
+    relationships: { spdxElementId: string; relationshipType: string; relatedSpdxElement: string }[];
+  } = JSON.parse(readFileSync(resolve(__dirname, "../../../../notices/dependency-graph.spdx.json"), "utf8"));
+  const rootIds = new Set(sbom.relationships
+    .filter((relationship) => relationship.spdxElementId === "SPDXRef-DOCUMENT" && relationship.relationshipType === "DESCRIBES")
+    .map((relationship) => relationship.relatedSpdxElement));
 
-  expect(notices.coverage).toBe("complete");
+  expect(notices.created).toBe(sbom.creationInfo.created);
+  expect(notices.entries.map((entry) => entry.id).sort()).toEqual(
+    sbom.packages.filter((entry) => !rootIds.has(entry.SPDXID)).map((entry) => entry.SPDXID).sort(),
+  );
+  await expect(page.locator("#about-snapshot-created")).toHaveText(
+    `Updated: ${new Intl.DateTimeFormat("en-US", { timeZone: "UTC", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(notices.created))}`,
+  );
   await expect(page.locator("#about-inventory-review")).toHaveCount(0);
+  await expect(page.locator("#about-notices-file")).toHaveAttribute("href", "/licenses/THIRD-PARTY-NOTICES.txt");
 
-  const directDependencies = manifest["dependencies"];
+  const bundle = await page.request.get("/licenses/THIRD-PARTY-NOTICES.txt");
 
-  if (!directDependencies || typeof directDependencies !== "object" || Array.isArray(directDependencies)) {
-    throw new Error("Missing direct web runtime dependencies");
+  expect(await bundle.body()).toEqual(readFileSync(resolve(__dirname, "../../../../THIRD-PARTY-NOTICES.txt")));
+
+  const known = notices.entries.find((entry) => entry.name === "@angular/core");
+  const unknown = notices.entries.find((entry) => entry.licenseExpression === null);
+
+  if (!known || !unknown) {
+    throw new Error("SBOM needs representative known and unknown license entries");
   }
 
-  const catalogedComponents = notices.entries.flatMap((entry) => entry.components);
-
-  for (const name of Object.keys(directDependencies)) {
-    expect(
-      catalogedComponents.filter((component) => component.name === name),
-      `Direct runtime notice mapping: ${name}`,
-    ).toHaveLength(1);
-  }
-
-  const matchingEntryCount = (query: string): number => notices.entries
-    .filter((entry) => [
-      entry.displayName,
-      ...entry.components.flatMap((component) => [component.name, component.version, component.licenseExpression ?? ""]),
-    ].some((value) => value.toUpperCase().includes(query.toUpperCase())))
-    .length;
-
-  await page.locator("#about-search").fill(".nEt");
-
-  await expect(page.locator("#about-search-status")).toHaveText(`Matching components: ${matchingEntryCount(".nEt")}`);
-  await expect(page.getByTestId("about-component-dotnet")).toBeVisible();
-  await expect(page.getByTestId("about-component-aspnet-core")).toBeVisible();
-  await expect(page.getByTestId("about-component-ef-core")).toHaveCount(0);
-
-  const representativeEntries = ['angular', 'dotnet', 'sqlite', 'tslib'].map((id) => {
-    const entry = notices.entries.find((candidate) => candidate.id === id);
-
-    if (!entry) {
-      throw new Error(`Missing representative notice entry: ${id}`);
-    }
-
-    return entry;
-  });
-
-  for (const entry of representativeEntries) {
-    await page.locator("#about-search").fill(entry.components[0].name.toUpperCase());
-
-    const row = page.getByTestId(`about-component-${entry.id}`);
-
-    await expect(page.locator("#about-search-status")).toHaveText(`Matching components: ${matchingEntryCount(entry.components[0].name)}`);
-    await expect(row).toBeVisible();
-
-    for (const component of entry.components) {
-      if (component.licenseExpression === null) {
-        expect(component.licensingStatus).toBe("public-domain");
-      }
-    }
-
-    const metadata = [...new Set(entry.components.map((component) => `${component.version} \u00b7 ${component.licenseExpression ?? "Public domain"}`))];
-
-    if (entry.groups.length > 1) {
-      await expect(row.getByTestId('about-component-metadata-groups')).toHaveText(`${entry.groups.length} package / license groups`);
-    } else {
-      await expect(row.getByTestId('about-component-metadata')).toHaveText(metadata);
-      expect(await row.getByTestId('about-metadata-separator').allTextContents()).toEqual(
-        metadata.slice(1).map(() => '\u00a0\u00a0|\u00a0\u00a0'),
-      );
-      expect(await row.getByTestId('about-component-metadata-groups').locator(':scope > span').evaluateAll((spans) =>
-        spans.map((span) => ({
-          type: span.getAttribute('data-testid'),
-          text: span.getAttribute('data-testid') === 'about-component-metadata' ? span.textContent?.trim() : span.textContent,
-        })),
-      )).toEqual(metadata.flatMap((text, index) => [
-        ...(index === 0 ? [] : [{ type: 'about-metadata-separator', text: '\u00a0\u00a0|\u00a0\u00a0' }]),
-        { type: 'about-component-metadata', text },
-      ]));
-    }
-    const collapsedNotices = await page.locator("#about-panel-notices").boundingBox();
-
-    await row.getByTestId("about-component-toggle").focus();
-    await page.keyboard.press("Enter");
-
-    const expandedNotices = await page.locator("#about-panel-notices").boundingBox();
-
-    expect(collapsedNotices).not.toBeNull();
-    expect(expandedNotices?.x).toBe(collapsedNotices?.x);
-    expect(expandedNotices?.width).toBe(collapsedNotices?.width);
-
-    const documentIds = [...new Set(entry.components.flatMap((component) => component.documentIds))];
-
-    await expect(row.getByTestId('about-document-text')).toHaveCount(documentIds.length);
-    await expect(row.getByTestId('about-group-members').getByRole('listitem')).toHaveCount(entry.components.length);
-
-    for (const packageGroup of entry.groups) {
-      const group = row.getByTestId(`about-group-${packageGroup.id}`);
-      const members = entry.components.filter((component) => packageGroup.componentIds.includes(component.id));
-      const groupMetadata = [...new Set(members.map((member) => `${member.version} \u00b7 ${member.licenseExpression ?? "Public domain"}`))];
-      const title = packageGroup.id === "providers"
-        ? "Microsoft SQLite providers"
-        : packageGroup.id === "bindings"
-          ? "SQLitePCLRaw"
-          : packageGroup.id === "engine"
-            ? "SQLite engine"
-            : entry.displayName;
-
-      await expect(group).toHaveRole("region");
-      await expect(group).toHaveAccessibleName(title);
-      await expect(group.getByTestId('about-group-members').getByRole('listitem')).toHaveCount(members.length);
-      await expect(group.getByTestId('about-group-metadata')).toHaveText(
-        groupMetadata.length === 1 ? groupMetadata[0] : "Mixed package metadata; see individual components",
-      );
-
-      for (const component of members) {
-        const member = group.getByTestId(`about-member-${component.id}`);
-
-        await expect(member).toContainText(component.name);
-        await expect(member.getByRole('link', { name: 'Component source', exact: true })).toHaveAttribute('href', component.upstreamUrl);
-
-        if (groupMetadata.length > 1) {
-          await expect(member.getByTestId("about-member-metadata")).toHaveText(
-            `${component.version} \u00b7 ${component.licenseExpression ?? "Public domain"}`,
-          );
-        } else {
-          await expect(member.getByTestId("about-member-metadata")).toHaveCount(0);
-        }
-      }
-    }
-
-    for (const documentId of documentIds) {
-      const document = notices.documents.find((candidate) => candidate.id === documentId);
-
-      if (!document) {
-        throw new Error(`Missing mapped original: ${documentId}`);
-      }
-
-      const documentRow = row.getByTestId(`about-document-${document.id}`);
-      const members = entry.components.filter((component) => component.documentIds.includes(document.id));
-      const licenses = [...new Set(members.map((member) => member.licenseExpression))];
-      const title = document.kind === "license"
-        ? licenses.length === 1 && licenses[0] ? `${licenses[0]} license` : "License"
-        : document.kind === "notice" ? "Third-party notices"
-          : document.kind === "copyright" ? "Copyright" : "Public-domain statement";
-      const toggle = documentRow.getByTestId("about-document-toggle");
-      const link = documentRow.getByTestId('about-document-file');
-      const originalText = documentRow.getByTestId('about-document-text')
-        .and(page.getByLabel(`Original document: ${title}`, { exact: true }));
-
-      await expect(toggle).toHaveAccessibleName(title);
-      await expect(toggle).toHaveAttribute("aria-expanded", "false");
-      await expect(originalText).toBeHidden();
-      await toggle.focus();
-      await page.keyboard.press(document.kind === "notice" ? "Space" : "Enter");
-
-      await expect(toggle).toHaveAttribute("aria-expanded", "true");
-      await expect(originalText).toBeVisible();
-      await expect(documentRow.getByRole("region", { name: title, exact: true })).toBeVisible();
-      await expect(link).toHaveText("Open original");
-      await expect(link).toHaveAccessibleName(`Open original document: ${title}`);
-      await expect(link).toHaveAttribute('href', document.url);
-      expect(await originalText.textContent()).toBe(document.text);
-
-      expect(await originalText.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
-      expect(await originalText.evaluate((element) => ["auto", "scroll"].includes(getComputedStyle(element).overflowY))).toBe(false);
-
-      if (document.id === "sqlitepclraw-license") {
-        const [original] = await Promise.all([page.waitForEvent("popup"), link.click()]);
-
-        await expect(original).toHaveURL(new URL(document.url, instance.origin).href);
-        await original.close();
-        await expect(toggle).toHaveAttribute("aria-expanded", "true");
-      }
-
-      await originalText.focus();
-      await page.keyboard.press('Control+End');
-    }
-
-    if (documentIds.length > 1) {
-      const first = row.getByTestId(`about-document-${documentIds[0]}`).getByTestId("about-document-toggle");
-      const last = row.getByTestId(`about-document-${documentIds[documentIds.length - 1]}`).getByTestId("about-document-toggle");
-
-      await last.press("Space");
-
-      await expect(last).toHaveAttribute("aria-expanded", "false");
-      await expect(first).toHaveAttribute("aria-expanded", "true");
-      await last.press("Enter");
-
-      await expect(last).toHaveAttribute('aria-expanded', 'true');
-    }
-
-    await page.locator('#about-search').fill(entry.components[0].name);
-
-    await expect(page.locator('#about-search-status')).toHaveText(`Matching components: ${matchingEntryCount(entry.components[0].name)}`);
-    await expect(row).toHaveAttribute('open', '');
-    await expect(row.getByTestId('about-document-text')).toHaveCount(documentIds.length);
-    await expect
-      .poll(() => row.getByTestId('about-document-toggle').evaluateAll((buttons) => buttons.map((button) => button.getAttribute('aria-expanded'))))
-      .toEqual(documentIds.map(() => 'true'));
-    expect(await dialog.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
-  }
-
-  await page.locator("#about-search").fill("");
-
-  for (const entry of representativeEntries) {
-    const row = page.getByTestId(`about-component-${entry.id}`);
-
-    await expect(row).toHaveAttribute("open", "");
-    await expect
-      .poll(() => row.getByTestId('about-document-toggle').evaluateAll((buttons) => buttons.map((button) => button.getAttribute('aria-expanded'))))
-      .toEqual([...new Set(entry.components.flatMap((component) => component.documentIds))].map(() => 'true'));
-  }
-
+  await page.locator("#about-search").fill(known.name.toUpperCase());
+  await expect(page.getByTestId(`about-component-${known.id}`)).toContainText(`${known.version} · ${known.licenseExpression}`);
+  await page.locator("#about-search").fill(unknown.name);
+  await expect(page.getByTestId(`about-component-${unknown.id}`)).toContainText("Unknown license");
   await page.locator("#about-tab-license").click();
   await page.locator("#about-tab-notices").click();
-
-  for (const entry of representativeEntries) {
-    await expect(page.getByTestId(`about-component-${entry.id}`)).toHaveAttribute("open", "");
-  }
-
-  await page.screenshot({ path: test.info().outputPath('about-notices.png'), fullPage: true });
-  await page.locator("#about-search").fill("OFL-1.1");
-
-  await expect(page.getByTestId("about-component-roboto")).toBeVisible();
-  await expect(page.getByTestId("about-component-ef-core")).toHaveCount(0);
+  await expect(page.locator("#about-search")).toHaveValue(unknown.name);
   await page.locator("#about-search").fill("no-such-component");
-
-  await expect(page.locator("#about-no-results")).toHaveText(
-    "No matching components.",
-  );
+  await expect(page.locator("#about-no-results")).toHaveText("No matching components.");
 
   await page.locator("#about-tab-notices").focus();
   await page.keyboard.press("Home");
@@ -521,14 +327,7 @@ test("public About preserves sign-in values, supports keyboard tabs, and bundles
   await page.locator("#about-tab-notices").click();
   await expect(page.locator("#about-search")).toHaveValue("");
 
-  for (const entry of representativeEntries) {
-    const row = page.getByTestId(`about-component-${entry.id}`);
-
-    await expect(row).not.toHaveAttribute("open", "");
-    expect(await row.getByTestId("about-document-toggle").evaluateAll((buttons) =>
-      buttons.every((button) => button.getAttribute("aria-expanded") === "false"),
-    )).toBe(true);
-  }
+  await expect(page.getByTestId(`about-component-${known.id}`)).toBeVisible();
 
   await page.locator("#about-dialog-close").click();
 
