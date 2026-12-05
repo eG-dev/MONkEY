@@ -118,18 +118,29 @@ snapshots; exports do not block financial posting or determine readiness.
 ## Import Financial Data Offline
 
 Use a separate recovery deployment with fresh financial storage. Keep the source
-installation and its volume intact. Stop the recovery target, set currency,
-business timezone and transaction-retention configuration to match the snapshot,
-and mount the snapshot read-only. The directory and file must be readable by the
-application's non-root identity without making the snapshot publicly accessible.
+installation and its storage intact. Set currency, business timezone and
+transaction-retention configuration to match the snapshot. Restrict network
+access to trusted operators, then start the recovery target once to let the
+entrypoint create its data directory, and stop it before importing:
+
+```sh
+docker compose -f compose.yaml up -d --no-build --wait
+docker compose -f compose.yaml stop app
+```
+
+Mount the snapshot read-only. The directory and file must be readable by the
+configured application UID/GID without making the snapshot publicly accessible.
 
 From the recovery deployment's configured release directory, replace the absolute
 host directory and snapshot filename in this command:
 
 ```sh
-docker compose -f compose.yaml stop app
-docker compose -f compose.yaml run --rm --no-deps --entrypoint dotnet --volume /absolute/private/snapshots:/recovery:ro app /app/backend/PocketMonkey.Host.dll import-financial /recovery/snapshot.json
+docker compose -f compose.yaml run --rm --no-deps --user 10001:10001 --entrypoint dotnet --volume /absolute/private/snapshots:/recovery:ro app /app/backend/PocketMonkey.Host.dll import-financial /recovery/snapshot.json
 ```
+
+If `USERMAP_UID` or `USERMAP_GID` is customized, use that configured pair after
+`--user` instead of `10001:10001`. The command bypasses the storage entrypoint,
+so the data directory must already exist and be accessible to that identity.
 
 Proceed only after `financial_import_success`. The importer has no merge, wipe or
 reset option. It rejects existing financial state, incompatible format or

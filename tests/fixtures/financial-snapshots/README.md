@@ -100,7 +100,7 @@ Exports/fixtures are mounted read-only during import and are never reset.
 
 ## Validation and Regeneration
 
-From ``:
+From the repository root:
 
 ```text
 dotnet run --project tests/integration/RuntimeChecks --configuration Release -- financial-recovery tests/fixtures/financial-snapshots
