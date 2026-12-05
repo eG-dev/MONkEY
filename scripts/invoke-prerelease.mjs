@@ -12,14 +12,14 @@ function gitCommand(repositoryRoot, args) {
   return execFileSync('git', ['-C', repositoryRoot, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 }
 
-function assertVersion(version) {
-  const match = /^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)-([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)$/.exec(version);
-  assert(match, 'Use a strict prerelease version such as 0.3.0-beta.1, without a v prefix.');
-  assert(!match[4].split('.').some(identifier => /^0[0-9]+$/.test(identifier)), 'Numeric prerelease identifiers must not have leading zeroes.');
+function assertVersion(version, allowStable) {
+  const match = /^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(?:-([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?$/.exec(version);
+  assert(match && (allowStable || match[4]), 'Use a strict version such as 0.3.0-beta.1, without a v prefix.');
+  assert(!match[4]?.split('.').some(identifier => /^0[0-9]+$/.test(identifier)), 'Numeric prerelease identifiers must not have leading zeroes.');
 }
 
 export async function invokePrerelease({ action, version, repositoryRoot = root, git = gitCommand,
-  request = fetch, prompt, output = console.log }) {
+  request = fetch, prompt, output = console.log, allowStable = false, pushTag }) {
   assert(action === 'Prepare' || action === 'Tag', 'Choose Prepare or Tag.');
   const runGit = (...args) => git(repositoryRoot, args);
   function cleanMain() {
@@ -51,7 +51,7 @@ export async function invokePrerelease({ action, version, repositoryRoot = root,
 
   if (action === 'Prepare') {
     assert(version, 'Prepare requires --version.');
-    assertVersion(version);
+    assertVersion(version, allowStable);
     tagAvailable(`v${version}`);
     const branch = `prepare-${version}`;
     branchAvailable(branch);
@@ -74,7 +74,7 @@ export async function invokePrerelease({ action, version, repositoryRoot = root,
   } else {
     assert(!version, 'Tag reads the version from the manifest; do not pass --version.');
     version = manifest.version;
-    assertVersion(version);
+    assertVersion(version, allowStable);
     const tag = `v${version}`;
     tagAvailable(tag);
     const uri = `https://api.github.com/repos/eG-dev/MONkEY/actions/workflows/ci.yml/runs?branch=main&event=push&head_sha=${revision}&per_page=10`;
@@ -93,14 +93,18 @@ export async function invokePrerelease({ action, version, repositoryRoot = root,
     } catch (error) {
       throw new Error(`Release notice validation failed; review and resolve the reported inputs before tagging: ${error.message}`, { cause: error });
     }
-    output(`Tag and push ${tag} at ${revision}. Pushing starts the release workflow.`);
+    output(`Tag and push ${tag} at ${revision}.${version.includes('-') ? ' Pushing starts the prerelease workflow.' : ' Stable publication is not enabled.'}`);
     output('Confirm that rights, source delivery, security, tag protection and remaining release gates have been reviewed.');
     assert.equal(await prompt(`Type ${tag} to continue: `), tag, 'Cancelled; no tag created.');
     assert.equal(cleanMain(), revision, 'main changed during confirmation; restart the check.');
     tagAvailable(tag);
-    runGit('tag', '-a', tag, '-m', `POCKET MONkEY ${version}`);
-    runGit('push', 'origin', `refs/tags/${tag}`);
-    output(`Pushed ${tag}. Review the draft and approve publication separately.`);
+    if (pushTag) {
+      await pushTag({ tag, version, revision });
+    } else {
+      runGit('tag', '-a', tag, '-m', `POCKET MONkEY ${version}`);
+      runGit('push', 'origin', `refs/tags/${tag}`);
+    }
+    output(`Pushed ${tag}.${version.includes('-') ? ' Review the draft and approve publication separately.' : ' No release was published.'}`);
   }
 }
 

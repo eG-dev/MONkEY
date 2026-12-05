@@ -46,9 +46,40 @@ Before tagging, confirm:
    and operational review are complete. Source, image, logs and artifacts must
    contain no private data or secrets.
 
-The [prerelease helper](../../../scripts/invoke-prerelease.mjs) is the preferred
-entry point. It prepares a version-only branch from clean, current `main`; after
-that PR is merged, it checks hosted CI and notice inputs before tagging:
+The **Prepare and tag version** workflow offers two separately dispatched actions
+on `main`:
+
+1. Select **Prepare**, enter the exact SemVer without `v` or build metadata, and confirm with
+   `prepare-<version>`. It creates a version-only branch and pull request. Review
+   the PR and approve its Actions runs if GitHub requires approval for a PR created
+   by `GITHUB_TOKEN`. Merge only after required checks pass.
+2. Complete the distribution, security and operational reviews above, and wait
+   for successful `main` CI on the merged commit. Select **Tag**, enter the same
+   version and confirm with `v<version>`. The workflow validates CI and notice
+   inputs before creating an annotated tag at that exact current `main` commit.
+
+The GitHub App's tag push starts the existing prerelease workflow automatically;
+do not dispatch it again. A stable version tag is created without starting a
+publication workflow: stable publication is not enabled. Neither action approves
+publishing or moves an existing tag.
+
+To enable the workflow, allow GitHub Actions to create pull requests in repository
+settings. Install a dedicated GitHub App on this repository with **Contents: read
+and write** and **Actions: read**. Add the app as an authorized bypass actor to
+the protected `v*` tag ruleset; this also permits the app to modify or delete
+matching tags, so restrict and audit its use. Configure a protected `release-tag`
+environment restricted to `main`, with required reviewers, environment variable
+`RELEASE_APP_ID`, and environment secret `RELEASE_APP_PRIVATE_KEY`. Keep the app
+private key outside the repository. The existing protected `release` environment
+and publication approval remain separate.
+
+If PR creation fails after the branch is pushed, inspect the run and open a PR
+for that branch manually. If tagging succeeds but the prerelease run does not
+start, inspect Actions and manually dispatch the prerelease workflow on the
+existing tag; do not recreate or move the tag.
+
+The [prerelease helper](../../../scripts/invoke-prerelease.mjs) remains an
+alternative for local preparation and tagging:
 
 ```sh
 node scripts/invoke-prerelease.mjs --action Prepare --version 0.3.0-beta.1

@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { invokePrerelease } from '../../scripts/invoke-prerelease.mjs';
+import { runVersionWorkflow } from '../../scripts/workflow-version.mjs';
 
 function fixture(t) {
   const temporary = fs.mkdtempSync(path.join(os.tmpdir(), 'pocket-monkey-release-'));
@@ -165,4 +166,105 @@ test('tagging rejects an untrusted origin and unavailable or superseded CI resul
   ] }) });
   await assert.rejects(f.run('Tag', undefined, { request }), /No successful latest main CI run/);
   assert.equal(f.git('tag', '--list'), '');
+});
+
+test('workflow preparation accepts stable versions while the local prerelease helper remains restricted', async t => {
+  const f = fixture(t);
+  await assert.rejects(f.run('Prepare', '1.2.3'), /strict version/);
+  let pr;
+  await runVersionWorkflow({
+    action: 'Prepare', version: '1.2.3', confirmation: 'prepare-1.2.3',
+    token: 'fixture-token', repositoryRoot: f.root,
+    invoke: opts => f.run(opts.action, opts.version, { allowStable: opts.allowStable, prompt: opts.prompt }),
+    run: (command, args) => { pr = [command, ...args]; return 'https://example.test/pr/1'; },
+  });
+  const manifest = JSON.parse(fs.readFileSync(path.join(f.root, 'app/web/package.json')));
+  const lock = JSON.parse(fs.readFileSync(path.join(f.root, 'app/web/package-lock.json')));
+  assert.equal(manifest.version, '1.2.3');
+  assert.equal(lock.version, manifest.version);
+  assert.equal(lock.packages[''].version, manifest.version);
+  assert.deepEqual(pr.slice(0, 9), ['gh', 'pr', 'create', '--repo', 'eG-dev/MONkEY',
+    '--base', 'main', '--head', 'prepare-1.2.3']);
+  assert(f.git('ls-remote', '--heads', 'origin', 'refs/heads/prepare-1.2.3'));
+});
+
+test('workflow tags the validated main commit with an annotated GitHub App tag', async t => {
+  const f = fixture(t);
+  f.completeCoverage();
+  const calls = [];
+  const run = (command, args, options) => {
+    assert.equal(command, 'git');
+    assert.equal(options.env.GIT_CONFIG_KEY_0, 'http.https://github.com/.extraheader');
+    assert.equal(options.env.GIT_CONFIG_VALUE_0, `AUTHORIZATION: basic ${Buffer.from('x-access-token:fixture-token').toString('base64')}`);
+    calls.push(args);
+    return '';
+  };
+  const options = {
+    action: 'Tag', version: '1.0.0-beta.1', confirmation: 'v1.0.0-beta.1',
+    token: 'fixture-token', repositoryRoot: f.root, run,
+    invoke: opts => f.run(opts.action, opts.version, {
+      allowStable: opts.allowStable, pushTag: opts.pushTag, prompt: opts.prompt,
+    }),
+  };
+  await assert.rejects(runVersionWorkflow({ ...options, confirmation: 'v1.0.0' }), /Confirmation/);
+  await assert.rejects(runVersionWorkflow({ ...options, version: '1.0.0', confirmation: 'v1.0.0' }), /must match/);
+  assert.equal(calls.length, 0);
+  await runVersionWorkflow(options);
+  assert.deepEqual(calls, [
+    ['-C', f.root, 'tag', '-a', 'v1.0.0-beta.1', '-m',
+      'POCKET MONkEY 1.0.0-beta.1', f.git('rev-parse', 'HEAD')],
+    ['-C', f.root, 'push', 'origin', 'refs/tags/v1.0.0-beta.1'],
+  ]);
+});
+
+test('workflow surfaces a failed tag push', async t => {
+  const f = fixture(t);
+  f.completeCoverage();
+  let calls = 0;
+  await assert.rejects(runVersionWorkflow({
+    action: 'Tag', version: '1.0.0-beta.1', confirmation: 'v1.0.0-beta.1',
+    token: 'fixture-token', repositoryRoot: f.root,
+    run: () => { calls++; if (calls === 2) throw new Error('Tag push refused'); return ''; },
+    invoke: opts => f.run(opts.action, opts.version, {
+      allowStable: opts.allowStable, pushTag: opts.pushTag, prompt: opts.prompt,
+    }),
+  }), /Tag push refused/);
+  assert.equal(calls, 2);
+});
+
+test('workflow pushes an annotated tag to the selected verified commit', async t => {
+  const f = fixture(t);
+  f.completeCoverage();
+  await runVersionWorkflow({
+    action: 'Tag', version: '1.0.0-beta.1', confirmation: 'v1.0.0-beta.1',
+    token: 'fixture-token', repositoryRoot: f.root,
+    invoke: opts => f.run(opts.action, opts.version, {
+      allowStable: opts.allowStable, pushTag: opts.pushTag, prompt: opts.prompt,
+    }),
+  });
+  assert.equal(f.git('cat-file', '-t', 'refs/tags/v1.0.0-beta.1'), 'tag');
+  assert.equal(f.git('rev-parse', 'v1.0.0-beta.1^{}'), f.git('rev-parse', 'HEAD'));
+  assert(f.git('ls-remote', '--tags', 'origin', 'refs/tags/v1.0.0-beta.1'));
+  assert(!f.git('config', '--local', '--list').includes('extraheader'));
+});
+
+test('workflow can tag a stable version only after the same CI and notice checks', async t => {
+  const f = fixture(t);
+  f.write('app/web/package.json', '{"name":"fixture","version":"1.0.0","private":true}');
+  f.write('app/web/package-lock.json', '{"name":"fixture","version":"1.0.0","lockfileVersion":3,"packages":{"":{"name":"fixture","version":"1.0.0"}}}');
+  f.git('add', 'app/web/package.json', 'app/web/package-lock.json');
+  f.git('commit', '--quiet', '-m', 'Stable version');
+  f.git('push', '--quiet', 'origin', 'main');
+  let tagged = false;
+  f.answer('v1.0.0');
+  await assert.rejects(f.run('Tag', undefined, { allowStable: true, pushTag: () => { tagged = true; } }),
+    /Release notice validation failed/);
+  assert.equal(tagged, false);
+  f.completeCoverage();
+  await f.run('Tag', undefined, { allowStable: true, pushTag: ({ tag, revision }) => {
+    assert.equal(tag, 'v1.0.0');
+    assert.equal(revision, f.git('rev-parse', 'HEAD'));
+    tagged = true;
+  } });
+  assert.equal(tagged, true);
 });
