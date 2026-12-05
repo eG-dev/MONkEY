@@ -62,10 +62,8 @@ services:
 ```
 
 The snippet is a partial edit, not a complete Compose file. Replace the example
-HTTPS origin with your own. For an existing installation, reuse its exact project
-name and data volume: changing `name` can select empty storage instead of upgrading
-the existing instance. Preserve your settings when adopting a new release bundle;
-do not blindly overwrite your configured Compose file.
+HTTPS origin with your own. Preserve your settings and data mount when adopting
+a new release bundle; do not blindly overwrite your configured Compose file.
 
 Arrange HTTPS termination and Docker networking using the
 [reverse-proxy guide](Configuration.md#https-and-proxy-trust).
@@ -107,9 +105,9 @@ docker compose -f compose.yaml stop
 docker compose -f compose.yaml up -d --no-build
 ```
 
-Stopping or replacing the container must retain its data volume. Do not run
-`down --volumes` against data you intend to keep. A new volume is a new instance,
-not a recovery method.
+Stopping or replacing the container must retain its data directory or existing
+named volume. Do not run `down --volumes` against data you intend to keep. A new
+storage location is a new instance, not a recovery method.
 
 Before an upgrade, stop the application and back up the complete data volume and
 private configuration. Financial JSON exports are useful but exclude users,

@@ -14,6 +14,7 @@ use only `compose.yaml`; include your networking or export overrides when applic
 ```sh
 docker compose -f compose.yaml config --quiet
 docker compose -f compose.yaml ps --all
+docker compose -f compose.yaml logs --tail 100 storage-init
 docker compose -f compose.yaml logs --tail 100 app
 ```
 
@@ -136,8 +137,8 @@ to bypass it.
 
 Check the Compose project name, `COMPOSE_PROJECT_NAME`, any `--project-name`
 override and the data mount before creating users or accounts. A changed project
-name can select a fresh named volume. Changing `MONKEY_DATA_PATH` does not move
-existing files or change a Docker mount automatically.
+name can select a fresh named volume. Changing a mount or `MONKEY_DATA_PATH` does
+not move existing files automatically.
 
 Stop unintended instances and identify the original volume. Do not delete either
 volume or copy selected database files between them. Follow
