@@ -92,21 +92,25 @@ automatic retry may still succeed later. Check status and history first.
 
 ## Read Credit Status
 
-The allowance panel shows the latest successful credit and, where applicable,
-its catch-up month. It also shows an outstanding pending or failed month. Reopen
-account details to retrieve fresh status; a saved settings message is not an
-execution-status check.
+The **Bookings** tab shows outstanding pending or failed months and retained
+successful allowance entries. Use **Allowance only** to filter the history.
+Refresh account details to retrieve fresh status; a saved settings message is
+not an execution-status check.
 
 | Display | Meaning and next step |
 | --- | --- |
-| No credits yet | No successful execution is recorded. Check the first effective month and whether it is due. |
-| Latest credit | The displayed execution succeeded. Check its month and the corresponding history entry rather than assuming it covers every outstanding month. |
+| Allowance entry | The displayed credit succeeded for the shown month. Older entries may have expired under transaction retention. |
 | Pending month | Work is outstanding. Allow the scanner to run, then check again. |
 | Failed month | An attempt failed and will be retried. Managers can inspect the attempt count, last attempt and reported reason. |
 
 Members can read credit status and history, but attempt details and failure
 reasons are restricted to Managers. A load-error retry button retries reading the
-panel; it does not manually post an allowance.
+status; it does not manually post an allowance.
+
+While an account is scheduled for deletion, allowance credits and retries are
+paused. When reactivating it, a Manager must choose whether to credit or
+permanently drop any outstanding eligible months. See
+[Delete or Reactivate an Account](Accounts-and-Transactions.md#delete-or-reactivate-an-account).
 
 ### If a Month Keeps Failing
 

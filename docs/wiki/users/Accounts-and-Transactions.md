@@ -3,19 +3,23 @@
 POCKET MONkEY records pocket money; it does not hold money, connect to a bank or
 transfer funds. A deposit or withdrawal records a change you want to track.
 
-All accounts belong to the shared instance. Managers and Members can read every
-account, balance, image and retained transaction. Naming an account after someone
-does not make it private or give that person write access.
+All accounts belong to the shared instance. Managers can read all accounts;
+Members can read only active accounts assigned to them, including their balances,
+images and retained transactions. Naming an account after someone does not assign
+it to them or give them write access.
 
 ## What Each Role Can Do
 
 | Action | Manager | Member |
 | --- | --- | --- |
-| View all accounts and retained history | Yes | Yes |
+| View accounts, images and retained history | All, including retired accounts | Assigned active accounts only |
 | Create or rename an account | Yes | No |
 | Set an opening balance | Yes, once per account | No |
 | Record deposits and withdrawals | Yes, after opening | No |
 | Upload, replace or remove an account image | Yes | No |
+| Assign Members to active accounts | Yes | No |
+| Configure monthly allowances | Yes, after opening | No |
+| Delete or reactivate an account | Yes | No |
 
 Sign in and complete any required password change before using accounts. See
 [Getting Started](../operators/Getting-Started.md) for the first Manager and
@@ -34,8 +38,41 @@ renaming it does not post money. To rename an existing account, use the pencil
 beside its name in account details. Its identity and financial history stay the
 same. Account names are your own text and do not change with the UI language.
 
-There is no account limit. There is also no account-deletion action; do not
-remove database rows to simulate one.
+There is no account limit.
+
+## Assign Members
+
+As a Manager, open an active account and select its **Members** tab. Turn the
+switch for each Member on or off; each change is saved immediately. The tab is
+available when there are Members to assign, including disabled Members. Multiple
+Members can share an account, and a Member can have multiple assigned accounts.
+
+A Member with no assignments sees no accounts. Assignment changes affect
+subsequent requests, including in an existing session. Disabled users cannot
+access accounts, and assignments do not restrict Managers. For user and role
+administration, see [Users and Access](Users-and-Access.md).
+
+## Delete or Reactivate an Account
+
+As a Manager, open an active account and choose **Delete account**. Review the
+confirmation before proceeding:
+
+- An account with no deposits, withdrawals or credited allowances is deleted
+  immediately, even if it has an opening balance or uncredited allowance settings.
+- Otherwise, it is retired and scheduled for permanent deletion after 30 days.
+  It disappears from the active overview, Member access ends, and manual postings
+  and allowance credits stop. Managers can find it under **Scheduled for
+  deletion** and review it until deletion.
+
+Before the deadline, a Manager can open the retired account and choose
+**Reactivate**. If eligible allowance months are outstanding, choose whether to
+credit them or drop them permanently. Saved allowance settings remain in effect
+for future months. Retirement removes all Member assignments; reassign Members
+after reactivation.
+
+Permanent deletion removes the account and its linked balance, history and
+allowance records; associated image files are cleaned up separately. Backups and
+exports may still contain older copies. Do not remove database rows manually.
 
 ## Set the Opening Balance
 
@@ -47,11 +84,12 @@ initialized with no money; a negative opening means it starts owing money.
 2. Enter the signed opening amount and, optionally, a comment of up to 500
    characters explaining the starting position.
 3. Submit it, review the account and amount in the confirmation dialog, and confirm.
-4. Check the displayed balance and opening entry in history.
+4. Check the displayed balance and the opening entry on the **Bookings** tab.
 
 Only one opening is allowed. It records who posted it, when it was posted and any
-comment. You cannot edit or delete it, and there is no editable balance field.
-Manual transactions become available only after the opening has been posted.
+comment. You cannot edit or individually delete it, and there is no editable
+balance field. Manual transactions become available only after the opening has
+been posted.
 
 ## Record a Deposit or Withdrawal
 
@@ -60,7 +98,7 @@ Manual transactions become available only after the opening has been posted.
 3. Enter a strictly positive amount. The selected type determines the direction;
    do not enter a negative amount for a withdrawal.
 4. Add an optional comment of up to 500 characters, then submit.
-5. Check the new balance and newest history entry.
+5. Check the new balance and newest entry on the **Bookings** tab.
 
 A deposit increases the balance; a withdrawal decreases it. Withdrawals may take
 the account below zero: there is no insufficient-funds restriction. For example,
@@ -71,10 +109,10 @@ Amounts have at most two decimal places. Extra precision is rejected, not rounde
 Representation limits and balance overflow are also rejected. A failed posting
 must not leave a partial balance change or partial financial entry.
 
-Posted entries are immutable. There is no edit, delete or dedicated reversal
-action. If a recording mistake needs an offsetting deposit or withdrawal, first
-check the original entry and use a clear comment; the original remains in history.
-Never rewrite the stored balance to hide an error.
+Posted entries cannot be individually edited, deleted or reversed. If a recording
+mistake needs an offsetting deposit or withdrawal, first check the original entry
+and use a clear comment. Retention and permanent account deletion can remove
+entries as described below. Never rewrite the stored balance to hide an error.
 
 ### If a Submission Appears to Fail
 
@@ -95,16 +133,19 @@ and inspect that opening instead of trying to overwrite it.
 
 ## Read the History
 
-Account details show newest entries first, including the opening and retained
+The **Bookings** tab shows newest entries first, including the opening and retained
 manual transactions or automatic allowance credits. Entries show their signed
 amount, type, comment or allowance month, posting actor and timestamp. Automatic
 allowances are identified as automatic rather than a signed-in user's posting.
+Use **Allowance only** to show retained allowance entries; turn it off to see
+all entries. Pending or failed allowance attempts are not transactions.
 
 Use the previous/next controls for older entries. Browsing starts from a bounded
 snapshot: new postings do not shift later pages while you read. Refresh the
 account to start a new snapshot and see newly posted entries. If retention removes
 entries during browsing, the application restarts the history once rather than
-continuing from an invalid page.
+continuing from an invalid page. For settings and credit status, see
+[Monthly Allowances](Monthly-Allowances.md).
 
 Posting instants are stored in UTC and displayed in the configured business
 timezone. Changing UI language changes formatting, not posting times or amounts.
@@ -120,14 +161,16 @@ current UTC month minus the configured number of calendar months. Only strictly
 older eligible transaction details are removed; this is not a rolling count of
 days and does not use the business timezone.
 
-The opening and exact current balance remain, along with financial audit and
-duplicate-posting protection. Consequently, adding the opening to the remaining
-visible entries may no longer reproduce the balance. Missing expired details do
-not mean that their financial effects were reversed. Increasing retention later
-does not restore details already removed.
+Until the account is permanently deleted, the opening and exact current balance
+remain, along with financial audit and duplicate-posting protection.
+Consequently, adding the opening to the remaining visible entries may no longer
+reproduce the balance. Missing expired details do not mean that their financial
+effects were reversed. Increasing retention later does not restore details
+already removed.
 
 Retention is not a backup and does not promise erasure of audits or historical
-backups. An expired transaction's retry identity cannot be reused to post again.
+backups. An expired transaction's retry identity cannot be reused to post again
+while the account exists.
 For recovery options, see [Backup, Restore and Upgrades](../operators/Backup-Restore-and-Upgrades.md).
 
 ## Change an Account Image
@@ -142,8 +185,8 @@ dialog and save; cancel leaves the saved image unchanged.
   crop or resize them for you.
 - The server validates actual content and stores a fresh PNG without source
   metadata. A rejected replacement leaves the previous saved image intact.
-- Images require authentication, but are visible to every signed-in Manager and
-  Member. They are not private to a named account holder.
+- Images require authentication. Managers can view active and retired account
+  images; Members can view images only for their assigned active accounts.
 
 Without an available image, the account uses its name's first letter. Image changes
 do not change balances or history. Complete backups must preserve the database
@@ -163,6 +206,7 @@ setting on an instance with recorded money.
 For deployment or access errors, use [Troubleshooting](../operators/Troubleshooting.md). The
 authoritative technical rules are recorded in the
 [account](../../ADR/ADR-0009-shared-accounts.md),
+[access](../../ADR/ADR-0003-shared-instance-access.md),
 [money and history](../../ADR/ADR-0012-manual-transactions-and-signed-balances.md),
 [currency](../../ADR/ADR-0011-currency-display-unit.md) and
 [image](../../ADR/ADR-0014-private-account-images.md) decisions.

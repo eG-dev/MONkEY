@@ -19,9 +19,9 @@ access; each user manages their own password and personal preferences.
 
 Accounts are shared resources and can be assigned to multiple Members. Managers
 can read every account; Members can read only assigned active accounts. Existing
-Members start with no assignments after upgrade. The Manager-only assignment API
-is available; an administration UI is still pending prototype approval. Personal
-preferences do not grant permission to change financial data.
+Members start with no assignments after upgrade. Managers can change assignments
+on the account's Members tab; see [Assign Members](Accounts-and-Transactions.md#assign-members).
+Personal preferences do not grant permission to change financial data.
 
 The backend enforces permissions, not just the visible controls. A Member cannot
 gain write access by opening a Manager page or sending a request directly.
@@ -72,9 +72,9 @@ before ordinary protected access.
 
 ## Edit Access or Disable a User
 
-In user administration, choose the pencil for the intended user. You can change
-their display name, role and active status. The username is not editable in this
-dialog. Review the intended person and save.
+In user administration, open the actions menu for the intended user and choose
+edit. You can change their display name, role and active status. The username is
+not editable in this dialog. Review the intended person and save.
 
 Saving a user edit revokes that user's existing sessions on their next request,
 including when only the display name changes. Role changes therefore take effect
@@ -92,10 +92,11 @@ protection by editing SQLite.
 
 ## Reset a Forgotten Password
 
-A Manager can use the key action beside another user, confirm the reset and
-privately deliver the newly generated temporary password. Resetting revokes the
-user's existing sessions and requires them to choose a new password at sign-in.
-The temporary password is shown only in the result dialog, not retrievable later.
+A Manager can use the password-reset action in another user's actions menu,
+confirm the reset and privately deliver the newly generated temporary password.
+Resetting revokes the user's existing sessions and requires them to choose a new
+password at sign-in. The temporary password is shown only in the result dialog,
+not retrievable later.
 
 Use your profile's password-change action for your own password when you know it.
 If no Manager can sign in, the operator must use
