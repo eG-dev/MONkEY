@@ -27,12 +27,10 @@ Compose interpolation; an explicit `environment` entry takes precedence over it.
 | `MONKEY_EXPORT_KEEP_COUNT` | `30` | Financial snapshots to retain: `1` through `365`; `0` retains all snapshots. |
 | `MONKEY_TRUSTED_PROXIES` | Empty; trust none | Explicit proxy IP addresses or CIDRs allowed to supply forwarded headers. |
 
-The top-level Compose `name` selects the project and its named volume; keep it
-stable across upgrades. An explicit `--project-name` or `COMPOSE_PROJECT_NAME`
-overrides that value, so remove stale overrides before operating an instance.
-Set host storage paths directly in volume mounts, including the optional export
-override's bind `source`. Host ports and storage paths are Compose settings, not
-application variables or overrides of the internal backend address.
+The default Compose bind mount uses `./storage` relative to the base Compose
+file. Change its source in both `app` and `storage-init` to the same host path.
+Host ports and storage paths are Compose settings, not overrides of the internal
+backend address. Keep the project name and existing mounts stable when upgrading.
 
 ## Language, Currency and Time
 
@@ -63,11 +61,21 @@ Persist the entire data root on private local disk. It contains `monkey.db`,
 `images/` and `keys/`; do not back up only the database and assume the installation
 is recoverable. SQLite is single-instance storage, not a shared multi-replica database.
 
-The production process uses UID/GID `10001`. Named volumes need no preparation.
-Bind-mounted directories must be writable by that identity and should be private
-(`0700`); broader permissions only log a startup warning. An invalid or unwritable path must fail
-startup rather than fall back to ephemeral container storage. A host mount such
-as `/srv/monkey:/data` does not require changing `MONKEY_DATA_PATH`.
+The default Compose setup mounts `./storage` at `/storage` and sets
+`MONKEY_DATA_PATH=/storage/data`. A short-lived, networkless initialization
+service runs as root before the non-root app, creating missing `data` and, when
+exports are enabled, `exports` directories as UID/GID `10001:10001` with `0700`
+permissions. It does not change existing directories or their contents and
+rejects symbolic links or paths not writable and accessible by that identity.
+Inspect `docker compose logs storage-init` if initialization fails. Rootless
+Docker, user-namespace mappings and restrictive filesystems may require host
+preparation; do not make storage world-writable to bypass an error.
+
+Existing directories should be private (`0700`); broader permissions only log a
+startup warning. An invalid or unwritable path fails rather than falling back to
+ephemeral storage. The image's standalone default and declared `/data` volume
+remain for compatibility; the bundled Compose setup stores no application data
+there. Named volumes and other mounts can still be configured explicitly.
 
 ## HTTPS and Proxy Trust
 
@@ -105,9 +113,9 @@ only the actual proxy IP or CIDR seen by the application, if needed.
 
 ## Optional Financial Exports
 
-Mount a separate export directory outside the main data root; the export override
-uses a named volume. The paths must not overlap or use symbolic links. A Linux bind
-mount instead must be writable by UID/GID `10001`; owner-only permissions such as
+The optional export override uses `/storage/exports`, separate from
+`/storage/data`. The paths must not overlap or use symbolic links. Existing
+directories must be writable by UID/GID `10001`; owner-only permissions such as
 `0700` are recommended, not enforced.
 
 When enabled, exports check on startup and daily at 01:00 business time, writing

@@ -24,7 +24,9 @@ dates silently to make a historical scenario look current.
 
 The guided loader can replace the data in a deliberately designated Docker
 Compose development installation with an ordinary local named volume mounted
-at `/data`. From the repository root, run:
+at `/data`. The default bind-mounted Compose setup is not eligible; use a
+separately configured named-volume development instance or the disposable
+instance below. From the repository root, run:
 
 ```text
 node scripts/financial-scenarios.mjs

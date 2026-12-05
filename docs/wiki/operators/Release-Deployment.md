@@ -9,8 +9,8 @@ Configure HTTPS, the reverse proxy and instance settings in `compose.yaml`.
 Restrict network access to trusted operators before starting a new or restored
 empty instance until the first Manager is created. HTTPS alone does not prevent
 another visitor from claiming it.
-For an existing installation, retain its exact Compose project name, data volume
-and configuration; a different project name can select empty storage.
+For an existing installation, retain its exact Compose project name, mounts and
+configuration.
 
 ```sh
 docker compose -f compose.yaml config --quiet
@@ -21,7 +21,7 @@ docker compose -f compose.yaml up -d --no-build
 Open the configured HTTPS URL, create the first Manager in the setup form, and
 then sign in. Keep access restricted until setup is complete.
 
-Before upgrading, stop the instance and back up the complete data volume and
+Before upgrading, stop the instance and back up the complete data root and
 private configuration. Rehearse restoration separately. An image rollback does
 not undo database migrations; never use `down --volumes` on data to retain.
 Financial exports are not full backups. Keep passwords out of Compose.

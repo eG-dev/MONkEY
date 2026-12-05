@@ -1,4 +1,16 @@
 services:
+  storage-init:
+    image: pocket-monkey:local
+    user: "0:0"
+    entrypoint: ["/app/init-storage.sh"]
+    command: ["data"]
+    network_mode: none
+    cap_drop: [ALL]
+    cap_add: [CHOWN, SETUID, SETGID]
+    volumes:
+      - ./storage:/storage
+    healthcheck:
+      disable: true
   app:
     image: pocket-monkey:local
     build:
@@ -9,13 +21,15 @@ services:
     environment:
       TZ: Europe/Berlin
       MONKEY_PUBLIC_URL: https://monkey.home.example
+      MONKEY_DATA_PATH: /storage/data
       MONKEY_DEFAULT_LOCALE: de-DE
       MONKEY_CURRENCY: EUR
       MONKEY_TRANSACTION_RETENTION_MONTHS: "24"
       MONKEY_TRUSTED_PROXIES: ""
     volumes:
-      - monkey-data:/data
+      - ./storage:/storage
+    depends_on:
+      storage-init:
+        condition: service_completed_successfully
     restart: on-failure
     stop_grace_period: 25s
-volumes:
-  monkey-data:
