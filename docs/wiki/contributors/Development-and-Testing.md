@@ -194,14 +194,16 @@ for each language or currency. Catalog checks and focused localization/layout
 review remain necessary.
 
 PRs run the bounded smoke suite plus builds, audits, type checks and catalog
-validation. Repository checks, script tests and application builds run in parallel;
-production image verification follows only when all succeed. The `full-e2e` PR label
+validation. Repository checks, including script tests on Linux, and application builds
+run in parallel; production image verification follows only when both succeed.
+Windows-specific helper behavior is not covered by CI. The `full-e2e` PR label
 requests full coverage. Pushes to `main`, manual verification, release verification
 and image-export runs use the full suite. See the
 [E2E-first decision](../../ADR/ADR-0005-e2e-first-verification.md).
 
 Branch protection should require **Repository checks**, **Application builds**,
-both **Script tests** matrix checks, and **Build and verify app image**.
+and **Build and verify app image**. Remove the obsolete **Script tests** matrix
+checks from existing branch protection when adopting this configuration.
 Requiring only the image check is insufficient: GitHub can mark it skipped when
 a prerequisite fails.
 
