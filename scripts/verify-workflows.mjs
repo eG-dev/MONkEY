@@ -13,6 +13,53 @@ const readWorkflow = filename => YAML.parse(fs.readFileSync(path.join(root, '.gi
 const ci = readWorkflow('ci.yml');
 const release = readWorkflow('ghcr-prerelease.yml');
 const wikiPublish = readWorkflow('wiki-publish.yml');
+const version = readWorkflow('version.yml');
+
+function validateVersionWorkflow(workflow) {
+  assert.deepEqual(Object.keys(workflow.on), ['workflow_dispatch']);
+  assert.deepEqual(workflow.permissions, { contents: 'read' });
+  assert.equal(workflow.concurrency['cancel-in-progress'], false);
+  assert.deepEqual(Object.keys(workflow.jobs).sort(), ['prepare', 'tag']);
+  for (const [name, job] of Object.entries(workflow.jobs)) {
+    assert.equal(job.if, `github.repository == 'eG-dev/MONkEY' && github.ref == 'refs/heads/main' && inputs.action == '${name === 'prepare' ? 'Prepare' : 'Tag'}'`);
+    assert(job.steps.every(step => !step.if && !step['continue-on-error']));
+    for (const step of job.steps) {
+      if (step.uses) assert(/@[a-f0-9]{40}$/.test(step.uses), `Unpinned action: ${step.uses}`);
+    }
+    const runner = job.steps.find(step => step.run?.includes('node scripts/workflow-version.mjs'));
+    assert(runner && runner.env.VERSION_ACTION === '${{ inputs.action }}' &&
+      runner.env.VERSION === '${{ inputs.version }}' && runner.env.VERSION_CONFIRMATION === '${{ inputs.confirmation }}');
+  }
+  assert.deepEqual(workflow.jobs.prepare.permissions, { contents: 'write', 'pull-requests': 'write' });
+  assert(!JSON.stringify(workflow.jobs.prepare).includes('RELEASE_APP_PRIVATE_KEY'));
+  const tag = workflow.jobs.tag;
+  assert.deepEqual(tag.permissions ?? workflow.permissions, { contents: 'read' });
+  assert.equal(tag.environment, 'release-tag');
+  assert.equal(tag.steps.find(step => step.uses?.startsWith('actions/checkout@')).with['persist-credentials'], false);
+  const app = tag.steps.find(step => step.uses?.startsWith('actions/create-github-app-token@'));
+  assert.deepEqual(app.with, {
+    'app-id': '${{ vars.RELEASE_APP_ID }}',
+    'private-key': '${{ secrets.RELEASE_APP_PRIVATE_KEY }}',
+    'permission-actions': 'read',
+    'permission-contents': 'write',
+  });
+  assert.equal(tag.steps.find(step => step.run?.includes('node scripts/workflow-version.mjs')).env.GH_TOKEN,
+    '${{ steps.app.outputs.token }}');
+}
+
+validateVersionWorkflow(version);
+for (const mutate of [
+  workflow => { workflow.on.push = {}; },
+  workflow => { workflow.jobs.tag.if = "inputs.action == 'Tag'"; },
+  workflow => { workflow.jobs.tag.environment = 'unprotected'; },
+  workflow => { workflow.jobs.tag.steps.find(step => step.uses?.startsWith('actions/checkout@')).with['persist-credentials'] = true; },
+  workflow => { workflow.jobs.tag.steps.find(step => step.id === 'app').with['permission-actions'] = 'write'; },
+]) {
+  const changed = structuredClone(version);
+  mutate(changed);
+  assert.throws(() => validateVersionWorkflow(changed), 'Unsafe version workflow change was accepted');
+}
+console.log('PASS: main-only version workflow isolates the release app and requires explicit confirmations; 5 unsafe changes rejected');
 
 function validateWikiWorkflow(workflow) {
   assert.deepEqual(Object.keys(workflow.on).sort(), ['push', 'workflow_dispatch']);
@@ -127,10 +174,13 @@ function validateWorkflows(verification, publication) {
   assert(!image.steps[imageExport]['continue-on-error']);
   assert.equal(artifact?.if, '${{ success() && inputs.export_image }}');
   assert.equal(artifact.with['if-no-files-found'], 'error');
-  for (const workflow of [verification, publication]) {
+  for (const [workflow, reference] of [
+    [verification, /@v[0-9]+(?:\.[0-9]+){0,2}$/],
+    [publication, /@[a-f0-9]{40}$/],
+  ]) {
     for (const job of Object.values(workflow.jobs)) {
       for (const step of job.steps ?? []) {
-        if (step.uses) assert(/@[a-f0-9]{40}$/.test(step.uses), `Unpinned action: ${step.uses}`);
+        if (step.uses) assert(reference.test(step.uses), `Unexpected action reference: ${step.uses}`);
       }
     }
   }
@@ -184,6 +234,7 @@ for (const mutate of [
   workflow => { workflow.jobs.publish.needs = ['identity', 'draft']; },
   workflow => { workflow.jobs.publish.steps.push({ run: 'docker build .' }); },
   workflow => { workflow.jobs.publish.steps.push({ run: 'docker push "$IMAGE:latest"' }); },
+  workflow => { workflow.jobs.identity.steps.find(step => step.uses).uses = 'actions/checkout@v7'; },
 ]) {
   const changed = structuredClone(release);
   mutate(changed);
@@ -197,13 +248,14 @@ for (const mutate of [
   workflow => { workflow.jobs.image.steps = workflow.jobs.image.steps.filter(step => !step.run?.includes('RuntimeChecks.csproj')); },
   workflow => { workflow.jobs.scripts.strategy.matrix.os = ['ubuntu-26.04']; },
   workflow => { workflow.jobs.scripts.steps.find(step => step.run?.includes('tests/scripts/prerelease.test.mjs'))['continue-on-error'] = true; },
+  workflow => { workflow.jobs.repository.steps.find(step => step.uses).uses = 'actions/checkout@main'; },
 ]) {
   const changed = structuredClone(ci);
   mutate(changed);
   assert.throws(() => validateWorkflows(changed, release), 'Unsafe CI split was accepted');
 }
-console.log('PASS: read-only verification, pinned actions and protected same-artifact version-only publishing; 5 unsafe changes rejected');
-console.log('PASS: parallel checks and builds gate image testing and export; 7 unsafe CI changes rejected');
+console.log('PASS: read-only verification, pinned release actions and protected same-artifact version-only publishing; 6 unsafe changes rejected');
+console.log('PASS: parallel checks and builds gate image testing and export; 8 unsafe CI changes rejected');
 
 const selector = ci.jobs.image.steps.find(step => Object.hasOwn(step.env ?? {}, 'FULL_E2E'));
 assert(selector && selector.if === undefined, 'Production-image verification must always run');

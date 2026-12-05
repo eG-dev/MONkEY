@@ -11,7 +11,7 @@ applyTo: "deploy/**,.github/workflows/*.yml,.github/workflows/*.yaml"
 - Persist database, images, and authentication keys outside the container writable layer. Validate the [ENV contract](../../docs/wiki/operators/Configuration.md); do not log secrets or weaken Secure cookies for deployment convenience.
 - Use explicit trusted proxies and production HTTPS. Document host mount paths separately from container data paths and published ports.
 - Keep test/build toolchains out of production images. Verify offline runtime assets and only advertise tested architectures.
-- GitHub PR checks must work without Azure secrets or publishing privileges. Pin third-party actions to reviewed SHAs; use read-only permissions except narrowly scoped trusted publishing jobs.
+- GitHub PR checks must work without Azure secrets or publishing privileges. Use numeric action versions in read-only CI; pin actions in workflows with write access or secrets to reviewed SHAs and include version comments. Use read-only permissions except narrowly scoped trusted publishing jobs.
 - Never execute untrusted contribution code or PR artifacts in privileged publishing jobs. Publish the tested image/digest and matching release assets; failed checks must not publish stable releases.
 - Legacy Azure workflows were removed with owner approval. Keep root CI read-only and secret-free; run the guardrail validator when workflow scopes change.
 - Back up persistent state consistently, rehearse restore/upgrades, and document schema compatibility. Image rollback alone is not a database rollback.

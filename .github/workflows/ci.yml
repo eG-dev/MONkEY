@@ -36,11 +36,11 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
           fetch-depth: 0
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+      - uses: actions/setup-node@v6.5.0
         with:
           node-version: "26.14.0"
           cache: npm
@@ -79,10 +79,10 @@ jobs:
       matrix:
         os: [ubuntu-26.04, windows-2025]
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+      - uses: actions/setup-node@v6.5.0
         with:
           node-version: "26.14.0"
       - name: Run script safety tests
@@ -93,17 +93,17 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+      - uses: actions/setup-node@v6.5.0
         with:
           node-version: "26.14.0"
           cache: npm
           cache-dependency-path: |
             app/web/package-lock.json
             tests/e2e/package-lock.json
-      - uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68
+      - uses: actions/setup-dotnet@v6.0.0
         with:
           global-json-file: global.json
       - name: Restore locked web dependencies
@@ -125,18 +125,18 @@ jobs:
     env:
       MONKEY_TEST_IMAGE: pocket-monkey:local
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
           fetch-depth: 0
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+      - uses: actions/setup-node@v6.5.0
         with:
           node-version: "26.14.0"
           cache: npm
           cache-dependency-path: |
             app/web/package-lock.json
             tests/e2e/package-lock.json
-      - uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68
+      - uses: actions/setup-dotnet@v6.0.0
         with:
           global-json-file: global.json
       - name: Restore locked web dependencies
@@ -201,7 +201,7 @@ jobs:
           sha256sum verified-image.tar.gz image.json compose.yaml compose.exports.yaml build-info.json deployment.json DEPLOYMENT.md > SHA256SUMS
       - name: Upload diagnostics
         if: always()
-        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        uses: actions/upload-artifact@v6.0.0
         with:
           name: test-results
           path: |
@@ -211,7 +211,7 @@ jobs:
           retention-days: 7
       - name: Upload non-publishing rehearsal
         if: ${{ success() && inputs.export_image }}
-        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        uses: actions/upload-artifact@v6.0.0
         with:
           name: verified-image
           path: .local/rehearsal
