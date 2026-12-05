@@ -62,11 +62,6 @@
                 "output": "about"
               },
               {
-                "glob": "*.txt",
-                "input": "src/generated/about/notices",
-                "output": "licenses/notices"
-              },
-              {
                 "glob": "lucide.{css,woff2,woff,ttf,eot,svg}",
                 "input": "node_modules/lucide-static/font",
                 "output": "assets/lucide"

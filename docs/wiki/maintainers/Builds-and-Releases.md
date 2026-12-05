@@ -55,8 +55,9 @@ on `main`:
    by `GITHUB_TOKEN`. Merge only after required checks pass.
 2. Complete the distribution, security and operational reviews above, and wait
    for successful `main` CI on the merged commit. Select **Tag**, enter the same
-   version and confirm with `v<version>`. The workflow validates CI and notice
-   inputs before creating an annotated tag at that exact current `main` commit.
+   version and confirm with `v<version>`. The workflow validates CI and the
+   committed SBOM and notice inputs before creating an annotated tag at that
+   exact current `main` commit.
 
 The GitHub App's tag push starts the existing prerelease workflow automatically;
 do not dispatch it again. A stable version tag is created without starting a
@@ -111,18 +112,18 @@ immutable-release rules.
 
 ## Distribution Check Before Tagging
 
-1. Review the [dependency graph](https://github.com/eG-dev/MONkEY/network/dependencies)
-   and an exported SBOM if useful. The default-branch snapshot includes build/test
-   tools and may omit shipped native, runtime, OS and copied assets.
+1. Export the [dependency graph](https://github.com/eG-dev/MONkEY/network/dependencies)
+   SBOM and replace the single committed snapshot. The default-branch graph includes
+   build/test tools and may omit shipped native, runtime, OS and copied assets.
 2. Compare significant dependency, asset, runtime and image-input changes with the
-   maintained notices. Resolve missing license, NOTICE and applicable source
+   separate notice bundle. Resolve missing license, NOTICE and applicable source
    material before tagging.
 3. Repeat the check if relevant inputs change. Actions artifacts are downloadable
    before publication approval, so distribution obligations apply before export.
 
 Use the [notice maintenance guide](../../../notices/README.md) and
 [notice decision](../../ADR/ADR-0020-shipped-component-inventory.md). A dependency
-graph, curated About list or successful audit is not a complete rights review.
+graph, About overview or successful audit is not a complete rights review.
 
 ## Review Before Approval
 

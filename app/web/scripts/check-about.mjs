@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
 
 import { prepareAbout, webRoot } from './prepare-about.mjs';
-import { assembleNotices } from './assemble-notices.mjs';
+import { dependencyOverview, sbomPath } from './dependency-overview.mjs';
 
 const temporary = mkdtempSync(resolve(tmpdir(), 'pocket-monkey-about-'));
 const root = resolve(temporary, 'app/web');
@@ -15,8 +15,17 @@ const snapshot = resolve(temporary, '.build/about');
 const repository = 'https://github.com/example/project';
 const license = readFileSync(resolve(webRoot, '../../LICENSE'));
 const originalNotices = Buffer.from('Fixture third-party notices\r\nAll rights retained.\r\n');
-const fixtureDocument = resolve(temporary, 'notices/originals/fixture/1.0/LICENSE.txt');
-const fixtureCatalogPath = resolve(temporary, 'notices/catalog.json');
+const fixtureSbom = {
+  spdxVersion: 'SPDX-2.3',
+  creationInfo: { creators: ['Tool: GitHub.com-Dependency-Graph'], created: '2026-12-05T11:21:39Z' },
+  packages: [
+    { SPDXID: 'SPDXRef-root', name: 'fixture' },
+    { SPDXID: 'SPDXRef-package', name: 'package', versionInfo: '1.0', licenseConcluded: 'MIT' },
+    { SPDXID: 'SPDXRef-unknown', name: 'unknown', licenseConcluded: 'NOASSERTION' },
+    { SPDXID: 'SPDXRef-declared', name: 'declared', versionInfo: '2.0', licenseDeclared: 'Apache-2.0' },
+  ],
+  relationships: [{ spdxElementId: 'SPDXRef-DOCUMENT', relationshipType: 'DESCRIBES', relatedSpdxElement: 'SPDXRef-root' }],
+};
 let notices;
 let passed = 0;
 
@@ -31,15 +40,8 @@ function check(name, action) {
 }
 
 function replaceNotices(bytes) {
-  const catalog = JSON.parse(readFileSync(fixtureCatalogPath, 'utf8'));
-
-  catalog.documents[0].sha256 = createHash('sha256').update(bytes).digest('hex');
-  writeFileSync(fixtureDocument, bytes);
-  writeFileSync(fixtureCatalogPath, `${JSON.stringify(catalog, null, 2)}\n`);
-  const assembled = assembleNotices({ inputRoot: temporary });
-
-  writeFileSync(resolve(temporary, 'THIRD-PARTY-NOTICES.txt'), assembled.bundle);
-  return assembled.bundle;
+  writeFileSync(resolve(temporary, 'THIRD-PARTY-NOTICES.txt'), bytes);
+  return bytes;
 }
 
 try {
@@ -47,44 +49,8 @@ try {
   writeFileSync(resolve(root, 'package.json'), JSON.stringify({ version: '1.2.3' }));
   writeFileSync(resolve(root, 'package-lock.json'), JSON.stringify({ version: '1.2.3', packages: { '': { version: '1.2.3' } } }));
   writeFileSync(resolve(temporary, 'LICENSE'), license);
-  mkdirSync(resolve(fixtureDocument, '..'), { recursive: true });
-  writeFileSync(resolve(root, 'fixture-font'), 'fixture');
-  writeFileSync(
-    fixtureCatalogPath,
-    JSON.stringify({
-      schemaVersion: 1,
-      coverage: 'complete',
-      entries: [{ id: 'fixture', displayName: 'Fixture', componentIds: ['fixture'] }],
-      components: [
-        {
-          id: 'fixture',
-          kind: 'asset',
-          name: 'Fixture',
-          version: '1.0',
-          licenseExpression: 'MIT',
-          licensingStatus: 'licensed',
-          reviewStatus: 'reviewed',
-          upstreamUrl: 'https://example.test/fixture/1.0',
-          documentIds: ['fixture'],
-          versionEvidence: {
-            kind: 'files',
-            description: 'Fixture evidence',
-            files: [{ path: 'app/web/fixture-font', sha256: createHash('sha256').update('fixture').digest('hex') }],
-          },
-        },
-      ],
-      documents: [
-        {
-          id: 'fixture',
-          kind: 'license',
-          path: 'notices/originals/fixture/1.0/LICENSE.txt',
-          upstreamUrl: 'https://example.test/fixture/1.0/LICENSE',
-          revision: '1.0',
-          sha256: '',
-        },
-      ],
-    }),
-  );
+  mkdirSync(resolve(temporary, 'notices'), { recursive: true });
+  writeFileSync(resolve(temporary, sbomPath), JSON.stringify(fixtureSbom));
   notices = replaceNotices(originalNotices);
   writeFileSync(resolve(temporary, '.gitignore'), '.build/\napp/web/src/generated/\n');
   git('init', '--quiet');
@@ -147,7 +113,6 @@ try {
 
         assert(readFileSync(resolve(snapshot, 'THIRD-PARTY-NOTICES.txt')).equals(bundle));
         assert(readFileSync(resolve(generated, 'THIRD-PARTY-NOTICES.txt')).equals(bundle));
-        assert(readFileSync(resolve(generated, 'notices/fixture.txt')).equals(bytes));
         prepareAbout({ root, repository, check: true });
       } finally {
         replaceNotices(originalNotices);
@@ -164,6 +129,14 @@ try {
     writeFileSync(resolve(temporary, 'THIRD-PARTY-NOTICES.txt'), notices);
     prepareAbout({ root, repository });
   });
+  check('empty notice bundle rejected', () => {
+    try {
+      replaceNotices(Buffer.alloc(0));
+      assert.throws(() => prepareAbout({ root, repository }), /Third-party notices are empty/);
+    } finally {
+      replaceNotices(notices);
+    }
+  });
   check('stale generated license rejected', () => {
     writeFileSync(resolve(generated, 'AGPL-3.0-only.txt'), 'stale');
     assert.throws(() => prepareAbout({ root, repository, check: true }), /Stale generated/);
@@ -172,7 +145,7 @@ try {
   check('matching clean tagged-release identity', () => {
     assert.equal(prepareAbout({ root, repository, releaseTag: 'v1.2.3' }).releaseTag, 'v1.2.3');
   });
-  check('packaged release rejects relocated web evidence drift', () => {
+  check('packaged release uses captured SBOM and detects source drift', () => {
     const info = prepareAbout({ root, repository, releaseTag: 'v1.2.3' });
     const variables = {
       MONKEY_BUILD_VERSION: info.version,
@@ -186,10 +159,11 @@ try {
     try {
       Object.assign(process.env, variables);
       assert.deepEqual(prepareAbout({ root, packaged: true }), info);
-      writeFileSync(resolve(root, 'fixture-font'), 'changed');
-      assert.throws(() => prepareAbout({ root, packaged: true }), /Packaged web input drift: app\/web\/fixture-font/);
+      writeFileSync(resolve(temporary, sbomPath), JSON.stringify({ ...fixtureSbom, packages: fixtureSbom.packages.slice(0, 2) }));
+      assert.deepEqual(prepareAbout({ root, packaged: true }), info);
+      assert.throws(() => prepareAbout({ root, repository, check: true }), /Stale generated/);
     } finally {
-      writeFileSync(resolve(root, 'fixture-font'), 'fixture');
+      writeFileSync(resolve(temporary, sbomPath), JSON.stringify(fixtureSbom));
       for (const [name, value] of Object.entries(previous)) {
         if (value === undefined) {
           delete process.env[name];
@@ -286,22 +260,20 @@ try {
     assert.throws(() => prepareAbout({ root, packaged: true }), /license input hash mismatch/);
     prepareAbout({ root, repository });
   });
-  check('manual generated assets checked without development evidence enforcement', () => {
+  check('SBOM overview is generated from captured input', () => {
     prepareAbout({ root, repository });
     const metadata = JSON.parse(readFileSync(resolve(generated, 'third-party.json'), 'utf8'));
 
-    assert.equal(metadata.entries[0].components[0].version, '1.0');
-    assert.equal(metadata.documents[0].text, originalNotices.toString('utf8'));
-    assert(readFileSync(resolve(generated, 'notices/fixture.txt')).equals(originalNotices));
+    assert.deepEqual(metadata.entries, [
+      { id: 'SPDXRef-declared', name: 'declared', version: '2.0', licenseExpression: 'Apache-2.0' },
+      { id: 'SPDXRef-package', name: 'package', version: '1.0', licenseExpression: 'MIT' },
+      { id: 'SPDXRef-unknown', name: 'unknown', version: null, licenseExpression: null },
+    ]);
     writeFileSync(resolve(generated, 'third-party.json'), 'stale');
     assert.throws(() => prepareAbout({ root, repository, check: true }), /Stale generated/);
     prepareAbout({ root, repository });
-    writeFileSync(resolve(snapshot, 'inputs/notices/originals/fixture/1.0/LICENSE.txt'), 'changed');
-    assert.doesNotThrow(() => prepareAbout({ root, packaged: true }));
-    prepareAbout({ root, repository });
-    writeFileSync(resolve(root, 'fixture-font'), 'changed');
-    assert.doesNotThrow(() => prepareAbout({ root, packaged: true }));
-    writeFileSync(resolve(root, 'fixture-font'), 'fixture');
+    writeFileSync(resolve(snapshot, 'inputs', sbomPath), '{}');
+    assert.throws(() => prepareAbout({ root, packaged: true }), /Unsupported SBOM format/);
     prepareAbout({ root, repository });
   });
   check('nested source archives do not borrow parent Git provenance', () => {
@@ -313,12 +285,8 @@ try {
     writeFileSync(resolve(nested, '../../LICENSE'), license);
     writeFileSync(resolve(nested, '../../THIRD-PARTY-NOTICES.txt'), notices);
 
-    for (const [path, bytes] of assembleNotices({ inputRoot: temporary }).inputs) {
-      const filename = resolve(nested, '../..', path);
-
-      mkdirSync(resolve(filename, '..'), { recursive: true });
-      writeFileSync(filename, bytes);
-    }
+    mkdirSync(resolve(nested, '../../notices'), { recursive: true });
+    writeFileSync(resolve(nested, '../..', sbomPath), readFileSync(resolve(temporary, sbomPath)));
 
     assert.equal(prepareAbout({ root: nested }).revision, null);
     rmSync(resolve(temporary, 'archive'), { recursive: true });
@@ -333,290 +301,23 @@ try {
     assert.throws(() => prepareAbout({ root, repository, releaseTag: 'v1.2.3' }));
   });
 
-  const manualRoot = resolve(temporary, 'manual-proof');
-  const documentPath = 'notices/originals/fixture/1.0.0/LICENSE.txt';
-  const evidencePath = 'app/backend/fixture/packages.lock.json';
-  const assetPath = 'app/web/public/fonts/fixture.woff2';
-  const originalText = Buffer.from('Fixture original copyright\r\nFixture license text.\r\n');
-  const asset = Buffer.from('Fixture font bytes');
-
-  function store(path, bytes) {
-    mkdirSync(resolve(manualRoot, path, '..'), { recursive: true });
-    writeFileSync(resolve(manualRoot, path), bytes);
-  }
-
-  store(documentPath, originalText);
-  store(evidencePath, JSON.stringify({ dependencies: { 'net10.0': { Fixture: { resolved: '1.0.0' } } } }));
-  store(assetPath, asset);
-  const manualCatalog = {
-    schemaVersion: 1,
-    coverage: 'partial',
-    entries: [{ id: 'fixture', displayName: 'Fixture group', componentIds: ['managed', 'font'] }],
-    components: [
-      {
-        id: 'managed',
-        kind: 'nuget',
-        name: 'Managed fixture',
-        version: '1.0.0',
-        licenseExpression: 'MIT',
-        licensingStatus: 'licensed',
-        reviewStatus: 'reviewed',
-        upstreamUrl: 'https://example.test/fixture/v1.0.0',
-        documentIds: ['fixture-license'],
-        versionEvidence: { kind: 'nuget', path: evidencePath, framework: 'net10.0', package: 'Fixture' },
-      },
-      {
-        id: 'font',
-        kind: 'asset',
-        name: 'Font fixture',
-        version: '2.0',
-        licenseExpression: 'OFL-1.1',
-        licensingStatus: 'licensed',
-        reviewStatus: 'reviewed',
-        upstreamUrl: 'https://example.test/font/2.0',
-        documentIds: ['fixture-license'],
-        versionEvidence: {
-          kind: 'files',
-          description: 'Fixture embedded version 2.0',
-          files: [{ path: assetPath, sha256: createHash('sha256').update(asset).digest('hex') }],
-        },
-      },
-    ],
-    documents: [
-      {
-        id: 'fixture-license',
-        kind: 'license',
-        path: documentPath,
-        upstreamUrl: 'https://example.test/original/LICENSE',
-        revision: 'fixture-original-1',
-        sha256: createHash('sha256').update(originalText).digest('hex'),
-      },
-    ],
-  };
-
-  function catalogCheck(change = () => {}, options = {}) {
-    const catalog = structuredClone(manualCatalog);
-
-    change(catalog);
-    store('notices/catalog.json', JSON.stringify(catalog));
-    return assembleNotices({ inputRoot: manualRoot, ...options });
-  }
-
-  check('manual grouping, exact original bytes and deterministic bundle', () => {
-    const first = catalogCheck();
-    const second = catalogCheck();
-
-    assert(first.bundle.equals(second.bundle));
-    assert(first.bundle.includes(originalText));
-    assert(first.files.get('notices/fixture-license.txt').equals(originalText));
-    assert.equal(first.about.entries[0].components.length, 2);
-    assert.equal(first.about.documents.length, 1);
-    assert.equal(first.about.documents[0].url, '/licenses/notices/fixture-license.txt');
-    assert.deepEqual(first.files, second.files);
-    assert(first.inputs.has('notices/catalog.json'));
-  });
-  check('text evidence accepts LF and CRLF without accepting content drift', () => {
-    const original = readFileSync(resolve(manualRoot, evidencePath));
-    const lf = Buffer.from(`${JSON.stringify(JSON.parse(original), null, 2)}\n`);
-    const crlf = Buffer.from(lf.toString('utf8').replace(/\n/g, '\r\n'));
-    const change = (catalog) => {
-      catalog.components[0].versionEvidence = {
-        kind: 'files',
-        description: 'Lockfile evidence with canonical LF hashing',
-        files: [{ path: evidencePath, lineEndings: 'lf', sha256: createHash('sha256').update(lf).digest('hex') }],
-      };
-    };
+  check('SBOM rejects duplicate identities, missing roots and malformed metadata', () => {
+    const file = resolve(temporary, sbomPath);
+    const invalid = [
+      { ...fixtureSbom, packages: [...fixtureSbom.packages, fixtureSbom.packages[1]] },
+      { ...fixtureSbom, relationships: [] },
+      { ...fixtureSbom, creationInfo: { ...fixtureSbom.creationInfo, created: 'not-a-date' } },
+      { ...fixtureSbom, creationInfo: { ...fixtureSbom.creationInfo, creators: [] } },
+    ];
 
     try {
-      store(evidencePath, lf);
-      const first = catalogCheck(change);
-
-      store(evidencePath, crlf);
-      const second = catalogCheck(change);
-
-      assert(first.bundle.equals(second.bundle));
-      assert(second.inputs.get(evidencePath).equals(crlf));
-      store(evidencePath, `${crlf.toString('utf8')} `);
-      assert.throws(() => catalogCheck(change), /Asset hash mismatch/);
-      store(evidencePath, crlf);
-      assert.throws(
-        () =>
-          catalogCheck((catalog) => {
-            change(catalog);
-            delete catalog.components[0].versionEvidence.files[0].lineEndings;
-          }),
-        /Asset hash mismatch/,
-      );
+      for (const sbom of invalid) {
+        writeFileSync(file, JSON.stringify(sbom));
+        assert.throws(() => dependencyOverview(temporary));
+      }
     } finally {
-      store(evidencePath, original);
+      writeFileSync(file, JSON.stringify(fixtureSbom));
     }
-  });
-  check('notice consistency is optional for development and mandatory for release', () => {
-    const staleVersion = (catalog) => {
-      catalog.components[0].version = '9.9.9';
-    };
-    const staleDocument = (catalog) => {
-      catalog.documents[0].sha256 = '0'.repeat(64);
-    };
-
-    assert.doesNotThrow(() => catalogCheck(staleVersion, { verify: false }));
-    assert.doesNotThrow(() => catalogCheck(staleDocument, { verify: false }));
-    assert.throws(() => catalogCheck(staleVersion, { release: true, verify: false }), /Stale component version/);
-    assert.throws(() => catalogCheck(staleDocument, { release: true, verify: false }), /Document hash mismatch/);
-  });
-  check('manual inputs survive a standalone container snapshot', () => {
-    const first = catalogCheck();
-    const copiedRoot = resolve(temporary, 'standalone-inputs');
-
-    for (const [path, bytes] of first.inputs) {
-      mkdirSync(resolve(copiedRoot, path, '..'), { recursive: true });
-      writeFileSync(resolve(copiedRoot, path), bytes);
-    }
-
-    assert.deepEqual(assembleNotices({ inputRoot: copiedRoot }).files, first.files);
-  });
-  check('notice groups preserve exact applicability and mixed member metadata', () => {
-    const grouped = catalogCheck((catalog) => {
-      catalog.entries[0].groups = [{ id: 'packages', titleKey: null, componentIds: ['managed', 'font'] }];
-    });
-    const entry = grouped.about.entries[0];
-
-    assert.deepEqual(entry.groups, [{ id: 'packages', titleKey: null, componentIds: ['managed', 'font'] }]);
-    assert.deepEqual(
-      entry.components.map((component) => component.licenseExpression),
-      ['MIT', 'OFL-1.1'],
-    );
-    assert.equal(grouped.about.documents.length, 1);
-    assert(grouped.bundle.equals(catalogCheck().bundle));
-  });
-  check('invalid, overlapping and incomplete notice groups rejected', () => {
-    for (const groups of [
-      [],
-      [{ id: 'invalid group', titleKey: null, componentIds: ['managed', 'font'] }],
-      [{ id: 'packages', titleKey: 'invalid.key', componentIds: ['managed', 'font'] }],
-      [{ id: 'packages', titleKey: null, componentIds: ['missing'] }],
-      [{ id: 'packages', titleKey: null, componentIds: ['managed'] }],
-      [
-        { id: 'managed', titleKey: null, componentIds: ['managed', 'font'] },
-        { id: 'font', titleKey: null, componentIds: ['font'] },
-      ],
-      [
-        { id: 'packages', titleKey: null, componentIds: ['managed'] },
-        { id: 'packages', titleKey: null, componentIds: ['font'] },
-      ],
-    ]) {
-      assert.throws(
-        () =>
-          catalogCheck((catalog) => {
-            catalog.entries[0].groups = groups;
-          }),
-        /notice group/i,
-      );
-    }
-  });
-  check('different document sets require separate explicit groups', () => {
-    const separateDocuments = (catalog) => {
-      catalog.documents.push({ ...catalog.documents[0], id: 'font-license' });
-      catalog.components[1].documentIds = ['font-license'];
-    };
-
-    assert.throws(() => catalogCheck(separateDocuments), /identical document applicability/);
-    const grouped = catalogCheck((catalog) => {
-      separateDocuments(catalog);
-      catalog.entries[0].groups = [
-        { id: 'managed', titleKey: 'managed', componentIds: ['managed'] },
-        { id: 'font', titleKey: 'font', componentIds: ['font'] },
-      ];
-    });
-
-    assert.equal(grouped.about.entries[0].groups.length, 2);
-    assert.equal(grouped.about.documents.length, 2);
-  });
-  check('manual duplicate identities and dangling references rejected', () => {
-    for (const collection of ['entries', 'components', 'documents']) {
-      assert.throws(() => catalogCheck((catalog) => catalog[collection].push(catalog[collection][0])), /Duplicate/);
-    }
-
-    assert.throws(() => catalogCheck((catalog) => catalog.entries[0].componentIds.push('missing')), /Unknown component/);
-    assert.throws(() => catalogCheck((catalog) => catalog.components[0].documentIds.push('missing')), /Unknown document/);
-    assert.throws(() => catalogCheck((catalog) => catalog.entries[0].componentIds.pop()), /Unmapped component/);
-  });
-  check('manual version, document hash, asset drift and unsafe paths rejected', () => {
-    assert.throws(
-      () =>
-        catalogCheck((catalog) => {
-          catalog.components[0].version = '9.9.9';
-        }),
-      /Stale component version/,
-    );
-    assert.throws(
-      () =>
-        catalogCheck((catalog) => {
-          catalog.documents[0].sha256 = '0'.repeat(64);
-        }),
-      /Document hash mismatch/,
-    );
-    assert.throws(
-      () =>
-        catalogCheck((catalog) => {
-          catalog.documents[0].path = 'notices/originals/../../outside';
-        }),
-      /escapes root/,
-    );
-    assert.throws(
-      () =>
-        catalogCheck((catalog) => {
-          catalog.documents[0].path = '/outside';
-        }),
-      /under notices\/originals/,
-    );
-    store(assetPath, 'changed');
-    assert.throws(() => catalogCheck(), /Asset hash mismatch/);
-    store(assetPath, asset);
-  });
-  check('manual npm evidence and release notice boundaries', () => {
-    store('app/web/package-lock.json', JSON.stringify({ packages: { 'node_modules/fixture': { version: '1.0.0' } } }));
-    const npm = catalogCheck((catalog) => {
-      catalog.components[0].kind = 'npm';
-      catalog.components[0].versionEvidence = { kind: 'npm', path: 'app/web/package-lock.json', package: 'fixture' };
-    });
-
-    assert.equal(npm.about.entries[0].components[0].version, '1.0.0');
-    assert.throws(() => catalogCheck(undefined, { release: true }), /coverage is partial/);
-    const completed = catalogCheck((catalog) => {
-      catalog.coverage = 'complete';
-    });
-
-    assert.equal(completed.about.coverage, 'complete');
-    assert(
-      completed.bundle
-        .toString('utf8')
-        .startsWith(
-          'POCKET MONkEY - Third-Party Notices\n=================================\n\n' +
-            'Generated from notices/catalog.json; do not edit this assembled file.\n' +
-            'Curated collection: COMPLETE. Collection status is not legal approval.\n',
-        ),
-    );
-    assert.throws(
-      () =>
-        catalogCheck(
-          (catalog) => {
-            catalog.coverage = 'complete';
-            catalog.components[0].reviewStatus = 'unresolved';
-          },
-          { release: true },
-        ),
-      /unresolved components/,
-    );
-    const reviewed = catalogCheck(
-      (catalog) => {
-        catalog.coverage = 'complete';
-      },
-      { release: true },
-    );
-
-    assert.equal(reviewed.about.coverage, 'complete');
-    assert(!Object.hasOwn(reviewed.about, 'releaseReview'));
   });
 
   console.log(`PASS: ${passed} isolated About build-input checks`);

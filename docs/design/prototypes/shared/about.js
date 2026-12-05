@@ -1,6 +1,7 @@
 (() => {
   const assetUrl = document.currentScript.src;
   const licenseUrl = new URL('../../../../LICENSE', assetUrl).href;
+  const noticesUrl = new URL('../../../../THIRD-PARTY-NOTICES.txt', assetUrl).href;
   const logoUrl = new URL('../../assets/images/monkey_face.png', assetUrl).href;
   const strings = {
     en: {
@@ -9,17 +10,9 @@
       sourcePending: 'Repository and release-source URLs are pending.', projectLicense: 'Project license',
       licenseName: 'GNU Affero General Public License, version 3 only', licenseText: 'Full GNU AGPL version 3 license text',
       openLicense: 'Open full license file',
-      inventoryDraft: 'Design examples, not a complete release inventory. Document bodies are placeholders; Open original reads the existing local file.',
+      snapshot: 'Updated: 12/05/2026', openNotices: 'Open third-party notices',
       search: 'Search components', count: 'Matching components: {count}', noResults: 'No matching components.',
-      versionPending: '[shipped version]', licensePending: '[license]', runtime: '.NET runtime',
-      noticeText: '[Complete applicable license, copyright attributions and required NOTICE text will appear here after review.]',
-      packages: 'Packages', component: 'Component', componentSource: 'Component source',
-      providers: 'Microsoft SQLite providers', bindings: 'SQLitePCLRaw', engine: 'SQLite engine',
-      publicDomain: 'Public domain', groupCount: '{count} package / license groups', mixedMetadata: 'See individual package versions below',
-      openOriginal: 'Open original', originalText: 'Document text: {title}',
-      mitLicense: 'MIT license', apacheLicense: 'Apache License 2.0', thirdPartyNotices: 'Third-party notices',
-      copyright: 'Copyright', publicDomainStatement: 'Public-domain statement', fontLicense: 'SIL Open Font License 1.1',
-      lucideLicense: 'Lucide and Feather licenses',
+      licensePending: 'Unknown license',
       legalContext: 'This general software description is not a complete privacy notice for every deployment.',
       operator: 'Operator responsibilities', warranty: 'Warranty and liability', privacy: 'Privacy information',
       operatorText: `POCKET MONkEY is self-hosted software, not a hosting or managed service provided
@@ -102,17 +95,9 @@
       sourcePending: 'Repository- und versionsbezogene Quellcode-URLs stehen noch nicht fest.', projectLicense: 'Projektlizenz',
       licenseName: 'GNU Affero General Public License, nur Version 3', licenseText: 'Vollständiger Lizenztext der GNU AGPL Version 3',
       openLicense: 'Vollständige Lizenzdatei öffnen',
-      inventoryDraft: 'Gestaltungsbeispiele, kein vollständiges Veröffentlichungsverzeichnis. Dokumenttexte sind Platzhalter; Original öffnen zeigt die vorhandene lokale Datei.',
+      snapshot: 'Aktualisiert: 05.12.2026', openNotices: 'Drittanbieterhinweise öffnen',
       search: 'Komponenten suchen', count: 'Passende Komponenten: {count}', noResults: 'Keine passenden Komponenten.',
-      versionPending: '[ausgelieferte Version]', licensePending: '[Lizenz]', runtime: '.NET-Laufzeit',
-      noticeText: '[Nach der Prüfung stehen hier die vollständige anwendbare Lizenz, Urheberrechtshinweise und erforderliche NOTICE-Texte.]',
-      packages: 'Pakete', component: 'Komponente', componentSource: 'Komponentenquellcode',
-      providers: 'Microsoft-SQLite-Provider', bindings: 'SQLitePCLRaw', engine: 'SQLite-Datenbankmodul',
-      publicDomain: 'Gemeinfrei', groupCount: '{count} Paket- / Lizenzgruppen', mixedMetadata: 'Einzelne Paketversionen stehen unten',
-      openOriginal: 'Original öffnen', originalText: 'Dokumenttext: {title}',
-      mitLicense: 'MIT-Lizenz', apacheLicense: 'Apache-Lizenz 2.0', thirdPartyNotices: 'Drittanbieterhinweise',
-      copyright: 'Urheberrechtshinweis', publicDomainStatement: 'Gemeinfreiheitserklärung', fontLicense: 'SIL Open Font License 1.1',
-      lucideLicense: 'Lucide- und Feather-Lizenzen',
+      licensePending: 'Lizenz unbekannt',
       legalContext: 'Diese allgemeine Softwarebeschreibung ist keine vollständige Datenschutzerklärung für jede Installation.',
       operator: 'Verantwortlichkeiten des Betreibers', warranty: 'Gewährleistung und Haftung', privacy: 'Datenschutzhinweise',
       operatorText: `POCKET MONkEY ist selbst betriebene Software, kein vom Projekt bereitgestellter
@@ -206,78 +191,10 @@
     }
   };
   const components = [
-    {
-      id: 'angular',
-      name: 'Angular',
-      groups: [
-        {
-          id: 'angular', name: 'Angular',
-          members: [
-            '@angular/common', '@angular/compiler', '@angular/core', '@angular/forms',
-            '@angular/platform-browser', '@angular/platform-server', '@angular/router', '@angular/ssr'
-          ].map(name => ({
-            name, version: name === '@angular/ssr' ? '22.2.4' : '22.2.3', license: 'MIT',
-            source: name === '@angular/ssr'
-              ? 'https://github.com/angular/angular-cli/tree/22.2.4'
-              : 'https://github.com/angular/angular/tree/22.2.3'
-          })),
-          documents: [{ id: 'angular-license', title: 'mitLicense', path: 'angular/22.x/LICENSE.txt' }]
-        }
-      ]
-    },
-    {
-      id: 'runtime', name: 'runtime',
-      groups: [{
-        id: 'runtime', name: 'runtime',
-        members: [{ name: 'Microsoft.NETCore.App', version: '10.0.13', license: 'MIT', source: 'https://github.com/dotnet/runtime/tree/v10.0.13' }],
-        documents: [
-          { id: 'dotnet-license', title: 'mitLicense', path: 'dotnet/10.x/LICENSE.txt' },
-          { id: 'dotnet-notices', title: 'thirdPartyNotices', path: 'dotnet/10.x/ThirdPartyNotices.txt' }
-        ]
-      }]
-    },
-    {
-      id: 'sqlite', name: 'SQLite',
-      groups: [
-        {
-          id: 'providers', title: 'providers',
-          members: ['Microsoft.EntityFrameworkCore.Sqlite', 'Microsoft.EntityFrameworkCore.Sqlite.Core', 'Microsoft.Data.Sqlite.Core']
-            .map(name => ({ name, version: '10.0.13', license: 'MIT', source: 'https://github.com/dotnet/efcore/tree/v10.0.13' })),
-          documents: [{ id: 'ef-core-license', title: 'mitLicense', path: 'microsoft-entityframeworkcore/10.x/LICENSE.txt' }]
-        },
-        {
-          id: 'bindings', title: 'bindings',
-          members: ['SQLitePCLRaw.core', 'SQLitePCLRaw.bundle_e_sqlite3', 'SQLitePCLRaw.provider.e_sqlite3', 'SQLitePCLRaw.lib.e_sqlite3']
-            .map(name => ({ name, version: '2.1.13', license: 'Apache-2.0', source: `https://www.nuget.org/packages/${name}/2.1.13` })),
-          documents: [
-            { id: 'sqlitepclraw-license', title: 'apacheLicense', path: 'sqlitepclraw/2.x/LICENSE.txt' },
-            { id: 'sqlitepclraw-notice', title: 'thirdPartyNotices', path: 'sqlitepclraw/2.x/NOTICE.txt' },
-            { id: 'sqlitepclraw-copyright', title: 'copyright', path: 'sqlitepclraw/2.x/COPYRIGHT.txt' }
-          ]
-        },
-        {
-          id: 'engine', title: 'engine',
-          members: [{ name: 'e_sqlite3', version: '3.53.3', publicDomain: true, source: 'https://sqlite.org/copyright.html' }],
-          documents: [{ id: 'sqlite-public-domain', title: 'publicDomainStatement', path: 'sqlite/3.x/PUBLIC-DOMAIN.txt' }]
-        }
-      ]
-    },
-    {
-      id: 'roboto', name: 'Roboto',
-      groups: [{
-        id: 'roboto', name: 'Roboto',
-        members: [{ name: 'Roboto (Light, Regular, Medium, Bold)', version: '3.015', license: 'OFL-1.1', source: 'https://fonts.google.com/specimen/Roboto/license' }],
-        documents: [{ id: 'roboto-ofl', title: 'fontLicense', path: 'roboto/3.x/OFL.txt' }]
-      }]
-    },
-    {
-      id: 'lucide', name: 'Lucide',
-      groups: [{
-        id: 'lucide', name: 'Lucide',
-        members: [{ name: 'lucide-static', version: '1.61.0', license: 'ISC AND MIT', source: 'https://lucide.dev' }],
-        documents: [{ id: 'lucide-license', title: 'lucideLicense', path: 'lucide-static/1.x/LICENSE.txt' }]
-      }]
-    }
+    { id: 'angular', name: '@angular/core', version: '22.3.2', license: 'MIT' },
+    { id: 'angular-cli', name: '@angular/cli', version: '22.3.0', license: 'MIT' },
+    { id: 'sqlite', name: 'Microsoft.EntityFrameworkCore.Sqlite', version: '11.0.0', license: 'MIT' },
+    { id: 'action', name: 'actions/checkout', version: '7.0.1', license: null }
   ];
   const tabNames = ['overview', 'license', 'notices', 'legal'];
   let activeDialog;
@@ -288,11 +205,7 @@
   }
 
   function memberMetadata(member) {
-    return `${member.version} \u00b7 ${member.publicDomain ? text('publicDomain') : member.license}`;
-  }
-
-  function groupMetadata(group) {
-    return [...new Set(group.members.map(memberMetadata))];
+    return `${member.version} \u00b7 ${member.license ?? text('licensePending')}`;
   }
 
   function createTemplate() {
@@ -321,32 +234,16 @@
         </div>
         <div id="about-panel-notices" role="tabpanel" aria-labelledby="about-tab-notices" tabindex="0" x-show="activeTab === 'notices'">
           <section class="about-section" aria-labelledby="about-notices-title"><h3 id="about-notices-title" x-text="text('notices')"></h3>
-            <div class="message message-info"><svg x-icon="info"></svg><p class="message-body" x-text="text('inventoryDraft')"></p></div>
+            <p class="hint" x-text="text('snapshot')"></p>
+            <p><a id="about-notices-file" :href="noticesUrl" target="_blank" rel="noopener" x-text="text('openNotices')"></a></p>
             <div class="field about-search"><label for="about-search" x-text="text('search')"></label><input class="input" type="search" id="about-search" autocomplete="off" x-model="search"></div>
             <p class="hint about-results" id="about-search-status" role="status" aria-live="polite" x-text="text('count', { count: filteredComponents.length })"></p>
             <template x-if="filteredComponents.length">
               <div id="about-components">
                 <template x-for="component in filteredComponents" :key="component.id">
-                  <details class="about-notice" :data-component="component.id" :open="Boolean(expandedComponents[component.id])" @toggle="expandedComponents = { ...expandedComponents, [component.id]: $el.open }">
-                    <summary><svg x-icon="right"></svg><span class="about-notice-name" x-text="componentName(component)"></span><span class="about-notice-meta" x-text="componentMetadata(component)"></span></summary>
-                    <div class="about-notice-content">
-                      <template x-for="group in component.groups" :key="group.id">
-                        <section class="about-package-group" :aria-labelledby="groupId(component, group) + '-title'" :data-about-group="group.id">
-                          <header class="about-group-heading"><h4 :id="groupId(component, group) + '-title'" x-text="groupName(group)"></h4><span class="about-notice-meta" x-text="groupMetadata(group).length === 1 ? groupMetadata(group)[0] : text('mixedMetadata')"></span></header>
-                          <p class="about-package-label" x-text="text(group.id === 'engine' ? 'component' : 'packages')"></p>
-                          <ul class="about-package-list" data-about-members><template x-for="member in group.members" :key="member.name"><li><span class="about-package-name" x-text="member.name"></span><span class="about-notice-meta" x-show="groupMetadata(group).length > 1" x-text="memberMetadata(member)"></span><a :href="member.source" target="_blank" rel="noopener" x-text="text('componentSource')"></a></li></template></ul>
-                          <div class="about-documents">
-                            <template x-for="document in group.documents" :key="document.id">
-                              <div class="about-document" :data-about-document="document.id">
-                                <div class="about-document-heading"><button class="about-document-toggle" type="button" :id="documentKey(component, group, document) + '-toggle'" :aria-expanded="String(Boolean(expandedDocuments[documentKey(component, group, document)]))" :aria-controls="documentKey(component, group, document) + '-body'" @click="toggleDocument(component, group, document)"><svg x-icon="right"></svg><span x-text="text(document.title)"></span></button><a :href="originalUrl(document)" target="_blank" rel="noopener" :aria-label="text('openOriginal') + ': ' + text(document.title)" x-text="text('openOriginal')"></a></div>
-                                <div class="about-document-text" :id="documentKey(component, group, document) + '-body'" role="region" :aria-labelledby="documentKey(component, group, document) + '-toggle'" tabindex="0" x-show="expandedDocuments[documentKey(component, group, document)]"><p x-text="text('noticeText')"></p></div>
-                              </div>
-                            </template>
-                          </div>
-                        </section>
-                      </template>
-                    </div>
-                  </details>
+                  <div class="about-notice" :data-component="component.id">
+                    <p><strong x-text="component.name"></strong><span class="about-notice-meta" x-text="memberMetadata(component)"></span></p>
+                  </div>
                 </template>
               </div>
             </template>
@@ -369,23 +266,16 @@
       components,
       logoUrl,
       licenseUrl,
+      noticesUrl,
       licenseText: window.PROTO_PROJECT_LICENSE,
       activeTab: 'overview',
       search: '',
-      expandedComponents: {},
-      expandedDocuments: {},
       text,
       memberMetadata,
-      groupMetadata,
       get filteredComponents() {
         const query = this.search.trim().toLocaleLowerCase(Proto.prefs.language);
-        return components.filter(component => [
-          this.componentName(component),
-          ...component.groups.flatMap(group => [
-            this.groupName(group),
-            ...group.members.flatMap(member => [member.name, memberMetadata(member)])
-          ])
-        ].join(' ').toLocaleLowerCase(Proto.prefs.language).includes(query));
+        return components.filter(component => [component.name, memberMetadata(component)]
+          .join(' ').toLocaleLowerCase(Proto.prefs.language).includes(query));
       },
       get legalSections() {
         return ['operator', 'warranty', 'privacy'].map(name => ({
@@ -393,30 +283,6 @@
           title: text(name),
           paragraphs: text(`${name}Text`).split('\n\n')
         }));
-      },
-      componentName(component) {
-        return component.name === 'runtime' ? text('runtime') : component.name;
-      },
-      componentMetadata(component) {
-        return component.groups.length > 1
-          ? text('groupCount', { count: component.groups.length })
-          : groupMetadata(component.groups[0]).join(' | ');
-      },
-      groupName(group) {
-        return group.title ? text(group.title) : group.name === 'runtime' ? text('runtime') : group.name;
-      },
-      groupId(component, group) {
-        return `about-group-${component.id}-${group.id}`;
-      },
-      documentKey(component, group, document) {
-        return `${this.groupId(component, group)}-${document.id}`;
-      },
-      originalUrl(document) {
-        return new URL(`../../../../revamp/notices/originals/${document.path}`, assetUrl).href;
-      },
-      toggleDocument(component, group, document) {
-        const key = this.documentKey(component, group, document);
-        this.expandedDocuments = { ...this.expandedDocuments, [key]: !this.expandedDocuments[key] };
       },
       selectTab(name, focus = false) {
         this.activeTab = name;
