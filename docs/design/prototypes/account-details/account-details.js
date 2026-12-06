@@ -475,8 +475,86 @@ function accountDetails() {
         scope: {
           name: account.name,
           image: account.image ?? null,
+          source: null,
+          natural: { width: 0, height: 0 },
+          zoom: 1,
+          x: 0,
+          y: 0,
+          drag: null,
           saving: false,
           error: '',
+          stage: 260,
+          get scale() {
+            return (this.stage / Math.min(this.natural.width, this.natural.height)) * this.zoom;
+          },
+          get cropStyle() {
+            return `width:${this.natural.width * this.scale}px;height:${this.natural.height * this.scale}px;transform:translate(${this.x}px,${this.y}px)`;
+          },
+          clampCrop() {
+            this.x = Math.min(0, Math.max(this.stage - this.natural.width * this.scale, this.x));
+            this.y = Math.min(0, Math.max(this.stage - this.natural.height * this.scale, this.y));
+          },
+          cropZoom(next = this.zoom) {
+            const before = this.scale;
+            const centerX = (this.stage / 2 - this.x) / before;
+            const centerY = (this.stage / 2 - this.y) / before;
+
+            this.zoom = Math.min(4, Math.max(1, next));
+            this.x = this.stage / 2 - centerX * this.scale;
+            this.y = this.stage / 2 - centerY * this.scale;
+            this.clampCrop();
+          },
+          cropStart(event) {
+            this.drag = { id: event.pointerId, px: event.clientX, py: event.clientY, x: this.x, y: this.y };
+            event.currentTarget.setPointerCapture(event.pointerId);
+            event.currentTarget.focus();
+          },
+          cropMove(event) {
+            if (this.drag?.id === event.pointerId) {
+              this.x = this.drag.x + event.clientX - this.drag.px;
+              this.y = this.drag.y + event.clientY - this.drag.py;
+              this.clampCrop();
+            }
+          },
+          cropEnd() {
+            this.drag = null;
+          },
+          cropKey(event) {
+            const step = event.shiftKey ? 40 : 10;
+            const moves = { ArrowLeft: [step, 0], ArrowRight: [-step, 0], ArrowUp: [0, step], ArrowDown: [0, -step] };
+
+            if (moves[event.key]) {
+              this.x += moves[event.key][0];
+              this.y += moves[event.key][1];
+              this.clampCrop();
+            } else if (event.key === '+' || event.key === '=') {
+              this.cropZoom(this.zoom + 0.1);
+            } else if (event.key === '-') {
+              this.cropZoom(this.zoom - 0.1);
+            } else {
+              return;
+            }
+
+            event.preventDefault();
+          },
+          discardCrop() {
+            this.source = null;
+            this.$nextTick(() => document.getElementById('image-input').focus());
+          },
+          applyCrop() {
+            const size = Math.min(512, Math.round(this.stage / this.scale));
+            const canvas = document.createElement('canvas');
+            const picture = new Image();
+
+            canvas.width = canvas.height = size;
+            picture.addEventListener('load', () => {
+              canvas.getContext('2d').drawImage(picture, -this.x / this.scale, -this.y / this.scale, this.stage / this.scale, this.stage / this.scale, 0, 0, size, size);
+              this.image = canvas.toDataURL('image/png');
+              this.source = null;
+              this.$nextTick(() => document.getElementById('image-input').focus());
+            });
+            picture.src = this.source;
+          },
           get preview() {
             return { name: this.name, image: this.image };
           },
@@ -487,15 +565,26 @@ function accountDetails() {
               return;
             }
 
+            event.target.value = '';
+
             const reader = new FileReader();
             reader.addEventListener('load', () => {
-              this.image = reader.result;
+              const picture = new Image();
+
+              picture.addEventListener('load', () => {
+                this.natural = { width: picture.naturalWidth, height: picture.naturalHeight };
+                this.zoom = 1;
+                this.x = (this.stage - this.natural.width * this.scale) / 2;
+                this.y = (this.stage - this.natural.height * this.scale) / 2;
+                this.source = reader.result;
+                this.$nextTick(() => document.getElementById('crop-stage').focus());
+              });
+              picture.src = reader.result;
             });
             reader.readAsDataURL(file);
           },
           removeImage() {
             this.image = null;
-            this.$refs.file.value = '';
           },
           async submit() {
             this.saving = true;

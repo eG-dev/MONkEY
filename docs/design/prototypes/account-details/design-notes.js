@@ -2,6 +2,7 @@ PrototypeReview.designNotes`
 ## #account-identity Account identity
 [role: manager]
 Edit the image and name on active accounts.
+Choosing a file opens a square crop step in the dialog: drag to move, slider or +/- to zoom, arrow keys to nudge. Applying the crop returns to the preview; Save uploads the cropped image. Photos up to 20 MiB are accepted and the backend scales them to 512 px, so no manual resizing is needed.
 
 [role: member]
 Read-only details; no edit controls.
