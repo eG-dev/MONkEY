@@ -117,6 +117,25 @@ internal static class ImagePersistenceCheck
                 }
             }
 
+            await using (var database = new PocketMonkeyDbContext(options))
+            {
+                var service = new AccountImages(database, settings, NullLogger<AccountImages>.Instance);
+
+                if (await service.ReplaceAsync("images", "manager", Request(RotatedPhoto(1600, 800), "image/jpeg"), default) is not null)
+                {
+                    throw new InvalidOperationException("Large oriented photo upload failed.");
+                }
+
+                var stored = (await database.Accounts.SingleAsync()).ImageKey!;
+                using var decoded = SKBitmap.Decode(Path.Combine(settings.ImagesPath, stored));
+
+                // EXIF orientation 6 turns the 1600 x 800 source upright (800 x 1600) before scaling to 512 pixels.
+                if (decoded.Width != 256 || decoded.Height != 512)
+                {
+                    throw new InvalidOperationException("Photo was not oriented and scaled to 256 x 512.");
+                }
+            }
+
             Console.WriteLine("image_persistence_passed");
         }
         finally
@@ -126,11 +145,27 @@ internal static class ImagePersistenceCheck
         }
     }
 
-    private static HttpRequest Request(byte[] bytes)
+    private static byte[] RotatedPhoto(int width, int height)
+    {
+        using var bitmap = new SKBitmap(width, height);
+        bitmap.Erase(SKColors.Blue);
+        var jpeg = SKImage.FromBitmap(bitmap).Encode(SKEncodedImageFormat.Jpeg, 80).ToArray();
+        byte[] exif =
+        [
+            0xFF, 0xE1, 0x00, 0x22, 0x45, 0x78, 0x69, 0x66, 0x00, 0x00,
+            0x4D, 0x4D, 0x00, 0x2A, 0x00, 0x00, 0x00, 0x08,
+            0x00, 0x01, 0x01, 0x12, 0x00, 0x03, 0x00, 0x00, 0x00, 0x01, 0x00, 0x06, 0x00, 0x00,
+            0x00, 0x00, 0x00, 0x00
+        ];
+
+        return [.. jpeg.Take(2), .. exif, .. jpeg.Skip(2)];
+    }
+
+    private static HttpRequest Request(byte[] bytes, string contentType = "image/png")
     {
         var context = new DefaultHttpContext();
         context.Request.Body = new MemoryStream(bytes);
-        context.Request.ContentType = "image/png";
+        context.Request.ContentType = contentType;
         context.Request.ContentLength = bytes.Length;
         return context.Request;
     }
