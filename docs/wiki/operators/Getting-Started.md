@@ -2,7 +2,7 @@
 
 Use a published Linux amd64 image, not a local source build. A release provides
 the tested image, a digest-pinned Compose bundle, checksums and matching build
-records. Start with synthetic data while the application is in pre-release.
+records.
 
 ## Prerequisites
 

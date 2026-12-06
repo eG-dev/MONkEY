@@ -38,14 +38,13 @@ Install and look after a POCKET MONkEY instance:
 
 ## Scope and Limits
 
-The published pre-releases are for acceptance testing, not a production-readiness
-claim. The supported image platform is Linux amd64, with one application instance
+The supported image platform is Linux amd64, with one application instance
 and SQLite on local disk. Do not run multiple application replicas against the
 same data directory.
 
 There is no public registration, email recovery, tenancy or Azure data import.
-HTTPS is required for production authentication. Use synthetic financial data
-when evaluating a beta, and preserve full backups before upgrades.
+HTTPS is required for production authentication. Preserve full backups before
+upgrades.
 
 The application bundles its runtime assets, translations, license and third-party
 notices locally. See [the project license](../../LICENSE) and
