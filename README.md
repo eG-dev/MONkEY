@@ -26,7 +26,6 @@ records it without holding or transferring funds.
 Linux amd64 pre-release images are available from
 [Releases](https://github.com/eG-dev/MONkEY/releases). Start with the matching,
 digest-pinned deployment bundle and [Getting Started](docs/wiki/operators/Getting-Started.md).
-These beta releases are for acceptance testing, not a production-readiness claim.
 
 The standalone template below is an alternative for an existing Traefik setup.
 Replace the image placeholder with the digest-pinned image from a published

@@ -2,8 +2,7 @@
 
 This page is the maintainer procedure for public prereleases of `eG-dev/MONkEY`.
 They publish tested Linux amd64 images to `ghcr.io/eg-dev/monkey`. Stable releases,
-`latest` and convenience aliases are not enabled. A beta is for acceptance testing,
-not a production-readiness claim.
+`latest` and convenience aliases are not enabled.
 
 Operators should use [Getting Started](../operators/Getting-Started.md) and the
 matching release bundle. Contributors should use

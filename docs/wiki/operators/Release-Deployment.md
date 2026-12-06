@@ -1,7 +1,7 @@
 # Release Deployment Quick Reference
 
 Use this quick reference with an extracted release bundle. Linux amd64
-pre-releases are for acceptance testing, not production readiness. For detailed
+pre-releases. For detailed
 setup and recovery, use the Getting Started and Backup, Restore and Upgrades
 guides; each release bundle links to the matching source revision.
 

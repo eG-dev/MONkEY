@@ -1,9 +1,8 @@
 # Troubleshooting
 
 Start with the intended deployment, its logs and readiness status. Preserve data
-before changing storage or attempting recovery. Pre-releases still require
-host-specific acceptance; a healthy container does not certify the reverse proxy,
-backups or every application workflow.
+before changing storage or attempting recovery. A healthy container does not certify the reverse proxy, backups or
+every application workflow.
 
 ## Collect the Basics
 
