@@ -276,7 +276,7 @@ export class AccountDetails {
 
     this.imageError.set('');
 
-    if (file.size > 2 * 1024 * 1024) {
+    if (file.size > 20 * 1024 * 1024) {
       this.imageError.set('accounts.errors.image_too_large');
       return;
     }
@@ -288,7 +288,7 @@ export class AccountDetails {
 
     try {
       const bitmap = await createImageBitmap(file);
-      const valid = bitmap.width <= 512 && bitmap.height <= 512;
+      const valid = bitmap.width <= 16384 && bitmap.height <= 16384 && bitmap.width * bitmap.height <= 64_000_000;
       bitmap.close();
 
       if (selection !== this.imageSelection || !this.imageDialog()) {

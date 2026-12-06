@@ -180,11 +180,11 @@ file, review the preview and save. To remove an image, choose removal in the
 dialog and save; cancel leaves the saved image unchanged.
 
 - Supported formats are PNG, JPEG and WebP, with no animated content.
-- Files must be at most 2 MiB (2,097,152 bytes), and neither dimension may exceed
-  512 pixels. Resize larger images before uploading; the application does not
-  crop or resize them for you.
-- The server validates actual content and stores a fresh PNG without source
-  metadata. A rejected replacement leaves the previous saved image intact.
+- Files must be at most 20 MiB (20,971,520 bytes), at most 16,384 pixels per side
+  and at most 64 megapixels, so current phone photos work as they are.
+- The server validates actual content, applies the photo's orientation, scales
+  the image down to at most 512 pixels on its longest side keeping the aspect
+  ratio, and stores a fresh PNG without source metadata. It does not crop. A rejected replacement leaves the previous saved image intact.
 - Images require authentication. Managers can view active and retired account
   images; Members can view images only for their assigned active accounts.
 

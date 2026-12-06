@@ -9,8 +9,10 @@ namespace PocketMonkey.Host.Services;
 
 public sealed class AccountImages
 {
-    public const int MaximumBytes = 2 * 1024 * 1024;
-    public const int MaximumDimension = 512;
+    public const int MaximumBytes = 20 * 1024 * 1024;
+    public const int MaximumSourceDimension = 16384;
+    public const long MaximumSourcePixels = 64_000_000;
+    public const int StoredDimension = 512;
     private readonly PocketMonkeyDbContext database;
     private readonly InstanceSettings settings;
     private readonly ILogger<AccountImages> logger;
@@ -88,20 +90,21 @@ public sealed class AccountImages
             return "invalid_image";
         }
 
-        if (codec.Info.Width is < 1 or > MaximumDimension || codec.Info.Height is < 1 or > MaximumDimension)
+        var width = codec.Info.Width;
+        var height = codec.Info.Height;
+
+        if (width is < 1 or > MaximumSourceDimension || height is < 1 or > MaximumSourceDimension || (long)width * height > MaximumSourcePixels)
         {
             return "image_dimensions";
         }
 
-        using var bitmap = new SKBitmap(new SKImageInfo(codec.Info.Width, codec.Info.Height, SKColorType.Bgra8888, SKAlphaType.Premul));
+        using var encoded = Normalize(codec);
 
-        if (codec.GetPixels(bitmap.Info, bitmap.GetPixels()) != SKCodecResult.Success)
+        if (encoded is null)
         {
             return "invalid_image";
         }
 
-        using var image = SKImage.FromBitmap(bitmap);
-        using var encoded = image.Encode(SKEncodedImageFormat.Png, 100);
         var key = $"{Guid.NewGuid():N}.png";
         var path = Path.Combine(settings.ImagesPath, key);
 
@@ -243,6 +246,56 @@ public sealed class AccountImages
             }
         }
     }
+
+    // Decodes at a reduced size where the codec supports it, applies EXIF orientation and fits the longest side to StoredDimension.
+    private static SKData? Normalize(SKCodec codec)
+    {
+        var source = codec.Info;
+        var decodeScale = Math.Min(1f, (float)StoredDimension / Math.Max(source.Width, source.Height));
+        var decodeSize = codec.GetScaledDimensions(decodeScale);
+        var decodeInfo = new SKImageInfo(Math.Max(1, decodeSize.Width), Math.Max(1, decodeSize.Height), SKColorType.Bgra8888, SKAlphaType.Premul);
+        using var bitmap = new SKBitmap(decodeInfo);
+
+        if (codec.GetPixels(decodeInfo, bitmap.GetPixels()) != SKCodecResult.Success)
+        {
+            return null;
+        }
+
+        var origin = codec.EncodedOrigin;
+        var swapped = origin is SKEncodedOrigin.LeftTop or SKEncodedOrigin.RightTop or SKEncodedOrigin.RightBottom or SKEncodedOrigin.LeftBottom;
+        var orientedWidth = swapped ? decodeInfo.Height : decodeInfo.Width;
+        var orientedHeight = swapped ? decodeInfo.Width : decodeInfo.Height;
+        var fit = Math.Min(1f, (float)StoredDimension / Math.Max(orientedWidth, orientedHeight));
+        var targetWidth = Math.Max(1, (int)Math.Round(orientedWidth * fit));
+        var targetHeight = Math.Max(1, (int)Math.Round(orientedHeight * fit));
+        using var target = new SKBitmap(new SKImageInfo(targetWidth, targetHeight, SKColorType.Bgra8888, SKAlphaType.Premul));
+        using var canvas = new SKCanvas(target);
+        using var image = SKImage.FromBitmap(bitmap);
+        var w = (float)decodeInfo.Width;
+        var h = (float)decodeInfo.Height;
+
+        canvas.Scale((float)targetWidth / orientedWidth, (float)targetHeight / orientedHeight);
+        canvas.Concat(OrientationMatrix(origin, w, h));
+        canvas.DrawImage(image, 0, 0, new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.Linear));
+
+        using var oriented = SKImage.FromBitmap(target);
+
+        return oriented.Encode(SKEncodedImageFormat.Png, 100);
+    }
+
+    // Maps source pixel (x, y) of a w x h image to its upright position.
+    private static SKMatrix OrientationMatrix(SKEncodedOrigin origin, float w, float h) => origin switch
+    {
+        SKEncodedOrigin.TopRight => new SKMatrix(-1, 0, w, 0, 1, 0, 0, 0, 1),
+        SKEncodedOrigin.BottomRight => new SKMatrix(-1, 0, w, 0, -1, h, 0, 0, 1),
+        SKEncodedOrigin.BottomLeft => new SKMatrix(1, 0, 0, 0, -1, h, 0, 0, 1),
+        SKEncodedOrigin.LeftTop => new SKMatrix(0, 1, 0, 1, 0, 0, 0, 0, 1),
+        SKEncodedOrigin.RightTop => new SKMatrix(0, -1, h, 1, 0, 0, 0, 0, 1),
+        SKEncodedOrigin.RightBottom => new SKMatrix(0, -1, h, -1, 0, w, 0, 0, 1),
+        SKEncodedOrigin.LeftBottom => new SKMatrix(0, 1, 0, -1, 0, w, 0, 0, 1),
+
+        _ => SKMatrix.Identity
+    };
 
     private static bool IsGeneratedKey(string? key) => key is { Length: 36 } && key.EndsWith(".png", StringComparison.Ordinal)
         && Guid.TryParseExact(key[..32], "N", out _);

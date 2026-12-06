@@ -31,16 +31,16 @@ test('private account images validate content, limits, access and persistence @a
 
   expect((await request.get(path)).status()).toBe(404);
   expect((await request.put(path, { data: png, headers: { 'Content-Type': 'image/png' } })).status()).toBe(400);
-  expect((await upload(request, path, Buffer.alloc(2 * 1024 * 1024 + 1))).status()).toBe(413);
-  expect((await upload(request, path, Buffer.alloc(8 * 1024 * 1024))).status()).toBe(413);
-  expect((await upload(request, path, await picture(page, 513, 1))).status()).toBe(400);
-  expect((await upload(request, path, await picture(page, 1, 513))).status()).toBe(400);
+  expect((await upload(request, path, Buffer.alloc(20 * 1024 * 1024 + 1))).status()).toBe(413);
+  expect((await upload(request, path, Buffer.alloc(40 * 1024 * 1024))).status()).toBe(413);
+  expect((await upload(request, path, await picture(page, 16385, 1))).status()).toBe(400);
+  expect((await upload(request, path, await picture(page, 1, 16385))).status()).toBe(400);
   expect((await upload(request, path, Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"/>'))).status()).toBe(400);
   expect((await upload(request, path, png, 'image/jpeg')).status()).toBe(400);
   expect((await upload(request, '/api/accounts/missing/image', png)).status()).toBe(404);
   expect((await upload(request, '/api/accounts/..%2f..%2fkeys/image', png)).status()).toBe(404);
 
-  const padded = Buffer.alloc(2 * 1024 * 1024);
+  const padded = Buffer.alloc(3 * 1024 * 1024);
 
   png.copy(padded);
   Buffer.from('private metadata marker').copy(padded, png.length);
@@ -54,6 +54,14 @@ test('private account images validate content, limits, access and persistence @a
   expect(stored.headers()['cache-control']).toBe('no-store');
   expect(stored.headers()['x-content-type-options']).toBe('nosniff');
   expect((await stored.body()).includes(Buffer.from('private metadata marker'))).toBe(false);
+
+  const photo = await picture(page, 2000, 1000, 'image/jpeg');
+
+  expect((await upload(request, path, photo, 'image/jpeg')).status()).toBe(204);
+
+  const scaled = await (await request.get(path)).body();
+
+  expect([scaled.readUInt32BE(16), scaled.readUInt32BE(20)]).toEqual([512, 256]);
 
   const firstUrl = (await (await request.get(`/api/accounts/${account.id}`)).json()).imageUrl;
 
