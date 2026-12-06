@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="design-review-stage" content="complete">
+  <meta name="design-review-stage" content="interactive">
   <title>POCKET MONkEY</title>
   <link rel="stylesheet" href="../../design-system/styles.css">
   <link rel="stylesheet" href="../shared/prototype.css">
@@ -27,6 +27,13 @@
     .avatar-badge .icon { width: 14px; height: 14px; }
     .image-field { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-5); }
     .image-field .avatar { width: 96px; height: 96px; font-size: var(--fs-32); }
+    .crop { display: grid; justify-items: center; gap: var(--space-5); }
+    .crop-stage { position: relative; width: 260px; max-width: 100%; aspect-ratio: 1; overflow: hidden; background: var(--surface-sunken); cursor: grab; touch-action: none; user-select: none; }
+    .crop-stage:active { cursor: grabbing; }
+    .crop-stage img { position: absolute; inset: 0 auto auto 0; max-width: none; pointer-events: none; }
+    .crop-mask { position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 0 0 100vmax var(--surface-overlay); outline: 2px solid var(--surface-panel); outline-offset: -2px; pointer-events: none; }
+    .crop-zoom { display: flex; align-items: center; gap: var(--space-3); width: 260px; max-width: 100%; }
+    .crop-zoom input { flex: 1; min-width: 0; }
     .layout { display: grid; grid-template-columns: minmax(300px, 440px) minmax(0, 1fr); gap: var(--space-7); align-items: start; }
     .layout > * { min-width: 0; }
     .side { display: grid; grid-template-columns: minmax(0, 1fr); max-width: 760px; gap: var(--space-5); align-items: stretch; }
@@ -415,7 +422,20 @@
       <div class="message message-error" role="alert" x-show="error">
         <svg class="icon" x-icon="error"></svg><div class="message-body" x-text="error"></div>
       </div>
-      <div class="image-field">
+      <div class="crop" id="image-crop" x-show="source">
+        <div class="crop-stage" id="crop-stage" tabindex="0" role="group" :aria-label="Proto.t('cropArea')"
+          @pointerdown="cropStart($event)" @pointermove="cropMove($event)" @pointerup="cropEnd($event)" @pointercancel="cropEnd($event)" @keydown="cropKey($event)">
+          <img alt="" draggable="false" :src="source" :style="cropStyle">
+          <span class="crop-mask" aria-hidden="true"></span>
+        </div>
+        <label class="crop-zoom" for="crop-zoom">
+          <svg class="icon" x-icon="minus"></svg>
+          <input type="range" id="crop-zoom" min="1" max="4" step="0.01" x-model.number="zoom" @input="cropZoom()" :aria-label="Proto.t('zoom')">
+          <svg class="icon" x-icon="plus"></svg>
+        </label>
+        <span class="hint" x-text="Proto.t('cropHint')"></span>
+      </div>
+      <div class="image-field" x-show="!source">
         <span class="avatar" x-avatar="preview"></span>
         <div class="actions">
           <label class="button button-secondary">
@@ -425,10 +445,12 @@
           <button class="button button-link" type="button" x-show="image" @click="removeImage()" x-text="Proto.t('removeImage')"></button>
         </div>
       </div>
-      <span class="hint" x-text="Proto.t('imageHint')"></span>
+      <span class="hint" x-show="!source" x-text="Proto.t('imageHint')"></span>
       <footer data-dialog-footer>
-        <button class="button button-secondary" type="button" data-close x-text="Proto.t('cancel')"></button>
-        <button class="button button-primary" type="button" @click="submit()" :disabled="saving" x-text="Proto.t(saving ? 'saving' : 'save')"></button>
+        <button class="button button-secondary" type="button" id="crop-discard" x-show="source" @click="discardCrop()" x-text="Proto.t('discardCrop')"></button>
+        <button class="button button-primary" type="button" id="crop-apply" x-show="source" @click="applyCrop()" x-text="Proto.t('applyCrop')"></button>
+        <button class="button button-secondary" type="button" data-close x-show="!source" x-text="Proto.t('cancel')"></button>
+        <button class="button button-primary" type="button" x-show="!source" @click="submit()" :disabled="saving" x-text="Proto.t(saving ? 'saving' : 'save')"></button>
       </footer>
     </template>
 
@@ -547,7 +569,7 @@
           deleteAccount: 'Delete account', deleteExplanation: 'Delete {name}? Accounts without deposits, withdrawals, or credited allowances are deleted immediately. Otherwise, deletion is scheduled in 30 days.', scheduledForDeletion: 'Scheduled for deletion on {date}', reactivate: 'Reactivate', reactivateExplanation: 'Reactivate {name}? Allowance settings remain unchanged.', reactivationExpired: 'The deletion deadline has passed. This account can no longer be reactivated.', missedAllowance: 'Outstanding allowance', creditMissed: 'Credit outstanding', dropMissed: 'Drop permanently', chooseMissed: 'Choose what to do with outstanding allowance.', reactivated: 'Account {name} reactivated.',
           refresh: 'Refresh',
           name: 'Name', editNamed: 'Edit {name}', nameHint: '1–40 characters, unique', nameInvalid: 'Enter a name with 1–40 characters.', nameTaken: 'An account with this name already exists.', nameSaved: 'Account {name} saved.',
-          accountDetails: 'Account details', bookings: 'Bookings', creditRunFailed: 'An allowance credit failed.', viewBookings: 'View bookings', changeImage: 'Change image of {name}', accountImage: 'Account image', upload: 'Upload image', removeImage: 'Remove image', imageHint: 'PNG, JPEG, or WebP. Maximum 20 MiB; larger images are scaled down automatically. Without an image, the first letter of the name is shown.', imageSaved: 'Image of {name} saved.', balance: 'Balance', loadFailed: 'The account could not be loaded.', notFound: 'This account does not exist.',
+          accountDetails: 'Account details', bookings: 'Bookings', creditRunFailed: 'An allowance credit failed.', viewBookings: 'View bookings', changeImage: 'Change image of {name}', accountImage: 'Account image', cropArea: 'Crop area', zoom: 'Zoom', cropHint: 'Drag the image to position it and use the slider to zoom. With the keyboard, use arrow keys to move and plus or minus to zoom. The circle shows the visible area.', applyCrop: 'Apply crop', discardCrop: 'Discard', upload: 'Upload image', removeImage: 'Remove image', imageHint: 'PNG, JPEG, or WebP. Maximum 20 MiB; larger images are scaled down automatically. Without an image, the first letter of the name is shown.', imageSaved: 'Image of {name} saved.', balance: 'Balance', loadFailed: 'The account could not be loaded.', notFound: 'This account does not exist.',
           monthlyAllowance: 'Monthly allowance', noAllowance: 'No allowance this month yet.', perMonth: '{amount} per month', creditedOn: 'Credited this month on {date}', nextOn: 'Next credit on {date}',
           allowanceActive: 'Automatic monthly allowance active', allowanceScheduledTitle: 'Automatic monthly allowance scheduled', allowanceStarts: 'Credits are posted automatically from {month}.', allowanceCurrent: 'This month\'s allowance is {amount}.',
           allowanceDisabled: 'Automatic allowance disabled.',
@@ -575,7 +597,7 @@
           deleteAccount: 'Konto löschen', deleteExplanation: '{name} löschen? Konten ohne Einzahlungen, Abhebungen oder gutgeschriebenes Taschengeld werden sofort gelöscht. Andernfalls erfolgt die Löschung in 30 Tagen.', scheduledForDeletion: 'Zur Löschung am {date} vorgemerkt', reactivate: 'Reaktivieren', reactivateExplanation: '{name} reaktivieren? Die Taschengeldeinstellungen bleiben unverändert.', reactivationExpired: 'Der Löschzeitpunkt ist erreicht. Dieses Konto kann nicht mehr reaktiviert werden.', missedAllowance: 'Ausstehendes Taschengeld', creditMissed: 'Nachzahlen', dropMissed: 'Dauerhaft verfallen lassen', chooseMissed: 'Wähle, was mit dem ausstehenden Taschengeld geschehen soll.', reactivated: 'Konto {name} reaktiviert.',
           refresh: 'Aktualisieren',
           name: 'Name', editNamed: '{name} bearbeiten', nameHint: '1–40 Zeichen, eindeutig', nameInvalid: 'Einen Namen mit 1–40 Zeichen eingeben.', nameTaken: 'Ein Konto mit diesem Namen existiert bereits.', nameSaved: 'Konto {name} gespeichert.',
-          accountDetails: 'Kontodetails', bookings: 'Buchungen', creditRunFailed: 'Eine Taschengeldgutschrift ist fehlgeschlagen.', viewBookings: 'Buchungen ansehen', changeImage: 'Bild von {name} ändern', accountImage: 'Kontobild', upload: 'Bild hochladen', removeImage: 'Bild entfernen', imageHint: 'PNG, JPEG oder WebP. Maximal 20 MiB; größere Bilder werden automatisch verkleinert. Ohne Bild wird der erste Buchstabe des Namens angezeigt.', imageSaved: 'Bild von {name} gespeichert.', balance: 'Kontostand', loadFailed: 'Das Konto konnte nicht geladen werden.', notFound: 'Dieses Konto existiert nicht.',
+          accountDetails: 'Kontodetails', bookings: 'Buchungen', creditRunFailed: 'Eine Taschengeldgutschrift ist fehlgeschlagen.', viewBookings: 'Buchungen ansehen', changeImage: 'Bild von {name} ändern', accountImage: 'Kontobild', cropArea: 'Zuschneidebereich', zoom: 'Zoom', cropHint: 'Bild ziehen, um es zu positionieren, und mit dem Regler zoomen. Per Tastatur bewegen die Pfeiltasten das Bild und Plus oder Minus zoomt. Der Kreis zeigt den sichtbaren Bereich.', applyCrop: 'Zuschnitt übernehmen', discardCrop: 'Verwerfen', upload: 'Bild hochladen', removeImage: 'Bild entfernen', imageHint: 'PNG, JPEG oder WebP. Maximal 20 MiB; größere Bilder werden automatisch verkleinert. Ohne Bild wird der erste Buchstabe des Namens angezeigt.', imageSaved: 'Bild von {name} gespeichert.', balance: 'Kontostand', loadFailed: 'Das Konto konnte nicht geladen werden.', notFound: 'Dieses Konto existiert nicht.',
           monthlyAllowance: 'Monatliches Taschengeld', noAllowance: 'Diesen Monat gibt es noch kein Taschengeld.', perMonth: '{amount} pro Monat', creditedOn: 'Diesen Monat gutgeschrieben am {date}', nextOn: 'Nächste Gutschrift am {date}',
           allowanceActive: 'Automatisches monatliches Taschengeld aktiv', allowanceScheduledTitle: 'Automatisches monatliches Taschengeld geplant', allowanceStarts: 'Die Gutschriften erfolgen automatisch ab {month}.', allowanceCurrent: 'Für diesen Monat beträgt das Taschengeld {amount}.',
           allowanceDisabled: 'Automatisches Taschengeld deaktiviert.',
