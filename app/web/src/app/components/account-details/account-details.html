@@ -202,41 +202,130 @@
           </div>
         }
 
-        <div class="image-field">
-          <app-account-avatar id="account-details-image-preview" [name]="current.name" [imageUrl]="imagePreview()" />
+        @if (cropSource(); as source) {
+          <div class="crop">
+            <div
+              #cropStage
+              class="crop-stage"
+              id="account-details-crop-stage"
+              tabindex="0"
+              role="group"
+              [attr.aria-label]="t('accounts.cropArea')"
+              aria-describedby="account-details-crop-hint"
+              (pointerdown)="startCropDrag($event)"
+              (pointermove)="moveCropDrag($event)"
+              (pointerup)="endCropDrag($event)"
+              (pointercancel)="endCropDrag($event)"
+              (lostpointercapture)="endCropDrag($event)"
+              (keydown)="cropKey($event)"
+            >
+              <img
+                alt=""
+                draggable="false"
+                [src]="source"
+                [style.width.%]="cropWidth() * cropScale() / cropStageSize * 100"
+                [style.height.%]="cropHeight() * cropScale() / cropStageSize * 100"
+                [style.left.%]="cropX() / cropStageSize * 100"
+                [style.top.%]="cropY() / cropStageSize * 100"
+              />
+              <span class="crop-mask" aria-hidden="true"></span>
+            </div>
 
-          <div class="field">
-            <label for="account-details-image-upload">{{ t('accounts.uploadImage') }}</label>
+            <div class="crop-zoom">
+              <button
+                tuiButton
+                appearance="flat"
+                size="s"
+                type="button"
+                id="account-details-crop-zoom-out"
+                [disabled]="cropping() || cropZoom() <= 1"
+                [attr.aria-label]="t('accounts.zoomOut')"
+                [title]="t('accounts.zoomOut')"
+                (click)="changeCropZoom(cropZoom() - 0.1)"
+              >
+                <span class="icon icon-minus" aria-hidden="true"></span>
+              </button>
+              <input
+                #cropZoomControl
+                id="account-details-crop-zoom"
+                type="range"
+                min="1"
+                max="4"
+                step="0.01"
+                [value]="cropZoom()"
+                [disabled]="cropping()"
+                [attr.aria-label]="t('accounts.zoom')"
+                (input)="changeCropZoom(+cropZoomControl.value)"
+              />
+              <button
+                tuiButton
+                appearance="flat"
+                size="s"
+                type="button"
+                id="account-details-crop-zoom-in"
+                [disabled]="cropping() || cropZoom() >= 4"
+                [attr.aria-label]="t('accounts.zoomIn')"
+                [title]="t('accounts.zoomIn')"
+                (click)="changeCropZoom(cropZoom() + 0.1)"
+              >
+                <span class="icon icon-plus" aria-hidden="true"></span>
+              </button>
+            </div>
 
-            <input
-              id="account-details-image-upload"
-              type="file"
-              accept="image/png,image/jpeg,image/webp"
-              [disabled]="busy()"
-              aria-describedby="account-details-image-hint"
-              (change)="chooseImage($event)"
-            />
+            <span class="hint" id="account-details-crop-hint">{{ t('accounts.cropHint') }}</span>
           </div>
-        </div>
+        } @else {
+          <div class="image-field">
+            <app-account-avatar id="account-details-image-preview" [name]="current.name" [imageUrl]="imagePreview()" />
 
-        <span class="hint" id="account-details-image-hint">{{ t('accounts.imageHint') }}</span>
+            <div class="field">
+              <label for="account-details-image-upload">{{ t('accounts.uploadImage') }}</label>
 
-        @if (imagePreview()) {
-          <button tuiButton appearance="flat" size="m" type="button" id="account-details-image-remove" [disabled]="busy()" (click)="removeImageDraft()">
-            <span class="icon icon-trash-2" aria-hidden="true"></span>
-            {{ t('accounts.removeImage') }}
-          </button>
+              <input
+                #imageUpload
+                id="account-details-image-upload"
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                [disabled]="busy() || imageLoading()"
+                aria-describedby="account-details-image-hint"
+                (change)="chooseImage($event)"
+              />
+            </div>
+          </div>
+
+          <span class="hint" id="account-details-image-hint">{{ t('accounts.imageHint') }}</span>
+
+          @if (imageLoading()) {
+            <span class="hint" role="status">{{ t('accounts.imageLoading') }}</span>
+          }
+
+          @if (imagePreview()) {
+            <button tuiButton appearance="flat" size="m" type="button" id="account-details-image-remove" [disabled]="busy() || imageLoading()" (click)="removeImageDraft()">
+              <span class="icon icon-trash-2" aria-hidden="true"></span>
+              {{ t('accounts.removeImage') }}
+            </button>
+          }
         }
       </div>
 
       <ng-container dialog-actions>
-        <button tuiButton appearance="secondary" size="m" type="button" id="account-details-image-cancel" [disabled]="busy()" (click)="closeImage()">
-          {{ t('accounts.cancel') }}
-        </button>
+        @if (cropSource()) {
+          <button tuiButton appearance="secondary" size="m" type="button" id="account-details-crop-discard" [disabled]="cropping()" (click)="discardCrop()">
+            {{ t('accounts.discardCrop') }}
+          </button>
 
-        <button tuiButton appearance="primary" size="m" type="button" id="account-details-image-save" [disabled]="busy() || !imageDirty()" (click)="saveImage()">
-          {{ t('accounts.save') }}
-        </button>
+          <button tuiButton appearance="primary" size="m" type="button" id="account-details-crop-apply" [disabled]="cropping()" (click)="applyCrop()">
+            {{ t('accounts.applyCrop') }}
+          </button>
+        } @else {
+          <button tuiButton appearance="secondary" size="m" type="button" id="account-details-image-cancel" [disabled]="busy()" (click)="closeImage()">
+            {{ t('accounts.cancel') }}
+          </button>
+
+          <button tuiButton appearance="primary" size="m" type="button" id="account-details-image-save" [disabled]="busy() || imageLoading() || !imageDirty()" (click)="saveImage()">
+            {{ t('accounts.save') }}
+          </button>
+        }
       </ng-container>
     </app-modal-dialog>
 

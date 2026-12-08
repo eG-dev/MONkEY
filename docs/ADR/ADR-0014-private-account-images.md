@@ -1,7 +1,7 @@
 # ADR-0014 Private Account Images
 
 _Creation date_: 2026-10-10
-_Updated_: 2026-12-06
+_Updated_: 2026-12-08
 
 ## Context
 
@@ -26,9 +26,11 @@ and the filesystem cannot share a transaction.
 - Accept PNG, JPEG, and WebP up to 20 MiB, 16,384 pixels on either axis and
   64 megapixels, so unmodified phone photos work. Reject oversized, malformed,
   unsupported, and animated content. Declared content type must match decoded
-  format. The backend applies EXIF orientation and scales larger images down
-  to at most 512 pixels on the longest side, preserving aspect ratio. No
-  cropping is included.
+  format. The browser checks the selected source and lets Managers select a square
+  crop, uploading it as PNG; the original is not sent to the backend. The backend
+  validates the actual uploaded content, applies EXIF orientation and scales
+  larger images down to at most 512 pixels on the longest side, preserving aspect
+  ratio. It does not crop, and direct uploads retain the same validation.
 - Use MIT-licensed SkiaSharp with its Linux NoDependencies native assets.
   Decode with bounded pixels, reduced-size decoding where supported, and encode fresh PNGs without source metadata.
 - Create immutable PNG files using generated keys, finish and flush the file
@@ -55,3 +57,4 @@ and the filesystem cannot share a transaction.
 
 - 2026-10-30: Aligned image reads with assigned-active-account Member access and Manager retired-account access; backend checks apply to direct URLs and SSR without changing image storage or cleanup rules.
 - 2026-12-06: Raised the upload limit for phone photos and moved resizing to the backend; stored images remain metadata-free PNGs of at most 512 pixels.
+- 2026-12-08: Added browser-side crop selection so Managers can choose the visible image area while keeping backend upload validation and storage unchanged.
