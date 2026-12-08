@@ -257,6 +257,8 @@ Current account-details checks in integrated Chromium:
 | Scope | Checks | Result |
 | --- | --- | --- |
 | Standalone and integrated | Manager/Member, English/German, light/dark at 1440px/360px: Balance amount below label, left-aligned, without horizontal overflow. Integrated checks navigated Overview → Emma. | Pass; 16 combinations per scope. |
+| Standalone | Manager, English/light at 1440px: image selection, keyboard positioning/zoom, discard, apply/save and failed-save retry. German/dark presentation at 1440px; English/light at 360px. | Pass; no browser errors. |
+| Integrated | Navigate Overview → Emma: Manager crop keyboard positioning and apply/save at 1440px; Member read-only image state at 1440px/360px. | Pass; no browser errors. |
 | Standalone and integrated | Members access explanation in English/German and light/dark at 1440px/360px; placement, wrapping and complete-stage badge. Standalone also checked loading/error, Member visibility, switch saving and note highlighting. | Pass. |
 | Standalone | Manager/Member, English/German, light/dark at 1440px/360px: Overview pane widths and Balance note; left-aligned filter and single-column amount-first Booking rows without overflow. Keyboard filtering, pagination reset and empty allowance state. English/German, light/dark, desktop/phone: comment above dimmed metadata, including rows without comments. | Pass. |
 | Standalone | Manager assignment/removal, inactive and duplicate names, loading, errors, retry, retired read-only, keyboard focus and Members note highlighting; German/dark phone list. | Pass; failed saves left the switch unchanged. |

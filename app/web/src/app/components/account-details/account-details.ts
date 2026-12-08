@@ -20,8 +20,11 @@ import { ModalDialog } from '../modal-dialog/modal-dialog';
 import { AccountAvatar } from '../account-avatar/account-avatar';
 import { AccountCreditRuns } from '../account-credit-runs/account-credit-runs';
 import { AccountMembers } from '../account-members/account-members';
+import { isSupportedStillImage } from './image-source';
 
 type DetailsTab = 'overview' | 'bookings' | 'members';
+
+const cropStageSize = 260;
 
 @Component({
   selector: 'app-account-details',
@@ -51,6 +54,8 @@ export class AccountDetails {
   private readonly router = inject(Router);
   private readonly parameters = toSignal(this.route.paramMap);
   private readonly tabButtons = viewChildren<ElementRef<HTMLButtonElement>>('tabButton');
+  @ViewChild('cropStage') private cropStage?: ElementRef<HTMLElement>;
+  @ViewChild('imageUpload') private imageUpload?: ElementRef<HTMLInputElement>;
 
   protected readonly account = signal<SharedAccount | null>(null);
   protected readonly loading = signal(false);
@@ -70,8 +75,20 @@ export class AccountDetails {
   protected readonly imageError = signal('');
   protected readonly imagePreview = signal<string | null>(null);
   protected readonly imageDirty = signal(false);
+  protected readonly imageLoading = signal(false);
+  protected readonly cropSource = signal<string | null>(null);
+  protected readonly cropWidth = signal(0);
+  protected readonly cropHeight = signal(0);
+  protected readonly cropZoom = signal(1);
+  protected readonly cropX = signal(0);
+  protected readonly cropY = signal(0);
+  protected readonly cropping = signal(false);
+  protected readonly cropStageSize = cropStageSize;
+  protected readonly cropScale = computed(() => cropStageSize / Math.min(this.cropWidth(), this.cropHeight()) * this.cropZoom());
   private imageFile: File | null = null;
   private imageObjectUrl = '';
+  private cropBitmap: ImageBitmap | null = null;
+  private cropDrag: { id: number; x: number; y: number; startX: number; startY: number; width: number } | null = null;
   private imageSelection = 0;
   protected name = '';
   protected readonly source = signal<'deposit' | 'withdrawal'>('deposit');
@@ -110,7 +127,11 @@ export class AccountDetails {
   private historyRevision = 0;
 
   constructor() {
-    inject(DestroyRef).onDestroy(() => this.releaseImagePreview());
+    inject(DestroyRef).onDestroy(() => {
+      this.imageSelection++;
+      this.releaseCrop();
+      this.releaseImagePreview();
+    });
     const id = this.route.snapshot.paramMap.get('id') ?? '';
     const initial = this.service.consume(`/accounts/${id}`);
 
@@ -251,6 +272,7 @@ export class AccountDetails {
     }
 
     this.releaseImagePreview();
+    this.releaseCrop();
     this.imageFile = null;
     this.imagePreview.set(account.imageUrl);
     this.imageDirty.set(false);
@@ -261,6 +283,9 @@ export class AccountDetails {
   protected closeImage(): void {
     this.imageSelection++;
     this.imageDialog.set(false);
+    this.imageLoading.set(false);
+    this.cropping.set(false);
+    this.releaseCrop();
     this.releaseImagePreview();
   }
 
@@ -286,28 +311,210 @@ export class AccountDetails {
       return;
     }
 
+    this.imageLoading.set(true);
+
     try {
-      const bitmap = await createImageBitmap(file);
-      const valid = bitmap.width <= 16384 && bitmap.height <= 16384 && bitmap.width * bitmap.height <= 64_000_000;
-      bitmap.close();
+      if (!await isSupportedStillImage(file)) {
+        if (selection === this.imageSelection && this.imageDialog()) {
+          this.imageError.set('accounts.errors.invalid_image');
+        }
+        return;
+      }
 
       if (selection !== this.imageSelection || !this.imageDialog()) {
         return;
       }
 
+      const bitmap = await createImageBitmap(file);
+      const valid = bitmap.width <= 16384 && bitmap.height <= 16384 && bitmap.width * bitmap.height <= 64_000_000;
+
+      if (selection !== this.imageSelection || !this.imageDialog()) {
+        bitmap.close();
+        return;
+      }
+
       if (!valid) {
+        bitmap.close();
         this.imageError.set('accounts.errors.image_dimensions');
         return;
       }
 
+      this.releaseCrop();
+      this.cropBitmap = bitmap;
+      this.cropWidth.set(bitmap.width);
+      this.cropHeight.set(bitmap.height);
+      this.cropZoom.set(1);
+      this.cropX.set((cropStageSize - bitmap.width * this.cropScale()) / 2);
+      this.cropY.set((cropStageSize - bitmap.height * this.cropScale()) / 2);
+      this.cropSource.set(URL.createObjectURL(file));
+      requestAnimationFrame(() => this.cropStage?.nativeElement.focus());
+    } catch {
+      if (selection === this.imageSelection && this.imageDialog()) {
+        this.releaseCrop();
+        this.imageError.set('accounts.errors.invalid_image');
+      }
+    } finally {
+      if (selection === this.imageSelection) {
+        this.imageLoading.set(false);
+      }
+    }
+  }
+
+  protected changeCropZoom(value: number): void {
+    const previousScale = this.cropScale();
+    const centerX = (cropStageSize / 2 - this.cropX()) / previousScale;
+    const centerY = (cropStageSize / 2 - this.cropY()) / previousScale;
+
+    this.cropZoom.set(Math.max(1, Math.min(4, value)));
+    this.moveCrop(cropStageSize / 2 - centerX * this.cropScale(), cropStageSize / 2 - centerY * this.cropScale());
+  }
+
+  protected startCropDrag(event: PointerEvent): void {
+    const stage = event.currentTarget as HTMLElement;
+
+    if (this.cropping() || !event.isPrimary || event.button !== 0) {
+      return;
+    }
+
+    this.cropDrag = {
+      id: event.pointerId,
+      x: event.clientX,
+      y: event.clientY,
+      startX: this.cropX(),
+      startY: this.cropY(),
+      width: stage.getBoundingClientRect().width,
+    };
+    stage.setPointerCapture(event.pointerId);
+    stage.focus();
+  }
+
+  protected moveCropDrag(event: PointerEvent): void {
+    const drag = this.cropDrag;
+
+    if (drag && drag.id === event.pointerId && drag.width > 0) {
+      const ratio = cropStageSize / drag.width;
+      this.moveCrop(drag.startX + (event.clientX - drag.x) * ratio, drag.startY + (event.clientY - drag.y) * ratio);
+    }
+  }
+
+  protected endCropDrag(event: PointerEvent): void {
+    if (this.cropDrag?.id === event.pointerId) {
+      this.cropDrag = null;
+    }
+  }
+
+  protected cropKey(event: KeyboardEvent): void {
+    if (this.cropping()) {
+      return;
+    }
+
+    const step = event.shiftKey ? 40 : 10;
+
+    switch (event.key) {
+      case 'ArrowLeft':
+        this.moveCrop(this.cropX() + step, this.cropY());
+        break;
+      case 'ArrowRight':
+        this.moveCrop(this.cropX() - step, this.cropY());
+        break;
+      case 'ArrowUp':
+        this.moveCrop(this.cropX(), this.cropY() + step);
+        break;
+      case 'ArrowDown':
+        this.moveCrop(this.cropX(), this.cropY() - step);
+        break;
+      case '+':
+      case '=':
+        this.changeCropZoom(this.cropZoom() + 0.1);
+        break;
+      case '-':
+        this.changeCropZoom(this.cropZoom() - 0.1);
+        break;
+      default:
+        return;
+    }
+
+    event.preventDefault();
+  }
+
+  protected discardCrop(): void {
+    this.imageSelection++;
+    this.releaseCrop();
+    this.imageError.set('');
+    requestAnimationFrame(() => this.imageUpload?.nativeElement.focus());
+  }
+
+  protected async applyCrop(): Promise<void> {
+    const bitmap = this.cropBitmap;
+
+    if (!bitmap || this.cropping()) {
+      return;
+    }
+
+    const selection = this.imageSelection;
+    this.cropping.set(true);
+    this.imageError.set('');
+
+    try {
+      const canvas = document.createElement('canvas');
+      const sourceSize = cropStageSize / this.cropScale();
+      const size = Math.max(1, Math.min(512, Math.round(sourceSize)));
+      const context = canvas.getContext('2d');
+
+      if (!context) {
+        throw new Error('Canvas is unavailable');
+      }
+
+      canvas.width = size;
+      canvas.height = size;
+      context.drawImage(bitmap, -this.cropX() / this.cropScale(), -this.cropY() / this.cropScale(), sourceSize, sourceSize, 0, 0, size, size);
+      const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
+
+      if (selection !== this.imageSelection || !this.imageDialog()) {
+        return;
+      }
+
+      if (!blob) {
+        throw new Error('Image encoding failed');
+      }
+
+      const file = new File([blob], 'account-image.png', { type: 'image/png' });
+      const url = URL.createObjectURL(blob);
+
       this.releaseImagePreview();
-      this.imageObjectUrl = URL.createObjectURL(file);
       this.imageFile = file;
+      this.imageObjectUrl = url;
       this.imagePreview.set(this.imageObjectUrl);
       this.imageDirty.set(true);
+      this.releaseCrop();
+      requestAnimationFrame(() => this.imageUpload?.nativeElement.focus());
     } catch {
-      this.imageError.set('accounts.errors.invalid_image');
+      if (selection === this.imageSelection && this.imageDialog()) {
+        this.imageError.set('accounts.errors.image_processing_failed');
+      }
+    } finally {
+      if (selection === this.imageSelection) {
+        this.cropping.set(false);
+      }
     }
+  }
+
+  private moveCrop(x: number, y: number): void {
+    this.cropX.set(Math.min(0, Math.max(cropStageSize - this.cropWidth() * this.cropScale(), x)));
+    this.cropY.set(Math.min(0, Math.max(cropStageSize - this.cropHeight() * this.cropScale(), y)));
+  }
+
+  private releaseCrop(): void {
+    const source = this.cropSource();
+
+    if (source) {
+      URL.revokeObjectURL(source);
+      this.cropSource.set(null);
+    }
+
+    this.cropBitmap?.close();
+    this.cropBitmap = null;
+    this.cropDrag = null;
   }
 
   protected removeImageDraft(): void {
@@ -322,7 +529,10 @@ export class AccountDetails {
   protected async saveImage(): Promise<void> {
     const account = this.account();
 
-    if (!account || account.purgeAtUtc || !this.imageDirty() || this.busy() || !this.interactive() || !this.auth.isManager()) {
+    if (
+      !account || account.purgeAtUtc || !this.imageDirty() || this.imageLoading() || this.cropSource() ||
+      this.busy() || !this.interactive() || !this.auth.isManager()
+    ) {
       return;
     }
 
