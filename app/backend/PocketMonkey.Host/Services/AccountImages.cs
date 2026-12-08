@@ -251,8 +251,7 @@ public sealed class AccountImages
     private static SKData? Normalize(SKCodec codec)
     {
         var source = codec.Info;
-        var decodeScale = Math.Min(1f, (float)StoredDimension / Math.Max(source.Width, source.Height));
-        var decodeSize = codec.GetScaledDimensions(decodeScale);
+        var decodeSize = ScaledDecodeSize(codec);
         var decodeInfo = new SKImageInfo(Math.Max(1, decodeSize.Width), Math.Max(1, decodeSize.Height), SKColorType.Bgra8888, SKAlphaType.Premul);
         using var bitmap = new SKBitmap(decodeInfo);
 
@@ -281,6 +280,31 @@ public sealed class AccountImages
         using var oriented = SKImage.FromBitmap(target);
 
         return oriented.Encode(SKEncodedImageFormat.Png, 100);
+    }
+
+    // Codecs may round the requested scale down, so pick the smallest supported size that still covers StoredDimension.
+    private static SKSizeI ScaledDecodeSize(SKCodec codec)
+    {
+        var source = codec.Info;
+
+        if (Math.Max(source.Width, source.Height) <= StoredDimension)
+        {
+            return new SKSizeI(source.Width, source.Height);
+        }
+
+        var scale = (float)StoredDimension / Math.Max(source.Width, source.Height);
+
+        for (var candidate = scale; candidate < 1f; candidate *= 1.25f)
+        {
+            var size = codec.GetScaledDimensions(candidate);
+
+            if (Math.Max(size.Width, size.Height) >= StoredDimension)
+            {
+                return size;
+            }
+        }
+
+        return new SKSizeI(source.Width, source.Height);
     }
 
     // Maps source pixel (x, y) of a w x h image to its upright position.
