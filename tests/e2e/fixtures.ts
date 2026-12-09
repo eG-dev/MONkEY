@@ -29,6 +29,7 @@ export function startContainer(
   container: string,
   volume: string,
   currency = "EUR",
+  retentionMonths?: number,
 ): string {
   docker(
     "run",
@@ -45,6 +46,9 @@ export function startContainer(
     "MONKEY_DEFAULT_LOCALE=en-US",
     "--env",
     `MONKEY_CURRENCY=${currency}`,
+    ...(retentionMonths === undefined
+      ? []
+      : ["--env", `MONKEY_TRANSACTION_RETENTION_MONTHS=${retentionMonths}`]),
     "--mount",
     `type=volume,source=${volume},target=/data`,
     image,
@@ -263,6 +267,7 @@ export async function secureOrigin(instance: Instance) {
           },
           (result) => {
             response.writeHead(result.statusCode ?? 502, result.headers);
+            result.on("error", (error) => response.destroy(error));
             result.pipe(response);
           },
         );
@@ -285,10 +290,12 @@ export async function secureOrigin(instance: Instance) {
             error.message,
           );
 
-          if (!response.headersSent) {
-            response.writeHead(502);
+          if (response.headersSent) {
+            response.destroy(error);
+            return;
           }
 
+          response.writeHead(502);
           response.end();
         });
 
@@ -319,15 +326,17 @@ export async function secureOrigin(instance: Instance) {
 export const test = base.extend<{
   instance: Instance;
   currency: "EUR" | "USD";
+  retentionMonths: number | undefined;
 }>({
   currency: ["EUR", { option: true }],
-  instance: async ({ currency }, use, testInfo) => {
+  retentionMonths: [undefined, { option: true }],
+  instance: async ({ currency, retentionMonths }, use, testInfo) => {
     const name = `monkey-e2e-${randomUUID()}`;
     const volume = `${name}-data`;
     docker("volume", "create", volume);
     let closeProxy: (() => Promise<void>) | undefined;
     try {
-      const origin = startContainer(name, volume, currency);
+      const origin = startContainer(name, volume, currency, retentionMonths);
       await waitReady(origin);
       const instance = { origin, container: name, volume };
 

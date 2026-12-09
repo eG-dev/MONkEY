@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 import { test, expect, bootstrapManager, containerOrigin, csrfWrite, docker, image, login, signIn, waitReady } from '../../fixtures';
 import { createAccount, createReader } from '../../helpers/ledger';
 
-test.use({ ignoreHTTPSErrors: true });
+test.use({ ignoreHTTPSErrors: true, retentionMonths: 24 });
 
 test('allowance-only history is snapshot-bounded and paginated across retained entries', async ({ page, request, instance }) => {
   const manager = bootstrapManager(instance);

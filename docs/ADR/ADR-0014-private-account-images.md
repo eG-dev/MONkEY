@@ -23,6 +23,9 @@ and the filesystem cannot share a transaction.
 - Enforce roles and antiforgery in the backend and use no-store responses.
   Never expose the image directory as static content or treat possession of an
   image URL/key as authorization. Previously delivered images cannot be recalled.
+- The Web-BFF may reject image requests exceeding its transport limit before
+  authentication or antiforgery checks; the backend still enforces all access
+  and image-validation rules on forwarded and direct requests.
 - The browser accepts PNG, JPEG, and WebP source images up to 20 MiB, 16,384
   pixels on either axis and 64 megapixels, so unmodified phone photos work.
   It rejects malformed and animated sources. Managers select a square crop,
@@ -64,5 +67,6 @@ and the filesystem cannot share a transaction.
 - 2026-10-30: Aligned image reads with assigned-active-account Member access and Manager retired-account access; backend checks apply to direct URLs and SSR without changing image storage or cleanup rules.
 - 2026-12-06: Raised the upload limit for phone photos and moved resizing to the backend; stored images remain metadata-free PNGs of at most 512 pixels.
 - 2026-12-08: Added browser-side crop selection so Managers can choose the visible image area while keeping backend upload validation and storage unchanged.
+- 2026-12-09: Permit a Web-BFF transport limit to reject oversized uploads before backend checks, avoiding truncated responses.
 - 2026-12-09: Limit backend uploads to browser-sized PNGs and replace SkiaSharp
   with PngSharp to reduce the image-processing footprint.
