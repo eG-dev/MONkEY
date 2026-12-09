@@ -52,9 +52,9 @@ a restart and deliberate review of existing schedules and periods.
 Never silently reinterpret recorded allowance periods or duplicate credits.
 
 Retention uses UTC calendar months, independently of `TZ`. Cleanup runs at startup
-and daily, preserving balances, openings, audit and durable financial safety
-records. Increasing retention cannot recover deleted transaction details. Set it
-to `0` before starting a restored database if automatic pruning must stay disabled.
+and daily, preserving balances, openings and durable financial safety records.
+Increasing retention cannot recover deleted transaction details. Set it to `0`
+before starting a restored database if automatic pruning must stay disabled.
 See the [retention decision](../../ADR/ADR-0012-manual-transactions-and-signed-balances.md).
 
 The default changed from 24 to 6 months. Before upgrading an installation without

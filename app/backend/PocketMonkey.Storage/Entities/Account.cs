@@ -10,6 +10,8 @@ public sealed class Account
 
     public long? BalanceMinorUnits { get; set; }
 
+    public bool HasManualTransactions { get; set; }
+
     public string? ImageKey { get; set; }
 
     public DateTimeOffset? RetiredAtUtc { get; set; }

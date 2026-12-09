@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using PocketMonkey.Host.Contracts.Users;
@@ -60,7 +59,6 @@ public static class UserEndpoints
 
         management.MapPost("", async Task<IResult> (
             CreateUserRequest request,
-            ClaimsPrincipal principal,
             UserAdministration administration,
             UserManager<ApplicationUser> users,
             CancellationToken cancellationToken) =>
@@ -68,7 +66,6 @@ public static class UserEndpoints
                 var temporaryPassword = TemporaryPassword.Generate();
                 var error = await administration.CreateAsync(
                     request with { Password = temporaryPassword },
-                    principal.FindFirstValue(ClaimTypes.NameIdentifier)!,
                     false,
                     cancellationToken);
 
@@ -89,14 +86,12 @@ public static class UserEndpoints
         management.MapPut("/{id}", async Task<IResult> (
             string id,
             UpdateUserRequest request,
-            ClaimsPrincipal principal,
             UserAdministration administration,
             CancellationToken cancellationToken) =>
             {
                 var error = await administration.UpdateAsync(
                     id,
                     request,
-                    principal.FindFirstValue(ClaimTypes.NameIdentifier)!,
                     cancellationToken);
 
                 return error is null
@@ -106,7 +101,6 @@ public static class UserEndpoints
 
         management.MapPost("/{id}/password", async Task<IResult> (
             string id,
-            ClaimsPrincipal principal,
             UserAdministration administration,
             CancellationToken cancellationToken) =>
             {
@@ -114,7 +108,6 @@ public static class UserEndpoints
                 var error = await administration.ResetAsync(
                     id,
                     temporaryPassword,
-                    principal.FindFirstValue(ClaimTypes.NameIdentifier)!,
                     false,
                     cancellationToken);
 

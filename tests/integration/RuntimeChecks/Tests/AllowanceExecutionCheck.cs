@@ -30,7 +30,7 @@ internal static class AllowanceExecutionCheck
 
         if (mode == "remove-failure")
         {
-            await database.Database.ExecuteSqlRawAsync("DROP TRIGGER FailExecutionAudit;");
+            await database.Database.ExecuteSqlRawAsync("DROP TRIGGER FailAllowanceLedgerInsert;");
         }
         else
         {
@@ -75,7 +75,7 @@ internal static class AllowanceExecutionCheck
                     await database.SaveChangesAsync();
                 }
 
-                await database.Database.ExecuteSqlRawAsync("CREATE TRIGGER FailExecutionAudit BEFORE INSERT ON AuditEvents WHEN NEW.Action = 'allowance_posted' BEGIN SELECT RAISE(ABORT, 'fixture audit failure'); END;");
+                await database.Database.ExecuteSqlRawAsync("CREATE TRIGGER FailAllowanceLedgerInsert BEFORE INSERT ON LedgerEntries WHEN NEW.Source = 'allowance' BEGIN SELECT RAISE(ABORT, 'fixture failure'); END;");
             }
         }
 
@@ -157,7 +157,7 @@ internal static class AllowanceExecutionCheck
                 Require(entries.All(entry => entry.ActorId == "system:monthly-allowance") &&
                     await database.Accounts.Select(account => account.BalanceMinorUnits).SingleAsync() == 1325,
                     "System provenance or catch-up balance was incorrect.");
-                await database.Database.ExecuteSqlRawAsync("CREATE TRIGGER FailExecutionAudit BEFORE INSERT ON AuditEvents WHEN NEW.Action = 'allowance_posted' BEGIN SELECT RAISE(ABORT, 'audit failure'); END;");
+                await database.Database.ExecuteSqlRawAsync("CREATE TRIGGER FailAllowanceLedgerInsert BEFORE INSERT ON LedgerEntries WHEN NEW.Source = 'allowance' BEGIN SELECT RAISE(ABORT, 'ledger failure'); END;");
             }
 
             clock.Now = DateTimeOffset.Parse("2027-01-31T23:00:00Z");
@@ -173,8 +173,8 @@ internal static class AllowanceExecutionCheck
                     status.OutstandingExecution.Amount == "4.00", "Allowance read did not report historical execution and failure state.");
                 Require(await database.LedgerEntries.CountAsync() == 3 &&
                     await database.Accounts.Select(account => account.BalanceMinorUnits).SingleAsync() == 1325,
-                    "Audit failure left partial financial writes.");
-                await database.Database.ExecuteSqlRawAsync("DROP TRIGGER FailExecutionAudit;");
+                    "Ledger insert failure left partial financial writes.");
+                await database.Database.ExecuteSqlRawAsync("DROP TRIGGER FailAllowanceLedgerInsert;");
             }
 
             await Task.WhenAll(Task.Run(() => ScanAsync()), Task.Run(() => ScanAsync()));
@@ -210,12 +210,11 @@ internal static class AllowanceExecutionCheck
             {
                 var entries = await database.LedgerEntries.Where(entry => entry.Source == LedgerEntrySource.Allowance).ToListAsync();
                 Require(entries.Count == 5 && entries.Select(entry => entry.AllowanceMonth).Distinct().Count() == 5 &&
-                    entries.Single(entry => entry.AllowanceMonth == 202702).OccurredAtUtc == DateTimeOffset.Parse("2027-01-31T23:00:00Z") &&
-                    await database.AuditEvents.CountAsync(audit => audit.Action == "allowance_posted") == 5,
+                    entries.Single(entry => entry.AllowanceMonth == 202702).OccurredAtUtc == DateTimeOffset.Parse("2027-01-31T23:00:00Z"),
                     "DST/year/currency/timezone changes replayed or rewrote history.");
 
                 var created = await new AccountAdministration(database, settings)
-                    .CreateAsync(new CreateAccountRequest { Name = "Overflow" }, "manager", default);
+                    .CreateAsync(new CreateAccountRequest { Name = "Overflow" }, default);
                 var overflowId = created.Account!.Id;
                 await new LedgerAdministration(database, settings).PostOpeningAsync(overflowId,
                     new OpeningBalanceRequest { Amount = "92233720368547758.07", IdempotencyKey = Guid.NewGuid().ToString() }, "manager", default);
@@ -282,8 +281,8 @@ internal static class AllowanceExecutionCheck
                     .SequenceEqual(["2027-04", "2027-03", "2027-02"]),
                     "Recent runs were not retained independently of ledger details.");
 
-                var created = await new AccountAdministration(database, settings)
-                    .CreateAsync(new CreateAccountRequest { Name = "Recent executions" }, "manager", default);
+                var created =                 await new AccountAdministration(database, settings)
+                    .CreateAsync(new CreateAccountRequest { Name = "Recent executions" }, default);
                 var recentAccountId = created.Account!.Id;
                 var revision = new AllowanceRevision
                 {

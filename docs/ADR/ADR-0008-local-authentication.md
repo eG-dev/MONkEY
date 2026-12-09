@@ -23,7 +23,7 @@ until setup is complete.
 - Validate antiforgery tokens on unsafe requests, including login and logout. SameSite alone is not CSRF protection.
 - Revalidate account status and security stamps on every authenticated request. Password resets, disablement, and role changes revoke existing sessions on the next request. Persist Data Protection keys so valid sessions survive container restart.
 - Permit first-Manager creation through the web or a host-operated command only while no users exist, with an atomic backend check and creation. Protect web setup with antiforgery validation and rate limiting. Do not seed default passwords or offer general public registration.
-- Recover existing Managers only through host-operated commands; expose no network recovery bypass. Audit bootstrap and recovery without credentials.
+- Recover existing Managers only through host-operated commands; expose no network recovery bypass. Use operational failure logging for bootstrap and recovery without credentials or private payloads.
 - Require temporary passwords to be changed before ordinary application access. Protect the last active manager with transactional checks.
 - Limit passwords to 12–32 UTF-16 code units, with uppercase and lowercase letters and a digit; verify the entire password without silent truncation. This product limit is a usability choice, not a stronger-authentication mechanism.
 - Apply login throttling, temporary lockout, and generic authentication errors. Start with passwords only; defer MFA, passkeys and OIDC for separate evaluation.
@@ -33,5 +33,6 @@ preserves the [application boundaries](ADR-0002-application-boundaries.md).
 
 ## Change History
 
+- 2026-12-09: Removed persisted audit-event requirements for bootstrap and recovery; operational failure logging remains and must exclude credentials and private payloads.
 - 2026-11-28: Permit one-time first-visitor web bootstrap to simplify onboarding; operators must restrict access to uninitialized instances.
 - 2026-11-28: Set a 32-unit password maximum as a practical product choice; stronger authentication options remain separate.

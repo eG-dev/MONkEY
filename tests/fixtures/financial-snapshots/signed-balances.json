@@ -1,5 +1,5 @@
 {
-  "formatVersion": 2,
+  "formatVersion": 3,
   "snapshotId": "90000000-0000-0000-0000-000000000002",
   "capturedAtUtc": "2026-06-15T12:00:00.0000000Z",
   "applicationVersion": "fixture",
@@ -12,6 +12,7 @@
       "name": "Positive",
       "normalizedName": "POSITIVE",
       "balance": "12.50",
+      "hasManualTransactions": true,
       "retiredAtUtc": null
     },
     {
@@ -19,6 +20,7 @@
       "name": "Negative",
       "normalizedName": "NEGATIVE",
       "balance": "-5.00",
+      "hasManualTransactions": false,
       "retiredAtUtc": null
     },
     {
@@ -26,6 +28,7 @@
       "name": "Zero",
       "normalizedName": "ZERO",
       "balance": "0.00",
+      "hasManualTransactions": false,
       "retiredAtUtc": null
     }
   ],
@@ -96,7 +99,6 @@
       "allowanceMonth": null
     }
   ],
-  "auditEvents": [],
   "allowanceRevisions": [],
   "allowanceExecutions": [],
   "retiredLedgerKeys": [],

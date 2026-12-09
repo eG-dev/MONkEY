@@ -101,13 +101,6 @@ public sealed class TransactionRetention
             }));
             database.LedgerEntries.RemoveRange(candidates);
             maintenance.RetentionRevision = checked(maintenance.RetentionRevision + 1);
-            database.AuditEvents.Add(new AuditEvent
-            {
-                ActorId = "system:transaction-retention",
-                SubjectId = "ledger",
-                Action = "transaction_history_pruned",
-                OccurredAtUtc = now
-            });
 
             await database.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);

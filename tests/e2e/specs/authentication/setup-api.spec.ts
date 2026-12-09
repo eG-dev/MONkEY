@@ -54,8 +54,8 @@ test('parallel setup requests create only one Manager @api', async ({ request, i
   expect(statuses.every((status) => status === 201 || status === 409 || status === 503)).toBe(true);
   expect(await (await request.get('/api/setup')).json()).toEqual({ setupAvailable: false });
   const counts = docker('exec', instance.container, 'python3', '-c',
-    "import sqlite3,json; d=sqlite3.connect('/data/monkey.db'); print(json.dumps([d.execute('select count(*) from AspNetUsers').fetchone()[0], d.execute('select count(*) from AspNetUserRoles').fetchone()[0], d.execute(\"select count(*) from AuditEvents where Action='manager_bootstrapped'\").fetchone()[0]]))");
-  expect(JSON.parse(counts)).toEqual([1, 1, 1]);
+    "import sqlite3,json; d=sqlite3.connect('/data/monkey.db'); print(json.dumps([d.execute('select count(*) from AspNetUsers').fetchone()[0], d.execute('select count(*) from AspNetUserRoles').fetchone()[0], d.execute(\"select count(*) from sqlite_master where type='table' and name='AuditEvents'\").fetchone()[0]]))");
+  expect(JSON.parse(counts)).toEqual([1, 1, 0]);
 });
 
 test('web and host bootstrap cannot both create a Manager @api', async ({ request, instance }) => {
@@ -81,8 +81,8 @@ test('web and host bootstrap cannot both create a Manager @api', async ({ reques
   expect((response.status() === 201 && exitCode === 1) || (response.status() === 409 && exitCode === 0)).toBe(true);
   expect(output).not.toContain(host.password);
   const counts = docker('exec', instance.container, 'python3', '-c',
-    "import sqlite3,json; d=sqlite3.connect('/data/monkey.db'); print(json.dumps([d.execute('select count(*) from AspNetUsers').fetchone()[0], d.execute('select count(*) from AspNetUserRoles').fetchone()[0], d.execute(\"select count(*) from AuditEvents where Action='manager_bootstrapped'\").fetchone()[0]]))");
-  expect(JSON.parse(counts)).toEqual([1, 1, 1]);
+    "import sqlite3,json; d=sqlite3.connect('/data/monkey.db'); print(json.dumps([d.execute('select count(*) from AspNetUsers').fetchone()[0], d.execute('select count(*) from AspNetUserRoles').fetchone()[0], d.execute(\"select count(*) from sqlite_master where type='table' and name='AuditEvents'\").fetchone()[0]]))");
+  expect(JSON.parse(counts)).toEqual([1, 1, 0]);
 });
 
 test('setup has its own instance-wide rate limit @api', async ({ request }) => {

@@ -142,7 +142,6 @@ public static class AuthenticationEndpoints
         ClaimsPrincipal principal,
         UserManager<ApplicationUser> users,
         SignInManager<ApplicationUser> signin,
-        UserAdministration administration,
         PocketMonkeyDbContext database,
         CancellationToken cancellationToken)
     {
@@ -167,8 +166,6 @@ public static class AuthenticationEndpoints
             return EndpointErrors.ToResult(UserAdministrationError.InvalidUser);
         }
 
-        administration.AddAudit(user.Id, user.Id, "password_changed");
-        await database.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
 
         await signin.SignOutAsync();

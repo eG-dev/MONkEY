@@ -1,6 +1,7 @@
 # ADR-0010 Ledger and Money
 
 _Creation date_: 2026-10-08
+_Updated_: 2026-12-09
 
 ## Context
 
@@ -25,10 +26,14 @@ restriction is retained here as decision history, not current validation policy.
 - Exchange monetary values as decimal strings, not JSON numbers. Return canonical two-decimal strings. Reject input with more than two decimal places rather than silently rounding; never calculate money with binary floating-point.
 - New accounts, including accounts without ledger history, are uninitialized until a Manager explicitly posts one opening entry. Zero is a valid explicit opening amount, not an implicit default balance.
 - An account can have exactly one opening entry. Do not edit it, post a second opening entry, or expose an editable balance. Corrections require a separately agreed append-only posting policy.
-- Commit the ledger entry, stored balance, and audit event atomically. Record immutable account/actor IDs, the actor display snapshot, UTC posting time, source, and an optional comment.
+- Commit the ledger entry and stored balance atomically. Record immutable account/actor IDs, the actor display snapshot, UTC posting time, source, and an optional comment on the ledger entry.
 - Enforce unique idempotency keys in persistence. A retry of the same authorized request returns the original entry without additional effects; reusing a key with a different account, actor, amount, or comment is a conflict. Concurrent initialization must not duplicate entries.
 - Managers post opening entries; ready authenticated Managers and Members read exact balances and opening provenance. Backend authorization and antiforgery remain authoritative.
 
 Related: [application boundaries](ADR-0002-application-boundaries.md),
 [shared accounts](ADR-0009-shared-accounts.md), and
 [language/timezone separation](ADR-0004-language-and-timezone.md).
+
+## Change History
+
+- 2026-12-09: Removed separate audit-event persistence; ledger attribution, exact money, atomic posting and idempotency remain part of the financial record.

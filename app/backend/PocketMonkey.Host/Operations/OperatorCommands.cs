@@ -57,7 +57,6 @@ public static class OperatorCommands
                     Password = password,
                     Role = UserRole.Manager
                 },
-                "host-operator",
                 true,
                 cancellationToken);
         }
@@ -67,7 +66,7 @@ public static class OperatorCommands
 
             error = user is null
                 ? UserAdministrationError.NotFound
-                : await administration.ResetAsync(user.Id, password, "host-operator", true, cancellationToken);
+                : await administration.ResetAsync(user.Id, password, true, cancellationToken);
         }
 
         if (error is null)

@@ -28,8 +28,6 @@ public sealed class FinancialSnapshotService
         var accounts = await database.Accounts.AsNoTracking().ToArrayAsync(cancellationToken);
         var entries = await database.LedgerEntries.AsNoTracking().ToArrayAsync(cancellationToken);
 
-        var audits = await database.AuditEvents.AsNoTracking().ToArrayAsync(cancellationToken);
-
         var revisions = await database.AllowanceRevisions.AsNoTracking().ToArrayAsync(cancellationToken);
         var executions = await database.AllowanceExecutions.AsNoTracking().ToArrayAsync(cancellationToken);
 
@@ -55,6 +53,7 @@ public sealed class FinancialSnapshotService
                 Name = account.Name,
                 NormalizedName = account.NormalizedName,
                 Balance = account.BalanceMinorUnits is { } balance ? FinancialSnapshotJson.Money(balance) : null,
+                HasManualTransactions = account.HasManualTransactions,
                 RetiredAtUtc = account.RetiredAtUtc
             }).ToArray(),
 
@@ -73,15 +72,6 @@ public sealed class FinancialSnapshotService
                 Source = entry.Source.ToString().ToLowerInvariant(),
                 Comment = entry.Comment,
                 AllowanceMonth = entry.AllowanceMonth
-            }).ToArray(),
-
-            AuditEvents = audits.Select(audit => new SnapshotAuditEvent
-            {
-                Id = audit.Id,
-                OccurredAtUtc = audit.OccurredAtUtc,
-                ActorId = audit.ActorId,
-                SubjectId = audit.SubjectId,
-                Action = audit.Action
             }).ToArray(),
 
             AllowanceRevisions = revisions.Select(revision => new SnapshotAllowanceRevision
@@ -146,8 +136,7 @@ public sealed class FinancialSnapshotService
         if (await database.Accounts.AnyAsync(cancellationToken) || await database.LedgerEntries.AnyAsync(cancellationToken)
             || await database.AllowanceRevisions.AnyAsync(cancellationToken) || await database.AllowanceExecutions.AnyAsync(cancellationToken)
             || await database.RetiredLedgerKeys.AnyAsync(cancellationToken)
-            || state is not null && (state.LastAllocatedSequenceNumber != 0 || state.RetentionRevision != 0 || state.LastCompletedAtUtc is not null)
-            || await database.AuditEvents.AnyAsync(audit => !audit.Action.StartsWith("user_") && audit.Action != "manager_bootstrapped", cancellationToken))
+            || state is not null && (state.LastAllocatedSequenceNumber != 0 || state.RetentionRevision != 0 || state.LastCompletedAtUtc is not null))
         {
             throw new InvalidDataException("recovery_target_not_empty");
         }
@@ -158,6 +147,7 @@ public sealed class FinancialSnapshotService
             Name = account.Name,
             NormalizedName = account.NormalizedName,
             BalanceMinorUnits = account.Balance is null ? null : FinancialSnapshotJson.ParseMoney(account.Balance),
+            HasManualTransactions = account.HasManualTransactions,
             RetiredAtUtc = account.RetiredAtUtc
         }));
 
@@ -218,22 +208,6 @@ public sealed class FinancialSnapshotService
             AccountId = key.AccountId,
             RetiredAtUtc = key.RetiredAtUtc
         }));
-
-        database.AuditEvents.AddRange(snapshot.AuditEvents.Select(audit => new AuditEvent
-        {
-            OccurredAtUtc = audit.OccurredAtUtc,
-            ActorId = audit.ActorId,
-            SubjectId = audit.SubjectId,
-            Action = audit.Action
-        }));
-
-        database.AuditEvents.Add(new AuditEvent
-        {
-            OccurredAtUtc = clock.GetUtcNow(),
-            ActorId = "host-operator",
-            SubjectId = snapshot.SnapshotId,
-            Action = "financial_snapshot_imported"
-        });
 
         state ??= new LedgerMaintenanceState();
 

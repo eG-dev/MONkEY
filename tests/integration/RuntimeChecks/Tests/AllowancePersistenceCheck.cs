@@ -27,7 +27,7 @@ internal static class AllowancePersistenceCheck
                 database.Users.Add(new ApplicationUser { Id = "manager", UserName = "manager", DisplayName = "Manager" });
                 await database.SaveChangesAsync();
                 var accounts = new AccountAdministration(database, settings);
-                var account = await accounts.CreateAsync(new CreateAccountRequest { Name = "Allowance" }, "manager", default);
+                var account = await accounts.CreateAsync(new CreateAccountRequest { Name = "Allowance" }, default);
                 accountId = account.Account!.Id;
                 var allowance = new AllowanceAdministration(database, settings, clock);
                 var rejected = await allowance.SaveAsync(accountId, new AllowanceRequest { Enabled = true, Amount = "12.34" }, "manager", default);
@@ -61,7 +61,7 @@ internal static class AllowancePersistenceCheck
                     new AllowanceRequest { Enabled = true, Amount = "99", ExpectedRevisionId = firstRevision }, "manager", default);
                 Require(conflict.Error == "allowance_conflict", "Stale edit was not rejected.");
 
-                await database.Database.ExecuteSqlRawAsync("CREATE TRIGGER FailAllowanceAudit BEFORE INSERT ON AuditEvents WHEN NEW.Action = 'allowance_configured' BEGIN SELECT RAISE(ABORT, 'audit failure'); END;");
+                await database.Database.ExecuteSqlRawAsync("CREATE TRIGGER FailAllowanceRevision BEFORE INSERT ON AllowanceRevisions BEGIN SELECT RAISE(ABORT, 'revision failure'); END;");
                 var rejected = false;
 
                 try
@@ -76,15 +76,14 @@ internal static class AllowancePersistenceCheck
                     rejected = true;
                 }
 
-                Require(rejected, "Audit failure was not exercised.");
+                Require(rejected, "Allowance revision failure was not exercised.");
             }
 
             await using (var database = new PocketMonkeyDbContext(options))
             {
-                Require(await database.AllowanceRevisions.CountAsync() == 2 &&
-                    await database.AuditEvents.CountAsync(audit => audit.Action == "allowance_configured") == 2,
-                    "Audit rollback left a partial revision.");
-                await database.Database.ExecuteSqlRawAsync("DROP TRIGGER FailAllowanceAudit;");
+                Require(await database.AllowanceRevisions.CountAsync() == 2,
+                    "Revision rollback left a partial allowance configuration.");
+                await database.Database.ExecuteSqlRawAsync("DROP TRIGGER FailAllowanceRevision;");
                 var invalid = new AllowanceRevision
                 {
                     AccountId = accountId, PreviousRevisionId = "invalid", ActorId = "manager",

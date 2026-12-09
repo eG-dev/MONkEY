@@ -42,8 +42,7 @@ internal static class IdentityUpgradeCheck
                 .SingleAsync();
 
             if (demoTables != 0 || preserved.Id != accountId || preserved.BalanceMinorUnits != 1234 ||
-                await database.Users.AnyAsync() ||
-                await database.AuditEvents.AnyAsync())
+                await database.Users.AnyAsync())
             {
                 throw new InvalidOperationException("Demo removal did not preserve the application schema and account data.");
             }

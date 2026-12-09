@@ -25,7 +25,7 @@ public sealed class AccountImages
         this.logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
-    public async Task<string?> ReplaceAsync(string id, string actor, HttpRequest request, CancellationToken cancellationToken)
+    public async Task<string?> ReplaceAsync(string id, HttpRequest request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
         var account = await database.Accounts.SingleOrDefaultAsync(account => account.Id == id, cancellationToken);
@@ -158,7 +158,6 @@ public sealed class AccountImages
             }
 
             account.ImageKey = key;
-            AddAudit(id, actor, "account_image_replaced");
             await database.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
 
@@ -171,7 +170,7 @@ public sealed class AccountImages
         }
     }
 
-    public async Task<string?> RemoveAsync(string id, string actor, CancellationToken cancellationToken)
+    public async Task<string?> RemoveAsync(string id, CancellationToken cancellationToken)
     {
         await using var transaction = await database.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
         var account = await database.Accounts.SingleOrDefaultAsync(account => account.Id == id, cancellationToken);
@@ -192,7 +191,6 @@ public sealed class AccountImages
         }
 
         account.ImageKey = null;
-        AddAudit(id, actor, "account_image_removed");
         await database.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
 
@@ -321,12 +319,4 @@ public sealed class AccountImages
 
     private static bool IsGeneratedKey(string? key) => key is { Length: 36 } && key.EndsWith(".png", StringComparison.Ordinal)
         && Guid.TryParseExact(key[..32], "N", out _);
-
-    private void AddAudit(string id, string actor, string action) => database.AuditEvents.Add(new AuditEvent
-    {
-        ActorId = actor,
-        SubjectId = id,
-        Action = action,
-        OccurredAtUtc = DateTimeOffset.UtcNow
-    });
 }

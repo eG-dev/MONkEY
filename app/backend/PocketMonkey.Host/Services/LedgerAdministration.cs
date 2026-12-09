@@ -280,15 +280,13 @@ public sealed class LedgerAdministration
         }
 
         account.BalanceMinorUnits = balance;
-        database.LedgerEntries.Add(entry);
-        database.AuditEvents.Add(new AuditEvent
+
+        if (source is LedgerEntrySource.Deposit or LedgerEntrySource.Withdrawal)
         {
-            ActorId = actor,
-            SubjectId = accountId,
-            Action = source == LedgerEntrySource.Opening ? "opening_posted"
-                : source == LedgerEntrySource.Allowance ? "allowance_posted" : "transaction_posted",
-            OccurredAtUtc = entry.OccurredAtUtc
-        });
+            account.HasManualTransactions = true;
+        }
+
+        database.LedgerEntries.Add(entry);
 
         await database.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);

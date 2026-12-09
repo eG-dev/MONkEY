@@ -98,7 +98,7 @@ test('allowance concurrent edits conflict and retries retain one scheduled confi
   expect((await (await request.get(`/api/accounts/${account.id}`)).json()).balance).toBe('0.00');
 });
 
-test('allowance revision boundaries, constraints and audit rollback hold in real SQLite @api', async () => {
+test('allowance revision boundaries, constraints and persistence rollback hold in real SQLite @api', async () => {
   const result = docker(
     'run',
     '--rm',

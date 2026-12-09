@@ -36,22 +36,21 @@ internal static class FirstManagerSetupCheck
 
             var request = new FirstManagerSetupRequest { Username = "web", DisplayName = "Web", Password = "Strong-Password1" };
             await database.Database.ExecuteSqlRawAsync(
-                "CREATE TRIGGER RejectBootstrapAudit BEFORE INSERT ON AuditEvents BEGIN SELECT RAISE(ABORT, 'fixture failure'); END;");
+                "CREATE TRIGGER RejectBootstrapRole BEFORE INSERT ON AspNetUserRoles BEGIN SELECT RAISE(ABORT, 'fixture failure'); END;");
 
             try
             {
                 await scope.ServiceProvider.GetRequiredService<UserAdministration>().CreateFirstManagerAsync(request, default);
-                throw new InvalidOperationException("Bootstrap should fail when audit insertion fails.");
+                throw new InvalidOperationException("Bootstrap should fail when role insertion fails.");
             }
             catch (DbUpdateException)
             {
             }
 
             database.ChangeTracker.Clear();
-            Require(!await database.Users.AnyAsync(), "failed audit rolls back user");
-            Require(!await database.UserRoles.AnyAsync(), "failed audit rolls back role");
-            Require(!await database.AuditEvents.AnyAsync(), "failed audit leaves no event");
-            await database.Database.ExecuteSqlRawAsync("DROP TRIGGER RejectBootstrapAudit;");
+            Require(!await database.Users.AnyAsync(), "failed role insertion rolls back user");
+            Require(!await database.UserRoles.AnyAsync(), "failed role insertion leaves no role");
+            await database.Database.ExecuteSqlRawAsync("DROP TRIGGER RejectBootstrapRole;");
 
             async Task<UserAdministrationError?> CreateAsync(bool web)
             {
@@ -62,7 +61,7 @@ internal static class FirstManagerSetupCheck
                     ? await administration.CreateFirstManagerAsync(request, default)
                     : await administration.CreateAsync(
                         new CreateUserRequest { Username = "host", DisplayName = "Host", Password = "Strong-Password1", Role = UserRole.Manager },
-                        "operator", true, default);
+                        true, default);
             }
 
             var results = await Task.WhenAll(Task.Run(() => CreateAsync(true)), Task.Run(() => CreateAsync(false)));
@@ -71,7 +70,6 @@ internal static class FirstManagerSetupCheck
             database.ChangeTracker.Clear();
             Require(await database.Users.CountAsync() == 1, "one persisted user");
             Require(await database.UserRoles.CountAsync() == 1, "one persisted role");
-            Require(await database.AuditEvents.CountAsync(audit => audit.Action == "manager_bootstrapped") == 1, "one persisted bootstrap audit");
 
             var result = await scope.ServiceProvider.GetRequiredService<UserAdministration>().CreateFirstManagerAsync(
                 new FirstManagerSetupRequest(), default);

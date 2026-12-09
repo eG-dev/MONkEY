@@ -2,7 +2,7 @@
 
 _Creation date_: 2026-10-25
 
-_Updated_: 2026-12-05
+_Updated_: 2026-12-09
 
 ## Context
 
@@ -12,11 +12,13 @@ manual test scenarios. This does not replace a complete installation backup.
 
 ## Decision
 
-- Before 1.0, compatibility with older or newer snapshot formats is not guaranteed. Reject an unsupported format rather than guessing or importing incomplete state. Do not publish a snapshot that cannot represent the current financial state; suspend incompatible import and export with a clear operator-facing reason until the contract supports it. Preserve existing snapshot files. Support recovery scenarios using compatible snapshots under the requirements below.
-- Export one versioned JSON snapshot of accounts, exact stored balances, retained
-  ledger details, audit metadata, allowance revisions/executions, retired posting
-  keys and ledger maintenance counters. Preserve historical attribution. Exclude
-  images, login identities, credentials, sessions and authentication keys.
+- Before 1.0, compatibility with older or newer snapshot formats is not guaranteed. Reject an unsupported format rather than guessing or importing incomplete state. Do not publish a snapshot that cannot represent the current financial state; suspend incompatible import and export with a clear operator-facing reason until the contract supports it. Preserve existing snapshot files. Support recovery scenarios using compatible snapshots under the requirements below. Version 3 is the supported format; reject version 2 and other unsupported versions explicitly.
+- Export a version 3 JSON snapshot of accounts, exact stored balances, retained
+  ledger details, a required `hasManualTransactions` value per account,
+  allowance revisions/executions, retired posting keys and ledger maintenance
+  counters. Preserve historical ledger attribution. Do not include separate
+  audit-event records. Exclude images, login identities, credentials, sessions
+  and authentication keys.
 - Exclude user-to-account access assignments from financial-only recovery. Leave assignments empty for Managers to recreate; never infer identity matches from names or historical actors. A complete installation backup/restore must preserve assignments along with users and other installation state. This boundary does not itself approve introducing account assignments.
 - Keep money as exact decimal strings, 64-bit identifiers/counters as integer
   strings and timestamps as precise UTC instants. Preserve stored balances rather
@@ -67,6 +69,7 @@ the durable allowance identities in [ADR-0016](ADR-0016-monthly-allowance-execut
 
 ## Change History
 
+- 2026-12-09: Removed separate audit-event data from financial recovery and introduced version 3 account manual-activity state; existing version 2 files remain untouched but are unsupported by the new format, while financial and retry safeguards remain.
 - 2026-12-05: Remove the deferral of compatible recovery scenarios while retaining safeguards for incompatible formats and incomplete financial state.
 - 2026-12-05: Use a host-backed export directory by default, initialized alongside application storage, for operator-visible files.
 - 2026-12-02: Exports default to a named volume with owner-only files; directory ownership is no longer pre-created by operators.

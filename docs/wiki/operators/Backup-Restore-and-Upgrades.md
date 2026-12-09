@@ -11,7 +11,7 @@ guide describes the supported procedure, not a completed host rehearsal.
 | Recovery source                                                      | Includes                                                                                                                                                 | Does not provide                                                                                                  |
 | -------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
 | Complete stopped-instance data backup, plus deployment configuration | Database and its accompanying SQLite files, account images, users, password records and authentication keys                                              | Writes made after the backup, or an automatic database downgrade                                                  |
-| Financial JSON snapshot                                              | Accounts, exact stored balances, retained ledger details, historical attribution, allowance revisions/executions and permanent retry/maintenance records | Login users, passwords, sessions, authentication keys, images, later writes or already-pruned transaction details |
+| Financial JSON snapshot                                              | Accounts, exact stored balances, retained ledger details and attribution, manual-activity state, allowance revisions/executions and permanent retry/maintenance records | Login users, passwords, sessions, authentication keys, images, later writes or already-pruned transaction details |
 
 A separate directory on the same disk is not off-host disaster protection.
 Choose backup frequency, retention, encryption and private off-host storage to
@@ -144,9 +144,9 @@ so the data directory must already exist and be accessible to that identity.
 
 Proceed only after `financial_import_success`. The importer has no merge, wipe or
 reset option. It rejects existing financial state, incompatible format or
-configuration, invalid references and busy storage. Format version 2 rejects
+configuration, invalid references and busy storage. Format version 3 rejects
 unknown fields and files larger than 256 MiB; unsupported formats, including
-version 1, are rejected. Financial inserts are atomic;
+versions 1 and 2, are rejected. Financial inserts are atomic;
 a failed import cannot leave partially recovered financial records.
 
 Do not delete existing data or edit the snapshot to bypass an error. Diagnostics
@@ -198,6 +198,14 @@ permanent execution records prevent re-crediting already credited months.
 5. Verify readiness, deployed version, sign-in, balances, account images, history
    and allowance status. Keep the pre-upgrade backup until the upgrade and its
    recovery procedure have been accepted.
+
+The upgrade that removes the separate audit-event history permanently drops
+those events from the active database. Take a complete stopped-instance backup
+before upgrading; restoring it with a compatible earlier application is the way
+to recover that history. Existing financial snapshot files are left untouched,
+but version 2 snapshots are not importable by the new version. After a successful
+upgrade, create a new version 3 financial snapshot. Old exports may still contain
+audit data.
 
 If startup or verification fails, stop the application and preserve the failed
 state for diagnosis. Starting the old image does not undo schema migrations.

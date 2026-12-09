@@ -29,9 +29,10 @@ internal static class FinancialRecoveryCheck
             {
                 ("{\"formatVersion\":0}", "snapshot_version_unsupported"),
                 ("{\"formatVersion\":1}", "snapshot_version_unsupported"),
-                ("{\"formatVersion\":3,\"futureField\":true}", "snapshot_version_unsupported"),
+                ("{\"formatVersion\":2}", "snapshot_version_unsupported"),
+                ("{\"formatVersion\":4}", "snapshot_version_unsupported"),
                 ("{}", "snapshot_invalid"),
-                ("{\"formatVersion\":\"2\"}", "snapshot_invalid"),
+                ("{\"formatVersion\":\"3\"}", "snapshot_invalid"),
                 ("{\"formatVersion\":3,\"formatVersion\":1}", "snapshot_invalid"),
                 ("{\"formatVersion\":3,\"future\":{\"key\":1,\"key\":2}}", "snapshot_invalid"),
                 ("{\"formatVersion\":3,", "snapshot_invalid")
@@ -52,7 +53,8 @@ internal static class FinancialRecoveryCheck
             var store = new FinancialExportStore(exports, 1);
             store.Prepare();
             var oldPath = Path.Combine(exports, "pocket-monkey-20260101T0000000000000Z-00000000000000000000000000000001.json");
-            await File.WriteAllTextAsync(oldPath, "{\"formatVersion\":1}");
+            const string versionTwoExport = "{\"formatVersion\":2}";
+            await File.WriteAllTextAsync(oldPath, versionTwoExport);
             var now = new DateTimeOffset(2026, 10, 28, 12, 0, 0, TimeSpan.Zero);
             var snapshot = EmptySnapshot() with { CapturedAtUtc = now };
             var retired = snapshot with
@@ -64,8 +66,13 @@ internal static class FinancialRecoveryCheck
 
             Require(FinancialExportStore.ContentHash(snapshot) != FinancialExportStore.ContentHash(retired));
             Require(await store.CheckAsync(_ => Task.FromResult(snapshot), now, "UTC", default));
+            var generated = Directory.GetFiles(exports, "pocket-monkey-*.json")
+                .Single(path => path != oldPath);
+            Require(JsonDocument.Parse(await File.ReadAllTextAsync(generated)).RootElement
+                .GetProperty("formatVersion").GetInt32() == 3);
             Require(await store.CheckAsync(_ => Task.FromResult(retired), now.AddDays(1), "UTC", default));
-            Require(File.Exists(oldPath) && Directory.GetFiles(exports, "pocket-monkey-*.json").Length == 2);
+            Require(File.Exists(oldPath) && await File.ReadAllTextAsync(oldPath) == versionTwoExport &&
+                Directory.GetFiles(exports, "pocket-monkey-*.json").Length == 2);
             Console.WriteLine("snapshot_version_passed");
         }
         finally
@@ -91,7 +98,7 @@ internal static class FinancialRecoveryCheck
             await service.ImportAsync(snapshot, default);
             var captured = await service.CaptureAsync(default);
             Require(captured.Accounts.Single().Name == "Uninitialized" && captured.Accounts.Single().Balance is null);
-            Require(captured.LedgerEntries.Length == 0 && captured.AuditEvents.Single().Action == "financial_snapshot_imported");
+            Require(captured.LedgerEntries.Length == 0 && !captured.Accounts.Single().HasManualTransactions);
 
             try
             {
@@ -103,6 +110,27 @@ internal static class FinancialRecoveryCheck
             }
 
             Require(await database.Accounts.CountAsync() == 1);
+            var emptyImportRoot = Path.Combine(root, "repeat-empty-import");
+            Directory.CreateDirectory(emptyImportRoot);
+            var emptySettings = settings with { DataPath = emptyImportRoot };
+            var emptyOptions = new DbContextOptionsBuilder<PocketMonkeyDbContext>()
+                .UseSqlite(emptySettings.ConnectionString)
+                .Options;
+
+            await using (var emptyDatabase = new PocketMonkeyDbContext(emptyOptions))
+            {
+                await emptyDatabase.Database.MigrateAsync();
+                var emptyService = new FinancialSnapshotService(emptyDatabase, emptySettings, TimeProvider.System);
+                var emptySnapshot = snapshot with
+                {
+                    SnapshotId = Guid.NewGuid().ToString(),
+                    Accounts = []
+                };
+                await emptyService.ImportAsync(emptySnapshot, default);
+                await emptyService.ImportAsync(emptySnapshot with { SnapshotId = Guid.NewGuid().ToString() }, default);
+                Require(!await emptyDatabase.Accounts.AnyAsync() && !await emptyDatabase.LedgerEntries.AnyAsync());
+            }
+
             Require(FinancialSnapshotJson.ParseMoney(FinancialSnapshotJson.Money(long.MinValue)) == long.MinValue);
             Require(FinancialSnapshotJson.ParseMoney(FinancialSnapshotJson.Money(long.MaxValue)) == long.MaxValue);
             var exports = Path.Combine(root, "exports");
@@ -143,6 +171,7 @@ internal static class FinancialRecoveryCheck
         {
             source with { FormatVersion = 1 },
             source with { Accounts = [source.Accounts[0] with { Balance = "12.51" }, .. source.Accounts.Skip(1)] },
+            source with { Accounts = [source.Accounts[0] with { HasManualTransactions = false }, .. source.Accounts.Skip(1)] },
             source with { LedgerEntries = [source.LedgerEntries[0] with { Amount = "10.001" }, .. source.LedgerEntries.Skip(1)] },
             source with { LedgerEntries = [source.LedgerEntries[0] with { AccountId = Guid.NewGuid().ToString() }, .. source.LedgerEntries.Skip(1)] },
             source with { RetiredLedgerKeys = [new SnapshotRetiredLedgerKey
@@ -164,6 +193,11 @@ internal static class FinancialRecoveryCheck
             }
         }
 
+        FinancialSnapshotValidation.Validate(FinancialRecoveryCheck.EmptySnapshot() with
+        {
+            Accounts = [FinancialRecoveryCheck.EmptySnapshot().Accounts[0] with { HasManualTransactions = true }]
+        });
+
         var jsonPath = Path.Combine(root, "invalid.json");
         var node = JsonSerializer.SerializeToNode(source, FinancialSnapshotJson.Options)!.AsObject();
         node["unknown"] = true;
@@ -173,6 +207,32 @@ internal static class FinancialRecoveryCheck
         {
             await FinancialSnapshotJson.ReadAsync(jsonPath, default);
             throw new InvalidOperationException("Unknown snapshot property accepted.");
+        }
+        catch (JsonException)
+        {
+        }
+
+        var missingFlag = JsonSerializer.SerializeToNode(source, FinancialSnapshotJson.Options)!.AsObject();
+        missingFlag["accounts"]![0]!.AsObject().Remove("hasManualTransactions");
+        await File.WriteAllTextAsync(jsonPath, missingFlag.ToJsonString());
+
+        try
+        {
+            await FinancialSnapshotJson.ReadAsync(jsonPath, default);
+            throw new InvalidOperationException("Snapshot without hasManualTransactions was accepted.");
+        }
+        catch (Exception failure) when (failure is JsonException or InvalidDataException)
+        {
+        }
+
+        var malformedFlag = JsonSerializer.SerializeToNode(source, FinancialSnapshotJson.Options)!.AsObject();
+        malformedFlag["accounts"]![0]!["hasManualTransactions"] = "true";
+        await File.WriteAllTextAsync(jsonPath, malformedFlag.ToJsonString());
+
+        try
+        {
+            await FinancialSnapshotJson.ReadAsync(jsonPath, default);
+            throw new InvalidOperationException("Snapshot with malformed hasManualTransactions was accepted.");
         }
         catch (JsonException)
         {
@@ -238,7 +298,7 @@ internal static class FinancialRecoveryCheck
         await using (var database = new PocketMonkeyDbContext(options))
         {
             Require(!await database.Accounts.AnyAsync() && !await database.LedgerEntries.AnyAsync()
-                && !await database.AuditEvents.AnyAsync());
+                && !await database.AllowanceRevisions.AnyAsync());
             await database.Database.ExecuteSqlRawAsync("DROP TRIGGER RejectRecovery;");
         }
 
@@ -576,10 +636,10 @@ internal static class FinancialRecoveryCheck
             Accounts = [new SnapshotAccount
             {
                 Id = "10000000-0000-0000-0000-000000000001", Name = "Uninitialized", NormalizedName = "UNINITIALIZED", Balance = null,
+                HasManualTransactions = false,
                 RetiredAtUtc = null
             }],
             LedgerEntries = [],
-            AuditEvents = [],
             AllowanceRevisions = [],
             AllowanceExecutions = [],
             RetiredLedgerKeys = [],

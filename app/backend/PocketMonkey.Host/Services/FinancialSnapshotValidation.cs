@@ -5,7 +5,7 @@ namespace PocketMonkey.Host.Services;
 
 public static class FinancialSnapshotValidation
 {
-    public const int CurrentFormatVersion = 2;
+    public const int CurrentFormatVersion = 3;
 
     public static void Validate(FinancialSnapshot snapshot)
     {
@@ -27,7 +27,7 @@ public static class FinancialSnapshotValidation
         Require(snapshot.TransactionRetentionMonths is >= 0 and <= 120);
         Require(snapshot.CapturedAtUtc.Offset == TimeSpan.Zero);
 
-        Require(snapshot.Accounts is not null && snapshot.LedgerEntries is not null && snapshot.AuditEvents is not null
+        Require(snapshot.Accounts is not null && snapshot.LedgerEntries is not null
             && snapshot.AllowanceRevisions is not null && snapshot.AllowanceExecutions is not null
             && snapshot.RetiredLedgerKeys is not null && snapshot.LedgerMaintenanceState is not null);
 
@@ -37,8 +37,6 @@ public static class FinancialSnapshotValidation
         Unique(snapshot.LedgerEntries!, entry => entry.Id);
         Unique(snapshot.LedgerEntries!, entry => entry.SequenceNumber);
         Unique(snapshot.LedgerEntries!, entry => entry.IdempotencyKey);
-
-        Unique(snapshot.AuditEvents!, audit => audit.Id);
 
         Unique(snapshot.AllowanceRevisions!, revision => revision.Id);
         Unique(snapshot.AllowanceRevisions!, revision => revision.SequenceNumber);
@@ -71,6 +69,8 @@ public static class FinancialSnapshotValidation
             Require(account.RetiredAtUtc is null || account.RetiredAtUtc.Value.Offset == TimeSpan.Zero);
 
             var ledger = accountEntries[account.Id].ToArray();
+
+            Require(account.HasManualTransactions || !ledger.Any(entry => entry.Source is "deposit" or "withdrawal"));
 
             Require(account.Balance is null
                 ? ledger.Length == 0
@@ -123,15 +123,6 @@ public static class FinancialSnapshotValidation
                     && execution.CreditedAtUtc is not null && execution.AccountId == entry.AccountId
                     && execution.BusinessMonth == entry.AllowanceMonth);
             }
-        }
-
-        foreach (var audit in snapshot.AuditEvents!)
-        {
-            Require(audit.Id > 0 && audit.OccurredAtUtc.Offset == TimeSpan.Zero);
-
-            Text(audit.ActorId, 450);
-            Text(audit.SubjectId, 450);
-            Text(audit.Action, 100);
         }
 
         foreach (var group in snapshot.AllowanceRevisions.GroupBy(revision => revision.AccountId))

@@ -30,30 +30,30 @@ internal static class ImagePersistenceCheck
                 await database.SaveChangesAsync();
                 var service = new AccountImages(database, settings, NullLogger<AccountImages>.Instance);
 
-                if (await service.ReplaceAsync("images", "manager", Request(bytes), default) is not null)
+                if (await service.ReplaceAsync("images", Request(bytes), default) is not null)
                 {
                     throw new InvalidOperationException("Valid image upload failed.");
                 }
 
                 key = (await database.Accounts.SingleAsync()).ImageKey!;
-                await database.Database.ExecuteSqlRawAsync("CREATE TRIGGER fail_image BEFORE INSERT ON AuditEvents WHEN NEW.Action LIKE 'account_image_%' BEGIN SELECT RAISE(ABORT, 'probe'); END;");
+                await database.Database.ExecuteSqlRawAsync("CREATE TRIGGER fail_image BEFORE UPDATE OF ImageKey ON Accounts WHEN NEW.Id = 'images' BEGIN SELECT RAISE(ABORT, 'probe'); END;");
             }
 
             await using (var database = new PocketMonkeyDbContext(options))
             {
                 var service = new AccountImages(database, settings, NullLogger<AccountImages>.Instance);
 
-                if (await service.ReplaceAsync("images", "manager", Request(bytes), default) != "image_unavailable")
+                if (await service.ReplaceAsync("images", Request(bytes), default) != "image_unavailable")
                 {
-                    throw new InvalidOperationException("Audit failure did not reject replacement.");
+                    throw new InvalidOperationException("Account reference update failure did not reject replacement.");
                 }
             }
 
             await using (var database = new PocketMonkeyDbContext(options))
             {
-                if ((await database.Accounts.SingleAsync()).ImageKey != key || await database.AuditEvents.CountAsync() != 1)
+                if ((await database.Accounts.SingleAsync()).ImageKey != key)
                 {
-                    throw new InvalidOperationException("Failed replacement changed the reference or audit.");
+                    throw new InvalidOperationException("Failed replacement changed the stored image reference.");
                 }
 
                 await database.Database.ExecuteSqlRawAsync("DROP TRIGGER fail_image;");
@@ -68,7 +68,7 @@ internal static class ImagePersistenceCheck
                 await using var database = new PocketMonkeyDbContext(options);
                 var service = new AccountImages(database, settings, NullLogger<AccountImages>.Instance);
 
-                if (await service.ReplaceAsync("images", "manager", Request(bytes), default) != "image_unavailable")
+                if (await service.ReplaceAsync("images", Request(bytes), default) != "image_unavailable")
                 {
                     throw new InvalidOperationException("Filesystem failure did not reject replacement.");
                 }
@@ -101,7 +101,7 @@ internal static class ImagePersistenceCheck
                     throw new InvalidOperationException("Cleanup removed referenced/recent/operator data or retained an old orphan.");
                 }
 
-                if (await service.RemoveAsync("images", "manager", default) is not null)
+                if (await service.RemoveAsync("images", default) is not null)
                 {
                     throw new InvalidOperationException("Removal failed.");
                 }

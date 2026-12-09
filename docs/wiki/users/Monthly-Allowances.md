@@ -66,10 +66,10 @@ posted when processed, not backdated to make it appear the application ran while
 offline. Account history identifies the allowance month and marks the posting as
 automatic.
 
-The credit, resulting balance, audit and credited execution outcome commit
-together. A durable account/month identity prevents the same month being credited
-twice during retries or interruption recovery. This protection survives restarts
-and removal of expired transaction details.
+The credit, resulting balance and credited execution outcome commit together. A
+durable account/month identity prevents the same month being credited twice
+during retries or interruption recovery. This protection survives restarts and
+removal of expired transaction details.
 
 ## Catch-Up After Downtime
 
