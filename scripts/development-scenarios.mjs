@@ -82,7 +82,7 @@ function targetFromContainer(container, context) {
     settings: {
       TZ: settings.TZ ?? 'UTC',
       MONKEY_CURRENCY: settings.MONKEY_CURRENCY ?? 'EUR',
-      MONKEY_TRANSACTION_RETENTION_MONTHS: settings.MONKEY_TRANSACTION_RETENTION_MONTHS ?? '24',
+      MONKEY_TRANSACTION_RETENTION_MONTHS: settings.MONKEY_TRANSACTION_RETENTION_MONTHS ?? '6',
       MONKEY_DEFAULT_LOCALE: settings.MONKEY_DEFAULT_LOCALE ?? 'de-DE',
       MONKEY_PUBLIC_URL: settings.MONKEY_PUBLIC_URL ?? '',
     },

@@ -79,7 +79,7 @@ internal static class FinancialRecoveryCheck
     {
         var root = Path.Combine(Path.GetTempPath(), $"financial-recovery-{Guid.NewGuid():N}");
         Directory.CreateDirectory(root);
-        var settings = new InstanceSettings { DataPath = root, Timezone = "UTC", DefaultLocale = "en-US" };
+        var settings = new InstanceSettings { DataPath = root, Timezone = "UTC", DefaultLocale = "en-US", TransactionRetentionMonths = 24 };
         var options = new DbContextOptionsBuilder<PocketMonkeyDbContext>().UseSqlite(settings.ConnectionString).Options;
         var snapshot = EmptySnapshot();
 
@@ -217,7 +217,7 @@ internal static class FinancialRecoveryCheck
 
         var target = Path.Combine(root, "rollback");
         Directory.CreateDirectory(target);
-        var settings = new InstanceSettings { DataPath = target, Timezone = "UTC", DefaultLocale = "en-US" };
+        var settings = new InstanceSettings { DataPath = target, Timezone = "UTC", DefaultLocale = "en-US", TransactionRetentionMonths = 24 };
         var options = new DbContextOptionsBuilder<PocketMonkeyDbContext>().UseSqlite(settings.ConnectionString).Options;
 
         await using (var database = new PocketMonkeyDbContext(options))
@@ -244,6 +244,7 @@ internal static class FinancialRecoveryCheck
 
         await File.WriteAllBytesAsync(jsonPath, JsonSerializer.SerializeToUtf8Bytes(source, FinancialSnapshotJson.Options));
         Require(await FinancialImportCommand.RunAsync(settings with { Currency = "USD" }, jsonPath, default) == 1);
+        Require(await FinancialImportCommand.RunAsync(settings with { TransactionRetentionMonths = 6 }, jsonPath, default) == 1);
         await using var locked = new SqliteConnection(settings.ConnectionString);
         await locked.OpenAsync();
         await using var transaction = locked.BeginTransaction();
@@ -324,7 +325,7 @@ internal static class FinancialRecoveryCheck
             Directory.CreateDirectory(directory);
             var path = Path.Combine(directory, "snapshot.json");
             await File.WriteAllBytesAsync(path, JsonSerializer.SerializeToUtf8Bytes(snapshot, FinancialSnapshotJson.Options));
-            var settings = new InstanceSettings { DataPath = directory, Timezone = "UTC", DefaultLocale = "en-US" };
+            var settings = new InstanceSettings { DataPath = directory, Timezone = "UTC", DefaultLocale = "en-US", TransactionRetentionMonths = 24 };
             Require(await FinancialImportCommand.RunAsync(settings, path, default) == 0);
             Require(await FinancialImportCommand.RunAsync(settings, path, default) == 1);
             var options = new DbContextOptionsBuilder<PocketMonkeyDbContext>().UseSqlite(settings.ConnectionString).Options;
@@ -387,7 +388,7 @@ internal static class FinancialRecoveryCheck
     {
         var path = Path.Combine(root, "concurrent");
         Directory.CreateDirectory(path);
-        var settings = new InstanceSettings { DataPath = path, Timezone = "UTC", DefaultLocale = "en-US" };
+        var settings = new InstanceSettings { DataPath = path, Timezone = "UTC", DefaultLocale = "en-US", TransactionRetentionMonths = 24 };
         var options = new DbContextOptionsBuilder<PocketMonkeyDbContext>()
             .UseSqlite(settings.ConnectionString)
             .Options;

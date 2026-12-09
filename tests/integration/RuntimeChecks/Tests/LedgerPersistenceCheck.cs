@@ -620,7 +620,7 @@ internal static class LedgerPersistenceCheck
     private static async Task CheckRetentionAsync(DbContextOptions<PocketMonkeyDbContext> options, InstanceSettings settings)
     {
         var clock = new RetentionClock { Now = DateTimeOffset.Parse("2026-10-19T12:00:00Z") };
-        var cutoff = DateTimeOffset.Parse("2024-10-01T00:00:00Z");
+        var cutoff = DateTimeOffset.Parse("2026-04-01T00:00:00Z");
         var old = new TransactionRequest
         {
             Amount = "0.01", Source = LedgerEntrySource.Deposit, IdempotencyKey = Guid.NewGuid().ToString()
@@ -653,7 +653,7 @@ internal static class LedgerPersistenceCheck
             }
         }
 
-        foreach (var duration in new[] { 0, 1, 24, 119, 120 })
+        foreach (var duration in new[] { 0, 1, 6, 24, 119, 120 })
         {
             application.Configuration["MONKEY_TRANSACTION_RETENTION_MONTHS"] = duration.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
@@ -665,12 +665,15 @@ internal static class LedgerPersistenceCheck
 
         application.Configuration["MONKEY_TRANSACTION_RETENTION_MONTHS"] = null;
 
-        if (InstanceSettings.Read(application.Configuration, application.Environment).TransactionRetentionMonths != 24)
+        if (InstanceSettings.Read(application.Configuration, application.Environment).TransactionRetentionMonths != 6 ||
+            settings.TransactionRetentionMonths != 6)
         {
-            throw new InvalidOperationException("Default retention duration is not 24 months.");
+            throw new InvalidOperationException("Default retention duration is not 6 months.");
         }
 
-        if (TransactionRetention.Cutoff(clock.Now, 24) != cutoff || TransactionRetention.Cutoff(clock.Now, 0) is not null ||
+        if (TransactionRetention.Cutoff(clock.Now, 6) != cutoff ||
+            TransactionRetention.Cutoff(clock.Now, 24) != DateTimeOffset.Parse("2024-10-01T00:00:00Z") ||
+            TransactionRetention.Cutoff(clock.Now, 0) is not null ||
             TransactionRetention.Cutoff(clock.Now, 120) != DateTimeOffset.Parse("2016-10-01T00:00:00Z") ||
             TransactionRetention.Cutoff(DateTimeOffset.Parse("0005-01-01T00:00:00Z"), 120) != DateTimeOffset.MinValue ||
             TransactionRetention.Cutoff(DateTimeOffset.Parse("2026-01-01T00:00:00Z"), 1) != DateTimeOffset.Parse("2025-12-01T00:00:00Z"))
@@ -699,7 +702,7 @@ internal static class LedgerPersistenceCheck
             balance = (await database.Accounts.FindAsync("rollback"))!.BalanceMinorUnits;
             initialCount = await database.LedgerEntries.CountAsync();
 
-            if (history.History.RetentionMonths != 24 || history.History.RetentionCutoffUtc != cutoff)
+            if (history.History.RetentionMonths != 6 || history.History.RetentionCutoffUtc != cutoff)
             {
                 throw new InvalidOperationException("History retention metadata is incorrect.");
             }
