@@ -11,7 +11,6 @@ public sealed record FinancialSnapshot
     public required int TransactionRetentionMonths { get; init; }
     public required SnapshotAccount[] Accounts { get; init; }
     public required SnapshotLedgerEntry[] LedgerEntries { get; init; }
-    public required SnapshotAuditEvent[] AuditEvents { get; init; }
     public required SnapshotAllowanceRevision[] AllowanceRevisions { get; init; }
     public required SnapshotAllowanceExecution[] AllowanceExecutions { get; init; }
     public required SnapshotRetiredLedgerKey[] RetiredLedgerKeys { get; init; }

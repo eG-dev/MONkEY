@@ -1,5 +1,5 @@
 {
-  "formatVersion": 2,
+  "formatVersion": 3,
   "snapshotId": "90000000-0000-0000-0000-000000000004",
   "capturedAtUtc": "2026-06-15T12:00:00.0000000Z",
   "applicationVersion": "fixture",
@@ -12,6 +12,7 @@
       "name": "Allowance recovery",
       "normalizedName": "ALLOWANCE RECOVERY",
       "balance": "12.50",
+      "hasManualTransactions": false,
       "retiredAtUtc": null
     }
   ],
@@ -43,7 +44,6 @@
       "allowanceMonth": 202606
     }
   ],
-  "auditEvents": [],
   "allowanceRevisions": [
     {
       "sequenceNumber": "1",

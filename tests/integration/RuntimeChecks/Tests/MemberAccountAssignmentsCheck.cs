@@ -42,10 +42,12 @@ internal static class MemberAccountAssignmentsCheck
             var manager = new ApplicationUser { UserName = "manager", DisplayName = "Manager" };
             Require((await users.CreateAsync(member)).Succeeded && (await users.AddToRoleAsync(member, "Member")).Succeeded, "create Member");
             Require((await users.CreateAsync(manager)).Succeeded && (await users.AddToRoleAsync(manager, "Manager")).Succeeded, "create Manager");
-            var first = new Account { Name = "First", NormalizedName = "FIRST", BalanceMinorUnits = 1234 };
-            var second = new Account { Name = "Second", NormalizedName = "SECOND" };
-            database.Accounts.AddRange(first, second);
-            await database.SaveChangesAsync();
+            var first = new Account { Id = Guid.NewGuid().ToString(), Name = "First", NormalizedName = "FIRST", BalanceMinorUnits = 1234 };
+            var second = new Account { Id = Guid.NewGuid().ToString(), Name = "Second", NormalizedName = "SECOND" };
+            await database.Database.ExecuteSqlAsync(
+                $"INSERT INTO Accounts (Id, Name, NormalizedName, BalanceMinorUnits) VALUES ({first.Id}, {first.Name}, {first.NormalizedName}, {first.BalanceMinorUnits})");
+            await database.Database.ExecuteSqlAsync(
+                $"INSERT INTO Accounts (Id, Name, NormalizedName) VALUES ({second.Id}, {second.Name}, {second.NormalizedName})");
 
             await migrator.MigrateAsync();
             Require(await database.Users.CountAsync() == 2, "preserve users on upgrade");
@@ -135,7 +137,7 @@ internal static class MemberAccountAssignmentsCheck
             Require((await assignments.ReplaceAsync(member.Id, new UpdateMemberAccountAssignmentsRequest { AccountIds = [first.Id] }, default)).Error == "account_not_assignable",
                 "reject retired account");
             Require(await administration.FindAsync(first.Id, default, member.Id) is null, "retired account hidden");
-            Require((await administration.DeleteAsync(second.Id, manager.Id, default)).Error is null, "delete account");
+            Require((await administration.DeleteAsync(second.Id, default)).Error is null, "delete account");
 
             Console.WriteLine("member_account_assignments_passed");
         }

@@ -197,7 +197,6 @@ public sealed partial class FinancialExportStore
         {
             Accounts = snapshot.Accounts.OrderBy(account => account.Id, StringComparer.Ordinal).ToArray(),
             LedgerEntries = snapshot.LedgerEntries.OrderBy(entry => entry.SequenceNumber).ToArray(),
-            AuditEvents = snapshot.AuditEvents.OrderBy(audit => audit.Id).ToArray(),
             AllowanceRevisions = snapshot.AllowanceRevisions.OrderBy(revision => revision.SequenceNumber).ToArray(),
             AllowanceExecutions = snapshot.AllowanceExecutions.OrderBy(execution => execution.Id).ToArray(),
             RetiredLedgerKeys = snapshot.RetiredLedgerKeys.OrderBy(key => key.IdempotencyKey, StringComparer.Ordinal).ToArray()

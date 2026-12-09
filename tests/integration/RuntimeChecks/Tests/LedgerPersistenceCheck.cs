@@ -117,7 +117,7 @@ internal static class LedgerPersistenceCheck
 
             await using (var database = new PocketMonkeyDbContext(options))
             {
-                await database.Database.ExecuteSqlRawAsync("CREATE TRIGGER probe_fail_opening BEFORE INSERT ON AuditEvents WHEN NEW.Action = 'opening_posted' BEGIN SELECT RAISE(ABORT, 'probe'); END;");
+                await database.Database.ExecuteSqlRawAsync("CREATE TRIGGER probe_fail_opening BEFORE INSERT ON LedgerEntries WHEN NEW.AccountId = 'rollback' AND NEW.Source = 'opening' BEGIN SELECT RAISE(ABORT, 'probe'); END;");
                 var failed = false;
 
                 try
@@ -146,12 +146,12 @@ internal static class LedgerPersistenceCheck
                     .ToListAsync();
 
                 if (await database.LedgerEntries.CountAsync() != 4 || openingEntries.Count != 4 ||
-                    openingEntries.Any(entry => entry.Source != LedgerEntrySource.Opening) || await database.AuditEvents.CountAsync() != 3 ||
+                    openingEntries.Any(entry => entry.Source != LedgerEntrySource.Opening) ||
                     (await database.Accounts.FindAsync("rollback"))!.BalanceMinorUnits is not null ||
                     (await database.Accounts.FindAsync("minimum"))!.BalanceMinorUnits != long.MinValue ||
                     (await database.Accounts.FindAsync("maximum"))!.BalanceMinorUnits != long.MaxValue)
                 {
-                    throw new InvalidOperationException("Posting failure left partial ledger, balance, or audit changes.");
+                    throw new InvalidOperationException("Posting failure left partial ledger, balance, or sequence changes.");
                 }
 
                 await database.Database.ExecuteSqlRawAsync("DROP TRIGGER probe_fail_opening");
@@ -227,7 +227,7 @@ internal static class LedgerPersistenceCheck
                     throw new InvalidOperationException("Signed opening, overdraft, deposit, or replay failed.");
                 }
 
-                await database.Database.ExecuteSqlRawAsync("CREATE TRIGGER probe_fail_transaction BEFORE INSERT ON AuditEvents WHEN NEW.Action = 'transaction_posted' BEGIN SELECT RAISE(ABORT, 'probe'); END;");
+                await database.Database.ExecuteSqlRawAsync("CREATE TRIGGER probe_fail_transaction BEFORE UPDATE OF BalanceMinorUnits ON Accounts WHEN NEW.Id = 'rollback' AND NEW.BalanceMinorUnits = 100 BEGIN SELECT RAISE(ABORT, 'probe'); END;");
             }
 
             await using (var database = new PocketMonkeyDbContext(options))
@@ -250,7 +250,7 @@ internal static class LedgerPersistenceCheck
 
                 if (!failed)
                 {
-                    throw new InvalidOperationException("Transaction audit failure did not reject the post.");
+                    throw new InvalidOperationException("Account balance persistence failure did not reject the post.");
                 }
             }
 
@@ -259,9 +259,9 @@ internal static class LedgerPersistenceCheck
                 var sequences = await database.LedgerEntries.OrderBy(entry => entry.SequenceNumber).Select(entry => entry.SequenceNumber).ToListAsync();
 
                 if (!sequences.SequenceEqual(Enumerable.Range(1, 7).Select(sequence => (long)sequence)) ||
-                    await database.AuditEvents.CountAsync() != 6 || (await database.Accounts.FindAsync("rollback"))!.BalanceMinorUnits != 0)
+                    (await database.Accounts.FindAsync("rollback"))!.BalanceMinorUnits != 0)
                 {
-                    throw new InvalidOperationException("Failed posting left partial balance, ledger, sequence, or audit changes.");
+                    throw new InvalidOperationException("Failed posting left partial balance, ledger, or sequence changes.");
                 }
             }
 
@@ -352,6 +352,7 @@ internal static class LedgerPersistenceCheck
                 database.UserRoles.Add(new IdentityUserRole<string> { UserId = "actor-one", RoleId = "member-role" });
                 (await database.Accounts.SingleAsync(account => account.Id == "retired-account")).RetiredAtUtc = DateTimeOffset.UtcNow;
                 var account = await database.Accounts.SingleAsync(account => account.Id == "actor-account");
+                account.HasManualTransactions = true;
                 var state = await database.LedgerMaintenanceStates.SingleAsync();
                 database.LedgerEntries.AddRange(
                     new LedgerEntry
@@ -387,7 +388,7 @@ internal static class LedgerPersistenceCheck
                     throw new InvalidOperationException("Account opening names or batched actor lookup failed.");
                 }
 
-                var updated = await accounts.UpdateAsync("actor-account", new UpdateAccountRequest { Name = "Updated Account" }, "actor-two", default);
+                var updated = await accounts.UpdateAsync("actor-account", new UpdateAccountRequest { Name = "Updated Account" }, default);
                 var firstPage = await ledger.HistoryAsync("actor-account", 2, null, default, "reader");
                 var secondPage = await ledger.HistoryAsync("actor-account", 2, firstPage.History?.NextCursor, default, "reader");
                 var entries = firstPage.History!.Entries.Concat(secondPage.History!.Entries).ToDictionary(entry => entry.Id);
@@ -493,7 +494,7 @@ internal static class LedgerPersistenceCheck
 
                 try
                 {
-                    await database.Database.MigrateAsync();
+                    await database.Database.MigrateAsync(mapping);
                 }
                 catch (SqliteException exception) when (exception.SqliteExtendedErrorCode == 275 &&
                     exception.Message.Contains("unsupported UTC timestamp", StringComparison.Ordinal))
@@ -511,7 +512,7 @@ internal static class LedgerPersistenceCheck
             }
 
             await database.Database.ExecuteSqlRawAsync("DELETE FROM LedgerEntries WHERE Id = 'invalid'");
-            await database.Database.MigrateAsync();
+            await database.Database.MigrateAsync(mapping);
             var entries = await database.LedgerEntries.AsNoTracking().OrderBy(entry => entry.SequenceNumber).ToListAsync();
 
             for (var index = 0; index < stored.Length; index++)
@@ -534,7 +535,8 @@ internal static class LedgerPersistenceCheck
                 .Select(entry => entry.SequenceNumber)
                 .ToListAsync();
 
-            if ((await database.Accounts.SingleAsync()).BalanceMinorUnits != -123 ||
+            if (await database.Database.SqlQueryRaw<long>(
+                    "SELECT BalanceMinorUnits AS Value FROM Accounts WHERE Id = 'mapping'").SingleAsync() != -123 ||
                 !chronological.SequenceEqual(new long[] { 8, 7, 6, 5, 2 }))
             {
                 throw new InvalidOperationException("UTC mapping changed balances, chronological ordering or exact cutoff comparison.");
@@ -568,7 +570,7 @@ internal static class LedgerPersistenceCheck
                 throw new InvalidOperationException("Reverse UTC representation conversion changed an instant or precision.");
             }
 
-            await database.Database.MigrateAsync();
+            await database.Database.MigrateAsync(mapping);
         }
         finally
         {
@@ -707,7 +709,7 @@ internal static class LedgerPersistenceCheck
                 throw new InvalidOperationException("History retention metadata is incorrect.");
             }
 
-            await database.Database.ExecuteSqlRawAsync("CREATE TRIGGER FailRetentionAudit BEFORE INSERT ON AuditEvents WHEN NEW.Action = 'transaction_history_pruned' BEGIN SELECT RAISE(ABORT, 'retention probe'); END;");
+            await database.Database.ExecuteSqlRawAsync("CREATE TRIGGER FailRetentionMaintenance BEFORE UPDATE OF RetentionRevision ON LedgerMaintenanceStates BEGIN SELECT RAISE(ABORT, 'retention probe'); END;");
         }
 
         async Task<int> CleanupAsync(InstanceSettings selected)
@@ -740,8 +742,8 @@ internal static class LedgerPersistenceCheck
                 throw new InvalidOperationException("Failed cleanup left partial retired keys, deletion or revision changes.");
             }
 
-            await database.Database.ExecuteSqlRawAsync("DROP TRIGGER FailRetentionAudit;");
-            await database.Database.ExecuteSqlRawAsync("CREATE TRIGGER FailSecondRetentionBatch BEFORE INSERT ON AuditEvents WHEN NEW.Action = 'transaction_history_pruned' AND (SELECT RetentionRevision FROM LedgerMaintenanceStates) >= 1 BEGIN SELECT RAISE(ABORT, 'second batch'); END;");
+            await database.Database.ExecuteSqlRawAsync("DROP TRIGGER FailRetentionMaintenance;");
+            await database.Database.ExecuteSqlRawAsync("CREATE TRIGGER FailSecondRetentionBatch BEFORE UPDATE OF RetentionRevision ON LedgerMaintenanceStates WHEN OLD.RetentionRevision >= 1 BEGIN SELECT RAISE(ABORT, 'second batch'); END;");
         }
 
         failed = false;

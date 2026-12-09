@@ -65,11 +65,9 @@ public sealed class AccountAdministration
 
     public async Task<(AccountResponse? Account, AccountError? Error)> CreateAsync(
         CreateAccountRequest request,
-        string actor,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
-        ArgumentException.ThrowIfNullOrWhiteSpace(actor);
 
         var name = request.Name?.Trim();
 
@@ -86,7 +84,7 @@ public sealed class AccountAdministration
 
         database.Accounts.Add(account);
 
-        var error = await SaveAsync(account, actor, "account_created", cancellationToken);
+        var error = await SaveAsync(cancellationToken);
 
         return error is null
             ? (Describe(account), null)
@@ -96,11 +94,9 @@ public sealed class AccountAdministration
     public async Task<(AccountResponse? Account, AccountError? Error)> UpdateAsync(
         string id,
         UpdateAccountRequest request,
-        string actor,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
-        ArgumentException.ThrowIfNullOrWhiteSpace(actor);
 
         var name = request.Name?.Trim();
 
@@ -127,7 +123,7 @@ public sealed class AccountAdministration
         account.Name = name;
         account.NormalizedName = name.ToUpperInvariant();
 
-        var error = await SaveAsync(account, actor, "account_updated", cancellationToken);
+        var error = await SaveAsync(cancellationToken);
 
         if (error is null)
         {
@@ -140,10 +136,9 @@ public sealed class AccountAdministration
     }
 
     public async Task<(DateTimeOffset? PurgeAtUtc, string? Error)> DeleteAsync(
-        string id, string actor, CancellationToken cancellationToken)
+        string id, CancellationToken cancellationToken)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(id);
-        ArgumentException.ThrowIfNullOrWhiteSpace(actor);
         database.ChangeTracker.Clear();
         await using var transaction = await database.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
         var account = await database.Accounts.SingleOrDefaultAsync(account => account.Id == id, cancellationToken);
@@ -158,8 +153,7 @@ public sealed class AccountAdministration
             return (retiredAt.AddDays(30), null);
         }
 
-        var hasActivity = await database.AuditEvents.AnyAsync(audit => audit.SubjectId == id &&
-            audit.Action == "transaction_posted", cancellationToken)
+        var hasActivity = account.HasManualTransactions
             || await database.AllowanceExecutions.AnyAsync(execution => execution.AccountId == id &&
                 execution.CreditedAtUtc != null, cancellationToken);
 
@@ -175,20 +169,15 @@ public sealed class AccountAdministration
             .Where(assignment => assignment.AccountId == id)
             .ExecuteDeleteAsync(cancellationToken);
         account.RetiredAtUtc = now;
-        database.AuditEvents.Add(new AuditEvent
-        {
-            ActorId = actor, SubjectId = id, Action = "account_retired", OccurredAtUtc = now
-        });
         await database.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
 
         return (now.AddDays(30), null);
     }
 
-    public async Task<string?> ReactivateAsync(string id, string? policy, string actor, CancellationToken cancellationToken)
+    public async Task<string?> ReactivateAsync(string id, string? policy, CancellationToken cancellationToken)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(id);
-        ArgumentException.ThrowIfNullOrWhiteSpace(actor);
 
         if (policy is not (null or "credit" or "drop"))
         {
@@ -265,10 +254,6 @@ public sealed class AccountAdministration
         }
 
         account.RetiredAtUtc = null;
-        database.AuditEvents.Add(new AuditEvent
-        {
-            ActorId = actor, SubjectId = id, Action = "account_reactivated", OccurredAtUtc = now
-        });
         await database.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
 
@@ -307,8 +292,6 @@ public sealed class AccountAdministration
         await database.AllowanceExecutions.Where(execution => execution.AccountId == accountId).ExecuteDeleteAsync(cancellationToken);
         await database.AllowanceRevisions.Where(revision => revision.AccountId == accountId).ExecuteDeleteAsync(cancellationToken);
         await database.RetiredLedgerKeys.Where(key => key.AccountId == accountId).ExecuteDeleteAsync(cancellationToken);
-        await database.AuditEvents.Where(audit => audit.SubjectId == accountId).ExecuteDeleteAsync(cancellationToken);
-
         if (removedEntries > 0)
         {
             var state = await database.LedgerMaintenanceStates.SingleAsync(cancellationToken);
@@ -325,20 +308,8 @@ public sealed class AccountAdministration
         await database.SaveChangesAsync(cancellationToken);
     }
 
-    private async Task<AccountError?> SaveAsync(
-        Account account,
-        string actor,
-        string action,
-        CancellationToken cancellationToken)
+    private async Task<AccountError?> SaveAsync(CancellationToken cancellationToken)
     {
-        database.AuditEvents.Add(new AuditEvent
-        {
-            ActorId = actor,
-            SubjectId = account.Id,
-            Action = action,
-            OccurredAtUtc = DateTimeOffset.UtcNow
-        });
-
         try
         {
             await database.SaveChangesAsync(cancellationToken);

@@ -105,6 +105,13 @@ if (args is ["identity-upgrade"])
     return;
 }
 
+if (args is ["audit-trail-upgrade"])
+{
+    await AuditTrailRemovalUpgradeCheck.RunAsync();
+
+    return;
+}
+
 if (args is ["expired-session"])
 {
     SessionExpiryCheck.Run();

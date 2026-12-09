@@ -41,9 +41,9 @@ and the filesystem cannot share a transaction.
   remains responsible for its input limits and validation even when the library
   provides those checks.
 - Create immutable PNG files using generated keys, finish and flush the file
-  before committing the account reference and audit event atomically. No
-  filesystem operations occur inside database transactions. Failure leaves the
-  previous reference intact; retries may create harmless unreferenced files.
+  before committing the account reference atomically. No filesystem operations
+  occur inside database transactions. Failure leaves the previous reference
+  intact; retries may create harmless unreferenced files.
 - Removal clears the reference atomically. Replaced, removed, and interrupted
   upload files are reclaimed only when unreferenced and older than 24 hours,
   with cleanup at startup and hourly. Restrict cleanup to generated image names;
@@ -64,6 +64,7 @@ and the filesystem cannot share a transaction.
 
 ## Change History
 
+- 2026-12-09: Removed image audit-event persistence; file/reference atomicity, authorization and durable cleanup remain unchanged.
 - 2026-10-30: Aligned image reads with assigned-active-account Member access and Manager retired-account access; backend checks apply to direct URLs and SSR without changing image storage or cleanup rules.
 - 2026-12-06: Raised the upload limit for phone photos and moved resizing to the backend; stored images remain metadata-free PNGs of at most 512 pixels.
 - 2026-12-08: Added browser-side crop selection so Managers can choose the visible image area while keeping backend upload validation and storage unchanged.

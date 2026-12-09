@@ -22,7 +22,7 @@ Business-timezone changes must not rewrite financial history.
 
 - Use a backend-hosted scanner at startup and once per ten minutes. The timer only wakes the scanner; persisted revisions and execution records determine due work. No external scheduler or broker is needed for the shared SQLite instance.
 - Resolve historical configuration by immutable save order among revisions effective for the month. Process eligible months oldest first; a failure blocks later months for that account, not other accounts.
-- Persist each account/month attempt with its selected revision and a stable posting idempotency key before posting. Enforce unique account/month execution and ledger identities in SQLite. Commit the ledger entry, exact balance, financial audit, and credited execution outcome in one transaction.
+- Persist each account/month attempt with its selected revision and a stable posting idempotency key before posting. Enforce unique account/month execution and ledger identities in SQLite. Commit the ledger entry, exact balance, and credited execution outcome in one transaction.
 - Resume unfinished attempts after interruption and automatically retry safe failures. Persist stable error codes, never internal exception messages; expose attempt details and failure reasons only to authenticated Managers while Members retain credit status/history access.
 - Retain allowance revisions, execution records and their unique account/month/posting-key identities independently of transaction-detail retention, until account deletion under [ADR-0009](ADR-0009-shared-accounts.md). Cleanup may prune a credited ledger row only when its account, month and key match a durable credited execution. Never recreate credited execution state from the remaining visible ledger or re-credit an expired row.
 - While an account is retired, suppress allowance credits without changing its configuration. On reactivation, require a Manager to choose whether to credit or permanently drop all currently due eligible uncredited months. Persist the choice and account/month outcomes durably so dropped months cannot be credited later and selected credits resume safely after failure. No choice is required when none are outstanding. Future eligible months follow the preserved configuration.
@@ -30,6 +30,7 @@ Business-timezone changes must not rewrite financial history.
 
 ## Change History
 
+- 2026-12-09: Removed separate financial audit-event persistence; atomic ledger and execution state continue to prevent partial or duplicate credits.
 - 2026-12-09: Changed the recurring allowance scan from once per minute to once per ten minutes while retaining the immediate startup scan; this reduces unnecessary polling while preserving durable catch-up and retry behavior.
 - 2026-11-28: Clarified the separate test-only development reset exception.
 - 2026-10-28: Retirement leaves allowance revisions unchanged; account status suppresses credits until reactivation, after which normal scheduling resumes.

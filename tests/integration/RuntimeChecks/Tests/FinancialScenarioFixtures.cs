@@ -36,7 +36,7 @@ internal static class FinancialScenarioFixtures
             SnapshotId = "90000000-0000-0000-0000-000000000002",
             Accounts =
             [
-                Account(AccountId, "Positive", "12.50"),
+                Account(AccountId, "Positive", "12.50", true),
                 Account("10000000-0000-0000-0000-000000000002", "Negative", "-5.00"),
                 Account("10000000-0000-0000-0000-000000000003", "Zero", "0.00")
             ],
@@ -53,7 +53,7 @@ internal static class FinancialScenarioFixtures
         var retained = empty with
         {
             SnapshotId = "90000000-0000-0000-0000-000000000003",
-            Accounts = [Account(AccountId, "Retained history", "100.00")],
+            Accounts = [Account(AccountId, "Retained history", "100.00", true)],
             LedgerEntries = new[] { opening }.Concat(Enumerable.Range(21, 25)
                 .Select(sequence => Entry(sequence, "deposit", "1.00"))).ToArray(),
             RetiredLedgerKeys = [new SnapshotRetiredLedgerKey { IdempotencyKey = Key(2), AccountId = null, RetiredAtUtc = ReferenceTime },
@@ -121,9 +121,17 @@ internal static class FinancialScenarioFixtures
         };
     }
 
-    private static SnapshotAccount Account(string id, string name, string balance)
+    private static SnapshotAccount Account(string id, string name, string balance, bool hasManualTransactions = false)
     {
-        return new SnapshotAccount { Id = id, Name = name, NormalizedName = name.ToUpperInvariant(), Balance = balance, RetiredAtUtc = null };
+        return new SnapshotAccount
+        {
+            Id = id,
+            Name = name,
+            NormalizedName = name.ToUpperInvariant(),
+            Balance = balance,
+            HasManualTransactions = hasManualTransactions,
+            RetiredAtUtc = null
+        };
     }
 
     private static SnapshotLedgerEntry Entry(int sequence, string source, string amount)

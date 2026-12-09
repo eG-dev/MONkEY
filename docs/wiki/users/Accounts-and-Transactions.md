@@ -162,15 +162,16 @@ older eligible transaction details are removed; this is not a rolling count of
 days and does not use the business timezone.
 
 Until the account is permanently deleted, the opening and exact current balance
-remain, along with financial audit and duplicate-posting protection.
+remain, along with durable manual-activity and duplicate-posting protection.
 Consequently, adding the opening to the remaining visible entries may no longer
 reproduce the balance. Missing expired details do not mean that their financial
 effects were reversed. Increasing retention later does not restore details
 already removed.
 
-Retention is not a backup and does not promise erasure of audits or historical
-backups. An expired transaction's retry identity cannot be reused to post again
-while the account exists.
+Retention is not a backup and does not erase historical backups or exports. Old
+backups and financial exports may still contain earlier audit data. An expired
+transaction's retry identity cannot be reused to post again while the account
+exists.
 For recovery options, see [Backup, Restore and Upgrades](../operators/Backup-Restore-and-Upgrades.md).
 
 ## Change an Account Image

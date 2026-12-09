@@ -15,7 +15,7 @@ internal static class AccountPersistenceCheck
     {
         var root = Path.Combine(Path.GetTempPath(), $"account-lifecycle-{Guid.NewGuid():N}");
         Directory.CreateDirectory(root);
-        var settings = new InstanceSettings { DataPath = root, Timezone = "UTC", DefaultLocale = "en-US" };
+        var settings = new InstanceSettings { DataPath = root, Timezone = "UTC", DefaultLocale = "en-US", TransactionRetentionMonths = 6 };
         var options = new DbContextOptionsBuilder<PocketMonkeyDbContext>().UseSqlite(settings.ConnectionString).Options;
         var clock = new LifecycleClock { Now = new DateTimeOffset(2026, 10, 15, 12, 0, 0, TimeSpan.Zero) };
 
@@ -27,19 +27,21 @@ internal static class AccountPersistenceCheck
             await database.SaveChangesAsync();
             var administration = new AccountAdministration(database, settings, clock);
             var ledger = new LedgerAdministration(database, settings, clock);
-            var immediate = (await administration.CreateAsync(new CreateAccountRequest { Name = "Immediate" }, "manager", default)).Account!;
+            var immediate = (await administration.CreateAsync(new CreateAccountRequest { Name = "Immediate" }, default)).Account!;
             database.MemberAccountAssignments.Add(new MemberAccountAssignment { UserId = "manager", AccountId = immediate.Id });
             await database.SaveChangesAsync();
             Require((await ledger.PostOpeningAsync(immediate.Id, new OpeningBalanceRequest
             {
                 Amount = "0.00", IdempotencyKey = Guid.NewGuid().ToString()
             }, "manager", default)).Error is null);
-            var immediateResult = await administration.DeleteAsync(immediate.Id, "manager", default);
+            Require(!await database.Accounts.Where(item => item.Id == immediate.Id)
+                .Select(item => item.HasManualTransactions).SingleAsync());
+            var immediateResult = await administration.DeleteAsync(immediate.Id, default);
             Require(immediateResult.Error is null && immediateResult.PurgeAtUtc is null);
             Require(await administration.FindAsync(immediate.Id, default) is null);
             Require(!await database.MemberAccountAssignments.AnyAsync(assignment => assignment.AccountId == immediate.Id));
 
-            var account = (await administration.CreateAsync(new CreateAccountRequest { Name = "Retired" }, "manager", default)).Account!;
+            var account = (await administration.CreateAsync(new CreateAccountRequest { Name = "Retired" }, default)).Account!;
             Require((await ledger.PostOpeningAsync(account.Id, new OpeningBalanceRequest
             {
                 Amount = "10.00", IdempotencyKey = Guid.NewGuid().ToString()
@@ -48,6 +50,14 @@ internal static class AccountPersistenceCheck
             {
                 Amount = "1.00", Source = LedgerEntrySource.Deposit, IdempotencyKey = Guid.NewGuid().ToString()
             }, "manager", default)).Error is null);
+            await database.LedgerEntries
+                .Where(entry => entry.AccountId == account.Id && entry.Source != LedgerEntrySource.Opening)
+                .ExecuteUpdateAsync(update => update.SetProperty(entry => entry.OccurredAtUtc, clock.Now.AddYears(-2)));
+            await new TransactionRetention(database, settings, clock, NullLogger<TransactionRetention>.Instance).RunAsync(default);
+            Require(await database.LedgerEntries.CountAsync(entry => entry.AccountId == account.Id) == 1);
+            Require(await database.RetiredLedgerKeys.AnyAsync(key => key.AccountId == account.Id));
+            Require(await database.Accounts.Where(item => item.Id == account.Id)
+                .Select(item => item.HasManualTransactions).SingleAsync());
             var revision = new AllowanceRevision
             {
                 AccountId = account.Id, PreviousRevisionId = "", ActorId = "manager", OccurredAtUtc = clock.Now,
@@ -69,7 +79,7 @@ internal static class AccountPersistenceCheck
 
             try
             {
-                await administration.DeleteAsync(account.Id, "manager", default);
+                await administration.DeleteAsync(account.Id, default);
                 throw new InvalidOperationException("Account retirement should have failed.");
             }
             catch (DbUpdateException)
@@ -80,19 +90,19 @@ internal static class AccountPersistenceCheck
             Require(await database.MemberAccountAssignments.AnyAsync(assignment => assignment.AccountId == account.Id));
             Require(await database.Accounts.AnyAsync(item => item.Id == account.Id && item.RetiredAtUtc == null));
             await database.Database.ExecuteSqlRawAsync("DROP TRIGGER RejectAccountRetirement;");
-            var retired = await administration.DeleteAsync(account.Id, "manager", default);
+            var retired = await administration.DeleteAsync(account.Id, default);
             Require(retired.Error is null && retired.PurgeAtUtc == clock.Now.AddDays(30));
             Require(!await database.MemberAccountAssignments.AnyAsync(assignment => assignment.AccountId == account.Id));
-            Require((await administration.DeleteAsync(account.Id, "manager", default)).PurgeAtUtc == retired.PurgeAtUtc);
+            Require((await administration.DeleteAsync(account.Id, default)).PurgeAtUtc == retired.PurgeAtUtc);
             Require((await administration.ListAsync(default)).All(item => item.Id != account.Id));
             Require((await administration.ListRetiredAsync(default)).Single().PurgeAtUtc == retired.PurgeAtUtc);
             Require((await ledger.PostTransactionAsync(account.Id, new TransactionRequest
             {
                 Amount = "1.00", Source = LedgerEntrySource.Deposit, IdempotencyKey = Guid.NewGuid().ToString()
             }, "manager", default)).Error == LedgerError.AccountRetired);
-            Require(await administration.ReactivateAsync(account.Id, null, "manager", default) == "missed_allowance_policy_required");
-            Require(await administration.ReactivateAsync(account.Id, "invalid", "manager", default) == "invalid_missed_allowance_policy");
-            Require(await administration.ReactivateAsync(account.Id, "drop", "manager", default) is null);
+            Require(await administration.ReactivateAsync(account.Id, null, default) == "missed_allowance_policy_required");
+            Require(await administration.ReactivateAsync(account.Id, "invalid", default) == "invalid_missed_allowance_policy");
+            Require(await administration.ReactivateAsync(account.Id, "drop", default) is null);
             Require(await database.AllowanceExecutions.AnyAsync(execution => execution.AccountId == account.Id && execution.DroppedAtUtc != null));
             var dropExecutor = new AllowanceExecutor(database, ledger, settings, clock, NullLogger<AllowanceExecutor>.Instance);
             await dropExecutor.RunAsync(default);
@@ -100,11 +110,12 @@ internal static class AccountPersistenceCheck
             Require(await database.Accounts.Where(item => item.Id == account.Id).Select(item => item.BalanceMinorUnits).SingleAsync() == 1100);
             var snapshot = await new FinancialSnapshotService(database, settings, clock).CaptureAsync(default);
             FinancialSnapshotValidation.Validate(snapshot);
-            Require(snapshot.FormatVersion == 2 && snapshot.AllowanceExecutions.Single().DroppedAtUtc == clock.Now);
+            Require(snapshot.FormatVersion == 3 && snapshot.Accounts.Single(item => item.Id == account.Id).HasManualTransactions &&
+                snapshot.AllowanceExecutions.Single().DroppedAtUtc == clock.Now);
             Require(snapshot.RetiredLedgerKeys.Any(key => key.AccountId == account.Id));
-            Require((await administration.DeleteAsync(account.Id, "manager", default)).PurgeAtUtc == clock.Now.AddDays(30));
+            Require((await administration.DeleteAsync(account.Id, default)).PurgeAtUtc == clock.Now.AddDays(30));
             clock.Now = clock.Now.AddDays(30);
-            Require(await administration.ReactivateAsync(account.Id, "credit", "manager", default) == "account_deletion_expired");
+            Require(await administration.ReactivateAsync(account.Id, "credit", default) == "account_deletion_expired");
 
             await database.Database.ExecuteSqlRawAsync("CREATE TRIGGER RejectAccountPurge BEFORE DELETE ON Accounts BEGIN SELECT RAISE(ABORT, 'fixture failure'); END;");
 
@@ -125,7 +136,6 @@ internal static class AccountPersistenceCheck
             database.ChangeTracker.Clear();
             Require(!await database.Accounts.AnyAsync(item => item.Id == account.Id));
             Require(!await database.LedgerEntries.AnyAsync(entry => entry.AccountId == account.Id));
-            Require(!await database.AuditEvents.AnyAsync(audit => audit.SubjectId == account.Id));
             Require(!await database.RetiredLedgerKeys.AnyAsync(key => key.AccountId == account.Id));
             Require(await database.RetiredLedgerKeys.AnyAsync(key => key.IdempotencyKey == legacyKey));
             Require(await database.PendingImageDeletions.AnyAsync(item => item.ImageKey == "0123456789abcdef0123456789abcdef.png"));
@@ -151,7 +161,7 @@ internal static class AccountPersistenceCheck
             Require(!File.Exists(imagePath) && !await database.PendingImageDeletions.AnyAsync());
 
             database.ChangeTracker.Clear();
-            var creditAccount = (await administration.CreateAsync(new CreateAccountRequest { Name = "Credit" }, "manager", default)).Account!;
+            var creditAccount = (await administration.CreateAsync(new CreateAccountRequest { Name = "Credit" }, default)).Account!;
             Require((await ledger.PostOpeningAsync(creditAccount.Id, new OpeningBalanceRequest
             {
                 Amount = "10.00", IdempotencyKey = Guid.NewGuid().ToString()
@@ -166,8 +176,8 @@ internal static class AccountPersistenceCheck
                 EffectiveMonth = 202611, Enabled = true, AmountMinorUnits = 200
             });
             await database.SaveChangesAsync();
-            Require((await administration.DeleteAsync(creditAccount.Id, "manager", default)).Error is null);
-            Require(await administration.ReactivateAsync(creditAccount.Id, "credit", "manager", default) is null);
+            Require((await administration.DeleteAsync(creditAccount.Id, default)).Error is null);
+            Require(await administration.ReactivateAsync(creditAccount.Id, "credit", default) is null);
             var executor = new AllowanceExecutor(database, ledger, settings, clock, NullLogger<AllowanceExecutor>.Instance);
             await executor.RunAsync(default);
             await executor.RunAsync(default);
@@ -175,9 +185,31 @@ internal static class AccountPersistenceCheck
             Require(await database.Accounts.Where(item => item.Id == creditAccount.Id).Select(item => item.BalanceMinorUnits).SingleAsync() == 1300);
             Require(await database.AllowanceExecutions.CountAsync(execution => execution.AccountId == creditAccount.Id && execution.CreditedAtUtc != null) == 1);
 
+            var allowanceOnly = (await administration.CreateAsync(new CreateAccountRequest { Name = "Allowance only" }, default)).Account!;
+            Require((await ledger.PostOpeningAsync(allowanceOnly.Id, new OpeningBalanceRequest
+            {
+                Amount = "10.00", IdempotencyKey = Guid.NewGuid().ToString()
+            }, "manager", default)).Error is null);
+            database.AllowanceRevisions.Add(new AllowanceRevision
+            {
+                AccountId = allowanceOnly.Id, PreviousRevisionId = "", ActorId = "manager", OccurredAtUtc = clock.Now,
+                EffectiveMonth = 202611, Enabled = true, AmountMinorUnits = 200
+            });
+            await database.SaveChangesAsync();
+            await executor.RunAsync(default);
+            await executor.RunAsync(default);
+            database.ChangeTracker.Clear();
+            Require(await database.Accounts.Where(item => item.Id == allowanceOnly.Id)
+                .Select(item => item.BalanceMinorUnits).SingleAsync() == 1200);
+            Require(!await database.Accounts.Where(item => item.Id == allowanceOnly.Id)
+                .Select(item => item.HasManualTransactions).SingleAsync());
+            Require(await database.AllowanceExecutions.AnyAsync(execution =>
+                execution.AccountId == allowanceOnly.Id && execution.CreditedAtUtc != null));
+            Require((await administration.DeleteAsync(allowanceOnly.Id, default)).PurgeAtUtc == clock.Now.AddDays(30));
+
             clock.Now = new DateTimeOffset(2026, 9, 10, 12, 0, 0, TimeSpan.Zero);
             database.ChangeTracker.Clear();
-            var historyAccount = (await administration.CreateAsync(new CreateAccountRequest { Name = "Historical allowance" }, "manager", default)).Account!;
+            var historyAccount = (await administration.CreateAsync(new CreateAccountRequest { Name = "Historical allowance" }, default)).Account!;
             Require((await ledger.PostOpeningAsync(historyAccount.Id, new OpeningBalanceRequest
             {
                 Amount = "10.00", IdempotencyKey = Guid.NewGuid().ToString()
@@ -199,8 +231,8 @@ internal static class AccountPersistenceCheck
             }, "manager", default);
             Require(secondRevision.Error is null);
             clock.Now = new DateTimeOffset(2026, 11, 10, 12, 0, 0, TimeSpan.Zero);
-            Require((await administration.DeleteAsync(historyAccount.Id, "manager", default)).PurgeAtUtc is not null);
-            Require(await administration.ReactivateAsync(historyAccount.Id, "credit", "manager", default) is null);
+            Require((await administration.DeleteAsync(historyAccount.Id, default)).PurgeAtUtc is not null);
+            Require(await administration.ReactivateAsync(historyAccount.Id, "credit", default) is null);
             await executor.RunAsync(default);
             await executor.RunAsync(default);
             database.ChangeTracker.Clear();
@@ -218,7 +250,7 @@ internal static class AccountPersistenceCheck
             {
                 clock.Now = new DateTimeOffset(2026, 11, 10, 12, 0, 0, TimeSpan.Zero);
                 database.ChangeTracker.Clear();
-                var boundaryAccount = (await administration.CreateAsync(new CreateAccountRequest { Name = $"Boundary {policy}" }, "manager", default)).Account!;
+                var boundaryAccount = (await administration.CreateAsync(new CreateAccountRequest { Name = $"Boundary {policy}" }, default)).Account!;
                 Require((await ledger.PostOpeningAsync(boundaryAccount.Id, new OpeningBalanceRequest
                 {
                     Amount = "10.00", IdempotencyKey = Guid.NewGuid().ToString()
@@ -253,7 +285,7 @@ internal static class AccountPersistenceCheck
                     .ToListAsync();
 
                 clock.Now = new DateTimeOffset(2026, 12, 20, 12, 0, 0, TimeSpan.Zero);
-                Require((await administration.DeleteAsync(boundaryAccount.Id, "manager", default)).PurgeAtUtc == clock.Now.AddDays(30));
+                Require((await administration.DeleteAsync(boundaryAccount.Id, default)).PurgeAtUtc == clock.Now.AddDays(30));
                 Require((await database.AllowanceRevisions.AsNoTracking()
                     .Where(item => item.AccountId == boundaryAccount.Id)
                     .OrderBy(item => item.SequenceNumber)
@@ -264,8 +296,8 @@ internal static class AccountPersistenceCheck
                 await executor.RunAsync(default);
                 var pending = await database.AllowanceExecutions.AsNoTracking().SingleAsync(item => item.AccountId == boundaryAccount.Id);
                 Require(pending.Attempts == 1 && pending.CreditedAtUtc is null && pending.DroppedAtUtc is null && pending.ErrorCode == "execution_failed");
-                Require(await administration.ReactivateAsync(boundaryAccount.Id, null, "manager", default) == "missed_allowance_policy_required");
-                Require(await administration.ReactivateAsync(boundaryAccount.Id, policy, "manager", default) is null);
+                Require(await administration.ReactivateAsync(boundaryAccount.Id, null, default) == "missed_allowance_policy_required");
+                Require(await administration.ReactivateAsync(boundaryAccount.Id, policy, default) is null);
                 await using (var restartedDatabase = new PocketMonkeyDbContext(options))
                 {
                     var restartedLedger = new LedgerAdministration(restartedDatabase, settings, clock);
@@ -299,7 +331,7 @@ internal static class AccountPersistenceCheck
 
             clock.Now = new DateTimeOffset(2026, 11, 10, 12, 0, 0, TimeSpan.Zero);
             database.ChangeTracker.Clear();
-            var disabledAccount = (await administration.CreateAsync(new CreateAccountRequest { Name = "Disabled allowance" }, "manager", default)).Account!;
+            var disabledAccount = (await administration.CreateAsync(new CreateAccountRequest { Name = "Disabled allowance" }, default)).Account!;
             Require((await ledger.PostOpeningAsync(disabledAccount.Id, new OpeningBalanceRequest
             {
                 Amount = "10.00", IdempotencyKey = Guid.NewGuid().ToString()
@@ -311,9 +343,9 @@ internal static class AccountPersistenceCheck
             var disabledSetting = await allowance.SaveAsync(disabledAccount.Id, new AllowanceRequest { Enabled = false }, "manager", default);
             Require(disabledSetting.Error is null);
             clock.Now = new DateTimeOffset(2026, 12, 20, 12, 0, 0, TimeSpan.Zero);
-            Require((await administration.DeleteAsync(disabledAccount.Id, "manager", default)).PurgeAtUtc is not null);
+            Require((await administration.DeleteAsync(disabledAccount.Id, default)).PurgeAtUtc is not null);
             clock.Now = new DateTimeOffset(2027, 1, 1, 12, 0, 0, TimeSpan.Zero);
-            Require(await administration.ReactivateAsync(disabledAccount.Id, null, "manager", default) is null);
+            Require(await administration.ReactivateAsync(disabledAccount.Id, null, default) is null);
             await executor.RunAsync(default);
             var restoredDisabled = await allowance.FindAsync(disabledAccount.Id, default);
             Require(!restoredDisabled!.Current!.Enabled && restoredDisabled.LatestRevisionId == disabledSetting.Configuration!.LatestRevisionId);
@@ -323,7 +355,7 @@ internal static class AccountPersistenceCheck
             {
                 clock.Now = new DateTimeOffset(2026, 11, 10, 12, 0, 0, TimeSpan.Zero);
                 database.ChangeTracker.Clear();
-                var accountWithAllowance = (await administration.CreateAsync(new CreateAccountRequest { Name = $"Concurrent allowance {attempt}" }, "manager", default)).Account!;
+                var accountWithAllowance = (await administration.CreateAsync(new CreateAccountRequest { Name = $"Concurrent allowance {attempt}" }, default)).Account!;
                 Require((await ledger.PostOpeningAsync(accountWithAllowance.Id, new OpeningBalanceRequest
                 {
                     Amount = "10.00", IdempotencyKey = Guid.NewGuid().ToString()
@@ -344,7 +376,7 @@ internal static class AccountPersistenceCheck
                 var concurrentExecutor = new AllowanceExecutor(scanDatabase, scanLedger, settings, clock, NullLogger<AllowanceExecutor>.Instance);
                 var concurrentRetirement = new AccountAdministration(retirementDatabase, settings, clock);
                 var scan = Task.Run(() => concurrentExecutor.RunAsync(default));
-                var retirement = Task.Run(() => concurrentRetirement.DeleteAsync(accountWithAllowance.Id, "manager", default));
+                var retirement = Task.Run(() => concurrentRetirement.DeleteAsync(accountWithAllowance.Id, default));
                 await Task.WhenAll(scan, retirement);
                 Require(retirement.Result.PurgeAtUtc is not null);
                 database.ChangeTracker.Clear();
@@ -352,7 +384,7 @@ internal static class AccountPersistenceCheck
                 Require(creditedBeforeReactivation <= 1);
                 await executor.RunAsync(default);
                 Require(await database.LedgerEntries.CountAsync(entry => entry.AccountId == accountWithAllowance.Id && entry.Source == LedgerEntrySource.Allowance) == creditedBeforeReactivation);
-                Require(await administration.ReactivateAsync(accountWithAllowance.Id, "drop", "manager", default) is null);
+                Require(await administration.ReactivateAsync(accountWithAllowance.Id, "drop", default) is null);
                 await executor.RunAsync(default);
                 Require(await database.LedgerEntries.CountAsync(entry => entry.AccountId == accountWithAllowance.Id && entry.Source == LedgerEntrySource.Allowance) == creditedBeforeReactivation);
                 clock.Now = new DateTimeOffset(2027, 1, 1, 12, 0, 0, TimeSpan.Zero);
@@ -363,7 +395,7 @@ internal static class AccountPersistenceCheck
             for (var attempt = 0; attempt < 3; attempt++)
             {
                 database.ChangeTracker.Clear();
-                var concurrent = (await administration.CreateAsync(new CreateAccountRequest { Name = $"Concurrent {attempt}" }, "manager", default)).Account!;
+                var concurrent = (await administration.CreateAsync(new CreateAccountRequest { Name = $"Concurrent {attempt}" }, default)).Account!;
                 Require((await ledger.PostOpeningAsync(concurrent.Id, new OpeningBalanceRequest
                 {
                     Amount = "10.00", IdempotencyKey = Guid.NewGuid().ToString()
@@ -376,7 +408,7 @@ internal static class AccountPersistenceCheck
                 {
                     Amount = "1.00", Source = LedgerEntrySource.Deposit, IdempotencyKey = Guid.NewGuid().ToString()
                 }, "manager", default));
-                var deletion = Task.Run(() => concurrentAccounts.DeleteAsync(concurrent.Id, "manager", default));
+                var deletion = Task.Run(() => concurrentAccounts.DeleteAsync(concurrent.Id, default));
                 await Task.WhenAll(posting, deletion);
                 database.ChangeTracker.Clear();
                 var remaining = await database.Accounts.SingleOrDefaultAsync(item => item.Id == concurrent.Id);
@@ -431,8 +463,8 @@ internal static class AccountPersistenceCheck
                 await database.Database.MigrateAsync();
 
                 var administration = new AccountAdministration(database, settings);
-                var first = await administration.CreateAsync(new CreateAccountRequest { Name = "First" }, "probe-manager", default);
-                var second = await administration.CreateAsync(new CreateAccountRequest { Name = "Second" }, "probe-manager", default);
+                var first = await administration.CreateAsync(new CreateAccountRequest { Name = "First" }, default);
+                var second = await administration.CreateAsync(new CreateAccountRequest { Name = "Second" }, default);
 
                 if (first.Error is not null || second.Error is not null)
                 {
@@ -446,7 +478,7 @@ internal static class AccountPersistenceCheck
             {
                 var administration = new AccountAdministration(database, settings);
 
-                var duplicate = await administration.CreateAsync(new CreateAccountRequest { Name = "FIRST" }, "probe-manager", default);
+                var duplicate = await administration.CreateAsync(new CreateAccountRequest { Name = "FIRST" }, default);
 
                 if (duplicate.Error != AccountError.DuplicateName)
                 {
@@ -461,7 +493,6 @@ internal static class AccountPersistenceCheck
                 var duplicate = await administration.UpdateAsync(
                     secondId,
                     new UpdateAccountRequest { Name = "first" },
-                    "probe-manager",
                     default);
 
                 if (duplicate.Error != AccountError.DuplicateName)
@@ -477,9 +508,9 @@ internal static class AccountPersistenceCheck
                     .Select(account => account.Name)
                     .ToArrayAsync();
 
-                if (!names.SequenceEqual(["First", "Second"]) || await database.AuditEvents.CountAsync() != 2)
+                if (!names.SequenceEqual(["First", "Second"]))
                 {
-                    throw new InvalidOperationException("A rejected account write left partial account or audit changes.");
+                    throw new InvalidOperationException("A rejected account write left partial account changes.");
                 }
             }
 

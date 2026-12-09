@@ -49,14 +49,11 @@ public static class AccountEndpoints
 
         accounts.MapPost("", async Task<IResult> (
             CreateAccountRequest request,
-            ClaimsPrincipal principal,
             AccountAdministration administration,
             CancellationToken cancellationToken) =>
             {
                 var result = await administration.CreateAsync(
-                    request,
-                    principal.FindFirstValue(ClaimTypes.NameIdentifier)!,
-                    cancellationToken);
+                    request, cancellationToken);
 
                 return result.Error is { } error
                     ? ToResult(error)
@@ -71,15 +68,12 @@ public static class AccountEndpoints
         accounts.MapPut("/{id}", async Task<IResult> (
             string id,
             UpdateAccountRequest request,
-            ClaimsPrincipal principal,
             AccountAdministration administration,
             CancellationToken cancellationToken) =>
             {
                 var result = await administration.UpdateAsync(
                     id,
-                    request,
-                    principal.FindFirstValue(ClaimTypes.NameIdentifier)!,
-                    cancellationToken);
+                    request, cancellationToken);
 
                 return result.Error is { } error
                     ? ToResult(error)
@@ -93,10 +87,9 @@ public static class AccountEndpoints
             .Produces(StatusCodes.Status409Conflict);
 
         accounts.MapDelete("/{id}", async Task<IResult> (
-            string id, ClaimsPrincipal principal, AccountAdministration administration, CancellationToken cancellationToken) =>
+            string id, AccountAdministration administration, CancellationToken cancellationToken) =>
             {
-                var result = await administration.DeleteAsync(id,
-                    principal.FindFirstValue(ClaimTypes.NameIdentifier)!, cancellationToken);
+                var result = await administration.DeleteAsync(id, cancellationToken);
 
                 return result.Error is not null
                     ? LifecycleError(result.Error)
@@ -111,11 +104,10 @@ public static class AccountEndpoints
             .Produces(StatusCodes.Status404NotFound);
 
         accounts.MapPost("/{id}/reactivate", async Task<IResult> (
-            string id, ReactivateAccountRequest? request, ClaimsPrincipal principal,
+            string id, ReactivateAccountRequest? request,
             AccountAdministration administration, CancellationToken cancellationToken) =>
             {
-                var error = await administration.ReactivateAsync(id, request?.MissedAllowancePolicy,
-                    principal.FindFirstValue(ClaimTypes.NameIdentifier)!, cancellationToken);
+                var error = await administration.ReactivateAsync(id, request?.MissedAllowancePolicy, cancellationToken);
 
                 return error is null ? TypedResults.NoContent() : LifecycleError(error);
             })

@@ -44,11 +44,10 @@ public sealed class UserAdministration
 
     public async Task<UserAdministrationError?> CreateAsync(
         CreateUserRequest request,
-        string actor,
         bool bootstrap,
         CancellationToken cancellationToken)
     {
-        return await CreateAsync(request, actor, bootstrap, false, cancellationToken);
+        return await CreateAsync(request, bootstrap, false, cancellationToken);
     }
 
     public async Task<UserAdministrationError?> CreateFirstManagerAsync(
@@ -65,7 +64,6 @@ public sealed class UserAdministration
                 Password = request.Password,
                 Role = UserRole.Manager
             },
-            "web-setup",
             true,
             true,
             cancellationToken);
@@ -73,7 +71,6 @@ public sealed class UserAdministration
 
     private async Task<UserAdministrationError?> CreateAsync(
         CreateUserRequest request,
-        string actor,
         bool bootstrap,
         bool detailedValidation,
         CancellationToken cancellationToken)
@@ -173,8 +170,6 @@ public sealed class UserAdministration
             return UserAdministrationError.InvalidUser;
         }
 
-        AddAudit(actor, user.Id, bootstrap ? "manager_bootstrapped" : "user_created");
-        await database.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
 
         return null;
@@ -183,7 +178,6 @@ public sealed class UserAdministration
     public async Task<UserAdministrationError?> UpdateAsync(
         string id,
         UpdateUserRequest request,
-        string actor,
         CancellationToken cancellationToken)
     {
         if (!ValidName(request.DisplayName) || request.Role is not { } role || !Enum.IsDefined(role))
@@ -241,8 +235,6 @@ public sealed class UserAdministration
             return UserAdministrationError.InvalidUser;
         }
 
-        AddAudit(actor, id, "user_updated");
-        await database.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
 
         return null;
@@ -251,7 +243,6 @@ public sealed class UserAdministration
     public async Task<UserAdministrationError?> ResetAsync(
         string id,
         string password,
-        string actor,
         bool recovery,
         CancellationToken cancellationToken)
     {
@@ -289,22 +280,9 @@ public sealed class UserAdministration
             return UserAdministrationError.InvalidUser;
         }
 
-        AddAudit(actor, id, recovery ? "manager_recovered" : "password_reset");
-        await database.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
 
         return null;
-    }
-
-    public void AddAudit(string actor, string subject, string action)
-    {
-        database.AuditEvents.Add(new AuditEvent
-        {
-            ActorId = actor,
-            SubjectId = subject,
-            Action = action,
-            OccurredAtUtc = DateTimeOffset.UtcNow
-        });
     }
 
     public static bool ValidPassword(string? value) => value is { Length: >= 12 and <= MaximumPasswordLength };

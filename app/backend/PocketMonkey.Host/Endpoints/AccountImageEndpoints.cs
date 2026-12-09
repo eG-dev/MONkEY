@@ -25,10 +25,10 @@ public static class AccountImageEndpoints
             .Produces(StatusCodes.Status200OK, contentType: "image/png")
             .Produces(StatusCodes.Status404NotFound);
 
-        images.MapPut("", async Task<IResult> (string id, ClaimsPrincipal principal, HttpRequest request, AccountImages service,
+        images.MapPut("", async Task<IResult> (string id, HttpRequest request, AccountImages service,
             CancellationToken cancellationToken) =>
             {
-                var error = await service.ReplaceAsync(id, principal.FindFirstValue(ClaimTypes.NameIdentifier)!, request, cancellationToken);
+                var error = await service.ReplaceAsync(id, request, cancellationToken);
 
                 return error is null ? TypedResults.NoContent() : Error(error);
             })
@@ -39,10 +39,10 @@ public static class AccountImageEndpoints
             .Produces(StatusCodes.Status413PayloadTooLarge)
             .Produces(StatusCodes.Status503ServiceUnavailable);
 
-        images.MapDelete("", async Task<IResult> (string id, ClaimsPrincipal principal, AccountImages service,
+        images.MapDelete("", async Task<IResult> (string id, AccountImages service,
             CancellationToken cancellationToken) =>
             {
-                var error = await service.RemoveAsync(id, principal.FindFirstValue(ClaimTypes.NameIdentifier)!, cancellationToken);
+                var error = await service.RemoveAsync(id, cancellationToken);
 
                 return error is null ? TypedResults.NoContent() : Error(error);
             })

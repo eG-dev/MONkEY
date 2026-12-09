@@ -10,8 +10,6 @@ public sealed class PocketMonkeyDbContext : IdentityDbContext<ApplicationUser>
     {
     }
 
-    public DbSet<AuditEvent> AuditEvents => Set<AuditEvent>();
-
     public DbSet<Account> Accounts => Set<Account>();
 
     public DbSet<MemberAccountAssignment> MemberAccountAssignments => Set<MemberAccountAssignment>();

@@ -104,13 +104,6 @@ public sealed class AllowanceAdministration
             AmountMinorUnits = amount
         };
         database.AllowanceRevisions.Add(revision);
-        database.AuditEvents.Add(new AuditEvent
-        {
-            ActorId = actor,
-            SubjectId = accountId,
-            Action = "allowance_configured",
-            OccurredAtUtc = now
-        });
 
         await database.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);

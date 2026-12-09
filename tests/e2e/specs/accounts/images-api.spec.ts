@@ -269,7 +269,7 @@ test('private account images validate content, limits, access and persistence @a
   expect((await (await request.get(`/api/accounts/${account.id}`)).json()).imageUrl).toBeNull();
 });
 
-test('image filesystem failures, atomic audit rollback and orphan recovery hold @api', async () => {
+test('image filesystem failures, atomic reference rollback and orphan recovery hold @api', async () => {
   const output = docker(
     'run',
     '--rm',

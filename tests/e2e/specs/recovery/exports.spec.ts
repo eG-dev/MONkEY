@@ -102,7 +102,7 @@ test("enabled export worker publishes private JSON and survives restart @desktop
     const snapshot = JSON.parse(
       docker("exec", container, "cat", `/exports/${filename}`),
     );
-    expect(snapshot.formatVersion).toBe(2);
+    expect(snapshot.formatVersion).toBe(3);
     expect(snapshot.applicationVersion).toBe(
       docker("exec", container, "printenv", "MONKEY_BUILD_VERSION"),
     );
