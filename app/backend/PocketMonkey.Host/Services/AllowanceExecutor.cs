@@ -28,6 +28,7 @@ public sealed class AllowanceExecutor
     {
         var local = TimeZoneInfo.ConvertTime(clock.GetUtcNow(), TimeZoneInfo.FindSystemTimeZoneById(settings.Timezone));
         var dueMonth = local.Year * 100 + local.Month;
+
         var accounts = await database.AllowanceRevisions.AsNoTracking()
             .Where(revision => revision.EffectiveMonth <= dueMonth && database.Accounts.Any(account =>
                 account.Id == revision.AccountId && account.RetiredAtUtc == null))
@@ -41,11 +42,13 @@ public sealed class AllowanceExecutor
                 .Where(revision => revision.AccountId == accountId && revision.EffectiveMonth <= dueMonth)
                 .OrderBy(revision => revision.SequenceNumber)
                 .ToListAsync(cancellationToken);
+
             var completed = await database.AllowanceExecutions.AsNoTracking()
                 .Where(execution => execution.AccountId == accountId &&
                     (execution.CreditedAtUtc != null || execution.DroppedAtUtc != null))
                 .Select(execution => execution.BusinessMonth)
                 .ToListAsync(cancellationToken);
+
             var creditedMonths = completed.ToHashSet();
 
             if (revisions.Count == 0)
@@ -116,9 +119,12 @@ public sealed class AllowanceExecutor
         {
             var configuration = await database.AllowanceRevisions.AsNoTracking()
                 .SingleAsync(candidate => candidate.Id == execution.RevisionId, cancellationToken);
+
             var result = await ledger.PostAllowanceAsync(execution, configuration.AmountMinorUnits!.Value,
                 clock.GetUtcNow(), cancellationToken);
-            error = result.Error is null ? null
+
+            error = result.Error is null
+                ? null
                 : result.Error == LedgerError.BalanceOverflow ? "balance_overflow" : "execution_failed";
         }
         catch (Exception failure) when (failure is not OperationCanceledException)
@@ -133,6 +139,7 @@ public sealed class AllowanceExecutor
         }
 
         database.ChangeTracker.Clear();
+
         await database.AllowanceExecutions
             .Where(candidate => candidate.Id == execution.Id && candidate.CreditedAtUtc == null && candidate.DroppedAtUtc == null &&
                 database.Accounts.Any(account => account.Id == candidate.AccountId && account.RetiredAtUtc == null))

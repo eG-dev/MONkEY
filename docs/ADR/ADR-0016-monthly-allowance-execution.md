@@ -2,7 +2,7 @@
 
 _Creation date_: 2026-10-12
 
-_Updated_: 2026-11-28
+_Updated_: 2026-12-09
 
 ## Context
 
@@ -20,7 +20,7 @@ Business-timezone changes must not rewrite financial history.
 
 ### Durable execution
 
-- Use a backend-hosted scanner at startup and once per minute. The timer only wakes the scanner; persisted revisions and execution records determine due work. No external scheduler or broker is needed for the shared SQLite instance.
+- Use a backend-hosted scanner at startup and once per ten minutes. The timer only wakes the scanner; persisted revisions and execution records determine due work. No external scheduler or broker is needed for the shared SQLite instance.
 - Resolve historical configuration by immutable save order among revisions effective for the month. Process eligible months oldest first; a failure blocks later months for that account, not other accounts.
 - Persist each account/month attempt with its selected revision and a stable posting idempotency key before posting. Enforce unique account/month execution and ledger identities in SQLite. Commit the ledger entry, exact balance, financial audit, and credited execution outcome in one transaction.
 - Resume unfinished attempts after interruption and automatically retry safe failures. Persist stable error codes, never internal exception messages; expose attempt details and failure reasons only to authenticated Managers while Members retain credit status/history access.
@@ -30,6 +30,7 @@ Business-timezone changes must not rewrite financial history.
 
 ## Change History
 
+- 2026-12-09: Changed the recurring allowance scan from once per minute to once per ten minutes while retaining the immediate startup scan; this reduces unnecessary polling while preserving durable catch-up and retry behavior.
 - 2026-11-28: Clarified the separate test-only development reset exception.
 - 2026-10-28: Retirement leaves allowance revisions unchanged; account status suppresses credits until reactivation, after which normal scheduling resumes.
 - 2026-10-28: Retirement suspends credits; reactivation offers a durable credit-or-drop choice, and account deletion removes linked allowance identities.
