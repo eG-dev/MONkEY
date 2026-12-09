@@ -42,7 +42,7 @@ Keep the review readable without requiring the user to infer behavior from code.
 1. Present the anticipated concept and link the draft proposal, highlighting decisions needing agreement and any ADR implications.
 2. Stop before production-code changes, contract/schema changes, or migration generation. Read-only investigation and proposal edits may continue during review.
 3. Treat requested corrections as changes to the draft. Revise the proposal identifier and return it for review; do not repeatedly solicit approval while the user is still providing feedback.
-4. Only explicit approval identifying the current backend/data proposal permits its implementation. Record the user's approval, date, revision, and scope in the plan. Preserve earlier approvals as history; approval of UI artifacts or an isolated business policy does not approve this backend proposal.
+4. Only explicit approval identifying the current backend/data proposal permits its implementation. Record the user's approval, date, revision, and scope in the plan. Preserve earlier approvals while the plan is active; approval of UI artifacts or an isolated business policy does not approve this backend proposal.
 5. Reopen review when implementation would materially depart from the approved design. Routine formatting, test-only work, and behavior-preserving repairs within it do not need a new design gate.
 
 ## 4. Record Accepted Architecture
@@ -65,3 +65,7 @@ backend's migration-location rules. Run the narrow executable check for the firs
 changed slice before expanding the implementation, then the agreed real-stack
 acceptance checks. Update the plan with actual results and outstanding gates;
 passing checks are verification, not retrospective design approval.
+
+Once all work in the plan is implemented and verified, remove the completed
+plan. Keep outstanding work in an active plan; retain enduring decisions and
+guidance in the applicable ADRs and maintained documentation instead.
