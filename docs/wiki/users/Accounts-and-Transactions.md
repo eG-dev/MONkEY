@@ -186,11 +186,10 @@ the dialog and save.
 - Files must be at most 20 MiB (20,971,520 bytes), at most 16,384 pixels per side
   and at most 64 megapixels, so current phone photos work as they are.
 - The browser checks the selected file and sends the chosen square crop as a
-  PNG, not the original photo. The server validates the uploaded content,
-  applies orientation and scales larger images down to at most 512 pixels on
-  the longest side, preserving aspect ratio. It stores a fresh PNG without
-  source metadata and does not crop. A rejected replacement leaves the previous
-  saved image intact.
+  PNG of at most 512 pixels on each side, not the original photo. Direct server
+  uploads must also be PNGs within that size. The server validates the uploaded
+  content and stores a fresh PNG without source metadata. A rejected replacement
+  leaves the previous saved image intact.
 - Images require authentication. Managers can view active and retired account
   images; Members can view images only for their assigned active accounts.
 

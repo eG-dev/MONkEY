@@ -1,6 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import { request as httpRequest } from 'node:http';
 import { resolve } from 'node:path';
+import { crc32, deflateSync } from 'node:zlib';
 
 import {
   test,
@@ -19,6 +20,16 @@ import { picture, upload } from '../../helpers/images';
 
 test.use({ ignoreHTTPSErrors: true });
 
+function pngChunk(type: string, data: Buffer): Buffer {
+  const chunk = Buffer.alloc(data.length + 12);
+
+  chunk.writeUInt32BE(data.length);
+  chunk.write(type, 4, 'ascii');
+  data.copy(chunk, 8);
+  chunk.writeUInt32BE(crc32(chunk.subarray(4, data.length + 8)), data.length + 8);
+  return chunk;
+}
+
 test('private account images validate content, limits, access and persistence @api', async ({ page, request, instance }) => {
   await page.goto('/');
 
@@ -30,6 +41,12 @@ test('private account images validate content, limits, access and persistence @a
   const created = await csrfWrite(request, 'POST', '/api/accounts', { name: 'Image account' });
   const account = await created.json();
   const path = `/api/accounts/${account.id}/image`;
+  const expectRejected = async (data: Buffer, code: string, type = 'image/png') => {
+    const response = await upload(request, path, data, type);
+
+    expect(response.status()).toBe(400);
+    expect(await response.json()).toEqual({ code });
+  };
 
   expect((await request.get(path)).status()).toBe(404);
   expect((await request.put(path, { data: png, headers: { 'Content-Type': 'image/png' } })).status()).toBe(400);
@@ -104,17 +121,66 @@ test('private account images validate content, limits, access and persistence @a
   expect(atTransportLimit.status).toBe(401);
   expect(chunked.status).toBe(413);
   expect(JSON.parse(chunked.body)).toEqual({ code: 'image_too_large' });
-  expect((await upload(request, path, await picture(page, 16385, 1))).status()).toBe(400);
-  expect((await upload(request, path, await picture(page, 1, 16385))).status()).toBe(400);
+  await expectRejected(await picture(page, 513, 1), 'image_dimensions');
+  await expectRejected(await picture(page, 1, 513), 'image_dimensions');
   expect((await upload(request, path, Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"/>'))).status()).toBe(400);
   expect((await upload(request, path, png, 'image/jpeg')).status()).toBe(400);
   expect((await upload(request, '/api/accounts/missing/image', png)).status()).toBe(404);
   expect((await upload(request, '/api/accounts/..%2f..%2fkeys/image', png)).status()).toBe(404);
 
+  const animated = Buffer.concat([png.subarray(0, 33), pngChunk('acTL', Buffer.alloc(8)), png.subarray(33)]);
+  const malformedChunk = Buffer.concat([png.subarray(0, 33), Buffer.from([0x7f, 0xff, 0xff, 0xff]), Buffer.from('tEXt')]);
+  const malformedTransparency = Buffer.concat([png.subarray(0, 33), pngChunk('tRNS', Buffer.alloc(1)), png.subarray(33)]);
+  const header = Buffer.alloc(13);
+
+  header.writeUInt32BE(2);
+  header.writeUInt32BE(1, 4);
+  header[8] = 8;
+  header[9] = 3;
+  const compressedPixels = deflateSync(Buffer.from([0, 0, 1]));
+  const indexed = (pixels: Buffer) => Buffer.concat([
+    png.subarray(0, 8),
+    pngChunk('IHDR', header),
+    pngChunk('PLTE', Buffer.from([255, 0, 0, 0, 0, 255])),
+    pngChunk('tRNS', Buffer.from([0, 255])),
+    pngChunk('IDAT', pixels),
+    pngChunk('IEND', Buffer.alloc(0)),
+  ]);
+  const corruptPixels = Buffer.from(compressedPixels);
+
+  corruptPixels[corruptPixels.length - 1] ^= 1;
+
+  await expectRejected(animated, 'invalid_image');
+  await expectRejected(malformedChunk, 'invalid_image');
+  await expectRejected(malformedTransparency, 'invalid_image');
+  await expectRejected(indexed(corruptPixels), 'invalid_image');
+  await expectRejected(indexed(deflateSync(Buffer.from([0, 0, 2]))), 'invalid_image');
+  expect((await upload(request, path, indexed(compressedPixels))).status()).toBe(204);
+
+  const indexedResult = await (await request.get(path)).body();
+  const indexedPixels = await page.evaluate(async (base64) => {
+    const image = new Image();
+
+    image.src = `data:image/png;base64,${base64}`;
+    await image.decode();
+
+    const canvas = document.createElement('canvas');
+
+    canvas.width = image.width;
+    canvas.height = image.height;
+    const context = canvas.getContext('2d')!;
+
+    context.drawImage(image, 0, 0);
+    return Array.from(context.getImageData(0, 0, 2, 1).data);
+  }, indexedResult.toString('base64'));
+
+  expect(indexedPixels).toEqual([0, 0, 0, 0, 0, 0, 255, 255]);
+
+  const marker = Buffer.from('Comment\0private metadata marker');
+  const withMetadata = Buffer.concat([png.subarray(0, 33), pngChunk('tEXt', marker), png.subarray(33)]);
   const padded = Buffer.alloc(20 * 1024 * 1024);
 
-  png.copy(padded);
-  Buffer.from('private metadata marker').copy(padded, png.length);
+  withMetadata.copy(padded);
 
   expect((await upload(request, path, padded)).status()).toBe(204);
 
@@ -126,26 +192,37 @@ test('private account images validate content, limits, access and persistence @a
   expect(stored.headers()['x-content-type-options']).toBe('nosniff');
   expect((await stored.body()).includes(Buffer.from('private metadata marker'))).toBe(false);
 
-  const photo = await picture(page, 2000, 1000, 'image/jpeg');
-
-  expect((await upload(request, path, photo, 'image/jpeg')).status()).toBe(204);
-
-  const scaled = await (await request.get(path)).body();
-
-  expect([scaled.readUInt32BE(16), scaled.readUInt32BE(20)]).toEqual([512, 256]);
+  expect((await upload(request, path, await picture(page, 512, 256))).status()).toBe(204);
 
   const firstUrl = (await (await request.get(`/api/accounts/${account.id}`)).json()).imageUrl;
 
   for (const type of ['image/jpeg', 'image/webp']) {
-    expect((await upload(request, path, await picture(page, 200, 100, type), type)).status()).toBe(204);
-    expect((await request.get(path)).headers()['content-type']).toContain('image/png');
+    await expectRejected(await picture(page, 200, 100, type), 'invalid_image', type);
   }
 
+  expect((await upload(request, path, await picture(page, 16, 16, 'image/png', '#00000000'))).status()).toBe(204);
   const current = await (await request.get(`/api/accounts/${account.id}`)).json();
 
   expect(current.imageUrl).not.toBe(firstUrl);
 
   const lastImage = await (await request.get(path)).body();
+  const alpha = await page.evaluate(async (base64) => {
+    const image = new Image();
+
+    image.src = `data:image/png;base64,${base64}`;
+    await image.decode();
+
+    const canvas = document.createElement('canvas');
+
+    canvas.width = image.width;
+    canvas.height = image.height;
+    const context = canvas.getContext('2d')!;
+
+    context.drawImage(image, 0, 0);
+    return context.getImageData(0, 0, 1, 1).data[3];
+  }, lastImage.toString('base64'));
+
+  expect(alpha).toBe(0);
 
   expect((await upload(request, path, Buffer.from('not an image'))).status()).toBe(400);
   expect(await (await request.get(path)).body()).toEqual(lastImage);

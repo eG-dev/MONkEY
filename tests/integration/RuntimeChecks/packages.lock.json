@@ -85,29 +85,10 @@
         "resolved": "3.11.0",
         "contentHash": "kvQz+mL/fnDw2VaE8zMyQhbMv7FmOYUydIhCVNKxQdrLu9XiMT/07DHwJ5YkRO2uzcxTFvMAKFKKywxoyLKHcA=="
       },
-      "SkiaSharp": {
+      "PngSharp": {
         "type": "Transitive",
-        "resolved": "4.159.0",
-        "contentHash": "8vtRQYuOVdK9PzZ4R9bdyc9JCDclakO1JmMMSR90ODDaLnPRd1+7R3nAjCNWMIBJfsmPZ9hJNK356o3TETE6RQ==",
-        "dependencies": {
-          "SkiaSharp.NativeAssets.Win32": "4.159.0",
-          "SkiaSharp.NativeAssets.macOS": "4.159.0"
-        }
-      },
-      "SkiaSharp.NativeAssets.Linux.NoDependencies": {
-        "type": "Transitive",
-        "resolved": "4.159.0",
-        "contentHash": "TNJ8884ReQvhX9AYsCOLcxRfxBBLjKvHeCZk45yyudADP4yNZ3eEyAktjcDc4jZU2inb8YLxfXRqInm3bCNo7g=="
-      },
-      "SkiaSharp.NativeAssets.macOS": {
-        "type": "Transitive",
-        "resolved": "4.159.0",
-        "contentHash": "s3n/xJPxbEFISW9bd+MJFtzpMxuKkF5LLEeFPQndhaC3m2FmAAJ9mvmpPBecCdzQc/r9GOv1eYgwSkd41vimVw=="
-      },
-      "SkiaSharp.NativeAssets.Win32": {
-        "type": "Transitive",
-        "resolved": "4.159.0",
-        "contentHash": "CaXGpYyLv7z3NDnZXmT2p+NeDJXFhjmcunNH9Q0rYS98iRYF2cNNK44YoF63oVYarFSNJzIPE+IyobGHG3TzsA=="
+        "resolved": "0.6.1",
+        "contentHash": "wIn5OK9/o93pWeWP6rAwcqochVaF/I1TO4rTyDa7AGw46eUxNDcOCgeSR/LQcs4Q5Lss6pNkHj6FyQWnj7IAhw=="
       },
       "SQLite": {
         "type": "Transitive",
@@ -148,9 +129,8 @@
         "type": "Project",
         "dependencies": {
           "Microsoft.AspNetCore.OpenApi": "[11.0.1, )",
-          "PocketMonkey.Storage": "[1.0.0, )",
-          "SkiaSharp": "[4.159.0, )",
-          "SkiaSharp.NativeAssets.Linux.NoDependencies": "[4.159.0, )"
+          "PngSharp": "[0.6.1, )",
+          "PocketMonkey.Storage": "[1.0.0, )"
         }
       },
       "pocketmonkey.storage": {

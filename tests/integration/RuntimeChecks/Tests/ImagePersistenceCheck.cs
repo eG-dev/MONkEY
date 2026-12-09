@@ -2,11 +2,11 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
+using PngSharp.Api;
 using PocketMonkey.Host.Configuration;
 using PocketMonkey.Storage.Entities;
 using PocketMonkey.Host.Services;
 using PocketMonkey.Storage;
-using SkiaSharp;
 
 namespace RuntimeChecks.Tests;
 
@@ -18,10 +18,7 @@ internal static class ImagePersistenceCheck
         var settings = new InstanceSettings { DataPath = root, Timezone = "UTC", DefaultLocale = "de-DE" };
         settings.PrepareStorage();
         var options = new DbContextOptionsBuilder<PocketMonkeyDbContext>().UseSqlite(settings.ConnectionString).Options;
-        using var bitmap = new SKBitmap(512, 512);
-        bitmap.Erase(SKColors.Red);
-        using var encoded = SKImage.FromBitmap(bitmap).Encode(SKEncodedImageFormat.Png, 100);
-        var bytes = encoded.ToArray();
+        var bytes = Png.EncodeToByteArray(Png.CreateRgba(512, 512, new byte[512 * 512 * 4]));
         string key;
 
         try
@@ -121,18 +118,25 @@ internal static class ImagePersistenceCheck
             {
                 var service = new AccountImages(database, settings, NullLogger<AccountImages>.Instance);
 
-                if (await service.ReplaceAsync("images", "manager", Request(RotatedPhoto(1600, 800), "image/jpeg"), default) is not null)
+                var previous = Path.Combine(settings.ImagesPath, $"{Guid.NewGuid():N}.png");
+                await File.WriteAllBytesAsync(previous, bytes);
+                var account = await database.Accounts.SingleAsync();
+                account.ImageKey = Path.GetFileName(previous);
+                await database.SaveChangesAsync();
+
+                await using var opened = await service.OpenAsync("images", default);
+
+                if (opened is null)
                 {
-                    throw new InvalidOperationException("Large oriented photo upload failed.");
+                    throw new InvalidOperationException("Existing PNG image was not readable.");
                 }
 
-                var stored = (await database.Accounts.SingleAsync()).ImageKey!;
-                using var decoded = SKBitmap.Decode(Path.Combine(settings.ImagesPath, stored));
+                using var actual = new MemoryStream();
+                await opened.CopyToAsync(actual);
 
-                // EXIF orientation 6 turns the 1600 x 800 source upright (800 x 1600) before scaling to 512 pixels.
-                if (decoded.Width != 256 || decoded.Height != 512)
+                if (!actual.ToArray().SequenceEqual(bytes))
                 {
-                    throw new InvalidOperationException("Photo was not oriented and scaled to 256 x 512.");
+                    throw new InvalidOperationException("Existing PNG image changed.");
                 }
             }
 
@@ -143,22 +147,6 @@ internal static class ImagePersistenceCheck
             SqliteConnection.ClearAllPools();
             Directory.Delete(root, true);
         }
-    }
-
-    private static byte[] RotatedPhoto(int width, int height)
-    {
-        using var bitmap = new SKBitmap(width, height);
-        bitmap.Erase(SKColors.Blue);
-        var jpeg = SKImage.FromBitmap(bitmap).Encode(SKEncodedImageFormat.Jpeg, 80).ToArray();
-        byte[] exif =
-        [
-            0xFF, 0xE1, 0x00, 0x22, 0x45, 0x78, 0x69, 0x66, 0x00, 0x00,
-            0x4D, 0x4D, 0x00, 0x2A, 0x00, 0x00, 0x00, 0x08,
-            0x00, 0x01, 0x01, 0x12, 0x00, 0x03, 0x00, 0x00, 0x00, 0x01, 0x00, 0x06, 0x00, 0x00,
-            0x00, 0x00, 0x00, 0x00
-        ];
-
-        return [.. jpeg.Take(2), .. exif, .. jpeg.Skip(2)];
     }
 
     private static HttpRequest Request(byte[] bytes, string contentType = "image/png")

@@ -1,17 +1,18 @@
+using System.Buffers.Binary;
 using System.Data;
 using Microsoft.EntityFrameworkCore;
+using PngSharp.Api;
+using PngSharp.Api.Exceptions;
+using PngSharp.Spec.Chunks.IHDR;
 using PocketMonkey.Host.Configuration;
 using PocketMonkey.Storage.Entities;
 using PocketMonkey.Storage;
-using SkiaSharp;
 
 namespace PocketMonkey.Host.Services;
 
 public sealed class AccountImages
 {
     public const int MaximumBytes = 20 * 1024 * 1024;
-    public const int MaximumSourceDimension = 16384;
-    public const long MaximumSourcePixels = 64_000_000;
     public const int StoredDimension = 512;
     private readonly PocketMonkeyDbContext database;
     private readonly InstanceSettings settings;
@@ -68,43 +69,61 @@ public sealed class AccountImages
             input.Write(buffer, 0, read);
         }
 
-        input.Position = 0;
-        using var codec = SKCodec.Create(input);
-
-        if (codec is null)
+        if (!string.Equals(request.ContentType?.Split(';')[0].Trim(), "image/png", StringComparison.OrdinalIgnoreCase))
         {
             return "invalid_image";
         }
 
-        var contentType = codec.EncodedFormat switch
+        var validation = ValidatePng(input.GetBuffer().AsSpan(0, (int)input.Length));
+
+        if (validation is not null)
         {
-            SKEncodedImageFormat.Png => "image/png",
-            SKEncodedImageFormat.Jpeg => "image/jpeg",
-            SKEncodedImageFormat.Webp => "image/webp",
+            return validation;
+        }
 
-            _ => null
-        };
+        IRawPng decoded;
 
-        if (contentType is null || request.ContentType?.Split(';')[0].Trim().ToLowerInvariant() != contentType || codec.FrameCount > 1)
+        try
+        {
+            input.Position = 0;
+            decoded = Png.DecodeFromStream(input);
+        }
+        catch (Exception failure) when (failure is PngFormatException or InvalidDataException or EndOfStreamException
+            or ArgumentException or IndexOutOfRangeException or KeyNotFoundException or OverflowException)
         {
             return "invalid_image";
         }
 
-        var width = codec.Info.Width;
-        var height = codec.Info.Height;
-
-        if (width is < 1 or > MaximumSourceDimension || height is < 1 or > MaximumSourceDimension || (long)width * height > MaximumSourcePixels)
-        {
-            return "image_dimensions";
-        }
-
-        using var encoded = Normalize(codec);
-
-        if (encoded is null)
+        if (decoded.Ihdr.ColorType == ColorType.IndexedColor
+            && (decoded.Plte is not { } indexedPalette || decoded.PixelData.Any(index => index >= indexedPalette.EntryCount)))
         {
             return "invalid_image";
         }
 
+        var builder = Png.Builder().WithIhdr(decoded.Ihdr).WithPixelData(decoded.PixelData);
+
+        if (decoded.Plte is { } palette)
+        {
+            builder.WithPlte(palette);
+        }
+
+        if (decoded.Trns is { } transparency)
+        {
+            builder.WithTrns(transparency);
+        }
+
+        IRawPng normalized;
+
+        try
+        {
+            normalized = builder.Build();
+        }
+        catch (InvalidOperationException)
+        {
+            return "invalid_image";
+        }
+
+        var encoded = Png.EncodeToByteArray(normalized);
         var key = $"{Guid.NewGuid():N}.png";
         var path = Path.Combine(settings.ImagesPath, key);
 
@@ -125,7 +144,7 @@ public sealed class AccountImages
 
             await using (var output = new FileStream(path, options))
             {
-                await output.WriteAsync(encoded.ToArray(), cancellationToken);
+                await output.WriteAsync(encoded, cancellationToken);
                 output.Flush(true);
             }
 
@@ -247,79 +266,58 @@ public sealed class AccountImages
         }
     }
 
-    // Decodes at a reduced size where the codec supports it, applies EXIF orientation and fits the longest side to StoredDimension.
-    private static SKData? Normalize(SKCodec codec)
+    private static string? ValidatePng(ReadOnlySpan<byte> data)
     {
-        var source = codec.Info;
-        var decodeSize = ScaledDecodeSize(codec);
-        var decodeInfo = new SKImageInfo(Math.Max(1, decodeSize.Width), Math.Max(1, decodeSize.Height), SKColorType.Bgra8888, SKAlphaType.Premul);
-        using var bitmap = new SKBitmap(decodeInfo);
-
-        if (codec.GetPixels(decodeInfo, bitmap.GetPixels()) != SKCodecResult.Success)
+        if (data.Length < 33 || !data[..8].SequenceEqual(new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 })
+            || BinaryPrimitives.ReadUInt32BigEndian(data.Slice(8, 4)) != 13 || !data.Slice(12, 4).SequenceEqual("IHDR"u8))
         {
-            return null;
+            return "invalid_image";
         }
 
-        var origin = codec.EncodedOrigin;
-        var swapped = origin is SKEncodedOrigin.LeftTop or SKEncodedOrigin.RightTop or SKEncodedOrigin.RightBottom or SKEncodedOrigin.LeftBottom;
-        var orientedWidth = swapped ? decodeInfo.Height : decodeInfo.Width;
-        var orientedHeight = swapped ? decodeInfo.Width : decodeInfo.Height;
-        var fit = Math.Min(1f, (float)StoredDimension / Math.Max(orientedWidth, orientedHeight));
-        var targetWidth = Math.Max(1, (int)Math.Round(orientedWidth * fit));
-        var targetHeight = Math.Max(1, (int)Math.Round(orientedHeight * fit));
-        using var target = new SKBitmap(new SKImageInfo(targetWidth, targetHeight, SKColorType.Bgra8888, SKAlphaType.Premul));
-        using var canvas = new SKCanvas(target);
-        using var image = SKImage.FromBitmap(bitmap);
-        var w = (float)decodeInfo.Width;
-        var h = (float)decodeInfo.Height;
+        var width = BinaryPrimitives.ReadUInt32BigEndian(data.Slice(16, 4));
+        var height = BinaryPrimitives.ReadUInt32BigEndian(data.Slice(20, 4));
 
-        canvas.Scale((float)targetWidth / orientedWidth, (float)targetHeight / orientedHeight);
-        canvas.Concat(OrientationMatrix(origin, w, h));
-        canvas.DrawImage(image, 0, 0, new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.Linear));
-
-        using var oriented = SKImage.FromBitmap(target);
-
-        return oriented.Encode(SKEncodedImageFormat.Png, 100);
-    }
-
-    // Codecs may round the requested scale down, so pick the smallest supported size that still covers StoredDimension.
-    private static SKSizeI ScaledDecodeSize(SKCodec codec)
-    {
-        var source = codec.Info;
-
-        if (Math.Max(source.Width, source.Height) <= StoredDimension)
+        if (width is < 1 or > StoredDimension || height is < 1 or > StoredDimension)
         {
-            return new SKSizeI(source.Width, source.Height);
+            return "image_dimensions";
         }
 
-        var scale = (float)StoredDimension / Math.Max(source.Width, source.Height);
-
-        for (var candidate = scale; candidate < 1f; candidate *= 1.25f)
+        var bitDepth = data[24];
+        var validDepth = data[25] switch
         {
-            var size = codec.GetScaledDimensions(candidate);
+            0 => bitDepth is 1 or 2 or 4 or 8 or 16,
+            2 or 4 or 6 => bitDepth is 8 or 16,
+            3 => bitDepth is 1 or 2 or 4 or 8,
 
-            if (Math.Max(size.Width, size.Height) >= StoredDimension)
+            _ => false
+        };
+
+        if (!validDepth || data[26] != 0 || data[27] != 0 || data[28] > 1)
+        {
+            return "invalid_image";
+        }
+
+        for (var offset = 8; offset <= data.Length - 12;)
+        {
+            var length = BinaryPrimitives.ReadUInt32BigEndian(data.Slice(offset, 4));
+            var type = data.Slice(offset + 4, 4);
+
+            if (length > data.Length - offset - 12 || type.SequenceEqual("acTL"u8)
+                || type.SequenceEqual("fcTL"u8) || type.SequenceEqual("fdAT"u8))
             {
-                return size;
+                return "invalid_image";
             }
+
+            if (type.SequenceEqual("IEND"u8))
+            {
+                return length == 0 ? null : "invalid_image";
+            }
+
+            offset += (int)length + 12;
         }
 
-        return new SKSizeI(source.Width, source.Height);
+        return "invalid_image";
     }
-
-    // Maps source pixel (x, y) of a w x h image to its upright position.
-    private static SKMatrix OrientationMatrix(SKEncodedOrigin origin, float w, float h) => origin switch
-    {
-        SKEncodedOrigin.TopRight => new SKMatrix(-1, 0, w, 0, 1, 0, 0, 0, 1),
-        SKEncodedOrigin.BottomRight => new SKMatrix(-1, 0, w, 0, -1, h, 0, 0, 1),
-        SKEncodedOrigin.BottomLeft => new SKMatrix(1, 0, 0, 0, -1, h, 0, 0, 1),
-        SKEncodedOrigin.LeftTop => new SKMatrix(0, 1, 0, 1, 0, 0, 0, 0, 1),
-        SKEncodedOrigin.RightTop => new SKMatrix(0, -1, h, 1, 0, 0, 0, 0, 1),
-        SKEncodedOrigin.RightBottom => new SKMatrix(0, -1, h, -1, 0, w, 0, 0, 1),
-        SKEncodedOrigin.LeftBottom => new SKMatrix(0, 1, 0, -1, 0, w, 0, 0, 1),
-
-        _ => SKMatrix.Identity
-    };
 
     private static bool IsGeneratedKey(string? key) => key is { Length: 36 } && key.EndsWith(".png", StringComparison.Ordinal)
         && Guid.TryParseExact(key[..32], "N", out _);
