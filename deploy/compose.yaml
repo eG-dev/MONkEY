@@ -17,7 +17,7 @@ services:
       MONKEY_DATA_PATH: /storage/data
       MONKEY_DEFAULT_LOCALE: de-DE
       MONKEY_CURRENCY: EUR
-      MONKEY_TRANSACTION_RETENTION_MONTHS: "24"
+      MONKEY_TRANSACTION_RETENTION_MONTHS: "6"
       MONKEY_TRUSTED_PROXIES: ""
     volumes:
       - ./storage:/storage

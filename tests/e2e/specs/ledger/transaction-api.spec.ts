@@ -27,7 +27,7 @@ test('manual transactions enforce roles, positive inputs, initialization and CSR
     entries: [],
     totalCount: 0,
     nextCursor: null,
-    retentionMonths: 24,
+    retentionMonths: 6,
     retentionCutoffUtc: expect.any(String),
   });
   expect(await (await csrfWrite(request, 'POST', path, payload)).json()).toEqual({ code: 'not_initialized' });

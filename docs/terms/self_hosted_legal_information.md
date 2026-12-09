@@ -49,7 +49,7 @@ Before publication, review:
 
 Technical basis: the [configuration reference](../wiki/operators/Configuration.md) and
 [backup and recovery guide](../wiki/operators/Backup-Restore-and-Upgrades.md). In particular,
-`MONKEY_TRANSACTION_RETENTION_MONTHS` defaults to `24`; eligible transaction
+`MONKEY_TRANSACTION_RETENTION_MONTHS` defaults to `6`; eligible transaction
 details are pruned using UTC calendar-month boundaries. This is not general
 personal-data erasure. The operational procedures remain subject to their own
 acceptance gates; this document does not claim they have been rehearsed.

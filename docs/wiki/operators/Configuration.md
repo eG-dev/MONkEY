@@ -24,7 +24,7 @@ Compose interpolation; an explicit `environment` entry takes precedence over it.
 | `MONKEY_LOG_LEVEL` | `Information` | Shared application logging level. |
 | `MONKEY_DEFAULT_LOCALE` | `de-DE` | Instance presentation fallback: `de-DE` or `en-US`. |
 | `MONKEY_CURRENCY` | `EUR` | Display unit: `EUR` or `USD`; changing it does not convert stored values. |
-| `MONKEY_TRANSACTION_RETENTION_MONTHS` | `24` | UTC calendar-month detail retention: `1` through `120`; `0` retains unlimited history. |
+| `MONKEY_TRANSACTION_RETENTION_MONTHS` | `6` | UTC calendar-month detail retention: `1` through `120`; `0` retains unlimited history. |
 | `MONKEY_EXPORT_PATH` | Unset; disabled | Absolute private export directory outside the main data root. |
 | `MONKEY_EXPORT_KEEP_COUNT` | `30` | Financial snapshots to retain: `1` through `365`; `0` retains all snapshots. |
 | `MONKEY_TRUSTED_PROXIES` | Empty; trust none | Explicit proxy IP addresses or CIDRs allowed to supply forwarded headers. |
@@ -56,6 +56,13 @@ and daily, preserving balances, openings, audit and durable financial safety
 records. Increasing retention cannot recover deleted transaction details. Set it
 to `0` before starting a restored database if automatic pruning must stay disabled.
 See the [retention decision](../../ADR/ADR-0012-manual-transactions-and-signed-balances.md).
+
+The default changed from 24 to 6 months. Before upgrading an installation without
+an explicit value, set `MONKEY_TRANSACTION_RETENTION_MONTHS` to `24` if the
+previous policy must continue. Review this setting before replacing a Compose
+configuration: the bundled example explicitly sets it to `6`. Startup cleanup
+can permanently prune newly eligible details; use a suitable backup to recover
+them. Financial snapshot imports require a retention setting matching the snapshot.
 
 ## Storage and Permissions
 

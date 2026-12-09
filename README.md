@@ -50,7 +50,7 @@ services:
       MONKEY_DATA_PATH: /storage/data
       MONKEY_DEFAULT_LOCALE: de-DE
       MONKEY_CURRENCY: EUR
-      MONKEY_TRANSACTION_RETENTION_MONTHS: "24"
+      MONKEY_TRANSACTION_RETENTION_MONTHS: "6"
       MONKEY_TRUSTED_PROXIES: ""
       # MONKEY_EXPORT_PATH: /storage/exports
       # MONKEY_EXPORT_KEEP_COUNT: "30"
@@ -70,6 +70,9 @@ networks:
 ```
 
 Restrict access to a new instance until the first Manager is created.
+The example sets transaction-detail retention to six months. Before applying it
+to existing data, review the [retention guidance](docs/wiki/operators/Configuration.md#language-currency-and-time):
+startup cleanup can permanently remove older details.
 
 ```sh
 docker compose pull

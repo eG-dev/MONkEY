@@ -2,7 +2,7 @@
 
 _Creation date_: 2026-10-08
 
-_Updated_: 2026-12-01
+_Updated_: 2026-12-09
 
 ## Context
 
@@ -29,7 +29,7 @@ repeated postings or silently invalidate the meaning of a paginated history.
 
 ### Transaction-detail retention
 
-- Configure `MONKEY_TRANSACTION_RETENTION_MONTHS` at deployment: default `24`, positive integers from `1` through `120` (10 years), and `0` for unlimited. Reject values outside that range at startup; use unlimited retention when more than 10 years are needed. Use UTC calendar months, not a fixed day count, the business timezone or host-local time. The eligible boundary is `00:00:00Z` on the first day of the current UTC month minus the configured number of months; remove only strictly older entries. Clamp subtraction at the earliest representable month. `TZ` continues to govern allowance periods and timestamp display, not cleanup eligibility.
+- Configure `MONKEY_TRANSACTION_RETENTION_MONTHS` at deployment: default `6`, positive integers from `1` through `120` (10 years), and `0` for unlimited. Reject values outside that range at startup; use unlimited retention when more than 10 years are needed. Use UTC calendar months, not a fixed day count, the business timezone or host-local time. The eligible boundary is `00:00:00Z` on the first day of the current UTC month minus the configured number of months; remove only strictly older entries. Clamp subtraction at the earliest representable month. `TZ` continues to govern allowance periods and timestamp display, not cleanup eligibility.
 - Keep opening entries until account deletion. Transaction-detail retention removes only eligible deposits, withdrawals and credited allowance ledger rows. Preserve exact stored balances, financial audit events, allowance revisions and credited execution identities until account deletion. Visible opening plus retained deltas need not reconstruct the current balance; never synthesize financial adjustments to hide that fact.
 - Retain minimal retired-key records without financial response payloads, comments or actor snapshots. Atomically move used keys to that storage when deleting their ledger rows. Remove account-associated keys on account deletion; retain legacy unassociated keys indefinitely because their owner cannot be established. Keep a durable posting-sequence high-water mark, initialized from existing data and advanced atomically with financial posting; pruning and account deletion must never reset it.
 - Preserve allowance account/month identities until account deletion under [ADR-0016](ADR-0016-monthly-allowance-execution.md). Require a matching durably credited execution before pruning an allowance row; uncertain evidence must not be deleted by retention.
@@ -46,6 +46,7 @@ reversal workflow requires a separately agreed policy.
 
 ## Change History
 
+- 2026-12-09: Reduced the default transaction-detail retention from 24 to 6 months; operators can explicitly retain the previous duration or choose unlimited retention.
 - 2026-12-01: Added snapshot-bounded allowance filtering and matching counts for the account-details history view, avoiding client-side scans of retained history.
 - 2026-11-28: Clarified the separate test-only development reset exception.
 - 2026-10-31: Use current user names in ledger responses when the immutable actor ID resolves, retaining the original snapshot as fallback and leaving stored history unchanged.

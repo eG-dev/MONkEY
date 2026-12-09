@@ -50,8 +50,9 @@ bind-backed/custom volumes and changed designations. Do not start the service
 or mount the volume from another process during the reset. Scenarios require
 the target's currency, timezone and transaction retention to match the catalog:
 EUR, `TZ=UTC` and 24 months. `clear` has no fixture configuration requirement.
-The deployment example defaults to `Europe/Berlin`, so configure a separate
-development instance for UTC before loading these scenarios.
+The deployment example uses `Europe/Berlin` and six months, so explicitly
+configure a separate development instance for UTC and 24 months before loading
+these scenarios.
 
 Designation and interruption markers are kept under the ignored
 `.local/financial-scenarios/development/` directory, without credentials.

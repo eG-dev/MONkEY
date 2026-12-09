@@ -10,7 +10,7 @@ public sealed record InstanceSettings
     public required string Timezone { get; init; }
     public required string DefaultLocale { get; init; }
     public string Currency { get; init; } = "EUR";
-    public int TransactionRetentionMonths { get; init; } = 24;
+    public int TransactionRetentionMonths { get; init; } = 6;
     public string? ExportPath { get; init; }
     public int ExportKeepCount { get; init; } = 30;
     public LogLevel LogLevel { get; init; }
@@ -93,7 +93,7 @@ public sealed record InstanceSettings
             }
         }
 
-        if (!int.TryParse(configuration["MONKEY_TRANSACTION_RETENTION_MONTHS"] ?? "24",
+        if (!int.TryParse(configuration["MONKEY_TRANSACTION_RETENTION_MONTHS"] ?? "6",
             NumberStyles.None, CultureInfo.InvariantCulture, out var retentionMonths) || retentionMonths > 120)
         {
             throw new InvalidOperationException("MONKEY_TRANSACTION_RETENTION_MONTHS must be an integer from 0 to 120; 0 means unlimited retention.");
