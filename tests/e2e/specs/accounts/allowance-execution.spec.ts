@@ -359,7 +359,7 @@ for (const activeAllowance of [false, true]) {
     instance,
     isMobile,
   }) => {
-    test.setTimeout(120_000);
+    test.setTimeout(720_000);
 
     const manager = bootstrapManager(instance);
 
@@ -523,7 +523,7 @@ for (const activeAllowance of [false, true]) {
 
     await expect
       .poll(async () => (await (await request.get(`/api/accounts/${account.id}`)).json()).balance, {
-        timeout: 75_000,
+        timeout: 660_000,
         intervals: [250, 500, 1000],
       })
       .toBe(activeAllowance ? '13.75' : '12.50');

@@ -4,6 +4,7 @@ import cookieParser from 'cookie-parser';
 import Negotiator from 'negotiator';
 import httpProxy from 'http-proxy';
 import { join } from 'node:path';
+import { Readable } from 'node:stream';
 
 import { isLanguage, LANGUAGES } from './app/i18n/languages';
 import { isSessionUser } from './app/models/authentication/session-user';
@@ -85,6 +86,13 @@ app.use((_request, response, next) => {
 });
 
 const proxy = httpProxy.createProxyServer({ target: backendUrl, changeOrigin: true, proxyTimeout: 5000 });
+const imageTransportLimit = 30_000_000;
+
+function rejectOversizedImage(request: express.Request, response: express.Response): void {
+  request.on('error', () => log('Error', 'image_request_incomplete'));
+  request.resume();
+  response.status(413).json({ code: 'image_too_large' });
+}
 
 proxy.on('error', (_error, _request, response) => {
   log('Error', 'backend_unavailable');
@@ -97,7 +105,7 @@ proxy.on('error', (_error, _request, response) => {
   }
 });
 
-app.use('/api', (request, response) => {
+app.use('/api', async (request, response) => {
   const path = request.originalUrl.split('?')[0];
   const allowed = ['GET', 'HEAD'].includes(request.method)
     ? ['/api/auth/csrf', '/api/auth/me', '/api/setup', '/api/users', '/api/accounts'].includes(path) ||
@@ -124,7 +132,43 @@ app.use('/api', (request, response) => {
     delete request.headers[name];
   }
 
-  proxy.web(request, response);
+  let buffer: Readable | undefined;
+
+  if (request.method === 'PUT' && /^\/api\/accounts\/[\w-]+\/image$/.test(path)) {
+    // Finish receiving the bounded upload before a backend rejection can interrupt its response.
+    if (Number(request.headers['content-length']) > imageTransportLimit) {
+      rejectOversizedImage(request, response);
+      return;
+    }
+
+    const chunks: Buffer[] = [];
+    let length = 0;
+
+    try {
+      for await (const chunk of request.iterator({ destroyOnReturn: false })) {
+        if (!Buffer.isBuffer(chunk)) {
+          throw new Error('Invalid image request stream.');
+        }
+
+        length += chunk.length;
+
+        if (length > imageTransportLimit) {
+          rejectOversizedImage(request, response);
+          return;
+        }
+
+        chunks.push(chunk);
+      }
+    } catch (error) {
+      log('Error', 'image_request_incomplete');
+      response.destroy(error instanceof Error ? error : undefined);
+      return;
+    }
+
+    buffer = Readable.from(Buffer.concat(chunks, length));
+  }
+
+  proxy.web(request, response, { buffer });
 });
 
 app.get('/health/live', (_request, response) => response.json({ status: 'healthy' }));
