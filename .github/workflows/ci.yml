@@ -101,13 +101,14 @@ jobs:
       - name: Typecheck E2E fixtures
         run: npm --prefix tests/e2e run check
 
-  image:
-    name: Build and verify app image
+  candidate:
+    name: Build production image
     needs: [repository, builds]
     runs-on: ubuntu-26.04
     timeout-minutes: 25
-    env:
-      MONKEY_TEST_IMAGE: pocket-monkey:local
+    outputs:
+      shards: ${{ steps.suite.outputs.shards }}
+      artifact_id: ${{ steps.candidate.outputs.artifact-id }}
     steps:
       - uses: actions/checkout@v7.0.1
         with:
@@ -120,22 +121,10 @@ jobs:
           cache-dependency-path: |
             app/web/package-lock.json
             tests/e2e/package-lock.json
-      - uses: actions/setup-dotnet@v6.1.0
-        with:
-          global-json-file: global.json
       - name: Restore locked web dependencies
         run: npm --prefix app/web ci --ignore-scripts
       - name: Restore locked test tooling
         run: npm --prefix tests/e2e ci --ignore-scripts
-      - name: Build runtime checks for image tests
-        run: dotnet build tests/integration/RuntimeChecks/RuntimeChecks.csproj --configuration Release -p:RestoreLockedMode=true
-      # The browser runs in its own network namespace so fixture container veth churn cannot cause ERR_NETWORK_CHANGED.
-      - name: Start isolated Playwright browser server
-        run: |
-          docker run --detach --rm --init --name playwright-browser \
-            --publish 127.0.0.1:3000:3000 --workdir /home/pwuser --user pwuser \
-            mcr.microsoft.com/playwright:v1.63.0-noble@sha256:eff16c30e6f3f4af0a03fa4b706120d5e9b0891c344a27d64559aff5900a4a27 \
-            /bin/sh -c "npx -y playwright@1.63.0 run-server --port 3000 --host 0.0.0.0"
       - name: Build production image
         env:
           RELEASE_TAG: ${{ inputs.release_tag }}
@@ -149,23 +138,19 @@ jobs:
             args+=(--release-tag "$RELEASE_TAG" --repository-url "$REPOSITORY_URL")
           fi
           npm --prefix app/web run build:image -- "${args[@]}"
-      - name: Wait for Playwright browser server
-        run: timeout 120 sh -c 'until docker logs playwright-browser 2>&1 | grep -q "Listening on"; do sleep 1; done' || { docker logs playwright-browser; exit 1; }
-      - name: Verify the production image
+      - name: Select E2E shards
+        id: suite
         env:
-          PW_TEST_CONNECT_WS_ENDPOINT: ws://127.0.0.1:3000/
-          PW_TEST_CONNECT_EXPOSE_NETWORK: "<loopback>"
           FULL_E2E: ${{ contains(github.event.pull_request.labels.*.name, 'full-e2e') }}
           EXPORT_IMAGE: ${{ inputs.export_image }}
           RELEASE_TAG: ${{ inputs.release_tag }}
         run: |
           if [[ "$GITHUB_EVENT_NAME" == pull_request && "$FULL_E2E" != true && "$EXPORT_IMAGE" != true && -z "$RELEASE_TAG" ]]; then
-            npm --prefix tests/e2e run test:smoke
+            echo 'shards=["smoke"]' >> "$GITHUB_OUTPUT"
           else
-            npm --prefix tests/e2e test
+            echo 'shards=["1/3","2/3","3/3"]' >> "$GITHUB_OUTPUT"
           fi
-      - name: Export verified image without publishing
-        if: ${{ inputs.export_image }}
+      - name: Package candidate image
         run: |
           mkdir -p .local/rehearsal
           docker save pocket-monkey:local | gzip > .local/rehearsal/verified-image.tar.gz
@@ -183,16 +168,103 @@ jobs:
           NODE
           cd .local/rehearsal
           sha256sum verified-image.tar.gz image.json compose.yaml compose.exports.yaml build-info.json deployment.json DEPLOYMENT.md > SHA256SUMS
+      - name: Share candidate image
+        id: candidate
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: image-candidate-${{ github.run_attempt }}
+          path: .local/rehearsal
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 7
+
+  e2e:
+    name: E2E (${{ matrix.shard }})
+    needs: candidate
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(needs.candidate.outputs.shards) }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 25
+    env:
+      MONKEY_TEST_IMAGE: pocket-monkey:local
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: "26.14.0"
+          cache: npm
+          cache-dependency-path: tests/e2e/package-lock.json
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          global-json-file: global.json
+      - name: Restore locked test tooling
+        run: npm --prefix tests/e2e ci --ignore-scripts
+      - name: Build runtime checks for image tests
+        run: dotnet build tests/integration/RuntimeChecks/RuntimeChecks.csproj --configuration Release -p:RestoreLockedMode=true
+      # The browser runs in its own network namespace so fixture container veth churn cannot cause ERR_NETWORK_CHANGED.
+      - name: Start isolated Playwright browser server
+        run: |
+          docker run --detach --rm --init --name playwright-browser \
+            --publish 127.0.0.1:3000:3000 --workdir /home/pwuser --user pwuser \
+            mcr.microsoft.com/playwright:v1.63.0-noble@sha256:eff16c30e6f3f4af0a03fa4b706120d5e9b0891c344a27d64559aff5900a4a27 \
+            /bin/sh -c "npx -y playwright@1.63.0 run-server --port 3000 --host 0.0.0.0"
+      - uses: actions/download-artifact@v5
+        with:
+          artifact-ids: ${{ needs.candidate.outputs.artifact_id }}
+          merge-multiple: true
+          path: .local/rehearsal
+      - name: Load candidate image
+        working-directory: .local/rehearsal
+        run: |
+          sha256sum --check SHA256SUMS
+          docker load --input verified-image.tar.gz
+          test "$(docker image inspect --format '{{.Id}}' "$MONKEY_TEST_IMAGE")" = "$(jq -r '.[0].Id' image.json)"
+      - name: Wait for Playwright browser server
+        run: timeout 120 sh -c 'until docker logs playwright-browser 2>&1 | grep -q "Listening on"; do sleep 1; done' || { docker logs playwright-browser; exit 1; }
+      - name: Verify the production image
+        env:
+          PW_TEST_CONNECT_WS_ENDPOINT: ws://127.0.0.1:3000/
+          PW_TEST_CONNECT_EXPOSE_NETWORK: "<loopback>"
+          SHARD: ${{ matrix.shard }}
+        run: |
+          if [[ "$SHARD" == smoke ]]; then
+            npm --prefix tests/e2e run test:smoke
+          else
+            npm --prefix tests/e2e test -- --shard="$SHARD"
+          fi
       - name: Upload diagnostics
         if: always()
         uses: actions/upload-artifact@v7.0.2
         with:
-          name: test-results
+          name: test-results-${{ strategy.job-index }}-attempt-${{ github.run_attempt }}
           path: |
             tests/e2e/playwright-report
             tests/e2e/test-results
           if-no-files-found: ignore
           retention-days: 7
+
+  image:
+    name: Build and verify app image
+    needs: [candidate, e2e]
+    if: ${{ always() }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 25
+    steps:
+      - name: Require the candidate and every E2E shard to pass
+        env:
+          CANDIDATE_RESULT: ${{ needs.candidate.result }}
+          E2E_RESULT: ${{ needs.e2e.result }}
+        run: test "$CANDIDATE_RESULT" = success && test "$E2E_RESULT" = success
+      - uses: actions/download-artifact@v5
+        if: ${{ inputs.export_image }}
+        with:
+          artifact-ids: ${{ needs.candidate.outputs.artifact_id }}
+          merge-multiple: true
+          path: .local/rehearsal
       - name: Upload non-publishing rehearsal
         if: ${{ success() && inputs.export_image }}
         uses: actions/upload-artifact@v7.0.2
@@ -200,4 +272,5 @@ jobs:
           name: verified-image
           path: .local/rehearsal
           if-no-files-found: error
+          compression-level: 0
           retention-days: 7

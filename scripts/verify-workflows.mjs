@@ -125,14 +125,15 @@ function validateWorkflows(verification, publication) {
   }
   for (const job of Object.values(verification.jobs)) {
     assert.deepEqual(job.permissions ?? verification.permissions, { contents: 'read' });
-    assert(!job.if && !job['continue-on-error'], 'Verification jobs must not bypass failures');
+    assert.equal(job.if, job === verification.jobs.image ? '${{ always() }}' : undefined);
+    assert(!job['continue-on-error'], 'Verification jobs must not bypass failures');
   }
-  assert.deepEqual(Object.keys(verification.jobs).sort(), ['builds', 'image', 'repository']);
+  assert.deepEqual(Object.keys(verification.jobs).sort(), ['builds', 'candidate', 'e2e', 'image', 'repository']);
   const repository = verification.jobs.repository;
   const builds = verification.jobs.builds;
-  const image = verification.jobs.image;
+  const { candidate, e2e, image } = verification.jobs;
   assert(!repository.needs && !builds.needs, 'Repository checks and application builds must run independently');
-  assert.deepEqual([...image.needs].sort(), ['builds', 'repository'], 'Image verification must wait for all checks');
+  assert.deepEqual([...candidate.needs].sort(), ['builds', 'repository'], 'Image verification must wait for all checks');
   assert.equal(repository['runs-on'], 'ubuntu-26.04');
   const scriptTests = repository.steps.find(step => step.run === 'node --test tests/scripts/migration-layout.test.mjs tests/scripts/prerelease.test.mjs');
   assert(scriptTests && !scriptTests.if && !scriptTests['continue-on-error'], 'Repository checks must run script safety tests');
@@ -150,26 +151,38 @@ function validateWorkflows(verification, publication) {
       assert(step && !step.if && !step['continue-on-error'], `Missing required check: ${command}`);
     }
   }
-  const imageSdk = image.steps.findIndex(step => step.uses?.startsWith('actions/setup-dotnet@'));
-  const runtimeChecks = image.steps.findIndex(step =>
-    step.run === 'dotnet build tests/integration/RuntimeChecks/RuntimeChecks.csproj --configuration Release -p:RestoreLockedMode=true');
-  const imageBuild = image.steps.findIndex(step => step.run?.includes('npm --prefix app/web run build:image'));
-  const imageTest = image.steps.findIndex(step => Object.hasOwn(step.env ?? {}, 'FULL_E2E'));
-  const imageExport = image.steps.findIndex(step => step.run?.includes('docker save'));
-  const artifactIndex = image.steps.findIndex(step => step.with?.name === 'verified-image');
-  const artifact = image.steps[artifactIndex];
-  assert(imageSdk >= 0 && runtimeChecks > imageSdk && runtimeChecks < imageTest,
-    'Build the runtime checks on the image runner before testing');
-  assert.equal(image.steps[imageSdk].with?.['global-json-file'], 'global.json');
-  assert(!image.steps[imageSdk].if && !image.steps[imageSdk]['continue-on-error']);
-  assert(!image.steps[runtimeChecks].if && !image.steps[runtimeChecks]['continue-on-error']);
-  assert(imageBuild >= 0 && imageTest > imageBuild && imageExport > imageTest, 'Build and test the image before exporting it');
-  assert(artifactIndex > imageExport, 'Upload the artifact only after exporting it');
-  assert(!image.steps[imageBuild].if && !image.steps[imageBuild]['continue-on-error']);
-  assert(!image.steps[imageTest].if && !image.steps[imageTest]['continue-on-error']);
-  assert.equal(image.steps[imageExport].if, '${{ inputs.export_image }}');
-  assert(!image.steps[imageExport]['continue-on-error']);
-  assert.equal(artifact?.if, '${{ success() && inputs.export_image }}');
+  assert.equal(e2e.needs, 'candidate');
+  assert.deepEqual(image.needs, ['candidate', 'e2e']);
+  assert.deepEqual(e2e.strategy.matrix, { shard: '${{ fromJSON(needs.candidate.outputs.shards) }}' });
+  assert.equal(candidate.outputs.shards, '${{ steps.suite.outputs.shards }}');
+  assert.equal(candidate.outputs.artifact_id, '${{ steps.candidate.outputs.artifact-id }}');
+  function requiredSteps(job, names) {
+    let previous = -1;
+    for (const name of names) {
+      const index = job.steps.findIndex(step => (step.run ?? step.uses ?? '').includes(name));
+      assert(index > previous, `Missing or out-of-order step: ${name}`);
+      assert(!job.steps[index].if && !job.steps[index]['continue-on-error']);
+      previous = index;
+    }
+  }
+  requiredSteps(candidate, ['run build:image', 'docker save', 'actions/upload-artifact@']);
+  requiredSteps(e2e, ['actions/setup-dotnet@', 'dotnet build tests/integration/RuntimeChecks/RuntimeChecks.csproj --configuration Release -p:RestoreLockedMode=true',
+    'actions/download-artifact@', 'docker load', 'npm --prefix tests/e2e test']);
+  assert.equal(e2e.steps.find(step => step.uses?.startsWith('actions/setup-dotnet@')).with['global-json-file'], 'global.json');
+  const [gate, download, artifact] = image.steps;
+  assert.equal(gate.run, 'test "$CANDIDATE_RESULT" = success && test "$E2E_RESULT" = success');
+  assert.deepEqual(gate.env, { CANDIDATE_RESULT: '${{ needs.candidate.result }}', E2E_RESULT: '${{ needs.e2e.result }}' });
+  assert(!gate.if && !gate['continue-on-error']);
+  assert.equal(download.if, '${{ inputs.export_image }}');
+  for (const step of [download, e2e.steps.find(step => step.uses?.startsWith('actions/download-artifact@'))]) {
+    assert(step.uses.startsWith('actions/download-artifact@') && !step['continue-on-error']);
+    assert.equal(step.with['artifact-ids'], '${{ needs.candidate.outputs.artifact_id }}');
+    assert.equal(step.with.path, '.local/rehearsal');
+  }
+  assert.equal(artifact.if, '${{ success() && inputs.export_image }}');
+  assert(!artifact['continue-on-error'] && artifact.uses.startsWith('actions/upload-artifact@'));
+  assert.equal(artifact.with.name, 'verified-image');
+  assert.equal(artifact.with.path, download.with.path);
   assert.equal(artifact.with['if-no-files-found'], 'error');
   for (const [workflow, reference] of [
     [verification, /@v[0-9]+(?:\.[0-9]+){0,2}$/],
@@ -238,11 +251,11 @@ for (const mutate of [
   assert.throws(() => validateWorkflows(ci, changed), 'Unsafe publication change was accepted');
 }
 for (const mutate of [
-  workflow => { workflow.jobs.image.needs = ['builds']; },
+  workflow => { workflow.jobs.candidate.needs = ['builds']; },
   workflow => { workflow.jobs.builds.if = '${{ false }}'; },
   workflow => { workflow.jobs.repository.steps.find(step => step.run?.includes('check:catalogs'))['continue-on-error'] = true; },
-  workflow => { workflow.jobs.image.steps.find(step => step.run?.includes('docker save')).if = '${{ always() }}'; },
-  workflow => { workflow.jobs.image.steps = workflow.jobs.image.steps.filter(step => !step.run?.includes('RuntimeChecks.csproj')); },
+  workflow => { workflow.jobs.candidate.steps.find(step => step.run?.includes('docker save')).if = '${{ always() }}'; },
+  workflow => { workflow.jobs.e2e.steps = workflow.jobs.e2e.steps.filter(step => !step.run?.includes('RuntimeChecks.csproj')); },
   workflow => { workflow.jobs.repository['runs-on'] = 'windows-2025'; },
   workflow => { workflow.jobs.repository.steps.find(step => step.run?.includes('tests/scripts/prerelease.test.mjs'))['continue-on-error'] = true; },
   workflow => { workflow.jobs.repository.steps.find(step => step.uses).uses = 'actions/checkout@main'; },
@@ -254,7 +267,7 @@ for (const mutate of [
 console.log('PASS: read-only verification, pinned release actions and protected same-artifact version-only publishing; 6 unsafe changes rejected');
 console.log('PASS: parallel checks and builds gate image testing and export; 8 unsafe CI changes rejected');
 
-const selector = ci.jobs.image.steps.find(step => Object.hasOwn(step.env ?? {}, 'FULL_E2E'));
+const selector = ci.jobs.candidate.steps.find(step => Object.hasOwn(step.env ?? {}, 'FULL_E2E'));
 assert(selector && selector.if === undefined, 'Production-image verification must always run');
 assert(!selector['continue-on-error'], 'Production-image verification failures must fail the job');
 assert.equal(selector.env.FULL_E2E, "${{ contains(github.event.pull_request.labels.*.name, 'full-e2e') }}");
@@ -304,13 +317,27 @@ for (const [event, full, exported, tag, command] of [
   ['workflow_dispatch', 'false', 'false', '', 'test'],
   ['workflow_call', 'false', 'false', '', 'test'],
 ]) {
-  const result = spawnSync(bash, ['-e', '-c', `function npm() { printf '%s\\n' "$*"; }\n${selector.run}`], {
-    cwd: root,
-    encoding: 'utf8',
-    env: { ...process.env, GITHUB_EVENT_NAME: event, FULL_E2E: full, EXPORT_IMAGE: exported, RELEASE_TAG: tag },
-  });
-  assert.equal(result.status, 0, result.error?.message ?? result.stderr);
-  assert.equal(result.stdout.trim(), `--prefix tests/e2e ${command}`, `Incorrect verification tier for ${event}`);
+  const output = fs.mkdtempSync(path.join(tmpdir(), 'monkey-shards-'));
+  try {
+    const file = path.join(output, 'outputs');
+    const result = spawnSync(bash, ['-e', '-c', selector.run], {
+      cwd: output, encoding: 'utf8',
+      env: { ...process.env, GITHUB_OUTPUT: 'outputs', GITHUB_EVENT_NAME: event, FULL_E2E: full, EXPORT_IMAGE: exported, RELEASE_TAG: tag },
+    });
+    assert.equal(result.status, 0, result.error?.message ?? result.stderr);
+    const shards = JSON.parse(fs.readFileSync(file, 'utf8').trim().replace(/^shards=/, ''));
+    assert.deepEqual(shards, command === 'test' ? ['1/3', '2/3', '3/3'] : ['smoke']);
+    const runner = ci.jobs.e2e.steps.find(step => step.env?.SHARD === '${{ matrix.shard }}');
+    for (const shard of shards) {
+      const run = spawnSync(bash, ['-e', '-c', 'function npm() { echo "$*"; }\n' + runner.run], {
+        encoding: 'utf8', env: { ...process.env, SHARD: shard },
+      });
+      assert.equal(run.status, 0);
+      assert.equal(run.stdout.trim(), '--prefix tests/e2e ' + (shard === 'smoke' ? command : 'test -- --shard=' + shard));
+    }
+  } finally {
+    fs.rmSync(output, { recursive: true, force: true });
+  }
 }
 console.log('PASS: actual smoke/full shell selection for 7 PR, main, manual and release/export contexts');
 
@@ -447,7 +474,7 @@ try {
     fs.copyFileSync(path.join(root, 'deploy', filename), path.join(exportFixture, 'deploy', filename));
   }
   fs.writeFileSync(path.join(exportFixture, '.build/about/build-info.json'), '{}\n');
-  const exporter = ci.jobs.image.steps.find(step => step.run?.includes('docker save'));
+  const exporter = ci.jobs.candidate.steps.find(step => step.run?.includes('docker save'));
   assert(exporter, 'Missing verified image exporter');
   const dockerStub = 'function docker() { case "$1" in save) printf fixture-image ;; image) printf \'[{"Id":"fixture-image"}]\\n\' ;; *) return 1 ;; esac; }\n';
   const result = spawnSync(bash, ['-e', '-o', 'pipefail', '-c', dockerStub + exporter.run + '\nsha256sum --check SHA256SUMS'], {

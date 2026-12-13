@@ -132,8 +132,7 @@ node scripts/check-wiki.mjs
 The solution build includes the test-only RuntimeChecks executable used by
 integration scenarios. It is not a production HTTP testing interface. Runtime
 checks and browser tooling remain outside the shipped application image. CI
-builds RuntimeChecks again on the image job's separate runner before browser
-tests, rather than relying on another job's local build output.
+builds RuntimeChecks on each E2E runner before browser tests, rather than relying on another job's local build output.
 
 For an EF schema change, inspect the existing migrations and snapshot first,
 then generate the migration using the pinned tool:
@@ -198,20 +197,22 @@ validation. Repository checks, including script tests on Linux, and application 
 run in parallel; production image verification follows only when both succeed.
 Windows-specific helper behavior is not covered by CI. The `full-e2e` PR label
 requests full coverage. Pushes to `main`, manual verification, release verification
-and image-export runs use the full suite. See the
+and image-export runs split the full suite across three parallel Playwright shards.
+Each runner loads the same candidate image built once for the run. The release
+artifact is exported from that candidate only after all shards pass. See the
 [E2E-first decision](../../ADR/ADR-0005-e2e-first-verification.md).
 
 Branch protection should require **Repository checks**, **Application builds**,
 and **Build and verify app image**. Remove the obsolete **Script tests** matrix
 checks from existing branch protection when adopting this configuration.
-Requiring only the image check is insufficient: GitHub can mark it skipped when
-a prerequisite fails.
+The image check keeps a stable name for both smoke and sharded runs and fails
+if its prerequisites fail or are skipped.
 
 ## Investigate Failures
 
 Reports are under `tests/e2e/playwright-report/`; screenshots, retained failure
 traces and fixture diagnostics are under `tests/e2e/test-results/`. These paths
-are ignored by Git. CI uploads diagnostics as `test-results` with seven-day
+are ignored by Git. CI uploads diagnostics per runner as `test-results-<job-index>-attempt-<attempt>` with seven-day
 retention. Review them before rerunning or changing the test.
 
 Retries are zero. Do not hide a failure with retries, arbitrary delays or mocked
