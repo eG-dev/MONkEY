@@ -50,12 +50,21 @@
                     <div class="row-cell-content">
                       <div class="row-cell-title">
                         <span class="user-name">{{ account.user.displayName }}</span>
+                        <span
+                          class="badge"
+                          [class.badge-muted]="account.user.role === userRoles.Member"
+                          [class.badge-neutral]="account.user.role === userRoles.Manager"
+                        >
+                          {{ t('auth.' + account.user.role) }}
+                        </span>
+
                         @if (!account.isActive) {
                           <span class="badge badge-neutral">
                             <span class="icon icon-ban" aria-hidden="true"></span>
                             {{ t('users.inactive') }}
                           </span>
                         }
+
                         @if (account.user.mustChangePassword) {
                           <span class="badge badge-warning">
                             <span class="icon icon-triangle-alert" aria-hidden="true"></span>
@@ -63,10 +72,7 @@
                           </span>
                         }
                       </div>
-                      <div class="row-cell-meta">
-                        <span>{{ t('auth.' + account.user.role) }}</span>
-                        <span>{{ account.user.username }}</span>
-                      </div>
+                      <div class="row-cell-meta">{{ account.user.username }}</div>
                     </div>
                   </div>
                 </td>

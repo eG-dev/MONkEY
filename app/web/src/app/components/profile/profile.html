@@ -5,7 +5,13 @@
       <div class="profile-identity-content">
         <div class="profile-identity-title">
           <h2>{{ user.displayName }}</h2>
-          <span class="badge badge-neutral">{{ t('auth.' + user.role) }}</span>
+          <span
+            class="badge"
+            [class.badge-muted]="user.role === userRoles.Member"
+            [class.badge-neutral]="user.role === userRoles.Manager"
+          >
+            {{ t('auth.' + user.role) }}
+          </span>
         </div>
         <span class="profile-identity-username">{{ user.username }}</span>
       </div>
