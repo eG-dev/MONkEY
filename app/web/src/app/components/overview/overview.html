@@ -31,8 +31,8 @@
       @for (account of accounts(); track account.id) {
         <li>
           <a class="card" data-testid="account-card" [routerLink]="['/accounts', account.id]" [attr.aria-label]="t('accounts.open', { name: account.name })">
-            <span class="card-head">
-              <app-account-avatar [name]="account.name" [imageUrl]="account.imageUrl" />
+            <app-account-avatar [name]="account.name" [imageUrl]="account.imageUrl" />
+            <span class="card-identity">
               <span class="card-name">{{ account.name }}</span>
               <span class="card-badges">
                 @if (account.balance === null) {
