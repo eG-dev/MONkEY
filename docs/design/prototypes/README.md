@@ -47,7 +47,9 @@ standalone [shell](application-shell/README.md) keeps the content neutral.
 Cards show account identity, right-aligned signed balance and monthly allowance,
 without assigned Members. Execution information occupies a separate line;
 scheduled/successful information is dimmed, failed execution is explicitly
-labelled. Special-state badges sit upper-right. Uninitialized cards omit balance
+labelled. The 128px account image sits in a rounded cutout beside the name and
+balance, with allowance information below. Special-state badges sit below the
+name. Uninitialized cards omit balance
 and allowance and show the initialize-first hint at the bottom.
 Members see assigned active accounts only. The empty state gives Managers a
 create-first dialog and then opens the new uninitialized account; Members get
@@ -235,6 +237,13 @@ Verify standalone first and integrated through actual navigation, using the
 [profile matrix](../ui-design-profile.md#verification). Check note targets in
 applicable states, highlighting/markers, maximizing/restoring, resizing,
 keyboard/focus, retained values, changed flows, overflow and console errors.
+
+Current Overview avatar checks in Chromium:
+
+| Scope | Checks | Result |
+| --- | --- | --- |
+| Standalone | Manager/Member, English/German, light/dark at 1440px/360px: 128px avatar and balance side by side, with a separate allowance or hint row below the image cutout. No horizontal overflow. | Pass; 16 combinations without page errors. |
+| Integrated | Same layout matrix in the application entry, with keyboard card activation and return via Overview navigation. | Pass; 16 combinations without page errors. |
 
 Current Administration Profile checks in Chromium:
 
