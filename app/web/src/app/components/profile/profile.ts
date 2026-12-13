@@ -4,6 +4,7 @@ import { TuiButton } from '@taiga-ui/core';
 import { TranslocoDirective } from '@jsverse/transloco';
 
 import { ThemePreference } from '../../models/authentication/theme-preference';
+import { UserRole } from '../../models/authentication/user-role';
 import { AuthenticationService } from '../../services/authentication/authentication.service';
 import { LanguageService } from '../../services/language/language.service';
 import { ThemeService } from '../../services/theme/theme.service';
@@ -22,6 +23,7 @@ export class Profile {
   protected readonly language = inject(LanguageService);
   protected readonly theme = inject(ThemeService);
   protected readonly languages = Object.values(LANGUAGES);
+  protected readonly userRoles = UserRole;
 
   protected readonly interactive = signal(false);
   protected readonly busy = signal(false);

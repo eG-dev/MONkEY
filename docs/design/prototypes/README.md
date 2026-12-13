@@ -106,8 +106,9 @@ its control beside the description on desktop and below it on phones. Change
 password asks for the current, new and confirmation passwords; successful password
 changes end sessions. Users is Manager-only:
 create/edit and reset, last-active-Manager protection, one-time grouped temporary
-passwords and no delete action. Rows show display name, role/username and only
-special-state badges: neutral Inactive and warning Must change password.
+passwords and no delete action. Rows show the display name followed by a role
+badge and any status badges (neutral Inactive and warning Must change password).
+Only the username appears on the second line.
 Members see only Profile, including for a direct Users hash.
 
 ### Login
@@ -244,6 +245,13 @@ Current Overview avatar checks in Chromium:
 | --- | --- | --- |
 | Standalone | Manager/Member, English/German, light/dark at 1440px/360px: 128px avatar and balance side by side, with a separate allowance or hint row below the image cutout. No horizontal overflow. | Pass; 16 combinations without page errors. |
 | Integrated | Same layout matrix in the application entry, with keyboard card activation and return via Overview navigation. | Pass; 16 combinations without page errors. |
+
+Current Administration Users checks in Edge (Chromium):
+
+| Scope | Checks | Result |
+| --- | --- | --- |
+| Standalone | Manager and Member, English and German, light and dark, 1440px and 360px. Check row text and badge order, table overflow, and Manager-only visibility. | Pass; 16 combinations. |
+| Integrated | Same matrix after navigating from Overview to Administration. | Pass; 16 combinations. |
 
 Current Administration Profile checks in Chromium:
 

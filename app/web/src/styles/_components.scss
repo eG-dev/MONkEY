@@ -299,6 +299,11 @@ textarea.input {
   }
 }
 
+.badge-muted {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+
 .badge-neutral {
   background: var(--surface-selected);
   color: var(--text-selected);

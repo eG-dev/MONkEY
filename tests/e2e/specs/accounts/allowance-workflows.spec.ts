@@ -173,7 +173,7 @@ test('manager schedules allowance changes and members read them without ledger c
 
     return {
       grouped: label.parentElement === amount.parentElement,
-      inName: card.querySelector('.card-head')!.contains(label),
+      inIdentity: card.querySelector('.card-identity')!.contains(label),
       alignment: getComputedStyle(label).textAlign,
       rightDifference: labelBox.right - amountBox.right,
       gap: amountBox.top - labelBox.bottom,
@@ -183,7 +183,7 @@ test('manager schedules allowance changes and members read them without ledger c
 
   await expect(page.getByTestId('card-balance-label')).toHaveText('Balance');
   expect(balanceLayout.grouped).toBe(true);
-  expect(balanceLayout.inName).toBe(false);
+  expect(balanceLayout.inIdentity).toBe(false);
   expect(balanceLayout.alignment).toBe('end');
   expect(balanceLayout.rightDifference).toBeCloseTo(0, 1);
   expect(balanceLayout.gap).toBeCloseTo(balanceLayout.expectedGap, 1);

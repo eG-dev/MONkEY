@@ -34,7 +34,8 @@ Open current, new and confirmation fields. Success ends all sessions; errors ret
 Full-screen dialog.
 
 ## #users-table User rows
-Display name first; role and username second. Only special states have badges: Inactive and Must change password; active users have none. No delete action.
+Show the display name, then the role badge, then any status badges (Inactive or Must change password). Show only the username on the second line. No delete action.
+Use gray for Member role badges and the accent tint for Manager role badges, as in Profile.
 
 [device: phone]
 Badges wrap below the display name.

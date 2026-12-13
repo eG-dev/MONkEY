@@ -16,6 +16,8 @@
     .profile-username { display: block; margin-top: var(--space-1); color: var(--text-secondary); }
     .profile-name-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
     .profile-role { padding: var(--space-1) var(--space-3); border-radius: var(--radius-pill); background: var(--count-bg); color: var(--count-fg); font: var(--type-caption); }
+    .role-member { background: var(--surface-hover); color: var(--text-primary); }
+    .role-manager { background: var(--surface-selected); color: var(--text-selected); }
     .setting-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-5); }
     .setting-row h2 { margin: 0; font: var(--type-h3); }
     .setting-description { margin: var(--space-2) 0 0; color: var(--text-secondary); font: var(--type-body); }
@@ -60,7 +62,7 @@
         <header class="profile-identity" id="profile-identity">
           <span class="avatar" x-avatar="user"></span>
           <div>
-            <div class="profile-name-row"><h2 class="profile-name" x-text="user.displayName"></h2><span class="profile-role" x-text="Proto.t(user.role)"></span></div>
+            <div class="profile-name-row"><h2 class="profile-name" x-text="user.displayName"></h2><span class="profile-role" :class="user.role === 'Member' ? 'role-member' : 'role-manager'" x-text="Proto.t(user.role)"></span></div>
             <span class="profile-username" x-text="user.username"></span>
           </div>
         </header>
@@ -99,10 +101,11 @@
                 <tr :id="'user-row-' + user.id">
                   <td><div class="row-cell"><div class="row-cell-content">
                     <span class="row-cell-title"><span x-text="user.displayName"></span>
+                      <span class="badge" :class="user.role === 'Member' ? 'role-member' : 'role-manager'" x-text="Proto.t(user.role)"></span>
                       <template x-if="user.status === 'disabled'"><span class="badge"><svg class="icon" x-icon="error"></svg><span x-text="Proto.t('status_disabled')"></span></span></template>
                       <template x-if="user.status === 'mustChange'"><span class="badge badge-warning"><svg class="icon" x-icon="warning"></svg><span x-text="Proto.t('status_mustChange')"></span></span></template>
                     </span>
-                    <span class="row-cell-meta"><span x-text="Proto.t(user.role)"></span><span x-text="user.username"></span></span>
+                    <span class="row-cell-meta" x-text="user.username"></span>
                   </div></div></td>
                   <td class="actions-cell"><details class="user-actions" :id="'user-actions-' + user.id">
                     <summary class="icon-button" :aria-label="Proto.t('userActions', { name: user.displayName })" :title="Proto.t('actions')"><svg class="icon" x-icon="more"></svg></summary>
