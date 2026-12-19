@@ -42,7 +42,7 @@ jobs:
           fetch-depth: 0
       - uses: actions/setup-node@v7.2.0
         with:
-          node-version: "26.14.0"
+          node-version: "26.15.0"
           cache: npm
           cache-dependency-path: |
             app/web/package-lock.json
@@ -82,7 +82,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@v7.2.0
         with:
-          node-version: "26.14.0"
+          node-version: "26.15.0"
           cache: npm
           cache-dependency-path: |
             app/web/package-lock.json
@@ -116,7 +116,7 @@ jobs:
           fetch-depth: 0
       - uses: actions/setup-node@v7.2.0
         with:
-          node-version: "26.14.0"
+          node-version: "26.15.0"
           cache: npm
           cache-dependency-path: |
             app/web/package-lock.json
@@ -195,7 +195,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@v7.2.0
         with:
-          node-version: "26.14.0"
+          node-version: "26.15.0"
           cache: npm
           cache-dependency-path: tests/e2e/package-lock.json
       - uses: actions/setup-dotnet@v6.1.0
@@ -212,7 +212,7 @@ jobs:
             --publish 127.0.0.1:3000:3000 --workdir /home/pwuser --user pwuser \
             mcr.microsoft.com/playwright:v1.63.0-noble@sha256:eff16c30e6f3f4af0a03fa4b706120d5e9b0891c344a27d64559aff5900a4a27 \
             /bin/sh -c "npx -y playwright@1.63.0 run-server --port 3000 --host 0.0.0.0"
-      - uses: actions/download-artifact@v5
+      - uses: actions/download-artifact@v8.0.0
         with:
           artifact-ids: ${{ needs.candidate.outputs.artifact_id }}
           merge-multiple: true
@@ -259,7 +259,7 @@ jobs:
           CANDIDATE_RESULT: ${{ needs.candidate.result }}
           E2E_RESULT: ${{ needs.e2e.result }}
         run: test "$CANDIDATE_RESULT" = success && test "$E2E_RESULT" = success
-      - uses: actions/download-artifact@v5
+      - uses: actions/download-artifact@v8.0.0
         if: ${{ inputs.export_image }}
         with:
           artifact-ids: ${{ needs.candidate.outputs.artifact_id }}
