@@ -1,7 +1,7 @@
 # Self-Hosted Legal Information
 
-Revision: R2, 2026-10-24. Status: **bilingual wording and prototype presentation
-approved by the user**.
+Revision: R3, 2026-12-19. Status: **corrected to reflect current retention
+behavior; not a legal review or deployment-specific publication approval**.
 
 R1 approval recorded on 2026-10-23: "sounds good, lets keep it". This accepts the
 general wording, not legal enforceability, deployment-specific publication
@@ -10,8 +10,10 @@ readiness or an unreviewed prototype/Angular revision.
 R2 replaces the SPDX identifier in explanatory prose with the full license name,
 as requested on 2026-10-24. The license remains version 3 only, not version 3 or
 later; metadata, license notices and technical identifiers retain `AGPL-3.0-only`.
-The user approved the current R2 prototype on 2026-10-24 with "approved";
-Angular now uses the same revised wording.
+The user approved the R2 wording and prototype on 2026-10-24 with "approved".
+R3 corrects the transaction-retention default and description of retained account
+state to match current behavior; this is not a new legal review or approval of
+deployment-specific publication details.
 
 ## Review Notes
 
@@ -25,11 +27,9 @@ The wording follows [ADR-0018](../ADR/ADR-0018-project-license.md).
 It does not modify the standard [project license](../../LICENSE) or third-party
 terms. It adds no
 acceptance checkbox, consent record, registration gate or new backend contract.
-The [shared About prototype](../design/prototypes/about/index.html) presents
-R2 in the existing three sections, approved on 2026-10-24. After R1 presentation verification,
-the user requested "implement" on 2026-10-23. Angular now presents the same
-accepted R2 wording and deployment-specific caveat; this does not close the
-publication-review questions below.
+The [shared About prototype](../design/prototypes/about/index.html) and Angular
+present the same three sections. They do not close the publication-review
+questions below.
 
 Before publication, review:
 
@@ -128,14 +128,16 @@ instance operator for the installation's contact details and, where applicable,
 information about legal basis, recipients, storage locations, transfers,
 retention and your rights. No particular legal basis or exemption is assumed.
 
-Transaction-detail retention defaults to 24 UTC calendar months and can be
+Transaction-detail retention defaults to 6 UTC calendar months and can be
 configured by the operator. Cleanup removes eligible older transaction details,
-not all associated data: balances, opening entries, audit information and durable
-processing identities remain. Disabling a user prevents access but is not data
-erasure. Backups may retain earlier copies; increasing the retention period does
-not recover details already removed. This setting is not a promise of automatic
-deletion or anonymisation of all personal information. Any applicable request or
-retention obligation needs deployment-specific assessment by the operator.
+not all associated data: balances, opening entries and durable processing
+identities remain. A minimal account-level record of whether a manual transaction
+has occurred is retained until account deletion; it contains no transaction
+details. Disabling a user prevents access but is not data erasure. Backups may
+retain earlier copies; increasing the retention period does not recover details
+already removed. This setting is not a promise of automatic deletion or
+anonymisation of all personal information. Any applicable request or retention
+obligation needs deployment-specific assessment by the operator.
 
 ## Deutsch
 
@@ -223,11 +225,13 @@ soweit erforderlich, Informationen zu Rechtsgrundlagen, Empfängern,
 Speicherorten, Übermittlungen, Aufbewahrung und Ihren Rechten. Eine bestimmte
 Rechtsgrundlage oder Ausnahme wird nicht vorausgesetzt.
 
-Die Aufbewahrung von Transaktionsdetails beträgt standardmäßig 24
+Die Aufbewahrung von Transaktionsdetails beträgt standardmäßig 6
 UTC-Kalendermonate und kann vom Betreiber konfiguriert werden. Die Bereinigung
 entfernt dafür vorgesehene ältere Transaktionsdetails, nicht sämtliche
-zugehörigen Daten: Kontostände, Eröffnungsbuchungen, Auditinformationen und
-dauerhafte Verarbeitungskennungen bleiben erhalten. Die Deaktivierung eines
+zugehörigen Daten: Kontostände, Eröffnungsbuchungen und dauerhafte
+Verarbeitungskennungen bleiben erhalten. Ein minimales kontobezogenes Merkmal,
+ob manuelle Transaktionen stattgefunden haben, bleibt bis zur Kontolöschung
+gespeichert und enthält keine Transaktionsdetails. Die Deaktivierung eines
 Nutzers verhindert dessen Zugriff, ist aber keine Datenlöschung. Sicherungen
 können frühere Kopien enthalten; eine spätere Verlängerung der Aufbewahrung
 stellt bereits entfernte Details nicht wieder her. Diese Einstellung ist keine

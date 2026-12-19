@@ -61,7 +61,7 @@ No shared mount or pointer skill is used.
 | Fictional data | Prototypes | [data.js](prototypes/shared/data.js); use `Proto.data` and `Proto.saveData()`. |
 | Review panel, notes and markers | Prototypes only | Skill [runtime](../../.github/skills/ui-design/assets/prototyping/prototype-review.js) and [styles](../../.github/skills/ui-design/assets/prototyping/prototype-review.css), registered by `prototype.js`; [integration notes](prototypes/README.md#review-panel). |
 | Shared create-account dialog | Prototypes | [account-create.js](prototypes/shared/account-create.js); consumers Overview and Accounts. |
-| About dialog/license | Prototypes | [about.js](prototypes/shared/about.js), [project-license.js](prototypes/shared/project-license.js); invoked by shell, login and [About host](prototypes/about/index.html). |
+| About dialog | Prototypes | [about.js](prototypes/shared/about.js); invoked by shell, login and [About host](prototypes/about/index.html). Uses brief placeholder copy and links to the root license and third-party notices. |
 | Design styles | Prototypes/specimens | [styles.css](design-system/styles.css), [modules](design-system/styles/), [specimens](design-system/specimens/). |
 | Modal dialog | Application | [modal-dialog.ts](../../app/web/src/app/components/modal-dialog/modal-dialog.ts), [template](../../app/web/src/app/components/modal-dialog/modal-dialog.html); consumer [Profile](../../app/web/src/app/components/profile/profile.html). |
 | Amount formatting/tone | Application | [currency-amount.pipe.ts](../../app/web/src/app/pipes/currency-amount/currency-amount.pipe.ts), [amount-tone.pipe.ts](../../app/web/src/app/pipes/amount-tone/amount-tone.pipe.ts); consumer [Accounts](../../app/web/src/app/components/accounts/accounts.html). |
