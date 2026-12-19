@@ -93,7 +93,7 @@ export async function invokePrerelease({ action, version, repositoryRoot = root,
     } catch (error) {
       throw new Error(`Release notice validation failed; review and resolve the reported inputs before tagging: ${error.message}`, { cause: error });
     }
-    output(`Tag and push ${tag} at ${revision}.${version.includes('-') ? ' Pushing starts the prerelease workflow.' : ' Stable publication is not enabled.'}`);
+    output(`Tag and push ${tag} at ${revision}. Pushing starts the release workflow.`);
     output('Confirm that rights, source delivery, security, tag protection and remaining release gates have been reviewed.');
     assert.equal(await prompt(`Type ${tag} to continue: `), tag, 'Cancelled; no tag created.');
     assert.equal(cleanMain(), revision, 'main changed during confirmation; restart the check.');
