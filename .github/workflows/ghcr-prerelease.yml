@@ -1,8 +1,8 @@
-name: GHCR Pre-release
+name: GHCR Release
 
 on:
   push:
-    tags: ["v*-*"]
+    tags: ["v*"]
   workflow_dispatch:
 
 permissions:
@@ -26,34 +26,50 @@ jobs:
       revision: ${{ steps.identity.outputs.revision }}
       image: ${{ steps.identity.outputs.image }}
       previous_tag: ${{ steps.identity.outputs.previous_tag }}
+      prerelease: ${{ steps.identity.outputs.prerelease }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           fetch-depth: 0
-      - name: Validate protected pre-release identity
+      - name: Validate protected release identity
         id: identity
         run: |
           test "$GITHUB_REF_TYPE" = tag
           test "$GITHUB_REF_PROTECTED" = true
           version=$(node --print "require('./app/web/package.json').version")
-          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+-[0-9A-Za-z][0-9A-Za-z.-]*$ ]]
+          [[ "$version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z][0-9A-Za-z.-]*)?$ ]]
+          prerelease=false
+          if [[ "$version" = *-* ]]; then prerelease=true; fi
           test "$GITHUB_REF_NAME" = "v$version"
           test "$(git rev-parse "refs/tags/$GITHUB_REF_NAME^{commit}")" = "$GITHUB_SHA"
           git merge-base --is-ancestor "$GITHUB_SHA" origin/main
-          base=${version%%-*}
           previous_tag=
-          seen_current=false
-          while IFS= read -r candidate; do
-            if [[ "$candidate" = "$GITHUB_REF_NAME" ]]; then
-              seen_current=true
-            elif [[ "$seen_current" = true ]]; then
-              previous_tag=$candidate
-              break
-            fi
-          done < <(git tag --merged "$GITHUB_SHA" --list "v${base}-*" --sort=-version:refname)
-          printf 'version=%s\nrevision=%s\nimage=ghcr.io/%s\nprevious_tag=%s\n' \
-            "$version" "$GITHUB_SHA" "${GITHUB_REPOSITORY,,}" "$previous_tag" >> "$GITHUB_OUTPUT"
+          if [[ "$prerelease" = true ]]; then
+            base=${version%%-*}
+            seen_current=false
+            while IFS= read -r candidate; do
+              if [[ "$candidate" = "$GITHUB_REF_NAME" ]]; then
+                seen_current=true
+              elif [[ "$seen_current" = true ]]; then
+                previous_tag=$candidate
+                break
+              fi
+            done < <(git tag --merged "$GITHUB_SHA" --list "v${base}-*" --sort=-version:refname)
+          else
+            seen_current=false
+            while IFS= read -r candidate; do
+              [[ "$candidate" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] || continue
+              if [[ "$candidate" = "$GITHUB_REF_NAME" ]]; then
+                seen_current=true
+              elif [[ "$seen_current" = true ]]; then
+                previous_tag=$candidate
+                break
+              fi
+            done < <(git tag --merged "$GITHUB_SHA" --list 'v*' --sort=-version:refname)
+          fi
+          printf 'version=%s\nrevision=%s\nimage=ghcr.io/%s\nprevious_tag=%s\nprerelease=%s\n' \
+            "$version" "$GITHUB_SHA" "${GITHUB_REPOSITORY,,}" "$previous_tag" "$prerelease" >> "$GITHUB_OUTPUT"
 
   verify:
     name: Verify release candidate
@@ -79,6 +95,7 @@ jobs:
       VERSION: ${{ needs.identity.outputs.version }}
       REVISION: ${{ needs.identity.outputs.revision }}
       PREVIOUS_TAG: ${{ needs.identity.outputs.previous_tag }}
+      PRERELEASE: ${{ needs.identity.outputs.prerelease }}
     steps:
       - name: Prepare or preserve reviewable draft notes
         env:
@@ -88,9 +105,10 @@ jobs:
           jq --arg tag "$RELEASE_TAG" '[.[][] | select(.tag_name == $tag)]' releases.json > matching.json
           count=$(jq length matching.json)
           if [[ "$count" = 1 ]]; then
-            jq -e '.[0].draft == true and .[0].prerelease == true' matching.json
+            jq -e --argjson prerelease "$PRERELEASE" '.[0].draft == true and .[0].prerelease == $prerelease' matching.json
           elif [[ "$count" = 0 ]]; then
-            args=(--repo "$GH_REPO" --verify-tag --target "$REVISION" --draft --prerelease --generate-notes)
+            args=(--repo "$GH_REPO" --verify-tag --target "$REVISION" --draft --generate-notes)
+            if [[ "$PRERELEASE" = true ]]; then args+=(--prerelease); fi
             if [[ -n "$PREVIOUS_TAG" ]]; then
               args+=(--notes-start-tag "$PREVIOUS_TAG")
             fi
@@ -122,13 +140,17 @@ jobs:
           NODE
 
   publish:
-    name: Publish verified pre-release
+    name: Publish verified release
     needs: [identity, verify, draft]
     runs-on: ubuntu-26.04
     timeout-minutes: 15
     environment:
       name: release
       url: https://github.com/${{ github.repository }}/releases/tag/${{ github.ref_name }}
+    concurrency:
+      group: ghcr-publish-${{ github.repository }}
+      cancel-in-progress: false
+      queue: max
     permissions:
       actions: read
       contents: write
@@ -139,6 +161,7 @@ jobs:
       VERSION: ${{ needs.identity.outputs.version }}
       REVISION: ${{ needs.identity.outputs.revision }}
       IMAGE: ${{ needs.identity.outputs.image }}
+      PRERELEASE: ${{ needs.identity.outputs.prerelease }}
     steps:
       - name: Require approval rules, public source and an unpublished draft
         id: access
@@ -149,7 +172,7 @@ jobs:
             --jq '.protection_rules | any(.type == "required_reviewers" and (.reviewers | length > 0))' | grep -qx true
           curl --fail --silent --show-error "https://api.github.com/repos/$GH_REPO/git/commits/$REVISION" > /dev/null
           gh release view "$RELEASE_TAG" --repo "$GH_REPO" --json isDraft,isPrerelease \
-            --jq '.isDraft and .isPrerelease' | grep -qx true
+            | jq -e --argjson prerelease "$PRERELEASE" '.isDraft and .isPrerelease == $prerelease'
       - name: Download this run's verified image without checking out source
         id: download
         env:
@@ -241,7 +264,75 @@ jobs:
           trap 'rm -rf "$anonymous"' EXIT
           docker --config "$anonymous" pull "$IMAGE@$DIGEST"
           test "$(docker image inspect "$IMAGE@$DIGEST" --format '{{.Id}}')" = "$(jq -er '.[0].Id' verified/image.json)"
-      - name: Attach digest-pinned deployment assets and publish the reviewed pre-release
+      - name: Advance stable aliases without moving backward
+        id: aliases
+        if: ${{ needs.identity.outputs.prerelease == 'false' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DIGEST: ${{ steps.push.outputs.digest }}
+        run: |
+          package=${IMAGE#ghcr.io/}
+          expected_id=$(jq -er '.[0].Id' verified/image.json)
+          printf '%s' "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          trap 'docker logout ghcr.io > /dev/null 2>&1' EXIT
+          registry_token=$(curl --fail --silent --show-error --user "$GITHUB_ACTOR:$GH_TOKEN" \
+            "https://ghcr.io/token?service=ghcr.io&scope=repository:$package:pull,push" | jq -er .token)
+          printf '::add-mask::%s\n' "$registry_token"
+          accept='application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json, application/vnd.oci.image.manifest.v1+json, application/vnd.docker.distribution.manifest.v2+json'
+          manifest() {
+            curl --silent --show-error --output alias-manifest.json --dump-header alias-manifest.headers --write-out '%{http_code}' \
+              --header "Authorization: Bearer $registry_token" --header "Accept: $accept" \
+              "https://ghcr.io/v2/$package/manifests/$1"
+          }
+          major=${VERSION%%.*}
+          remainder=${VERSION#*.}
+          minor=${remainder%%.*}
+          for alias in "$major.$minor" "$major" latest; do
+            status=$(manifest "$alias")
+            case "$status" in
+              404) ;;
+              200)
+                existing_digest=$(tr -d '\r' < alias-manifest.headers | awk 'tolower($1) == "docker-content-digest:" { print $2 }' | tail -n 1)
+                [[ "$existing_digest" =~ ^sha256:[a-f0-9]{64}$ ]]
+                if jq -e 'has("manifests")' alias-manifest.json > /dev/null; then
+                  runtime_digest=$(jq -er '[.manifests[] | select(.platform.os == "linux" and .platform.architecture == "amd64")] |
+                    if length == 1 then .[0].digest else error("Expected exactly one linux/amd64 manifest") end' alias-manifest.json)
+                  [[ "$runtime_digest" =~ ^sha256:[a-f0-9]{64}$ ]]
+                  test "$(manifest "$runtime_digest")" = 200
+                fi
+                config_digest=$(jq -er '.config.digest' alias-manifest.json)
+                [[ "$config_digest" =~ ^sha256:[a-f0-9]{64}$ ]]
+                curl --fail --silent --show-error --header "Authorization: Bearer $registry_token" \
+                  "https://ghcr.io/v2/$package/blobs/$config_digest" > alias-config.json
+                existing_version=$(jq -er '.config.Labels["org.opencontainers.image.version"]' alias-config.json)
+                relation=$(node -e '
+                  const [current, next, alias] = process.argv.slice(1);
+                  const parse = value => {
+                    if (!/^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/.test(value)) throw new Error("Invalid stable alias version");
+                    return value.split(".").map(BigInt);
+                  };
+                  const a = parse(current), b = parse(next);
+                  if (alias !== "latest" && !current.startsWith(alias + ".")) throw new Error("Alias has unexpected version");
+                  console.log(a.reduce((result, value, i) => result || (value > b[i] ? 1 : value < b[i] ? -1 : 0), 0));
+                ' "$existing_version" "$VERSION" "$alias")
+                if [[ "$relation" = 1 ]]; then
+                  echo "Keeping $alias at newer version $existing_version."
+                  continue
+                fi
+                if [[ "$relation" = 0 ]]; then
+                  test "$existing_digest" = "$DIGEST"
+                  continue
+                fi
+                ;;
+              *) echo "Registry lookup for $alias failed with HTTP $status." >&2; exit 1 ;;
+            esac
+            docker tag "$expected_id" "$IMAGE:$alias"
+            docker push "$IMAGE:$alias"
+            test "$(manifest "$alias")" = 200
+            actual_digest=$(tr -d '\r' < alias-manifest.headers | awk 'tolower($1) == "docker-content-digest:" { print $2 }' | tail -n 1)
+            test "$actual_digest" = "$DIGEST"
+          done
+      - name: Attach digest-pinned deployment assets and publish the reviewed release
         id: assets
         env:
           GH_TOKEN: ${{ github.token }}
@@ -268,5 +359,9 @@ jobs:
             printf '\n\n## Verified Image\n\nImage: %s@%s\n\nSource: %s\n\nPlatform: linux/amd64\n\nUse the deployment bundle and verify SHA256SUMS before installing.\n' \
               "$IMAGE" "$DIGEST" "$REVISION" >> notes.md
           fi
-          gh release edit "$RELEASE_TAG" --repo "$GH_REPO" --draft=false --prerelease --latest=false --notes-file notes.md
-          printf 'Published pre-release %s\n\nImage: %s@%s\n' "$RELEASE_TAG" "$IMAGE" "$DIGEST" >> "$GITHUB_STEP_SUMMARY"
+          release_id=$(gh release view "$RELEASE_TAG" --repo "$GH_REPO" --json databaseId --jq .databaseId)
+          jq -n --rawfile body notes.md --argjson prerelease "$PRERELEASE" \
+            '{draft: false, prerelease: $prerelease, body: $body,
+              make_latest: (if $prerelease then "false" else "legacy" end)}' |
+            gh api --method PATCH "repos/$GH_REPO/releases/$release_id" --input -
+          printf 'Published release %s\n\nImage: %s@%s\n' "$RELEASE_TAG" "$IMAGE" "$DIGEST" >> "$GITHUB_STEP_SUMMARY"

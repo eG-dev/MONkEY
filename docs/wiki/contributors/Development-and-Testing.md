@@ -250,7 +250,7 @@ screenshots and public issues.
 
 ## Review a Pending Release
 
-The [prerelease workflow](../../../.github/workflows/ghcr-prerelease.yml) runs full
+The [release workflow](../../../.github/workflows/ghcr-prerelease.yml) runs full
 verification and exports a `verified-image` Actions artifact before its protected
 `release` environment approval. That artifact contains `verified-image.tar.gz`,
 image inspection, build metadata, Compose/deployment records, deployment guidance
