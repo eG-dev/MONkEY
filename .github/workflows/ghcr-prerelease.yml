@@ -32,6 +32,29 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
+      - name: Require release tag creation, update and deletion protection
+        id: tag_rules
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/rulesets?includes_parents=true&per_page=100" |
+            jq -r '.[][] | select(.target == "tag" and .enforcement == "active") | .id' > "$RUNNER_TEMP/ruleset-ids"
+          protected=false
+          while IFS= read -r id; do
+            gh api "repos/$GITHUB_REPOSITORY/rulesets/$id?includes_parents=true" > "$RUNNER_TEMP/ruleset.json"
+            if jq -e '
+              (.conditions.ref_name.include | index("refs/tags/v*") != null) and
+              (.conditions.ref_name.exclude == []) and
+              ([.rules[].type] | index("creation") != null and index("update") != null and index("deletion") != null)
+            ' "$RUNNER_TEMP/ruleset.json" > /dev/null; then
+              protected=true
+              break
+            fi
+          done < "$RUNNER_TEMP/ruleset-ids"
+          if [[ "$protected" != true ]]; then
+            echo 'An active v* ruleset must restrict tag creation, update and deletion without exclusions.' >&2
+            exit 1
+          fi
       - name: Validate protected release identity
         id: identity
         run: |
@@ -82,9 +105,84 @@ jobs:
       repository_url: https://github.com/${{ github.repository }}
       export_image: true
 
+  attest:
+    name: Attest verified release bundle
+    needs: [identity, verify]
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    permissions:
+      actions: read
+      contents: read
+      attestations: write
+      id-token: write
+    outputs:
+      artifact_id: ${{ steps.bundle.outputs.artifact-id }}
+      digest: ${{ steps.identity.outputs.digest }}
+      attempt: ${{ steps.identity.outputs.attempt }}
+    steps:
+      - name: Download the exact verified candidate
+        uses: actions/download-artifact@70fc10c6e5e1ce46ad2ea6f2b72d43f7d47b13c3 # v8.0.0
+        with:
+          artifact-ids: ${{ needs.verify.outputs.artifact_id }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/release-candidate
+      - name: Validate and package the candidate
+        id: identity
+        run: |
+          node - "$RUNNER_TEMP/release-candidate" <<'NODE'
+          const fs = require('node:fs');
+          const path = require('node:path');
+          const { createHash } = require('node:crypto');
+          const source = process.argv[2];
+          const files = new Set([
+            'verified-image.tar.gz', 'image.json', 'compose.yaml', 'compose.exports.yaml',
+            'build-info.json', 'deployment.json', 'DEPLOYMENT.md',
+          ]);
+          async function validate() {
+            const entries = fs.readdirSync(source, { withFileTypes: true });
+            if (entries.length !== files.size + 1 ||
+                entries.some(entry => !entry.isFile() || (!files.has(entry.name) && entry.name !== 'SHA256SUMS')))
+              throw new Error('Unexpected candidate files');
+            const lines = fs.readFileSync(path.join(source, 'SHA256SUMS'), 'utf8').split('\n');
+            if (lines.pop() !== '') throw new Error('Invalid candidate checksums');
+            const checksums = new Map();
+            for (const line of lines) {
+              const match = /^([0-9a-f]{64}) [ *](.+)$/.exec(line);
+              if (!match || !files.has(match[2]) || checksums.has(match[2]))
+                throw new Error('Invalid candidate checksum entry');
+              checksums.set(match[2], match[1]);
+            }
+            if (checksums.size !== files.size) throw new Error('Incomplete candidate checksums');
+            for (const [name, expected] of checksums) {
+              const hash = createHash('sha256');
+              for await (const chunk of fs.createReadStream(path.join(source, name))) hash.update(chunk);
+              if (hash.digest('hex') !== expected) throw new Error(`Candidate checksum mismatch: ${name}`);
+            }
+          }
+          validate().catch(error => { console.error(error); process.exitCode = 1; });
+          NODE
+          tar --create --file "$RUNNER_TEMP/release-bundle.tar" --directory "$RUNNER_TEMP/release-candidate" \
+            verified-image.tar.gz image.json compose.yaml compose.exports.yaml build-info.json \
+            deployment.json DEPLOYMENT.md SHA256SUMS
+          digest=$(sha256sum "$RUNNER_TEMP/release-bundle.tar" | awk '{print $1}')
+          printf 'digest=%s\nattempt=%s\n' "$digest" "$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
+      - name: Attest the complete verified bundle
+        uses: actions/attest-build-provenance@e4d4f7c39adfa4c260fb5c147f0622000aa14b99 # v4.0.0
+        with:
+          subject-path: ${{ runner.temp }}/release-bundle.tar
+      - name: Retain the attested bundle
+        id: bundle
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-bundle-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/release-bundle.tar
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
   draft:
     name: Prepare release draft
-    needs: [identity, verify]
+    needs: [identity, verify, attest]
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     permissions:
@@ -96,6 +194,9 @@ jobs:
       REVISION: ${{ needs.identity.outputs.revision }}
       PREVIOUS_TAG: ${{ needs.identity.outputs.previous_tag }}
       PRERELEASE: ${{ needs.identity.outputs.prerelease }}
+      ARTIFACT_ID: ${{ needs.attest.outputs.artifact_id }}
+      BUNDLE_DIGEST: ${{ needs.attest.outputs.digest }}
+      BUNDLE_ATTEMPT: ${{ needs.attest.outputs.attempt }}
     steps:
       - name: Prepare or preserve reviewable draft notes
         env:
@@ -122,7 +223,11 @@ jobs:
         run: |
           node <<'NODE'
           const fs = require('node:fs');
-          const { GH_REPO, VERSION, REVISION, GITHUB_RUN_ID, GITHUB_RUN_ATTEMPT, GITHUB_STEP_SUMMARY } = process.env;
+          const { GH_REPO, VERSION, REVISION, GITHUB_RUN_ID, GITHUB_RUN_ATTEMPT, GITHUB_STEP_SUMMARY,
+            ARTIFACT_ID, BUNDLE_DIGEST, BUNDLE_ATTEMPT } = process.env;
+          if (!/^[0-9]+$/.test(ARTIFACT_ID) || !/^[0-9a-f]{64}$/.test(BUNDLE_DIGEST) ||
+              BUNDLE_ATTEMPT !== GITHUB_RUN_ATTEMPT) throw new Error('Invalid release bundle identity');
+          const approval = `release run=${GITHUB_RUN_ID} attempt=${BUNDLE_ATTEMPT} artifact=${ARTIFACT_ID} sha256=${BUNDLE_DIGEST}`;
           fs.appendFileSync(GITHUB_STEP_SUMMARY, [
             '## Candidate Image Review',
             '',
@@ -132,7 +237,9 @@ jobs:
             '',
             `Source: \`${REVISION}\``,
             '',
-            `Review this run's \`verified-image\` artifact using the [candidate review guidance](https://github.com/${GH_REPO}/blob/${REVISION}/docs/wiki/maintainers/Builds-and-Releases.md#review-before-approval).`,
+            `Review [artifact ${ARTIFACT_ID}](https://github.com/${GH_REPO}/actions/runs/${GITHUB_RUN_ID}/artifacts/${ARTIFACT_ID}) (SHA-256 \`${BUNDLE_DIGEST}\`) using the [candidate review guidance](https://github.com/${GH_REPO}/blob/${REVISION}/docs/wiki/maintainers/Builds-and-Releases.md#review-before-approval).`,
+            '',
+            `After review, use this exact approval comment: \`${approval}\``,
             '',
             'A rerun or changed artifact requires fresh review.',
             '',
@@ -141,7 +248,7 @@ jobs:
 
   publish:
     name: Publish verified release
-    needs: [identity, verify, draft]
+    needs: [identity, verify, attest, draft]
     runs-on: ubuntu-26.04
     timeout-minutes: 15
     environment:
@@ -153,6 +260,7 @@ jobs:
       queue: max
     permissions:
       actions: read
+      attestations: read
       contents: write
       packages: write
     env:
@@ -162,6 +270,9 @@ jobs:
       REVISION: ${{ needs.identity.outputs.revision }}
       IMAGE: ${{ needs.identity.outputs.image }}
       PRERELEASE: ${{ needs.identity.outputs.prerelease }}
+      ARTIFACT_ID: ${{ needs.attest.outputs.artifact_id }}
+      BUNDLE_DIGEST: ${{ needs.attest.outputs.digest }}
+      BUNDLE_ATTEMPT: ${{ needs.attest.outputs.attempt }}
     steps:
       - name: Require approval rules, public source and an unpublished draft
         id: access
@@ -173,14 +284,40 @@ jobs:
           curl --fail --silent --show-error "https://api.github.com/repos/$GH_REPO/git/commits/$REVISION" > /dev/null
           gh release view "$RELEASE_TAG" --repo "$GH_REPO" --json isDraft,isPrerelease \
             | jq -e --argjson prerelease "$PRERELEASE" '.isDraft and .isPrerelease == $prerelease'
-      - name: Download this run's verified image without checking out source
+          [[ "$ARTIFACT_ID" =~ ^[0-9]+$ && "$BUNDLE_DIGEST" =~ ^[0-9a-f]{64}$ ]]
+          test "$BUNDLE_ATTEMPT" = "$GITHUB_RUN_ATTEMPT"
+          approval="release run=$GITHUB_RUN_ID attempt=$BUNDLE_ATTEMPT artifact=$ARTIFACT_ID sha256=$BUNDLE_DIGEST"
+          gh api "repos/$GH_REPO/actions/runs/$GITHUB_RUN_ID/approvals" |
+            jq -e --arg approval "$approval" \
+              'any(.[]; .state == "approved" and .comment == $approval and any(.environments[]; (.name | ascii_downcase) == "release"))'
+      - name: Download the exact attested bundle
         id: download
+        uses: actions/download-artifact@70fc10c6e5e1ce46ad2ea6f2b72d43f7d47b13c3 # v8.0.0
+        with:
+          artifact-ids: ${{ needs.attest.outputs.artifact_id }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/release-download
+      - name: Verify provenance before extracting the bundle
+        id: provenance
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh run download "$GITHUB_RUN_ID" --repo "$GH_REPO" --name verified-image --dir verified
+          archive="$RUNNER_TEMP/release-download/release-bundle.tar"
+          test -f "$archive" && test ! -L "$archive"
+          test "$(find "$RUNNER_TEMP/release-download" -mindepth 1 -maxdepth 1 | wc -l)" = 1
+          printf '%s  %s\n' "$BUNDLE_DIGEST" "$archive" | sha256sum --check
+          node -e '
+            const match = /^gh version ([0-9]+)\.([0-9]+)\.([0-9]+)(?:\s|$)/.exec(process.argv[1]);
+            if (!match || Number(match[1]) < 2 || (Number(match[1]) === 2 && Number(match[2]) < 102))
+              throw new Error("GitHub CLI 2.102.0 or later is required");
+          ' "$(gh --version | head -n 1)"
+          gh attestation verify "$archive" --repo "$GH_REPO" \
+            --cert-identity "https://github.com/$GH_REPO/.github/workflows/ghcr-prerelease.yml@refs/tags/$RELEASE_TAG" \
+            --source-ref "refs/tags/$RELEASE_TAG" --source-digest "$REVISION" \
+            --deny-self-hosted-runners
+          mkdir verified
+          tar --extract --file "$archive" --directory verified --no-same-owner --no-same-permissions
           cd verified
-          test "$(grep -Ec '^[0-9a-f]{64} [ *]DEPLOYMENT[.]md$' SHA256SUMS)" = 1
           sha256sum --check SHA256SUMS
       - name: Verify the loaded artifact and release identity
         id: image

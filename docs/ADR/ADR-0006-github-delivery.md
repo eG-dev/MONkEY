@@ -1,7 +1,7 @@
 # ADR-0006 GitHub Delivery
 
 _Creation date_: 2026-10-04
-_Updated_: 2026-11-29
+_Updated_: 2026-12-19
 
 ## Context
 
@@ -22,7 +22,14 @@ only when an older version needs fixes independently of ongoing development.
 - Gate publishing on the relevant E2E, integration, container, and security checks. Publish the tested artifact, record its source revision and image digest, and associate packages with their source repository.
 - Support fork PR verification without secrets or publishing privileges. Use narrowly scoped `GITHUB_TOKEN` permissions only in trusted publishing jobs and do not execute untrusted PR code/artifacts in those jobs.
 - Distinguish prereleases from stable releases, never silently overwrite a published version, and advertise only verified host architectures.
-- Choose the owner/image namespace and provenance tooling separately when evaluated; hosting on GitHub does not itself decide those details.
+- Choose the owner/image namespace separately when evaluated; hosting on GitHub
+  does not itself decide that detail.
+- Use GitHub artifact attestations for the complete verified release bundle.
+  Bind review to its immutable artifact ID and digest, verify the expected
+  workflow, repository, tag and revision before extraction, and retain the
+  protected-environment approval gate. The release workflow attests its
+  post-verification bundle; this does not independently attest the builder or
+  establish the safety of compromised source or build jobs.
 
 ### Release identity and maintenance
 
@@ -49,6 +56,9 @@ only when an older version needs fixes independently of ongoing development.
 - Build once, test that image, and publish the same artifact without rebuilding.
 	Verification jobs have no publishing privileges. Only trusted publishing jobs
 	receive the required `contents: write` and `packages: write` permissions.
+- After verification, a separate trusted job may create attestations using only
+	the permissions required for provenance. A release approval must identify the
+	exact bundle, run and attempt; a rerun requires a fresh review and approval.
 - Publish immutable GHCR version tags without the Git tag's `v` prefix, such as
 	`1.0.0` and `1.0.0-rc.1`. Reject attempts to replace an existing version.
 	Stable releases may advance the applicable `1.0`, `1`, and `latest` convenience
@@ -92,6 +102,8 @@ only when an older version needs fixes independently of ongoing development.
 
 ## Change History
 
+- 2026-12-19: Bind release approval and publication to an attested, verified
+  bundle to make artifact provenance and review identity explicit.
 - 2026-11-29: Use a brief manual distribution check before tagging instead of a separate pre-export approval; retain publication approval.
 - 2026-10-26: Approved repository Markdown as the source for English Wiki documentation with automatic trusted-main publication; publishing tooling and authentication remain separately evaluated choices.
 - 2026-10-25: Approved an explicit owner-authorized exception for failed, unpublished release attempts so verification fixes can reuse a version without weakening published-version immutability.

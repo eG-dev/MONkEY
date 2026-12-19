@@ -16,6 +16,10 @@ on:
       export_image:
         type: boolean
         default: false
+    outputs:
+      artifact_id:
+        description: ID of the verified image artifact
+        value: ${{ jobs.image.outputs.artifact_id }}
   workflow_dispatch:
     inputs:
       export_image:
@@ -253,6 +257,8 @@ jobs:
     if: ${{ always() }}
     runs-on: ubuntu-26.04
     timeout-minutes: 25
+    outputs:
+      artifact_id: ${{ steps.verified.outputs.artifact-id }}
     steps:
       - name: Require the candidate and every E2E shard to pass
         env:
@@ -266,10 +272,11 @@ jobs:
           merge-multiple: true
           path: .local/rehearsal
       - name: Upload non-publishing rehearsal
+        id: verified
         if: ${{ success() && inputs.export_image }}
         uses: actions/upload-artifact@v7.0.2
         with:
-          name: verified-image
+          name: verified-image-${{ github.run_attempt }}
           path: .local/rehearsal
           if-no-files-found: error
           compression-level: 0
