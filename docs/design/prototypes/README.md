@@ -124,17 +124,16 @@ values and translate field errors. Overlong passwords are rejected, not truncate
 ### About
 
 Shared modal from shell/login and the standalone host, with Overview, Project
-license, Third-party notices and Legal information tabs. The complete unchanged
-project license is immediately visible. Third-party notices offer a local bundle
-and a searchable example GitHub SBOM overview, which is not a shipped inventory.
-Phone layouts wrap metadata, keep tabs reachable and use one dialog content
-scroller.
+license, Third-party notices and Legal information tabs. The Project license tab
+uses a brief placeholder and links to the unchanged local license. Third-party
+notices use a few generic placeholder rows and link to the local bundle. Legal
+sections contain brief placeholders; final legal wording stays in the terms
+source and application catalogs. Phone layouts wrap metadata, keep tabs reachable
+and use one dialog content scroller.
 
-The SBOM overview was checked in the standalone About host and through shell
-navigation in the integrated entry for Manager/Member, English/German, light/dark
-and 1440px/360px. Search, unknown licenses, the local bundle link, wrapping,
-keyboard tab navigation and the standalone note target were checked; no page
-errors were observed.
+Placeholder search rows, an unknown-license placeholder, the local bundle link,
+wrapping, keyboard tab navigation and the standalone note target were checked in
+the standalone About host and through shell navigation in the integrated entry.
 
 ## Runtime and Assets
 
@@ -147,8 +146,8 @@ errors were observed.
   local storage. Amounts are integer cents; business date is fixed to 10 Oct 2026.
 - [account-create.js](shared/account-create.js): shared creation dialog.
 - [about.js](shared/about.js): lazy-loaded shared About dialog.
-- [project-license.js](shared/project-license.js): generated mechanically from
-  [LICENSE](../../../LICENSE); decoded text must stay identical to the original.
+- The About prototype links to the root [LICENSE](../../../LICENSE) rather than
+  embedding its full text.
 - [Alpine.js](shared/vendor/alpinejs/README.md): existing local 3.17.5 classic script,
   license and provenance. Behavior only, no build step, prototype-only.
 - [Lucide](../../../.github/skills/ui-design/assets/icons/README.md): local 1.85.0

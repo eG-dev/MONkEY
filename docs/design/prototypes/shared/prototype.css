@@ -194,7 +194,6 @@ a.row-cell:hover { color: inherit; }
 .about-notice p { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-3); margin: 0; }
 .about-notice strong { flex: 1; min-width: 0; }
 .about-notice-meta { color: var(--text-secondary); font: var(--type-caption); }
-.about-license-text { margin: 0; padding-block: var(--space-5); white-space: pre-wrap; overflow-wrap: anywhere; font: var(--type-body); line-height: var(--lh-normal); }
 .about-search { margin-block: var(--space-5); }
 .about-results { margin-bottom: var(--space-3); }
 .login-footer button.repository-link { min-height: var(--control-lg); padding: 0; border: 0; background: transparent; text-decoration: underline; }

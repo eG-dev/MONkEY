@@ -299,7 +299,7 @@
 
   async function openAbout() {
     try {
-      aboutLoader ??= Promise.all(['about.js', 'project-license.js'].map(file => new Promise((resolve, reject) => {
+      aboutLoader ??= Promise.all(['about.js'].map(file => new Promise((resolve, reject) => {
         const script = document.createElement('script');
         script.src = new URL(file, runtimeUrl).href;
         script.onload = resolve;

@@ -38,10 +38,11 @@ interaction requirements. Each prototype records its own stage under the
 
 ## Notice Document Hierarchy
 
-The About dialog lists dependency-snapshot entries with their individual version
-and license metadata. Missing information is identified as unknown. A separate
-link opens the local third-party notices bundle; the snapshot does not assign
-the bundle's documents to individual packages.
+The About dialog prototype uses generic placeholder rows, not copied package
+inventory or legal text. The application lists dependency-snapshot entries with
+their individual version and license metadata; missing information is identified
+as unknown. A separate link opens the local third-party notices bundle; the
+snapshot does not assign the bundle's documents to individual packages.
 
 Wrap long package names and metadata on phones. Keep a single dialog content
 scroller and preserve the search while switching tabs. The
