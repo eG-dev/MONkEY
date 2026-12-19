@@ -42,7 +42,7 @@ The supported image platform is Linux amd64, with one application instance
 and SQLite on local disk. Do not run multiple application replicas against the
 same data directory.
 
-There is no public registration, email recovery, tenancy or Azure data import.
+There is no public registration, email recovery or tenancy.
 HTTPS is required for production authentication. Preserve full backups before
 upgrades.
 
