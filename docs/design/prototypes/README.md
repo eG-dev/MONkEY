@@ -37,10 +37,11 @@ approvals are historical, not a second current review state.
 ### Application shell
 
 Dark toolbar with navigation toggle, logo and user menu (Profile, Dark mode,
-Sign out). Navigation lists Overview, Manager-only Accounts and Administration;
-About is anchored at the bottom above the version. Wide layouts pin navigation;
-compact layouts use a temporary drawer with backdrop/Escape dismissal. The
-standalone [shell](application-shell/README.md) keeps the content neutral.
+Sign out). Navigation lists Overview and Manager-only Accounts, with
+Administration and About grouped at the bottom between subtle dividers, above
+the application name and version. Wide layouts pin navigation; compact layouts
+use a temporary drawer with backdrop/Escape dismissal. The standalone
+[shell](application-shell/README.md) keeps the content neutral.
 
 ### Overview
 

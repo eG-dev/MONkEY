@@ -74,15 +74,17 @@
         </a>
       }
 
-      <a id="shell-navigation-administration" routerLink="/administration" routerLinkActive="active" ariaCurrentWhenActive="page">
-        <span class="icon icon-wrench" aria-hidden="true"></span>
-        {{ t('shell.administration') }}
-      </a>
+      <div class="navigation-footer">
+        <a id="shell-navigation-administration" routerLink="/administration" routerLinkActive="active" ariaCurrentWhenActive="page">
+          <span class="icon icon-wrench" aria-hidden="true"></span>
+          {{ t('shell.administration') }}
+        </a>
 
-      <button class="about-button" id="shell-navigation-about" type="button" [disabled]="!interactive()" (click)="about.open()">
-        <span class="icon icon-info" aria-hidden="true"></span>
-        {{ t('about.title') }}
-      </button>
+        <button class="about-button" id="shell-navigation-about" type="button" [disabled]="!interactive()" (click)="about.open()">
+          <span class="icon icon-info" aria-hidden="true"></span>
+          {{ t('about.title') }}
+        </button>
+      </div>
     </nav>
     <div class="application-info">
       <span class="application-name">POCKET MONkEY</span>

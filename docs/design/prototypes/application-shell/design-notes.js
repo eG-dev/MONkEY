@@ -10,7 +10,7 @@ Keep the same navigation order.
 Center the content within its 1440px cap. Each view owns its interior layout.
 
 ## #main-navigation Navigation
-Overview, Accounts and Administration lead to their real views. About is anchored at the bottom and opens the shared modal; source and legal information live there.
+Overview and Accounts lead to their real views. Administration and About form a bottom group, separated from the main links and application identity by subtle dividers. About opens the shared modal; source and legal information live there.
 
 ## #accounts-navigation Manager navigation
 [role: manager]

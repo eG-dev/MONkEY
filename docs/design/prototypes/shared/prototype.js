@@ -425,8 +425,10 @@
         <nav class="navigation" id="main-navigation" :aria-label="Proto.t('mainNavigation')">
           <a href="../accounts-overview/index.html" data-nav="overview" :aria-current="current('overview')"><svg x-icon="overview"></svg><span x-text="Proto.t('overview')"></span></a>
           <a href="../accounts/index.html" id="accounts-navigation" data-nav="accounts" data-manager :hidden="!Proto.isManager()" :aria-current="current('accounts')"><svg x-icon="wallet"></svg><span x-text="Proto.t('accounts')"></span></a>
-          <a class="administration" href="../administration/index.html" data-nav="administration" :aria-current="current('administration')"><svg x-icon="administration"></svg><span x-text="Proto.t('administration')"></span></a>
-          <button class="about-navigation" type="button" data-about aria-haspopup="dialog"><svg x-icon="info"></svg><span x-text="Proto.t('about')"></span></button>
+          <div class="navigation-footer">
+            <a class="administration" href="../administration/index.html" data-nav="administration" :aria-current="current('administration')"><svg x-icon="administration"></svg><span x-text="Proto.t('administration')"></span></a>
+            <button class="about-navigation" type="button" data-about aria-haspopup="dialog"><svg x-icon="info"></svg><span x-text="Proto.t('about')"></span></button>
+          </div>
         </nav>
         <div class="application-info"><span class="application-name">POCKET MONkEY</span><span class="application-version" x-text="Proto.t('version')"></span></div>
       </aside>
