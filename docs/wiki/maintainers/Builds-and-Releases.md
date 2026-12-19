@@ -37,9 +37,12 @@ Before tagging, confirm:
 
 1. The version is unused and the reviewed source is on `main`, clean and publicly
    accessible at the exact commit.
-2. A `v*` tag ruleset protects creation, modification and deletion.
+2. One active `refs/tags/v*` ruleset without exclusions protects creation,
+   modification and deletion. The workflow checks these rules before verification.
 3. The `release` environment requires eligible reviewers and restricts deployment
-   to release tags. Configure an approval path that works for the maintainer count.
+   to protected release tags, with bypass disabled or explicitly controlled.
+   Verify tag creation, modification, deletion and ruleset bypass permissions.
+   Configure an approval path that works for the maintainer count.
 4. The trusted workflow can write GitHub Releases and GHCR packages. The GHCR
    package must be explicitly public; public repository visibility is insufficient.
 5. The [distribution check](#distribution-check-before-tagging), security review
@@ -128,18 +131,23 @@ graph, About overview or successful audit is not a complete rights review.
 The [GHCR release workflow](../../../.github/workflows/ghcr-prerelease.yml):
 
 1. Validates the protected tag, package version, revision and ancestry from `main`.
-2. Reuses full CI to test and export the actual image as `verified-image`.
-3. Prepares or preserves the matching draft release and shows the candidate summary.
+2. Reuses full CI to test the actual image, then packages and attests the exact
+   verified artifact as `release-bundle-<attempt>`.
+3. Prepares or preserves the matching draft release and shows the bundle ID,
+   SHA-256, run, attempt and required approval comment.
 4. Waits on the protected `release` environment.
 
 Before approval:
 
 1. Review and edit the draft. Add highlights, limitations, breaking changes,
    upgrade instructions and recovery precautions beyond generated PR summaries.
-2. Select the exact run and attempt from the summary. Confirm the full
-   **Verify release candidate** workflow succeeded, then download its unexpired,
-   unambiguous `verified-image` artifact.
-3. Check every entry in `SHA256SUMS`. Compare `build-info.json`, `image.json` and
+2. Select the exact run, attempt and artifact ID from the summary. Confirm the
+   full **Verify release candidate** workflow and **Attest verified release bundle**
+   job succeeded. Download that unexpired `release-bundle-<attempt>` artifact.
+3. Using GitHub CLI 2.102.0 or later, verify the archive's attestation against
+   this repository, the exact release workflow certificate identity, tag and
+   source revision. Check the archive SHA-256 against the summary before
+   extracting it. Verify every entry in `SHA256SUMS`. Compare `build-info.json`, `image.json` and
    image labels with the summary: clean release build, matching version/revision,
    repository and Linux amd64.
 4. Load `verified-image.tar.gz`, inspect the loaded image ID and labels, and
@@ -147,19 +155,37 @@ Before approval:
 5. Run that image by exact local image ID, with pulls and builds disabled, in a
    separate Docker instance and volume. Use synthetic data and the documented
    HTTPS setup. Test readiness, authentication and the intended changes.
-6. Record the run, attempt, artifact, revision, image ID and result with the
-   approval decision. Reruns or changed artifacts require fresh review.
+6. Record the revision, image ID and review result, then enter the summary's
+   exact approval comment in the `release` environment review. The publisher
+   requires that comment to match the run, attempt, artifact ID and SHA-256.
+   Reruns or changed artifacts require fresh review and approval.
 
-The artifact also contains `compose.yaml`, `compose.exports.yaml`,
+For step 3, replace the values with the tag and full source revision from the
+summary, and compare the checksum output with its SHA-256:
+
+```sh
+RELEASE_TAG='vX.Y.Z'
+REVISION='full-source-commit-from-summary'
+sha256sum release-bundle.tar
+gh attestation verify release-bundle.tar --repo eG-dev/MONkEY \
+  --cert-identity "https://github.com/eG-dev/MONkEY/.github/workflows/ghcr-prerelease.yml@refs/tags/$RELEASE_TAG" \
+  --source-ref "refs/tags/$RELEASE_TAG" --source-digest "$REVISION" \
+  --deny-self-hosted-runners
+```
+
+The attested archive also contains `compose.yaml`, `compose.exports.yaml`,
 `deployment.json`, `DEPLOYMENT.md` and `SHA256SUMS`; retention is seven days.
+The attestation identifies the release workflow and bundle; it does not
+independently attest the build job or prove that its source and inputs are safe.
 Artifact access is not private escrow, so review distribution obligations before
 export. Do not substitute a source rebuild or registry tag. Manual acceptance does
 not replace automation or prove real-host production readiness.
 
 ## Publish the Tested Artifact
 
-After approval, the privileged job downloads the same artifact, verifies checksums
-and image identity, pushes only the immutable version tag, verifies an anonymous
+After approval, the privileged job downloads the same artifact by ID, checks the
+approval and verifies the archive attestation before extraction. It verifies
+checksums and image identity, pushes the immutable version tag, verifies an anonymous
 digest pull, attaches the deployment assets and publishes the reviewed release.
 It does not rebuild the image. For stable releases, it advances the major,
 major.minor and `latest` aliases only when their existing stable image versions
@@ -184,7 +210,8 @@ not an SBOM or cryptographic attestation. Operator procedures belong in
 - Read diagnostics before rerunning. Never bypass failed verification or approve a
   replacement local build.
 - If the first GHCR package is private and anonymous pull fails, make that package
-  public and rerun only the failed publishing job with the retained artifact.
+  public and rerun the entire workflow. Review and approve the new bundle;
+  publishing-only reruns are rejected because their attempt was not reviewed.
 - Do not move a published tag, reuse a version, replace distributed contents or
   delete evidence. An expired artifact or source change normally requires a new
   version and full verification.
