@@ -88,7 +88,8 @@ scroller and preserve the search while switching tabs. The
 - Regular links remain underlined. Text navigation links, including back/overview and account-management navigation, use `--type-body-lg` without underlines. Account-name links to account details use the same larger type; whole-cell row links omit underlines as described in Multi-line Table Cells below. Sidebar, tab, and menu controls keep their established styling.
 - Selected navigation uses `--surface-selected`, a 4px `--indicator-selected`
   start border, and `--text-selected` in Medium weight.
-- Administration is pinned to the bottom of the side navigation.
+- Administration and About form a bottom navigation group, separated from the
+  main links and application identity by subtle dividers.
 - Below 1440px, the navigation is a temporary drawer that closes after selection.
   Opening or closing it must not reset the current view.
 - Confirm consequential departures, such as leaving an unsaved transaction form;

@@ -125,8 +125,16 @@
     }
   }
 
-  .about-button {
+  .navigation-footer {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
     margin-top: auto;
+    padding-block: var(--space-3);
+    border-block: var(--border-width) solid var(--border-subtle);
+  }
+
+  .about-button {
     flex-shrink: 0;
     border: 0;
     border-inline-start: 4px solid transparent;

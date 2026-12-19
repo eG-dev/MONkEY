@@ -105,8 +105,10 @@ defines the outer frame only:
   name and role, a link to the profile in Administration, a dark-mode switch, and
   sign out.
 - A 264px side navigation below the toolbar. **Overview** is the first entry;
-  further entries are defined by view prototypes. **Administration** is always
-  pinned to the bottom. The application name and version sit below the navigation.
+  further entries are defined by view prototypes. **Administration** and
+  **About** form a bottom group, separated from the main links and the
+  application name/version by subtle dividers. The application name and version
+  sit below the navigation.
 - A main content container with a maximum width of 1440px, centered in the
   remaining space. Its interior layout belongs to the individual view prototypes.
 - From 1440px viewport width, the navigation is pinned and can be collapsed.

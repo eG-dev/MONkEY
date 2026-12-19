@@ -27,7 +27,7 @@ h1, h2, h3, p { margin: 0; }
 .navigation :is(a, .about-navigation):hover { background: var(--surface-hover); color: var(--text-nav); }
 .about-navigation { flex-shrink: 0; border: 0; background: transparent; text-align: start; }
 .navigation a[aria-current="page"] { color: var(--text-selected); background: var(--surface-selected); border-inline-start-color: var(--indicator-selected); font-weight: var(--weight-medium); }
-.navigation .about-navigation { margin-top: auto; }
+.navigation-footer { display: flex; flex-direction: column; gap: var(--space-2); margin-top: auto; padding-block: var(--space-3); border-block: var(--border-width) solid var(--border-subtle); }
 .application-info { display: flex; flex-direction: column; flex-shrink: 0; padding: 12px 24px; background: var(--surface-sunken); }
 .application-info .repository-link { margin-top: var(--space-3); }
 .application-name { font-weight: var(--weight-medium); }
