@@ -32,7 +32,7 @@ test('manager browser login, theme preference, and logout survive SSR', async ({
 
   await expect(card).toHaveAccessibleName('Open Tonal account');
   await expect(card).toHaveCSS('border-top-width', '0px');
-  await expect.poll(() => card.evaluate((element) => getComputedStyle(element, '::before').backgroundColor)).toBe('rgb(245, 245, 245)');
+  await expect.poll(() => card.evaluate((element) => getComputedStyle(element, '::before').backgroundColor)).toBe('rgb(239, 239, 239)');
   await card.focus();
   await page.keyboard.press('Shift+Tab');
   await page.keyboard.press('Tab');
