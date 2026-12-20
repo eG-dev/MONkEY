@@ -219,13 +219,8 @@ shell-hosted embedded-view channel. No second shell/panel, `embedded=1`, cross-f
 DOM access or messaging is needed. The wrapper is not a separate design view and
 has no independent stage.
 
-## Open Questions
+## Open Checks
 
-- Confirm the assignment-access privacy presentation noted in the former
-  approval register. Preserve current legal wording until resolved.
-- The former Profile drawing described username changes through Users, whereas
-  the existing prototype treats usernames as immutable. Current behavior is
-  preserved; clarify this mismatch before changing that workflow.
 - Release/source URLs and illustrative notice bodies are placeholders; design
   completion does not certify legal wording or notice completeness.
 - Existing accessibility/brand checks remain documented in the
@@ -238,6 +233,14 @@ Verify standalone first and integrated through actual navigation, using the
 [profile matrix](../ui-design-profile.md#verification). Check note targets in
 applicable states, highlighting/markers, maximizing/restoring, resizing,
 keyboard/focus, retained values, changed flows, overflow and console errors.
+
+Current currency and surface checks in integrated Chromium:
+
+| Scope | Checks | Result |
+| --- | --- | --- |
+| Standalone Overview | Manager/Member, English/German, light/dark at 1440px/360px: currency symbol, card tone, role visibility and horizontal overflow. | Pass; 16 combinations without page errors. |
+| Integrated | Same Overview matrix; navigate to account details and check opening, transaction and allowance input suffixes. | Pass; 16 combinations without page errors; all three inputs show `€`. |
+| Shared formatter | EUR/USD, English/German, signed and zero amounts. | Pass; USD was checked by substituting the prototype's fixed currency in an isolated runtime. |
 
 Current Overview avatar checks in Chromium:
 

@@ -9,6 +9,7 @@
   const TODAY = new Date('2026-10-10T12:00:00+02:00');
   const TIME_ZONE = 'Europe/Berlin';
   const CURRENCY = 'EUR';
+  const CURRENCY_SYMBOL = { EUR: '€', USD: '$' }[CURRENCY];
   const ICONS = {
     menu: 'Menu', overview: 'LayoutDashboard', wallet: 'Wallet', administration: 'Wrench',
     user: 'CircleUserRound', profile: 'UserRound', moon: 'Moon', settings: 'Settings',
@@ -44,7 +45,7 @@
     administration: { title: 'Administration', notes: ['Profile for everyone; Users for Managers. Member account assignments are managed in Account details.'] },
     'application-shell': { title: 'Application shell', notes: ['Header, navigation drawer and user menu around an empty content area.'] },
     login: { title: 'Login', notes: ['Every fictional user signs in with pocket-monkey: emma (Member), mara (Manager), lena (must change password). Five wrong passwords lock sign-in; add ?expired=1 for an expired session.', 'Setup is simulated: it does not create a user or retain the entered password. Use the existing sample credentials after setup.'] },
-    about: { title: 'About', notes: ['Hosts the shared About dialog. Release/source URLs and dependency entries are illustrative.', 'Open question: confirm the assignment-access privacy presentation; legal wording and notice coverage require separate review.'] }
+    about: { title: 'About', notes: ['Hosts the shared About dialog. Release/source URLs and dependency entries are illustrative.', 'Legal wording and notice coverage require separate review.'] }
   };
   const REVIEW_NOTE = 'Fictional local-storage data with the business date fixed to 10 Oct 2026. The prototype illustrates behavior; it enforces no security.';
 
@@ -130,7 +131,7 @@
     const fractionDigits = minor % 100 === 0 ? 0 : 2;
     const number = new Intl.NumberFormat(locale(), { minimumFractionDigits: fractionDigits, maximumFractionDigits: fractionDigits }).format(Math.abs(minor) / 100);
     const sign = !signed || minor === 0 ? '' : minor > 0 ? '+' : '\u2212';
-    return { text: `${sign}${number}\u00a0${CURRENCY}`, cls: minor > 0 ? 'amount-positive' : minor < 0 ? 'amount-negative' : 'amount-zero' };
+    return { text: `${sign}${number}\u00a0${CURRENCY_SYMBOL}`, cls: minor > 0 ? 'amount-positive' : minor < 0 ? 'amount-negative' : 'amount-zero' };
   }
 
   const amountHtml = (minor, extraClass = '') => {
@@ -618,7 +619,7 @@
   }
 
   window.Proto = {
-    init, t, esc, icon, avatar, money, amountHtml, parseAmount, date, businessMonth, balance, clone, allowanceStatus, request, toast, dialog, fieldError, openAbout,
+    init, t, esc, icon, avatar, money, amountHtml, parseAmount, date, businessMonth, balance, clone, allowanceStatus, request, toast, dialog, fieldError, openAbout, currencySymbol: CURRENCY_SYMBOL,
     get prefs() { return state.prefs; }, savePrefs, get data() { return state.data; }, saveData, currentUser, isManager, account, accountsByName, archivedAccountsByName, membersForAccount, now: () => new Date(TODAY), render: refreshView
   };
 })();

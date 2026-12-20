@@ -220,7 +220,7 @@
                     <label for="opening-amount" x-text="Proto.t('openingAmount')"></label>
                     <div class="input-wrap">
                       <input class="input" id="opening-amount" x-model="openingAmount" x-field-error="openingError" @input="openingError = ''; openingSaveError = ''" inputmode="decimal" autocomplete="off">
-                      <span class="input-suffix">EUR</span>
+                      <span class="input-suffix" x-text="Proto.currencySymbol"></span>
                     </div>
                     <span class="hint" x-text="Proto.t('openingHint')"></span>
                   </div>
@@ -468,7 +468,7 @@
             <label for="allowance-amount" x-text="Proto.t('amountPerMonth')"></label>
             <div class="input-wrap">
               <input class="input" id="allowance-amount" x-ref="amount" x-model="amount" x-field-error="error && error !== Proto.t('saveFailed') ? error : ''" inputmode="decimal" autocomplete="off" :disabled="!enabled">
-              <span class="input-suffix">EUR</span>
+              <span class="input-suffix" x-text="Proto.currencySymbol"></span>
             </div>
             <span class="hint" x-text="Proto.t('allowanceHint')"></span>
           </div>
@@ -500,7 +500,7 @@
           <div class="input-wrap">
             <span class="input-prefix" aria-hidden="true" x-text="draft.type === 'deposit' ? '+' : '−'"></span>
             <input class="input" id="transaction-amount" x-ref="amount" x-model="draft.amount" x-field-error="error && error !== Proto.t('saveFailed') ? error : ''" inputmode="decimal" autocomplete="off">
-            <span class="input-suffix">EUR</span>
+            <span class="input-suffix" x-text="Proto.currencySymbol"></span>
           </div>
           <span class="hint" x-text="Proto.t('amountHint')"></span>
         </div>
