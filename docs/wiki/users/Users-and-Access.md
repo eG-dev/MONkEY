@@ -73,8 +73,8 @@ before ordinary protected access.
 ## Edit Access or Disable a User
 
 In user administration, open the actions menu for the intended user and choose
-edit. You can change their display name, role and active status. The username is
-not editable in this dialog. Review the intended person and save.
+edit. You can change their display name, role and active status. Usernames cannot
+be changed after creation. Review the intended person and save.
 
 Saving a user edit revokes that user's existing sessions on their next request,
 including when only the display name changes. Role changes therefore take effect

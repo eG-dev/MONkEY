@@ -42,7 +42,7 @@ Badges wrap below the display name.
 
 ## #user-actions-mara User actions
 Edit and Reset password. Editing changes display name, role and Active status; the last active Manager cannot be disabled or demoted. Reset requires confirmation and shows a one-time temporary password.
-Open question: the former Profile drawing described username changes through Users, but the existing prototype treats usernames as immutable. Preserve that behavior pending clarification.
+Usernames cannot be changed after creation.
 
 ## #user-row-noah Inactive user
 Use a neutral Inactive badge without changing the technical disabled status.

@@ -1,7 +1,7 @@
 # ADR-0008 Local Authentication
 
 _Creation date_: 2026-10-07
-_Updated_: 2026-11-28
+_Updated_: 2026-12-20
 
 ## Context
 
@@ -17,7 +17,7 @@ until setup is complete.
 
 ## Decision
 
-- Use ASP.NET Core Identity with EF Core SQLite, immutable user IDs, unique normalized usernames, and Manager/Member roles. Do not expose public registration.
+- Use ASP.NET Core Identity with EF Core SQLite, immutable user IDs, unique normalized usernames that cannot be changed after creation, and Manager/Member roles. Do not expose public registration.
 - Use backend-issued HttpOnly authentication cookies, Secure in production, with SameSite=Lax and eight-hour absolute expiry. Do not use persistent remember-me sessions or browser-stored bearer tokens.
 - Forward cookies through the same-origin Web-BFF, including SSR requests and authentication responses. Keep credentials out of hydration data and private responses out of shared caches.
 - Validate antiforgery tokens on unsafe requests, including login and logout. SameSite alone is not CSRF protection.
@@ -33,6 +33,7 @@ preserves the [application boundaries](ADR-0002-application-boundaries.md).
 
 ## Change History
 
+- 2026-12-20: Clarified that usernames remain immutable, matching the existing user-management behavior.
 - 2026-12-09: Removed persisted audit-event requirements for bootstrap and recovery; operational failure logging remains and must exclude credentials and private payloads.
 - 2026-11-28: Permit one-time first-visitor web bootstrap to simplify onboarding; operators must restrict access to uninitialized instances.
 - 2026-11-28: Set a 32-unit password maximum as a practical product choice; stronger authentication options remain separate.
