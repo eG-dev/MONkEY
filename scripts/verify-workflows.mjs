@@ -217,7 +217,8 @@ function validateWorkflows(verification, publication) {
   }));
   assert(approval.includes('test "$BUNDLE_ATTEMPT" = "$GITHUB_RUN_ATTEMPT"'));
   assert(approval.includes('actions/runs/$GITHUB_RUN_ID/approvals'));
-  assert(approval.includes('.comment == $approval'));
+  assert(approval.includes('.state == "approved"'));
+  assert(!approval.includes('.comment'));
   const provenance = publisher.steps.find(step => step.id === 'provenance').run;
   for (const required of ['gh attestation verify', '--cert-identity', '--source-ref', '--source-digest',
     '--deny-self-hosted-runners', 'sha256sum --check', 'GitHub CLI 2.102.0 or later']) {
@@ -265,7 +266,7 @@ for (const mutate of [
   workflow => { workflow.jobs.publish.steps.find(step => step.id === 'provenance').run =
     workflow.jobs.publish.steps.find(step => step.id === 'provenance').run.replace('ghcr-release.yml', 'other.yml'); },
   workflow => { workflow.jobs.publish.steps.find(step => step.id === 'access').run =
-    workflow.jobs.publish.steps.find(step => step.id === 'access').run.replace('.comment == $approval', 'true'); },
+    workflow.jobs.publish.steps.find(step => step.id === 'access').run.replace('.state == "approved"', 'true'); },
   workflow => { workflow.jobs.identity.steps = workflow.jobs.identity.steps.filter(step => step.id !== 'tag_rules'); },
 ]) {
   const changed = structuredClone(release);
@@ -469,8 +470,8 @@ try {
   assert(summary.includes('Version: 0.1.0-beta.3'));
   assert(summary.includes(`Source: \`${revision}\``));
   assert(summary.includes(`https://github.com/eG-dev/MONkEY/blob/${revision}/docs/wiki/maintainers/Builds-and-Releases.md#review-before-approval`));
-  assert(summary.includes(`release run=123456 attempt=2 artifact=987 sha256=${'b'.repeat(64)}`));
-  assert(summary.includes('An approval without the exact comment below will fail publication.'));
+  assert(summary.includes(`SHA-256 \`${'b'.repeat(64)}\``));
+  assert(summary.includes('After reviewing this bundle and the draft release, approve the release environment.'));
   assert(summary.includes('A rerun or changed artifact requires fresh review.'));
 } finally {
   fs.rmSync(reviewFixture, { recursive: true, force: true });
@@ -479,19 +480,22 @@ console.log('PASS: actual pre-approval summary identifies the candidate run, att
 
 const approvalStep = release.jobs.publish.steps.find(step => step.id === 'access');
 const approvalDigest = 'b'.repeat(64);
-const expectedApproval = `release run=123456 attempt=2 artifact=987 sha256=${approvalDigest}`;
 for (const [name, approvals, attempt, succeeds] of [
-  ['matching approval', [{ state: 'approved', comment: expectedApproval, environments: [{ name: 'Release' }] }], '2', true],
-  ['empty approval comment', [{ state: 'approved', comment: '', environments: [{ name: 'Release' }] }], '2', false],
-  ['changed digest', [{ state: 'approved', comment: expectedApproval.replace(approvalDigest, 'c'.repeat(64)), environments: [{ name: 'release' }] }], '2', false],
-  ['wrong environment', [{ state: 'approved', comment: expectedApproval, environments: [{ name: 'other' }] }], '2', false],
-  ['rejected review', [{ state: 'rejected', comment: expectedApproval, environments: [{ name: 'release' }] }], '2', false],
-  ['rerun without fresh approval', [{ state: 'approved', comment: expectedApproval, environments: [{ name: 'release' }] }], '3', false],
+  ['free-text approval', [{ state: 'approved', comment: 'Release approved', environments: [{ name: 'Release' }] }], '2', true],
+  ['empty approval comment', [{ state: 'approved', comment: '', environments: [{ name: 'Release' }] }], '2', true],
+  ['wrong environment', [{ state: 'approved', comment: '', environments: [{ name: 'other' }] }], '2', false],
+  ['rejected review', [{ state: 'rejected', comment: '', environments: [{ name: 'release' }] }], '2', false],
+  ['publishing-only rerun', [{ state: 'approved', comment: '', environments: [{ name: 'release' }] }], '3', false],
   ['missing approval', [], '2', false],
 ]) {
   const result = spawnSync(bash, ['-e', '-o', 'pipefail', '-c', `
     function jq() { command "$JQ_EXECUTABLE" "$@"; }
-    function curl() { return 0; }
+    function curl() {
+      if [[ "$PUBLIC_SOURCE_FAILURE" = true ]]; then
+        printf '%s\\n' 'API rate limit exceeded' > "$RUNNER_TEMP/public-source-response"
+        return 22
+      fi
+    }
     function gh() {
       if test "$1" = api && [[ "$2" = */environments/release ]]; then echo true
       elif test "$1" = api && [[ "$2" = */approvals ]]; then printf '%s' "$APPROVALS"
@@ -502,18 +506,37 @@ for (const [name, approvals, attempt, succeeds] of [
   `], {
     encoding: 'utf8',
     env: { ...process.env, JQ_EXECUTABLE: process.env.JQ_EXECUTABLE ?? 'jq', APPROVALS: JSON.stringify(approvals),
+      RUNNER_TEMP: process.env.TEMP ?? tmpdir(), PUBLIC_SOURCE_FAILURE: 'false',
       GH_REPO: 'fixture/repo', REVISION: 'fixture', RELEASE_TAG: 'v1.0.0', PRERELEASE: 'false',
       GITHUB_RUN_ID: '123456', GITHUB_RUN_ATTEMPT: attempt, ARTIFACT_ID: '987',
       BUNDLE_DIGEST: approvalDigest, BUNDLE_ATTEMPT: '2' },
   });
   assert.ifError(result.error);
   assert.equal(result.status === 0, succeeds, `${name}: ${result.stderr}`);
-  if (name === 'empty approval comment') {
-    assert.match(result.stderr, /No release environment approval has the exact required comment/);
-    assert.match(result.stderr, /Rerun the entire workflow/);
-  }
 }
-console.log('PASS: approval must match the exact release environment, artifact, digest, run and attempt');
+console.log('PASS: release environment approvals accept free text and publishing-only reruns are rejected');
+
+const publicSourceFixture = fs.mkdtempSync(path.join(tmpdir(), 'pocket-monkey-public-source-'));
+try {
+  const result = spawnSync(bash, ['-e', '-o', 'pipefail', '-c', `
+    function gh() { echo true; }
+    function curl() {
+      printf '%s\\n' 'API rate limit exceeded' > "$RUNNER_TEMP/public-source-response"
+      return 22
+    }
+    ${approvalStep.run}
+  `], {
+    encoding: 'utf8',
+    env: { ...process.env, RUNNER_TEMP: publicSourceFixture, GH_REPO: 'fixture/repo', REVISION: 'fixture' },
+  });
+  assert.ifError(result.error);
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /Could not verify anonymous access to the release source/);
+  assert.match(result.stderr, /API rate limit exceeded/);
+} finally {
+  fs.rmSync(publicSourceFixture, { recursive: true, force: true });
+}
+console.log('PASS: anonymous source check fails closed and reports the GitHub response');
 
 for (const [event, full, exported, tag, command] of [
   ['pull_request', 'false', 'false', '', 'run test:smoke'],

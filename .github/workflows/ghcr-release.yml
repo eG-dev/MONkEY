@@ -245,8 +245,6 @@ jobs:
           if (!/^[0-9]+$/.test(ARTIFACT_ID) || !/^[0-9a-f]{64}$/.test(BUNDLE_DIGEST) ||
               BUNDLE_ATTEMPT !== GITHUB_RUN_ATTEMPT) throw new Error('Invalid release bundle identity');
 
-          const approval = `release run=${GITHUB_RUN_ID} attempt=${BUNDLE_ATTEMPT} artifact=${ARTIFACT_ID} sha256=${BUNDLE_DIGEST}`;
-
           fs.appendFileSync(GITHUB_STEP_SUMMARY, [
             '## Candidate Image Review',
             '',
@@ -258,11 +256,7 @@ jobs:
             '',
             `Review [artifact ${ARTIFACT_ID}](https://github.com/${GH_REPO}/actions/runs/${GITHUB_RUN_ID}/artifacts/${ARTIFACT_ID}) (SHA-256 \`${BUNDLE_DIGEST}\`) using the [candidate review guidance](https://github.com/${GH_REPO}/blob/${REVISION}/docs/wiki/maintainers/Builds-and-Releases.md#review-before-approval).`,
             '',
-            '**An approval without the exact comment below will fail publication.**',
-            '',
-            'After review, paste this entire line into the release environment approval comment:',
-            '',
-            `\`${approval}\``,
+            'After reviewing this bundle and the draft release, approve the release environment.',
             '',
             'A rerun or changed artifact requires fresh review.',
             '',
@@ -305,7 +299,15 @@ jobs:
           gh api "repos/$GH_REPO/environments/release" \
             --jq '.protection_rules | any(.type == "required_reviewers" and (.reviewers | length > 0))' | grep -qx true
 
-          curl --fail --silent --show-error "https://api.github.com/repos/$GH_REPO/git/commits/$REVISION" > /dev/null
+          if ! curl --fail-with-body --silent --show-error \
+            "https://api.github.com/repos/$GH_REPO/git/commits/$REVISION" \
+            --output "$RUNNER_TEMP/public-source-response"; then
+            echo '::error::Could not verify anonymous access to the release source. GitHub response:' >&2
+            if [[ -f "$RUNNER_TEMP/public-source-response" ]]; then
+              cat "$RUNNER_TEMP/public-source-response" >&2
+            fi
+            exit 1
+          fi
 
           gh release view "$RELEASE_TAG" --repo "$GH_REPO" --json isDraft,isPrerelease \
             | jq -e --argjson prerelease "$PRERELEASE" '.isDraft and .isPrerelease == $prerelease'
@@ -313,11 +315,10 @@ jobs:
           [[ "$ARTIFACT_ID" =~ ^[0-9]+$ && "$BUNDLE_DIGEST" =~ ^[0-9a-f]{64}$ ]]
           test "$BUNDLE_ATTEMPT" = "$GITHUB_RUN_ATTEMPT"
 
-          approval="release run=$GITHUB_RUN_ID attempt=$BUNDLE_ATTEMPT artifact=$ARTIFACT_ID sha256=$BUNDLE_DIGEST"
           reviews=$(gh api "repos/$GH_REPO/actions/runs/$GITHUB_RUN_ID/approvals")
-          if ! printf '%s\n' "$reviews" | jq -e --arg approval "$approval" \
-            'any(.[]; .state == "approved" and .comment == $approval and any(.environments[]; (.name | ascii_downcase) == "release"))' > /dev/null; then
-            echo '::error::No release environment approval has the exact required comment for this bundle. Rerun the entire workflow, review the new bundle, and paste the new comment from the candidate summary into the approval.' >&2
+          if ! printf '%s\n' "$reviews" | jq -e \
+            'any(.[]; .state == "approved" and any(.environments[]; (.name | ascii_downcase) == "release"))' > /dev/null; then
+            echo '::error::No release environment approval was found for this workflow run.' >&2
             exit 1
           fi
       - name: Download the exact attested bundle

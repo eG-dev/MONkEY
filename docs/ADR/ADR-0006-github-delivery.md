@@ -1,7 +1,7 @@
 # ADR-0006 GitHub Delivery
 
 _Creation date_: 2026-10-04
-_Updated_: 2026-12-19
+_Updated_: 2026-12-20
 
 ## Context
 
@@ -25,7 +25,7 @@ only when an older version needs fixes independently of ongoing development.
 - Choose the owner/image namespace separately when evaluated; hosting on GitHub
   does not itself decide that detail.
 - Use GitHub artifact attestations for the complete verified release bundle.
-  Bind review to its immutable artifact ID and digest, verify the expected
+  Present its immutable artifact ID and digest for review, verify the expected
   workflow, repository, tag and revision before extraction, and retain the
   protected-environment approval gate. The release workflow attests its
   post-verification bundle; this does not independently attest the builder or
@@ -57,8 +57,10 @@ only when an older version needs fixes independently of ongoing development.
 	Verification jobs have no publishing privileges. Only trusted publishing jobs
 	receive the required `contents: write` and `packages: write` permissions.
 - After verification, a separate trusted job may create attestations using only
-	the permissions required for provenance. A release approval must identify the
-	exact bundle, run and attempt; a rerun requires a fresh review and approval.
+	the permissions required for provenance. Review the exact bundle for the run
+	and attempt before environment approval; a rerun requires fresh review and
+	approval. Approval comments are optional free text and do not provide
+	machine-verifiable proof of the artifact reviewed.
 - Publish immutable GHCR version tags without the Git tag's `v` prefix, such as
 	`1.0.0` and `1.0.0-rc.1`. Reject attempts to replace an existing version.
 	Stable releases may advance the applicable `1.0`, `1`, and `latest` convenience
@@ -102,6 +104,8 @@ only when an older version needs fixes independently of ongoing development.
 
 ## Change History
 
+- 2026-12-20: Use normal free-text environment approvals instead of requiring
+  an exact artifact-identifying comment; retain manual bundle review and provenance.
 - 2026-12-19: Bind release approval and publication to an attested, verified
   bundle to make artifact provenance and review identity explicit.
 - 2026-11-29: Use a brief manual distribution check before tagging instead of a separate pre-export approval; retain publication approval.
