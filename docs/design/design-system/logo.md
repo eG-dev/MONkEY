@@ -19,20 +19,13 @@ Use the supplied files rather than recreating the wordmark as text. The lowercas
   names the product.
 - Do not add a splash screen solely to display the logo.
 
-## Open Issue: Dark Toolbar
+## Contrast on the Dark Toolbar
 
-The logo combines peach (`#E5BFA7`) and maroon (`#650000`). On the dark-grey
+The logo combines peach (<code style="background-color:#E5BFA7;color:#000000;padding:0 0.8em;border:1px solid #888;border-radius:3px;white-space:nowrap">#E5BFA7</code>) and maroon (<code style="background-color:#650000;color:#ffffff;padding:0 0.8em;border:1px solid #888;border-radius:3px;white-space:nowrap">#650000</code>). On the dark-grey
 toolbar, the maroon "k" and the face outline have a contrast of 1.0:1 and are
 hard to make out; on white, the peach letters have only 1.7:1. No single background
-gives both colors 3:1. Before approval, choose one of:
-
-- a dark-background variant of the wordmark, for example with a light "k" and
-  face outline (preferred);
-- a light, rounded backdrop behind the logo inside the toolbar;
-- a lighter toolbar.
-
-The [prototype](../prototypes/application-shell/index.html) shows the unchanged
-logo so the issue stays visible.
+gives both colors 3:1. The existing logo and its contrast on the dark toolbar
+are accepted.
 
 See the [color scheme](color-scheme.md) and the
 [application shell design notes](../prototypes/application-shell/design-notes.js).

@@ -108,8 +108,8 @@ Use one shared cell pattern for table rows that identify an item
   an icon and text: neutral, warning or danger, using the status tokens.
 - **Meta line (optional):** caption size in `--text-secondary`; separate
   secondary facts with middots inserted by the pattern, not typed in the text.
-  When a line holds more than one amount, keep the first as a bare amount and
-  introduce each further amount with a short leading word ("Receives +5 EUR
+  When a   line holds more than one amount, keep the first as a bare amount and
+  introduce each further amount with a short leading word ("Receives +5 €
   monthly"), so two amounts never stand side by side.
 - **Detail line (optional):** caption size for longer errors, warnings or
   context, colored with the matching status text token.
@@ -126,8 +126,8 @@ Use one shared cell pattern for table rows that identify an item
 - The Accounts header places the Member filter (240px desktop) directly left of
   Create account, not full width.
 - Each row uses a multi-line cell: avatar, name with status badges, and a meta
-  line with the balance, then the allowance as a sentence: "+38.26 EUR · Receives
-  +5 EUR monthly" ("Erhält +5 EUR monatlich"). Uninitialized accounts omit the
+  line with the balance, then the allowance as a sentence: "+38.26 € · Receives
+  +5 € monthly" ("Erhält +5 € monatlich"). Uninitialized accounts omit the
   balance (the badge explains it); the allowance reads "No monthly allowance"
   when none is configured. A Members column on the right lists the assigned Members or
   "No Members assigned" in secondary text. A bounded trailing column holds the
