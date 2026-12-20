@@ -120,7 +120,7 @@ The [GHCR release workflow](../../../.github/workflows/ghcr-release.yml):
 2. Reuses full CI to test the actual image, then packages and attests the exact
    verified artifact as `release-bundle-<attempt>`.
 3. Prepares or preserves the matching draft release and shows the bundle ID,
-   SHA-256, run, attempt and required approval comment.
+   SHA-256, run and attempt.
 4. Waits on the protected `release` environment.
 
 Before approval:
@@ -141,12 +141,10 @@ Before approval:
 5. Run that image by exact local image ID, with pulls and builds disabled, in a
    separate Docker instance and volume. Use synthetic data and the documented
    HTTPS setup. Test readiness, authentication and the intended changes.
-6. Record the revision, image ID and review result, then enter the summary's
-   entire exact approval comment in the comment field of the `release`
-   environment review, before approving. Approving without the comment fails
-   publication. The publisher requires that comment to match the run, attempt,
-   artifact ID and SHA-256. Reruns or changed artifacts require fresh review
-   and approval.
+6. Record the revision, image ID and review result, then approve the `release`
+   environment for that run. The comment is optional free text; it does not
+   prove which artifact was reviewed. Reruns or changed artifacts require fresh
+   review and approval.
 
 For step 3, replace the values with the tag and full source revision from the
 summary, and compare the checksum output with its SHA-256:
@@ -200,10 +198,11 @@ not an SBOM or cryptographic attestation. Operator procedures belong in
 
 - Read diagnostics before rerunning. Never bypass failed verification or approve a
   replacement local build.
-- If approval was submitted without the exact candidate-summary comment, rerun
-  the entire workflow, review the new bundle and paste its new comment into the
-  environment approval. Rerunning only the publishing job cannot reuse the old
-  bundle approval.
+- If anonymous source verification fails, inspect GitHub's response for rate
+  limits or access errors. Confirm the exact source commit is publicly accessible
+  and resolve the error before rerunning the entire workflow.
+- Rerun the entire workflow after a failed attempt and review its new bundle.
+  A publishing-only rerun cannot reuse the old bundle.
 - If the first GHCR package is private and anonymous pull fails, make that package
   public and rerun the entire workflow. Review and approve the new bundle;
   publishing-only reruns are rejected because their attempt was not reviewed.
