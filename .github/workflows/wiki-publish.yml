@@ -49,9 +49,11 @@ jobs:
           WIKI_PUBLISH_TOKEN: ${{ secrets.WIKI_PUBLISH_TOKEN }}
         run: |
           set -euo pipefail
+
           current=$(git ls-remote --exit-code origin refs/heads/main | cut -f1)
           if [[ "$current" != "$GITHUB_SHA" ]]; then
             echo "Superseded source revision; skipping publication"
             exit 0
           fi
+
           node scripts/wiki.mjs --publish

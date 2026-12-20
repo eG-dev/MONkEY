@@ -11,55 +11,8 @@ const require = createRequire(path.join(root, 'tests/e2e/package.json'));
 const YAML = require('yaml');
 const readWorkflow = filename => YAML.parse(fs.readFileSync(path.join(root, '.github/workflows', filename), 'utf8'), { uniqueKeys: true });
 const ci = readWorkflow('ci.yml');
-const release = readWorkflow('ghcr-prerelease.yml');
+const release = readWorkflow('ghcr-release.yml');
 const wikiPublish = readWorkflow('wiki-publish.yml');
-const version = readWorkflow('version.yml');
-
-function validateVersionWorkflow(workflow) {
-  assert.deepEqual(Object.keys(workflow.on), ['workflow_dispatch']);
-  assert.deepEqual(workflow.permissions, { contents: 'read' });
-  assert.equal(workflow.concurrency['cancel-in-progress'], false);
-  assert.deepEqual(Object.keys(workflow.jobs).sort(), ['prepare', 'tag']);
-  for (const [name, job] of Object.entries(workflow.jobs)) {
-    assert.equal(job.if, `github.repository == 'eG-dev/MONkEY' && github.ref == 'refs/heads/main' && inputs.action == '${name === 'prepare' ? 'Prepare' : 'Tag'}'`);
-    assert(job.steps.every(step => !step.if && !step['continue-on-error']));
-    for (const step of job.steps) {
-      if (step.uses) assert(/@[a-f0-9]{40}$/.test(step.uses), `Unpinned action: ${step.uses}`);
-    }
-    const runner = job.steps.find(step => step.run?.includes('node scripts/workflow-version.mjs'));
-    assert(runner && runner.env.VERSION_ACTION === '${{ inputs.action }}' &&
-      runner.env.VERSION === '${{ inputs.version }}' && runner.env.VERSION_CONFIRMATION === '${{ inputs.confirmation }}');
-  }
-  assert.deepEqual(workflow.jobs.prepare.permissions, { contents: 'write', 'pull-requests': 'write' });
-  assert(!JSON.stringify(workflow.jobs.prepare).includes('RELEASE_APP_PRIVATE_KEY'));
-  const tag = workflow.jobs.tag;
-  assert.deepEqual(tag.permissions ?? workflow.permissions, { contents: 'read' });
-  assert.equal(tag.environment, 'release-tag');
-  assert.equal(tag.steps.find(step => step.uses?.startsWith('actions/checkout@')).with['persist-credentials'], false);
-  const app = tag.steps.find(step => step.uses?.startsWith('actions/create-github-app-token@'));
-  assert.deepEqual(app.with, {
-    'app-id': '${{ vars.RELEASE_APP_ID }}',
-    'private-key': '${{ secrets.RELEASE_APP_PRIVATE_KEY }}',
-    'permission-actions': 'read',
-    'permission-contents': 'write',
-  });
-  assert.equal(tag.steps.find(step => step.run?.includes('node scripts/workflow-version.mjs')).env.GH_TOKEN,
-    '${{ steps.app.outputs.token }}');
-}
-
-validateVersionWorkflow(version);
-for (const mutate of [
-  workflow => { workflow.on.push = {}; },
-  workflow => { workflow.jobs.tag.if = "inputs.action == 'Tag'"; },
-  workflow => { workflow.jobs.tag.environment = 'unprotected'; },
-  workflow => { workflow.jobs.tag.steps.find(step => step.uses?.startsWith('actions/checkout@')).with['persist-credentials'] = true; },
-  workflow => { workflow.jobs.tag.steps.find(step => step.id === 'app').with['permission-actions'] = 'write'; },
-]) {
-  const changed = structuredClone(version);
-  mutate(changed);
-  assert.throws(() => validateVersionWorkflow(changed), 'Unsafe version workflow change was accepted');
-}
-console.log('PASS: main-only version workflow isolates the release app and requires explicit confirmations; 5 unsafe changes rejected');
 
 function validateWikiWorkflow(workflow) {
   assert.deepEqual(Object.keys(workflow.on).sort(), ['push', 'workflow_dispatch']);
@@ -270,6 +223,7 @@ function validateWorkflows(verification, publication) {
     '--deny-self-hosted-runners', 'sha256sum --check', 'GitHub CLI 2.102.0 or later']) {
     assert(provenance.includes(required), `Missing provenance protection: ${required}`);
   }
+  assert(provenance.includes('https://github.com/$GH_REPO/.github/workflows/ghcr-release.yml@refs/tags/$RELEASE_TAG'));
   assert(provenance.indexOf('gh attestation verify') < provenance.indexOf('tar --extract'));
   const aliasStep = publisher.steps.find(step => step.id === 'aliases');
   assert(aliasStep && aliasStep.if === "${{ needs.identity.outputs.prerelease == 'false' }}");
@@ -308,6 +262,8 @@ for (const mutate of [
   workflow => { workflow.jobs.publish.steps.find(step => step.id === 'download').with['artifact-ids'] = 'untrusted'; },
   workflow => { workflow.jobs.publish.steps.find(step => step.id === 'provenance').run =
     workflow.jobs.publish.steps.find(step => step.id === 'provenance').run.replace('--source-digest', '--ignored-digest'); },
+  workflow => { workflow.jobs.publish.steps.find(step => step.id === 'provenance').run =
+    workflow.jobs.publish.steps.find(step => step.id === 'provenance').run.replace('ghcr-release.yml', 'other.yml'); },
   workflow => { workflow.jobs.publish.steps.find(step => step.id === 'access').run =
     workflow.jobs.publish.steps.find(step => step.id === 'access').run.replace('.comment == $approval', 'true'); },
   workflow => { workflow.jobs.identity.steps = workflow.jobs.identity.steps.filter(step => step.id !== 'tag_rules'); },
@@ -330,7 +286,7 @@ for (const mutate of [
   mutate(changed);
   assert.throws(() => validateWorkflows(changed, release), 'Unsafe CI split was accepted');
 }
-console.log('PASS: read-only verification, pinned release actions and protected same-artifact publishing; 13 unsafe changes rejected');
+console.log('PASS: read-only verification, pinned release actions and protected same-artifact publishing; 14 unsafe changes rejected');
 console.log('PASS: parallel checks and builds gate image testing and export; 8 unsafe CI changes rejected');
 
 const selector = ci.jobs.candidate.steps.find(step => Object.hasOwn(step.env ?? {}, 'FULL_E2E'));
@@ -514,6 +470,7 @@ try {
   assert(summary.includes(`Source: \`${revision}\``));
   assert(summary.includes(`https://github.com/eG-dev/MONkEY/blob/${revision}/docs/wiki/maintainers/Builds-and-Releases.md#review-before-approval`));
   assert(summary.includes(`release run=123456 attempt=2 artifact=987 sha256=${'b'.repeat(64)}`));
+  assert(summary.includes('An approval without the exact comment below will fail publication.'));
   assert(summary.includes('A rerun or changed artifact requires fresh review.'));
 } finally {
   fs.rmSync(reviewFixture, { recursive: true, force: true });
@@ -525,6 +482,7 @@ const approvalDigest = 'b'.repeat(64);
 const expectedApproval = `release run=123456 attempt=2 artifact=987 sha256=${approvalDigest}`;
 for (const [name, approvals, attempt, succeeds] of [
   ['matching approval', [{ state: 'approved', comment: expectedApproval, environments: [{ name: 'Release' }] }], '2', true],
+  ['empty approval comment', [{ state: 'approved', comment: '', environments: [{ name: 'Release' }] }], '2', false],
   ['changed digest', [{ state: 'approved', comment: expectedApproval.replace(approvalDigest, 'c'.repeat(64)), environments: [{ name: 'release' }] }], '2', false],
   ['wrong environment', [{ state: 'approved', comment: expectedApproval, environments: [{ name: 'other' }] }], '2', false],
   ['rejected review', [{ state: 'rejected', comment: expectedApproval, environments: [{ name: 'release' }] }], '2', false],
@@ -550,6 +508,10 @@ for (const [name, approvals, attempt, succeeds] of [
   });
   assert.ifError(result.error);
   assert.equal(result.status === 0, succeeds, `${name}: ${result.stderr}`);
+  if (name === 'empty approval comment') {
+    assert.match(result.stderr, /No release environment approval has the exact required comment/);
+    assert.match(result.stderr, /Rerun the entire workflow/);
+  }
 }
 console.log('PASS: approval must match the exact release environment, artifact, digest, run and attempt');
 
