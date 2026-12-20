@@ -135,12 +135,14 @@ jobs:
           REPOSITORY_URL: ${{ inputs.repository_url }}
         run: |
           args=()
+
           if [[ -n "$RELEASE_TAG" ]]; then
             test "$GITHUB_REF_TYPE" = tag
             test "$RELEASE_TAG" = "$GITHUB_REF_NAME"
             git merge-base --is-ancestor "$GITHUB_SHA" origin/main
             args+=(--release-tag "$RELEASE_TAG" --repository-url "$REPOSITORY_URL")
           fi
+
           npm --prefix app/web run build:image -- "${args[@]}"
       - name: Select E2E shards
         id: suite
@@ -159,17 +161,21 @@ jobs:
           mkdir -p .local/rehearsal
           docker save pocket-monkey:local | gzip > .local/rehearsal/verified-image.tar.gz
           docker image inspect pocket-monkey:local > .local/rehearsal/image.json
+
           cp deploy/compose.yaml .local/rehearsal/compose.yaml
           cp deploy/compose.exports.yaml .local/rehearsal/
           cp docs/wiki/operators/Release-Deployment.md .local/rehearsal/DEPLOYMENT.md
           cp .build/about/build-info.json .local/rehearsal/
+
           node <<'NODE'
           const fs = require('node:fs');
           const YAML = require('./tests/e2e/node_modules/yaml');
+
           const compose = YAML.parse(fs.readFileSync('deploy/compose.yaml', 'utf8'));
           delete compose.services.app.build;
           fs.writeFileSync('.local/rehearsal/deployment.json', JSON.stringify(compose, null, 2) + '\n');
           NODE
+
           cd .local/rehearsal
           sha256sum verified-image.tar.gz image.json compose.yaml compose.exports.yaml build-info.json deployment.json DEPLOYMENT.md > SHA256SUMS
       - name: Share candidate image

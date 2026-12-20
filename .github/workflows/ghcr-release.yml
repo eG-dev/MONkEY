@@ -39,9 +39,11 @@ jobs:
         run: |
           gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/rulesets?includes_parents=true&per_page=100" |
             jq -r '.[][] | select(.target == "tag" and .enforcement == "active") | .id' > "$RUNNER_TEMP/ruleset-ids"
+
           protected=false
           while IFS= read -r id; do
             gh api "repos/$GITHUB_REPOSITORY/rulesets/$id?includes_parents=true" > "$RUNNER_TEMP/ruleset.json"
+
             if jq -e '
               (.conditions.ref_name.include | index("refs/tags/v*") != null) and
               (.conditions.ref_name.exclude == []) and
@@ -51,6 +53,7 @@ jobs:
               break
             fi
           done < "$RUNNER_TEMP/ruleset-ids"
+
           if [[ "$protected" != true ]]; then
             echo 'An active v* ruleset must restrict tag creation, update and deletion without exclusions.' >&2
             exit 1
@@ -60,13 +63,16 @@ jobs:
         run: |
           test "$GITHUB_REF_TYPE" = tag
           test "$GITHUB_REF_PROTECTED" = true
+
           version=$(node --print "require('./app/web/package.json').version")
           [[ "$version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z][0-9A-Za-z.-]*)?$ ]]
           prerelease=false
           if [[ "$version" = *-* ]]; then prerelease=true; fi
+
           test "$GITHUB_REF_NAME" = "v$version"
           test "$(git rev-parse "refs/tags/$GITHUB_REF_NAME^{commit}")" = "$GITHUB_SHA"
           git merge-base --is-ancestor "$GITHUB_SHA" origin/main
+
           previous_tag=
           if [[ "$prerelease" = true ]]; then
             base=${version%%-*}
@@ -91,6 +97,7 @@ jobs:
               fi
             done < <(git tag --merged "$GITHUB_SHA" --list 'v*' --sort=-version:refname)
           fi
+
           printf 'version=%s\nrevision=%s\nimage=ghcr.io/%s\nprevious_tag=%s\nprerelease=%s\n' \
             "$version" "$GITHUB_SHA" "${GITHUB_REPOSITORY,,}" "$previous_tag" "$prerelease" >> "$GITHUB_OUTPUT"
 
@@ -133,34 +140,42 @@ jobs:
           const fs = require('node:fs');
           const path = require('node:path');
           const { createHash } = require('node:crypto');
+
           const source = process.argv[2];
           const files = new Set([
             'verified-image.tar.gz', 'image.json', 'compose.yaml', 'compose.exports.yaml',
             'build-info.json', 'deployment.json', 'DEPLOYMENT.md',
           ]);
+
           async function validate() {
             const entries = fs.readdirSync(source, { withFileTypes: true });
             if (entries.length !== files.size + 1 ||
                 entries.some(entry => !entry.isFile() || (!files.has(entry.name) && entry.name !== 'SHA256SUMS')))
               throw new Error('Unexpected candidate files');
+
             const lines = fs.readFileSync(path.join(source, 'SHA256SUMS'), 'utf8').split('\n');
             if (lines.pop() !== '') throw new Error('Invalid candidate checksums');
             const checksums = new Map();
+
             for (const line of lines) {
               const match = /^([0-9a-f]{64}) [ *](.+)$/.exec(line);
               if (!match || !files.has(match[2]) || checksums.has(match[2]))
                 throw new Error('Invalid candidate checksum entry');
               checksums.set(match[2], match[1]);
             }
+
             if (checksums.size !== files.size) throw new Error('Incomplete candidate checksums');
+
             for (const [name, expected] of checksums) {
               const hash = createHash('sha256');
               for await (const chunk of fs.createReadStream(path.join(source, name))) hash.update(chunk);
               if (hash.digest('hex') !== expected) throw new Error(`Candidate checksum mismatch: ${name}`);
             }
           }
+
           validate().catch(error => { console.error(error); process.exitCode = 1; });
           NODE
+
           tar --create --file "$RUNNER_TEMP/release-bundle.tar" --directory "$RUNNER_TEMP/release-candidate" \
             verified-image.tar.gz image.json compose.yaml compose.exports.yaml build-info.json \
             deployment.json DEPLOYMENT.md SHA256SUMS
@@ -205,6 +220,7 @@ jobs:
           gh api --paginate --slurp "repos/$GH_REPO/releases" > releases.json
           jq --arg tag "$RELEASE_TAG" '[.[][] | select(.tag_name == $tag)]' releases.json > matching.json
           count=$(jq length matching.json)
+
           if [[ "$count" = 1 ]]; then
             jq -e --argjson prerelease "$PRERELEASE" '.[0].draft == true and .[0].prerelease == $prerelease' matching.json
           elif [[ "$count" = 0 ]]; then
@@ -225,9 +241,12 @@ jobs:
           const fs = require('node:fs');
           const { GH_REPO, VERSION, REVISION, GITHUB_RUN_ID, GITHUB_RUN_ATTEMPT, GITHUB_STEP_SUMMARY,
             ARTIFACT_ID, BUNDLE_DIGEST, BUNDLE_ATTEMPT } = process.env;
+
           if (!/^[0-9]+$/.test(ARTIFACT_ID) || !/^[0-9a-f]{64}$/.test(BUNDLE_DIGEST) ||
               BUNDLE_ATTEMPT !== GITHUB_RUN_ATTEMPT) throw new Error('Invalid release bundle identity');
+
           const approval = `release run=${GITHUB_RUN_ID} attempt=${BUNDLE_ATTEMPT} artifact=${ARTIFACT_ID} sha256=${BUNDLE_DIGEST}`;
+
           fs.appendFileSync(GITHUB_STEP_SUMMARY, [
             '## Candidate Image Review',
             '',
@@ -239,7 +258,11 @@ jobs:
             '',
             `Review [artifact ${ARTIFACT_ID}](https://github.com/${GH_REPO}/actions/runs/${GITHUB_RUN_ID}/artifacts/${ARTIFACT_ID}) (SHA-256 \`${BUNDLE_DIGEST}\`) using the [candidate review guidance](https://github.com/${GH_REPO}/blob/${REVISION}/docs/wiki/maintainers/Builds-and-Releases.md#review-before-approval).`,
             '',
-            `After review, use this exact approval comment: \`${approval}\``,
+            '**An approval without the exact comment below will fail publication.**',
+            '',
+            'After review, paste this entire line into the release environment approval comment:',
+            '',
+            `\`${approval}\``,
             '',
             'A rerun or changed artifact requires fresh review.',
             '',
@@ -281,15 +304,22 @@ jobs:
         run: |
           gh api "repos/$GH_REPO/environments/release" \
             --jq '.protection_rules | any(.type == "required_reviewers" and (.reviewers | length > 0))' | grep -qx true
+
           curl --fail --silent --show-error "https://api.github.com/repos/$GH_REPO/git/commits/$REVISION" > /dev/null
+
           gh release view "$RELEASE_TAG" --repo "$GH_REPO" --json isDraft,isPrerelease \
             | jq -e --argjson prerelease "$PRERELEASE" '.isDraft and .isPrerelease == $prerelease'
+
           [[ "$ARTIFACT_ID" =~ ^[0-9]+$ && "$BUNDLE_DIGEST" =~ ^[0-9a-f]{64}$ ]]
           test "$BUNDLE_ATTEMPT" = "$GITHUB_RUN_ATTEMPT"
+
           approval="release run=$GITHUB_RUN_ID attempt=$BUNDLE_ATTEMPT artifact=$ARTIFACT_ID sha256=$BUNDLE_DIGEST"
-          gh api "repos/$GH_REPO/actions/runs/$GITHUB_RUN_ID/approvals" |
-            jq -e --arg approval "$approval" \
-              'any(.[]; .state == "approved" and .comment == $approval and any(.environments[]; (.name | ascii_downcase) == "release"))'
+          reviews=$(gh api "repos/$GH_REPO/actions/runs/$GITHUB_RUN_ID/approvals")
+          if ! printf '%s\n' "$reviews" | jq -e --arg approval "$approval" \
+            'any(.[]; .state == "approved" and .comment == $approval and any(.environments[]; (.name | ascii_downcase) == "release"))' > /dev/null; then
+            echo '::error::No release environment approval has the exact required comment for this bundle. Rerun the entire workflow, review the new bundle, and paste the new comment from the candidate summary into the approval.' >&2
+            exit 1
+          fi
       - name: Download the exact attested bundle
         id: download
         uses: actions/download-artifact@70fc10c6e5e1ce46ad2ea6f2b72d43f7d47b13c3 # v8.0.0
@@ -306,15 +336,18 @@ jobs:
           test -f "$archive" && test ! -L "$archive"
           test "$(find "$RUNNER_TEMP/release-download" -mindepth 1 -maxdepth 1 | wc -l)" = 1
           printf '%s  %s\n' "$BUNDLE_DIGEST" "$archive" | sha256sum --check
+
           node -e '
             const match = /^gh version ([0-9]+)\.([0-9]+)\.([0-9]+)(?:\s|$)/.exec(process.argv[1]);
             if (!match || Number(match[1]) < 2 || (Number(match[1]) === 2 && Number(match[2]) < 102))
               throw new Error("GitHub CLI 2.102.0 or later is required");
           ' "$(gh --version | head -n 1)"
+
           gh attestation verify "$archive" --repo "$GH_REPO" \
-            --cert-identity "https://github.com/$GH_REPO/.github/workflows/ghcr-prerelease.yml@refs/tags/$RELEASE_TAG" \
+            --cert-identity "https://github.com/$GH_REPO/.github/workflows/ghcr-release.yml@refs/tags/$RELEASE_TAG" \
             --source-ref "refs/tags/$RELEASE_TAG" --source-digest "$REVISION" \
             --deny-self-hosted-runners
+
           mkdir verified
           tar --extract --file "$archive" --directory verified --no-same-owner --no-same-permissions
           cd verified
@@ -325,6 +358,7 @@ jobs:
           docker load --input verified/verified-image.tar.gz
           expected_id=$(jq -er '.[0].Id' verified/image.json)
           test "$(docker image inspect pocket-monkey:local --format '{{.Id}}')" = "$expected_id"
+
           docker image inspect pocket-monkey:local > loaded-image.json
           jq -e 'length == 1 and .[0].Os == "linux" and .[0].Architecture == "amd64" and
             .[0].Config.Labels["org.opencontainers.image.version"] == env.VERSION and
@@ -332,6 +366,7 @@ jobs:
             .[0].Config.Labels["org.opencontainers.image.source"] == ("https://github.com/" + env.GH_REPO) and
             .[0].Config.Labels["org.pocketmonkey.build.kind"] == "release" and
             .[0].Config.Labels["org.pocketmonkey.build.dirty"] == "false"' loaded-image.json
+
           jq -e '.kind == "release" and .dirty == false and .version == env.VERSION and
             .revision == env.REVISION and .releaseTag == env.RELEASE_TAG and
             .repositoryUrl == ("https://github.com/" + env.GH_REPO)' verified/build-info.json
@@ -342,21 +377,26 @@ jobs:
         run: |
           package=${IMAGE#ghcr.io/}
           expected_id=$(jq -er '.[0].Id' verified/image.json)
+
           printf '%s' "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
           trap 'docker logout ghcr.io > /dev/null 2>&1' EXIT
+
           registry_token=$(curl --fail --silent --show-error --user "$GITHUB_ACTOR:$GH_TOKEN" \
             "https://ghcr.io/token?service=ghcr.io&scope=repository:$package:pull,push" | jq -er .token)
           printf '::add-mask::%s\n' "$registry_token"
           accept='application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json, application/vnd.oci.image.manifest.v1+json, application/vnd.docker.distribution.manifest.v2+json'
+
           manifest() {
             curl --silent --show-error --output "${2:-manifest}.json" --dump-header "${2:-manifest}.headers" --write-out '%{http_code}' \
               --header "Authorization: Bearer $registry_token" --header "Accept: $accept" \
               "https://ghcr.io/v2/$package/manifests/${1:-$VERSION}"
           }
+
           verify_manifest() {
             registry_digest=$(tr -d '\r' < manifest.headers | awk 'tolower($1) == "docker-content-digest:" { print $2 }' | tail -n 1)
             [[ "$registry_digest" =~ ^sha256:[a-f0-9]{64}$ ]]
             runtime_manifest=manifest.json
+
             if jq -e 'has("manifests")' manifest.json > /dev/null; then
               test "$registry_digest" = "$expected_id"
               runtime_digest=$(jq -er '[.manifests[] | select(.platform.os == "linux" and .platform.architecture == "amd64")] |
@@ -369,9 +409,11 @@ jobs:
                 test "$(jq -er '.config.digest' manifest.json)" = "$expected_id"
               fi
             fi
+
             config_digest=$(jq -er '.config.digest' "$runtime_manifest")
             [[ "$config_digest" =~ ^sha256:[a-f0-9]{64}$ ]]
           }
+
           status=$(manifest)
           case "$status" in
             200)
@@ -386,6 +428,7 @@ jobs:
               exit 1
               ;;
           esac
+
           test "$(manifest)" = 200
           verify_manifest
           digest=$(tr -d '\r' < manifest.headers | awk 'tolower($1) == "docker-content-digest:" { print $2 }' | tail -n 1)
@@ -399,6 +442,7 @@ jobs:
         run: |
           anonymous=$(mktemp -d)
           trap 'rm -rf "$anonymous"' EXIT
+
           docker --config "$anonymous" pull "$IMAGE@$DIGEST"
           test "$(docker image inspect "$IMAGE@$DIGEST" --format '{{.Id}}')" = "$(jq -er '.[0].Id' verified/image.json)"
       - name: Advance stable aliases without moving backward
@@ -410,20 +454,25 @@ jobs:
         run: |
           package=${IMAGE#ghcr.io/}
           expected_id=$(jq -er '.[0].Id' verified/image.json)
+
           printf '%s' "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
           trap 'docker logout ghcr.io > /dev/null 2>&1' EXIT
+
           registry_token=$(curl --fail --silent --show-error --user "$GITHUB_ACTOR:$GH_TOKEN" \
             "https://ghcr.io/token?service=ghcr.io&scope=repository:$package:pull,push" | jq -er .token)
           printf '::add-mask::%s\n' "$registry_token"
           accept='application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json, application/vnd.oci.image.manifest.v1+json, application/vnd.docker.distribution.manifest.v2+json'
+
           manifest() {
             curl --silent --show-error --output alias-manifest.json --dump-header alias-manifest.headers --write-out '%{http_code}' \
               --header "Authorization: Bearer $registry_token" --header "Accept: $accept" \
               "https://ghcr.io/v2/$package/manifests/$1"
           }
+
           major=${VERSION%%.*}
           remainder=${VERSION#*.}
           minor=${remainder%%.*}
+
           for alias in "$major.$minor" "$major" latest; do
             status=$(manifest "$alias")
             case "$status" in
@@ -431,17 +480,20 @@ jobs:
               200)
                 existing_digest=$(tr -d '\r' < alias-manifest.headers | awk 'tolower($1) == "docker-content-digest:" { print $2 }' | tail -n 1)
                 [[ "$existing_digest" =~ ^sha256:[a-f0-9]{64}$ ]]
+
                 if jq -e 'has("manifests")' alias-manifest.json > /dev/null; then
                   runtime_digest=$(jq -er '[.manifests[] | select(.platform.os == "linux" and .platform.architecture == "amd64")] |
                     if length == 1 then .[0].digest else error("Expected exactly one linux/amd64 manifest") end' alias-manifest.json)
                   [[ "$runtime_digest" =~ ^sha256:[a-f0-9]{64}$ ]]
                   test "$(manifest "$runtime_digest")" = 200
                 fi
+
                 config_digest=$(jq -er '.config.digest' alias-manifest.json)
                 [[ "$config_digest" =~ ^sha256:[a-f0-9]{64}$ ]]
                 curl --fail --silent --show-error --header "Authorization: Bearer $registry_token" \
                   "https://ghcr.io/v2/$package/blobs/$config_digest" > alias-config.json
                 existing_version=$(jq -er '.config.Labels["org.opencontainers.image.version"]' alias-config.json)
+
                 relation=$(node -e '
                   const [current, next, alias] = process.argv.slice(1);
                   const parse = value => {
@@ -452,6 +504,7 @@ jobs:
                   if (alias !== "latest" && !current.startsWith(alias + ".")) throw new Error("Alias has unexpected version");
                   console.log(a.reduce((result, value, i) => result || (value > b[i] ? 1 : value < b[i] ? -1 : 0), 0));
                 ' "$existing_version" "$VERSION" "$alias")
+
                 if [[ "$relation" = 1 ]]; then
                   echo "Keeping $alias at newer version $existing_version."
                   continue
@@ -463,6 +516,7 @@ jobs:
                 ;;
               *) echo "Registry lookup for $alias failed with HTTP $status." >&2; exit 1 ;;
             esac
+
             docker tag "$expected_id" "$IMAGE:$alias"
             docker push "$IMAGE:$alias"
             test "$(manifest "$alias")" = 200
@@ -483,22 +537,28 @@ jobs:
           cp verified/DEPLOYMENT.md bundle/DEPLOYMENT.md
           printf '\nFull setup: https://github.com/%s/blob/%s/docs/wiki/operators/Getting-Started.md\nBackup and recovery: https://github.com/%s/blob/%s/docs/wiki/operators/Backup-Restore-and-Upgrades.md\n' \
             "$GH_REPO" "$REVISION" "$GH_REPO" "$REVISION" >> bundle/DEPLOYMENT.md
+
           cp verified/image.json verified/build-info.json ./
           jq -n --arg version "$VERSION" --arg revision "$REVISION" --arg image "$IMAGE@$DIGEST" \
             --arg config "$CONFIG_DIGEST" \
             '{version: $version, revision: $revision, image: $image, configDigest: $config, os: "linux", architecture: "amd64"}' > release-identity.json
+
           tar --sort=name --mtime='@0' --owner=0 --group=0 --numeric-owner -cf - -C bundle . | gzip -n > deployment.tar.gz
           sha256sum deployment.tar.gz image.json build-info.json release-identity.json > SHA256SUMS
+
           gh release upload "$RELEASE_TAG" --repo "$GH_REPO" --clobber \
             deployment.tar.gz SHA256SUMS image.json build-info.json release-identity.json
+
           gh release view "$RELEASE_TAG" --repo "$GH_REPO" --json body --jq .body > notes.md
           if ! grep -Fqx "Image: $IMAGE@$DIGEST" notes.md; then
             printf '\n\n## Verified Image\n\nImage: %s@%s\n\nSource: %s\n\nPlatform: linux/amd64\n\nUse the deployment bundle and verify SHA256SUMS before installing.\n' \
               "$IMAGE" "$DIGEST" "$REVISION" >> notes.md
           fi
+
           release_id=$(gh release view "$RELEASE_TAG" --repo "$GH_REPO" --json databaseId --jq .databaseId)
           jq -n --rawfile body notes.md --argjson prerelease "$PRERELEASE" \
             '{draft: false, prerelease: $prerelease, body: $body,
               make_latest: (if $prerelease then "false" else "legacy" end)}' |
             gh api --method PATCH "repos/$GH_REPO/releases/$release_id" --input -
+
           printf 'Published release %s\n\nImage: %s@%s\n' "$RELEASE_TAG" "$IMAGE" "$DIGEST" >> "$GITHUB_STEP_SUMMARY"

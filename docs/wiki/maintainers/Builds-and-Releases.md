@@ -49,48 +49,33 @@ Before tagging, confirm:
    and operational review are complete. Source, image, logs and artifacts must
    contain no private data or secrets.
 
-The **Prepare and tag version** workflow offers two separately dispatched actions
-on `main`:
-
-1. Select **Prepare**, enter the exact SemVer without `v` or build metadata, and confirm with
-   `prepare-<version>`. It creates a version-only branch and pull request. Review
-   the PR and approve its Actions runs if GitHub requires approval for a PR created
-   by `GITHUB_TOKEN`. Merge only after required checks pass.
-2. Complete the distribution, security and operational reviews above, and wait
-   for successful `main` CI on the merged commit. Select **Tag**, enter the same
-   version and confirm with `v<version>`. The workflow validates CI and the
-   committed SBOM and notice inputs before creating an annotated tag at that
-   exact current `main` commit.
-
-The GitHub App's tag push starts the release workflow automatically; do not
-dispatch it again. Neither action approves publishing or moves an existing tag.
-
-To enable the workflow, allow GitHub Actions to create pull requests in repository
-settings. Install a dedicated GitHub App on this repository with **Contents: read
-and write** and **Actions: read**. Add the app as an authorized bypass actor to
-the protected `v*` tag ruleset; this also permits the app to modify or delete
-matching tags, so restrict and audit its use. Configure a protected `release-tag`
-environment restricted to `main`, with required reviewers, environment variable
-`RELEASE_APP_ID`, and environment secret `RELEASE_APP_PRIVATE_KEY`. Keep the app
-private key outside the repository. The existing protected `release` environment
-and publication approval remain separate.
-
-If PR creation fails after the branch is pushed, inspect the run and open a PR
-for that branch manually. If tagging succeeds but the release run does not
-start, inspect Actions and manually dispatch the release workflow on the
-existing tag; do not recreate or move the tag.
-
-The [prerelease helper](../../../scripts/invoke-prerelease.mjs) remains an
-alternative for local preparation and tagging:
+Use the [local release helper](../../../scripts/invoke-prerelease.mjs) for both
+stable and prerelease versions. It requires a clean `main` checkout matching
+`origin/main` and Git credentials authorized to push the version branch and
+create protected tags.
 
 ```sh
 node scripts/invoke-prerelease.mjs --action Prepare --version 0.3.0-beta.1
 node scripts/invoke-prerelease.mjs --action Tag
 ```
 
-Run the actions separately and review the prepared PR before tagging from updated
-`main`. The helper requires confirmation and does not approve publication or
-bypass tag protection.
+1. Run **Prepare** with the exact version, without `v` or build metadata. Confirm
+   the prompt, open a pull request for the pushed version-only branch, and merge
+   it after review and required checks.
+2. Complete the distribution, security and operational reviews above. Update the
+   local `main` checkout to the merged commit and wait for its successful `main`
+   CI. Run **Tag** and confirm the prompt. The helper validates CI and committed
+   SBOM and notice inputs before creating and pushing an annotated tag.
+
+The tag push starts the release workflow automatically; do not dispatch it again.
+Neither action approves publication or moves an existing tag. If the run does not
+start, inspect Actions and manually dispatch it on the existing tag; do not
+recreate or move the tag. If the push is rejected by tag protection, an authorized
+maintainer must use the existing ruleset's permitted path; do not weaken the
+ruleset. Any authorized bypass may also permit modification or deletion, so
+restrict and audit its use. A rejected push can leave the annotated tag locally;
+after resolving authorization, verify that it still points to the reviewed commit
+and push that same tag rather than recreating it.
 
 For a manual equivalent, update only the application version:
 
@@ -98,8 +83,9 @@ For a manual equivalent, update only the application version:
 npm --prefix app/web version 0.1.0-beta.3 --no-git-tag-version --ignore-scripts
 ```
 
-Review and merge the version change, confirm verification, then tag that exact
-clean commit:
+Review and merge the version change. Confirm the same successful `main` CI,
+SBOM and notice checks and other release gates before tagging that exact clean
+commit:
 
 ```sh
 git tag -a v0.1.0-beta.3 -m "POCKET MONkEY 0.1.0-beta.3"
@@ -128,7 +114,7 @@ graph, About overview or successful audit is not a complete rights review.
 
 ## Review Before Approval
 
-The [GHCR release workflow](../../../.github/workflows/ghcr-prerelease.yml):
+The [GHCR release workflow](../../../.github/workflows/ghcr-release.yml):
 
 1. Validates the protected tag, package version, revision and ancestry from `main`.
 2. Reuses full CI to test the actual image, then packages and attests the exact
@@ -156,9 +142,11 @@ Before approval:
    separate Docker instance and volume. Use synthetic data and the documented
    HTTPS setup. Test readiness, authentication and the intended changes.
 6. Record the revision, image ID and review result, then enter the summary's
-   exact approval comment in the `release` environment review. The publisher
-   requires that comment to match the run, attempt, artifact ID and SHA-256.
-   Reruns or changed artifacts require fresh review and approval.
+   entire exact approval comment in the comment field of the `release`
+   environment review, before approving. Approving without the comment fails
+   publication. The publisher requires that comment to match the run, attempt,
+   artifact ID and SHA-256. Reruns or changed artifacts require fresh review
+   and approval.
 
 For step 3, replace the values with the tag and full source revision from the
 summary, and compare the checksum output with its SHA-256:
@@ -168,10 +156,13 @@ RELEASE_TAG='vX.Y.Z'
 REVISION='full-source-commit-from-summary'
 sha256sum release-bundle.tar
 gh attestation verify release-bundle.tar --repo eG-dev/MONkEY \
-  --cert-identity "https://github.com/eG-dev/MONkEY/.github/workflows/ghcr-prerelease.yml@refs/tags/$RELEASE_TAG" \
+  --cert-identity "https://github.com/eG-dev/MONkEY/.github/workflows/ghcr-release.yml@refs/tags/$RELEASE_TAG" \
   --source-ref "refs/tags/$RELEASE_TAG" --source-digest "$REVISION" \
   --deny-self-hosted-runners
 ```
+
+For an older run, use the workflow filename recorded by that run and its tagged
+source instead; runs using `ghcr-prerelease.yml` retain that attestation identity.
 
 The attested archive also contains `compose.yaml`, `compose.exports.yaml`,
 `deployment.json`, `DEPLOYMENT.md` and `SHA256SUMS`; retention is seven days.
@@ -209,6 +200,10 @@ not an SBOM or cryptographic attestation. Operator procedures belong in
 
 - Read diagnostics before rerunning. Never bypass failed verification or approve a
   replacement local build.
+- If approval was submitted without the exact candidate-summary comment, rerun
+  the entire workflow, review the new bundle and paste its new comment into the
+  environment approval. Rerunning only the publishing job cannot reuse the old
+  bundle approval.
 - If the first GHCR package is private and anonymous pull fails, make that package
   public and rerun the entire workflow. Review and approve the new bundle;
   publishing-only reruns are rejected because their attempt was not reviewed.
