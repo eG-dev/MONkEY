@@ -7,6 +7,7 @@ test.use({ ignoreHTTPSErrors: true });
 test('manager browser login, theme preference, and logout survive SSR', async ({ page, instance }) => {
   const manager = bootstrapManager(instance);
   const errors: string[] = [];
+  const lightPanelColor = 'rgb(239, 239, 239)';
 
   page.on('pageerror', (error) => errors.push(error.message));
 
@@ -32,7 +33,7 @@ test('manager browser login, theme preference, and logout survive SSR', async ({
 
   await expect(card).toHaveAccessibleName('Open Tonal account');
   await expect(card).toHaveCSS('border-top-width', '0px');
-  await expect.poll(() => card.evaluate((element) => getComputedStyle(element, '::before').backgroundColor)).toBe('rgb(239, 239, 239)');
+  await expect.poll(() => card.evaluate((element) => getComputedStyle(element, '::before').backgroundColor)).toBe(lightPanelColor);
   await card.focus();
   await page.keyboard.press('Shift+Tab');
   await page.keyboard.press('Tab');
@@ -60,7 +61,7 @@ test('manager browser login, theme preference, and logout survive SSR', async ({
     const pane = page.getByRole('region', { name, exact: true });
 
     await expect(pane).toHaveCSS('border-top-width', '0px');
-    await expect(pane).toHaveCSS('background-color', 'rgb(245, 245, 245)');
+    await expect(pane).toHaveCSS('background-color', lightPanelColor);
   }
 
   await expect(passwordButton).toHaveCSS('background-color', 'rgb(235, 235, 235)');
@@ -87,7 +88,7 @@ test('manager browser login, theme preference, and logout survive SSR', async ({
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await expect(page.locator('html')).toHaveAttribute('tuiTheme', 'dark');
   await expect(page.locator('#profile-theme-dark')).toBeChecked();
-  await expect(page.getByRole('region', { name: 'Appearance' })).toHaveCSS('background-color', 'rgb(30, 30, 30)');
+  await expect(page.getByRole('region', { name: 'Appearance' })).toHaveCSS('background-color', 'rgb(37, 37, 37)');
   await expect(passwordButton).toHaveCSS('background-color', 'rgb(51, 51, 51)');
 
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
