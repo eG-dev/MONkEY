@@ -79,13 +79,13 @@ separate, verified change.
 
 | Area | Baseline |
 | --- | --- |
-| Brand | Maroon `#650000` primary actions, links, and selection; peach `#E5BFA7` as the dark-theme accent and focus color on the toolbar |
-| Toolbar | Dark grey `#2E2E2E` with white icons and text |
-| Surfaces | White app background, neutral grey `#F5F5F5` borderless panels/cards; charcoal tonal equivalents in dark mode |
-| Selection | Maroon indicator on a light peach `#F7EBE3` fill |
+| Brand | Maroon <code style="background-color:#650000;color:#ffffff;padding:0 0.8em;border:1px solid #888;border-radius:3px;white-space:nowrap">#650000</code> primary actions, links, and selection; peach <code style="background-color:#E5BFA7;color:#000000;padding:0 0.8em;border:1px solid #888;border-radius:3px;white-space:nowrap">#E5BFA7</code> as the dark-theme accent and focus color on the toolbar |
+| Toolbar | Dark grey <code style="background-color:#2E2E2E;color:#ffffff;padding:0 0.8em;border:1px solid #888;border-radius:3px;white-space:nowrap">#2E2E2E</code> with white icons and text |
+| Surfaces | White app background, neutral grey <code style="background-color:#EFEFEF;color:#000000;padding:0 0.8em;border:1px solid #888;border-radius:3px;white-space:nowrap">#EFEFEF</code> borderless panels/cards; charcoal <code style="background-color:#252525;color:#ffffff;padding:0 0.8em;border:1px solid #888;border-radius:3px;white-space:nowrap">#252525</code> panels/cards in dark mode |
+| Selection | Maroon indicator on a light peach <code style="background-color:#F7EBE3;color:#000000;padding:0 0.8em;border:1px solid #888;border-radius:3px;white-space:nowrap">#F7EBE3</code> fill |
 | Feedback | Success, warning, error, and info with contrast-safe `--status-*-fg` text |
 | Amounts | Positive green, negative red, zero standard text, always with a sign |
-| Destructive actions | Red `--action-danger` (`#C62828`), always labeled and confirmed |
+| Destructive actions | Red `--action-danger` (<code style="background-color:#C62828;color:#ffffff;padding:0 0.8em;border:1px solid #888;border-radius:3px;white-space:nowrap">#C62828</code>), always labeled and confirmed |
 | Typography | Roboto; body 14px/1.5 Regular; labels and buttons Medium; headings Bold; Light only for large figures |
 | Spacing | 2, 4, 8, 12, 16, 20, 24, 32, 40, 48px |
 | Radii | 2px checkboxes, 4px controls, 6px panels, 8px dialogs; pill only for badges |
@@ -141,7 +141,6 @@ and work offline when opened directly from the file system.
 
 ## Open Checks
 
-Before approval, resolve the [open questions](color-scheme.md#open-questions),
-keyboard and screen-reader behavior, zoom/reflow,
-German layouts, and phone widths. The prototype is not evidence that these checks
+Keyboard and screen-reader behavior, zoom/reflow, German layouts, and phone
+widths still need verification. The prototype is not evidence that these checks
 have passed.

@@ -46,6 +46,7 @@ allowances, history, confirmations and monetary feedback. Preserve locale
 grouping, the currency suffix and signed/color semantics. This changes display
 only: exact minor-unit arithmetic, canonical API values and editable input
 strings retain their existing precision and behavior.
+Use `€` for EUR and `$` for USD after the amount in both languages.
 
 ## Reference Assets
 

@@ -7,9 +7,9 @@
   --pm-color-secondary: #e5bfa7;
   --pm-color-tertiary: #f7ebe3;
   --pm-color-background: #ffffff;
-  --pm-color-surface: #f5f5f5;
+  --pm-color-surface: #efefef;
   --pm-color-background-dark: #121212;
-  --pm-color-surface-dark: #1e1e1e;
+  --pm-color-surface-dark: #252525;
   --pm-color-surface-raised: #ffffff;
   --pm-color-surface-raised-dark: #262626;
   --pm-color-toolbar: #2e2e2e;
@@ -61,7 +61,7 @@
   --text-primary: var(--pm-color-text);
   --text-dimmed: var(--pm-color-text-dimmed);
   --text-secondary: var(--grey-600);
-  --text-muted: var(--grey-500);
+  --text-muted: #6a6a6a;
   --text-disabled: var(--grey-400);
   --text-inverse: var(--grey-0);
   --text-link: var(--pm-color-primary);
