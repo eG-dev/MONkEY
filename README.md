@@ -23,13 +23,13 @@ records it without holding or transferring funds.
 
 ## Run With Docker
 
-Linux amd64 pre-release images are available from
+Linux amd64 release images are available from
 [Releases](https://github.com/eG-dev/MONkEY/releases). Start with the matching,
 digest-pinned deployment bundle and [Getting Started](docs/wiki/operators/Getting-Started.md).
 
 The standalone template below is an alternative for an existing Traefik setup.
-Replace the image placeholder with the digest-pinned image from a published
-release bundle that supports this storage setup; the older beta.2 image does not.
+Replace the image placeholder with the digest-pinned image from the matching
+release bundle.
 Set the domain, Traefik names and application settings directly in `compose.yaml`.
 No environment file is required.
 

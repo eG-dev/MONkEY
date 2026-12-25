@@ -55,7 +55,7 @@ stable and prerelease versions. It requires a clean `main` checkout matching
 create protected tags.
 
 ```sh
-node scripts/invoke-prerelease.mjs --action Prepare --version 0.3.0-beta.1
+node scripts/invoke-prerelease.mjs --action Prepare --version 1.1.0
 node scripts/invoke-prerelease.mjs --action Tag
 ```
 
@@ -80,7 +80,7 @@ and push that same tag rather than recreating it.
 For a manual equivalent, update only the application version:
 
 ```sh
-npm --prefix app/web version 0.1.0-beta.3 --no-git-tag-version --ignore-scripts
+npm --prefix app/web version 1.1.0 --no-git-tag-version --ignore-scripts
 ```
 
 Review and merge the version change. Confirm the same successful `main` CI,
@@ -88,8 +88,8 @@ SBOM and notice checks and other release gates before tagging that exact clean
 commit:
 
 ```sh
-git tag -a v0.1.0-beta.3 -m "POCKET MONkEY 0.1.0-beta.3"
-git push origin v0.1.0-beta.3
+git tag -a v1.1.0 -m "POCKET MONkEY 1.1.0"
+git push origin v1.1.0
 ```
 
 Use a fresh version; the package/image version omits `v` and the Git tag includes
