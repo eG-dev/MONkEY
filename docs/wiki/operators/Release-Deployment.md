@@ -1,7 +1,6 @@
 # Release Deployment Quick Reference
 
-Use this quick reference with an extracted release bundle. Linux amd64
-pre-releases. For detailed
+Use this quick reference with an extracted Linux amd64 release bundle. For detailed
 setup and recovery, use the Getting Started and Backup, Restore and Upgrades
 guides; each release bundle links to the matching source revision.
 

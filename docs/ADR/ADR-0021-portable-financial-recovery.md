@@ -12,7 +12,7 @@ manual test scenarios. This does not replace a complete installation backup.
 
 ## Decision
 
-- Before 1.0, compatibility with older or newer snapshot formats is not guaranteed. Reject an unsupported format rather than guessing or importing incomplete state. Do not publish a snapshot that cannot represent the current financial state; suspend incompatible import and export with a clear operator-facing reason until the contract supports it. Preserve existing snapshot files. Support recovery scenarios using compatible snapshots under the requirements below. Version 3 is the supported format; reject version 2 and other unsupported versions explicitly.
+- Reject an unsupported snapshot format rather than guessing or importing incomplete state. Do not publish a snapshot that cannot represent the current financial state; suspend incompatible import and export with a clear operator-facing reason until the contract supports it. Preserve existing snapshot files. Support recovery scenarios using compatible snapshots under the requirements below. Version 3 is the supported format; reject version 2 and other unsupported versions explicitly.
 - Export a version 3 JSON snapshot of accounts, exact stored balances, retained
   ledger details, a required `hasManualTransactions` value per account,
   allowance revisions/executions, retired posting keys and ledger maintenance
