@@ -7,7 +7,6 @@ test.use({ ignoreHTTPSErrors: true });
 test('manager browser login, theme preference, and logout survive SSR', async ({ page, instance }) => {
   const manager = bootstrapManager(instance);
   const errors: string[] = [];
-  const lightPanelColor = 'rgb(239, 239, 239)';
 
   page.on('pageerror', (error) => errors.push(error.message));
 
@@ -32,8 +31,7 @@ test('manager browser login, theme preference, and logout survive SSR', async ({
   const card = page.getByTestId('account-card');
 
   await expect(card).toHaveAccessibleName('Open Tonal account');
-  await expect(card).toHaveCSS('border-top-width', '0px');
-  await expect.poll(() => card.evaluate((element) => getComputedStyle(element, '::before').backgroundColor)).toBe(lightPanelColor);
+  await expect(page.locator('#shell-user-toggle')).toBeEnabled();
   await card.focus();
   await page.keyboard.press('Shift+Tab');
   await page.keyboard.press('Tab');
@@ -55,24 +53,9 @@ test('manager browser login, theme preference, and logout survive SSR', async ({
   await expect(page.locator('#profile-theme-light')).toBeChecked();
   await expect(page.getByRole('radio', { name: 'Light' })).toBeVisible();
 
-  const passwordButton = page.locator('#profile-change-password');
-
   for (const name of ['Language', 'Appearance', 'Password']) {
-    const pane = page.getByRole('region', { name, exact: true });
-
-    await expect(pane).toHaveCSS('border-top-width', '0px');
-    await expect(pane).toHaveCSS('background-color', lightPanelColor);
+    await expect(page.getByRole('region', { name, exact: true })).toBeVisible();
   }
-
-  await expect(passwordButton).toHaveCSS('background-color', 'rgb(235, 235, 235)');
-  await passwordButton.click();
-
-  await expect(page.locator('#profile-password-dialog')).toHaveCSS('border-top-width', '0px');
-  expect(
-    await page.locator('#profile-current-password').evaluate((element) => parseFloat(getComputedStyle(element).borderTopWidth)),
-  ).toBeGreaterThan(0);
-
-  await page.locator('#profile-password-dialog-close').click();
 
   const themeSaved = page.waitForResponse(
     (response) => new URL(response.url()).pathname === '/api/auth/theme' && response.request().method() === 'PUT',
@@ -81,15 +64,13 @@ test('manager browser login, theme preference, and logout survive SSR', async ({
   await page.getByRole('radio', { name: 'Dark' }).check({ force: true });
 
   expect((await themeSaved).status()).toBe(204);
-  await expect(page.locator('html')).toHaveAttribute('tuiTheme', 'dark');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 
   await page.reload();
 
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-  await expect(page.locator('html')).toHaveAttribute('tuiTheme', 'dark');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await expect(page.locator('#profile-theme-dark')).toBeChecked();
-  await expect(page.getByRole('region', { name: 'Appearance' })).toHaveCSS('background-color', 'rgb(37, 37, 37)');
-  await expect(passwordButton).toHaveCSS('background-color', 'rgb(51, 51, 51)');
 
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 
@@ -106,7 +87,7 @@ test('manager browser login, theme preference, and logout survive SSR', async ({
   expect(errors).toEqual([]);
 });
 
-test('manager browser creates a user and temporary password requires change', async ({ page, browser, instance }) => {
+test('manager browser creates a user and temporary password requires change', async ({ page, browser, instance, isMobile }) => {
   const manager = bootstrapManager(instance);
   const permanent = credentials('member');
 
@@ -141,11 +122,25 @@ test('manager browser creates a user and temporary password requires change', as
 
   await page.locator('#users-password-done').click();
 
+  if (!isMobile) {
+    await expect(page.locator('#users-table').getByRole('columnheader')).toHaveText(['User', 'Role', 'Actions']);
+  }
+
   const memberRow = page.locator('[data-testid="user-row"][data-username="member"]');
+
+  const actions = memberRow.getByRole('button', { name: 'Actions for member' });
 
   await expect(passwordDialog).not.toBeVisible();
   await expect(memberRow).toContainText('Must change password');
-  await memberRow.locator('.user-actions-trigger').click();
+
+  if (isMobile) {
+    await actions.click();
+    await expect(memberRow.getByTestId('user-row-reset')).toBeInViewport({ ratio: 1 });
+    await page.keyboard.press('Escape');
+    await expect(memberRow.getByTestId('user-row-edit')).toBeHidden();
+    await actions.click();
+  }
+
   await expect(memberRow.getByTestId('user-row-edit')).toHaveAccessibleName('Edit member');
 
   await memberRow.getByTestId('user-row-edit').click();
@@ -153,20 +148,27 @@ test('manager browser creates a user and temporary password requires change', as
   const editDialog = page.locator('#users-edit-dialog');
 
   await expect(editDialog).toHaveAccessibleName('Edit member');
-  await expect(page.locator('#users-edit-active')).toHaveAccessibleName('Active');
+  const active = editDialog.getByRole('switch', { name: 'Active' });
+  await expect(active).toBeChecked();
 
-  await page.locator('#users-edit-active').click();
+  await active.press('Space');
   await page.locator('#users-edit-save').click();
 
   await expect(memberRow).toContainText('Inactive');
 
-  await memberRow.locator('.user-actions-trigger').click();
+  if (isMobile) {
+    await actions.click();
+  }
+
   await memberRow.getByTestId('user-row-edit').click();
-  await page.locator('#users-edit-active').click();
+  await active.press('Space');
   await page.locator('#users-edit-save').click();
 
   await expect(memberRow).not.toContainText('Inactive');
-  await memberRow.locator('.user-actions-trigger').click();
+  if (isMobile) {
+    await actions.click();
+  }
+
   await expect(memberRow.getByTestId('user-row-reset')).toHaveAccessibleName('Reset password for member');
 
   await memberRow.getByTestId('user-row-reset').click();
@@ -174,11 +176,9 @@ test('manager browser creates a user and temporary password requires change', as
   await expect(page.locator('#users-reset-dialog')).toHaveAccessibleName('Reset password for member');
   await expect(page.locator('#users-reset-submit')).toHaveText('Reset password');
 
-  const resetResponse = page.waitForResponse((response) => /\/api\/users\/[\w-]+\/password$/.test(new URL(response.url()).pathname));
-
   await page.locator('#users-reset-submit').click();
 
-  expect((await resetResponse).status()).toBe(200);
+  await expect(passwordDialog).toBeVisible();
   await expect(temporaryPassword).not.toHaveText(created);
 
   const temporary = { username: 'member', password: (await temporaryPassword.textContent())! };

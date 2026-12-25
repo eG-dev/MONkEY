@@ -33,13 +33,13 @@ Hide Bookings until an opening amount is posted.
 Hide Members.
 
 ## #account-history Transactions
-Newest first, 10 transactions per page, with an empty state. Each single-column row leads with the amount and any comment, then shows the type, date, actor and allowance month.
+Show the newest ten transactions first. Load more appends up to ten older entries without scrolling back to the top. Show the loaded count and hide the button at the end. Each single-column row leads with the amount and any comment, then shows the type, date, actor and allowance month.
 
 [state: uninitialized]
 Hide this panel.
 
 ## #allowance-filter Allowance credits only
-Filter retained transactions to allowance credits and restart pagination. Pending or failed runs are alerts, not posted transactions; older credits may have expired from transaction history.
+Filter retained transactions to allowance credits and restart with the first ten matches. Pending or failed runs are alerts, not posted transactions; older credits may have expired from transaction history.
 
 ## #account-allowance Monthly allowance
 Show current and scheduled settings.

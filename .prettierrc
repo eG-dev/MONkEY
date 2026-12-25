@@ -1,0 +1,11 @@
+{
+  "overrides": [
+    {
+      "files": ["*.ts", "*.mjs"],
+      "options": {
+        "printWidth": 140,
+        "singleQuote": true
+      }
+    }
+  ]
+}

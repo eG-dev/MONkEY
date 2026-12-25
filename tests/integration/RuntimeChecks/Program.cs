@@ -1,5 +1,26 @@
 using RuntimeChecks.Tests;
 
+if (args is ["setup-state"])
+{
+    await SetupDatabaseFixture.PrintStateAsync();
+
+    return;
+}
+
+if (args is ["setup-lock"])
+{
+    await SetupDatabaseFixture.HoldWriteLockAsync();
+
+    return;
+}
+
+if (args is ["write-failure", var operation])
+{
+    await WriteFailureFixture.ConfigureAsync(operation);
+
+    return;
+}
+
 if (args is ["first-manager-setup"])
 {
     await FirstManagerSetupCheck.RunAsync();

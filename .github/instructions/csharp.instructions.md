@@ -1,6 +1,6 @@
 ---
 description: "Use when writing C# backend or integration code: explicit properties, null validation, lambda naming, and readable method chains."
-applyTo: "app/backend/**/*.cs,tests/integration/**/*.cs"
+applyTo: "app/**/*.cs,tests/integration/**/*.cs"
 ---
 
 # C# Style

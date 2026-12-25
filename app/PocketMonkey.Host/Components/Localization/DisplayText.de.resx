@@ -1,0 +1,347 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <data name="language" xml:space="preserve"><value>Sprache</value></data>
+  <data name="close" xml:space="preserve"><value>Schließen</value></data>
+  <data name="tryAgain" xml:space="preserve"><value>Erneut versuchen</value></data>
+  <data name="about.title" xml:space="preserve"><value>Info</value></data>
+  <data name="about.loading" xml:space="preserve"><value>Info wird geladen...</value></data>
+  <data name="about.loadFailed" xml:space="preserve"><value>Info konnte nicht geladen werden. Diesen Dialog schließen, um weiterzuarbeiten, oder die Seite neu laden, um es erneut zu versuchen. Beim Neuladen gehen ungespeicherte Formulareingaben verloren.</value></data>
+  <data name="about.reload" xml:space="preserve"><value>Seite neu laden</value></data>
+  <data name="about.overview" xml:space="preserve"><value>Übersicht</value></data>
+  <data name="about.notices" xml:space="preserve"><value>Drittanbieterhinweise</value></data>
+  <data name="about.legal" xml:space="preserve"><value>Rechtliche Hinweise</value></data>
+  <data name="about.revisionUnavailable" xml:space="preserve"><value>Quellcode-Revision in diesem Build nicht verfügbar.</value></data>
+  <data name="about.releaseRevision" xml:space="preserve"><value>Veröffentlichung · {revision}</value></data>
+  <data name="about.developmentRevision" xml:space="preserve"><value>Entwicklungsbuild · {revision}</value></data>
+  <data name="about.dirtyRevision" xml:space="preserve"><value>Entwicklungsbuild · {revision} (nicht eingecheckte Änderungen)</value></data>
+  <data name="about.repository" xml:space="preserve"><value>GitHub-Projekt</value></data>
+  <data name="about.source" xml:space="preserve"><value>Quellcode dieser Version</value></data>
+  <data name="about.sourcePending" xml:space="preserve"><value>Repository- und versionsbezogene Quellcode-URLs stehen noch nicht fest.</value></data>
+  <data name="about.sourceUnmatched" xml:space="preserve"><value>Für einen geänderten Build oder einen Build unbekannter Herkunft ist kein passender Quellcode-Link verfügbar.</value></data>
+  <data name="about.projectLicense" xml:space="preserve"><value>Projektlizenz</value></data>
+  <data name="about.licenseName" xml:space="preserve"><value>GNU Affero General Public License, nur Version 3</value></data>
+  <data name="about.licenseText" xml:space="preserve"><value>Vollständiger Lizenztext der GNU AGPL Version 3</value></data>
+  <data name="about.openLicense" xml:space="preserve"><value>Vollständige Lizenzdatei öffnen</value></data>
+  <data name="about.snapshotCreated" xml:space="preserve"><value>Aktualisiert: {created}</value></data>
+  <data name="about.openNotices" xml:space="preserve"><value>Drittanbieterhinweise öffnen</value></data>
+  <data name="about.search" xml:space="preserve"><value>Komponenten suchen</value></data>
+  <data name="about.count" xml:space="preserve"><value>Passende Komponenten: {count}</value></data>
+  <data name="about.versionPending" xml:space="preserve"><value>Version unbekannt</value></data>
+  <data name="about.licensePending" xml:space="preserve"><value>Lizenz unbekannt</value></data>
+  <data name="about.noResults" xml:space="preserve"><value>Keine passenden Komponenten.</value></data>
+  <data name="about.legalContext" xml:space="preserve"><value>Diese allgemeine Softwarebeschreibung ist keine vollständige Datenschutzerklärung für jede Installation.</value></data>
+  <data name="about.operator" xml:space="preserve"><value>Verantwortlichkeiten des Betreibers</value></data>
+  <data name="about.operatorText" xml:space="preserve"><value>POCKET MONkEY ist selbst betriebene Software, kein vom Projekt bereitgestellter Hostingdienst oder verwalteter Dienst. Betreiber einer Instanz ist die Person oder Organisation, die diese Installation bereitstellt und kontrolliert. Projektverantwortliche und gewöhnliche Haushaltsmitglieder sind nicht automatisch deren Betreiber; die Anwendungsrolle Manager bestimmt für sich allein nicht die rechtliche Verantwortung für den Betrieb.
+
+Der Betreiber ist für angemessenes Hosting, Netzwerkfreigaben und HTTPS, Zugriffsschutz, Konfiguration, dauerhafte Speicherung, vertrauliche Sicherungen und erprobte Wiederherstellung sowie die Installation von Sicherheitsupdates für Anwendung, Abhängigkeiten und Host verantwortlich. Der Zugriff sollte auf die vorgesehenen Nutzer beschränkt werden. Auch bei Zugriff über LAN oder VPN müssen diese Schutzmaßnahmen bewertet werden. Sicherungen müssen Datenbank, Kontobilder und dauerhafte Authentifizierungsschlüssel sowie die für eine korrekte Wiederherstellung erforderliche Konfiguration umfassen.
+
+Das Projekt stellt Software bereit, keine Verfügbarkeitszusage, Überwachung, Wartungsvereinbarung oder Wiederherstellungsleistung. Ein gesondert vereinbarter Dienst richtet sich nach seiner eigenen Vereinbarung und ergibt sich nicht aus der Nutzung von POCKET MONkEY.</value></data>
+  <data name="about.warranty" xml:space="preserve"><value>Gewährleistung und Haftung</value></data>
+  <data name="about.warrantyText" xml:space="preserve"><value>Soweit das anwendbare Recht dies zulässt, wird die Software im vorhandenen und verfügbaren Zustand ("as is" und "as available") ohne Gewährleistungen bereitgestellt, im Einklang mit der GNU Affero General Public License, Version 3, einschließlich ihrer Gewährleistungs- und Haftungsbestimmungen. Das Projekt verspricht weder unterbrechungsfreie Verfügbarkeit, Eignung für einen bestimmten Zweck, fehlerfreie Berechnungen oder Kontostände noch fortlaufende Wartung, Support oder einen Zeitplan für Sicherheitsupdates. Nutzer und Betreiber sollten Ergebnisse prüfen, bevor sie sich darauf verlassen.
+
+Diese Hinweise schließen eine Haftung nicht aus und begrenzen sie nicht, soweit ein solcher Ausschluss oder eine solche Begrenzung nach anwendbarem Recht unzulässig ist. Zwingende Rechte und anwendbare gesonderte Vereinbarungen bleiben unberührt. Die Hinweise mindern weder die technischen Qualitäts- und Prüfanforderungen des Projekts noch die gesetzlichen Pflichten des Betreibers.
+
+Die Projektsoftware steht unter der GNU Affero General Public License, Version 3; für Drittanbieterkomponenten gelten deren eigene Bedingungen. Diese Informationen ändern die Lizenzen nicht, entziehen Empfängern keine Rechte und fügen kein Verbot kommerzieller Nutzung hinzu. Der vollständige unveränderte Projektlizenztext steht im Reiter Projektlizenz; begleitende Drittanbieterdokumente stehen unter Drittanbieterhinweise. Ein Hinweisverzeichnis allein belegt weder Vollständigkeit noch die Erfüllung sämtlicher Lizenzpflichten.</value></data>
+  <data name="about.privacy" xml:space="preserve"><value>Datenschutzhinweise</value></data>
+  <data name="about.privacyText" xml:space="preserve"><value>Diese Installation verarbeitet Informationen zur Verwaltung von Zugriffen und gemeinsamen Taschengeldaufzeichnungen. Dazu gehören Nutzer- und Anzeigenamen, Authentifizierungs-, Sitzungs- und Sicherheitsdaten, Sprach- und Darstellungseinstellungen, Kontonamen und -bilder, Kontostände, Transaktionsbeträge, Zeitangaben, Kommentare und erfasste Zuordnungen zu Nutzern sowie Einstellungen und Ausführungsdaten monatlicher Taschengeldzahlungen. Tragen Sie keine unnötigen personenbezogenen oder sensiblen Informationen in Namen, Bilder oder Kommentare ein.
+
+Manager können alle Konten lesen. Mitglieder können nur aktive Konten lesen, die ihnen ein Manager zugewiesen hat. Konten bleiben gemeinsam genutzte Ressourcen der Instanz und sind keine privaten Bereiche im Eigentum einzelner Benutzer. Hostadministratoren und Personen mit Zugriff auf Speicher oder Sicherungen können außerhalb der Rollensteuerung der Anwendung Zugriff auf Daten haben.
+
+Browser-Cookies unterstützen Anmeldung, Anfragesicherheit und Sprachauswahl. Beim Verbindungsaufbau erhält außerdem der Host und gegebenenfalls dessen Reverse Proxy technische Anfrageinformationen. Anwendungs- und Hostprotokolle sowie Sicherungen können je nach Konfiguration weitere Informationen enthalten. Hostinganbieter oder andere Integrationen sind Entscheidungen des Betreibers, kein vom Projekt bereitgestellter Hostingdienst. Durch die Softwarenutzung werden Haushaltsaufzeichnungen nicht automatisch an Projektverantwortliche übermittelt. Diagnosematerial oder Fehlerberichte können jedoch Daten offenlegen; prüfen und bereinigen Sie diese vor einer Weitergabe.
+
+Der Betreiber bestimmt Zwecke, Zugriffe, Hosting und Sicherungsverfahren der Installation und muss die anwendbaren Datenschutzpflichten prüfen. Diese allgemeine Softwarebeschreibung ist keine vollständige Datenschutzerklärung für jede Installation. Erfragen Sie beim Instanzbetreiber dessen Kontaktdaten und, soweit erforderlich, Informationen zu Rechtsgrundlagen, Empfängern, Speicherorten, Übermittlungen, Aufbewahrung und Ihren Rechten. Eine bestimmte Rechtsgrundlage oder Ausnahme wird nicht vorausgesetzt.
+
+Die Aufbewahrung von Transaktionsdetails beträgt standardmäßig 6 UTC-Kalendermonate und kann vom Betreiber konfiguriert werden. Die Bereinigung entfernt dafür vorgesehene ältere Transaktionsdetails, nicht sämtliche zugehörigen Daten: Kontostände, Eröffnungsbuchungen und dauerhafte Verarbeitungskennungen bleiben erhalten. Ein minimales kontobezogenes Merkmal, ob manuelle Transaktionen stattgefunden haben, bleibt bis zur Kontolöschung gespeichert und enthält keine Transaktionsdetails. Die Deaktivierung eines Nutzers verhindert dessen Zugriff, ist aber keine Datenlöschung. Sicherungen können frühere Kopien enthalten; eine spätere Verlängerung der Aufbewahrung stellt bereits entfernte Details nicht wieder her. Diese Einstellung ist keine Zusage zur automatischen Löschung oder Anonymisierung sämtlicher personenbezogener Informationen. Anwendbare Auskunfts- oder sonstige Anfragen und Aufbewahrungspflichten muss der Betreiber für die konkrete Installation bewerten.</value></data>
+  <data name="shell.overview" xml:space="preserve"><value>Übersicht</value></data>
+  <data name="shell.administration" xml:space="preserve"><value>Verwaltung</value></data>
+  <data name="shell.profile" xml:space="preserve"><value>Profil</value></data>
+  <data name="shell.darkMode" xml:space="preserve"><value>Dunkler Modus</value></data>
+  <data name="shell.showNavigation" xml:space="preserve"><value>Navigation einblenden</value></data>
+  <data name="shell.hideNavigation" xml:space="preserve"><value>Navigation ausblenden</value></data>
+  <data name="shell.userMenu" xml:space="preserve"><value>Benutzermenü</value></data>
+  <data name="shell.navigation" xml:space="preserve"><value>Navigation</value></data>
+  <data name="shell.mainNavigation" xml:space="preserve"><value>Hauptnavigation</value></data>
+  <data name="shell.version" xml:space="preserve"><value>Version {version}</value></data>
+  <data name="overview.manage" xml:space="preserve"><value>Konten verwalten</value></data>
+  <data name="overview.createFirst" xml:space="preserve"><value>Erstes Konto anlegen</value></data>
+  <data name="overview.noAssignedAccounts" xml:space="preserve"><value>Keine Konten anzuzeigen</value></data>
+  <data name="overview.askManager" xml:space="preserve"><value>Dir sind keine aktiven Konten zugewiesen. Bitte einen Manager, wenn du Zugriff auf ein Konto brauchst.</value></data>
+  <data name="profile.languageDescription" xml:space="preserve"><value>Gilt für die gesamte Anwendung</value></data>
+  <data name="profile.appearance" xml:space="preserve"><value>Darstellung</value></data>
+  <data name="profile.appearanceDescription" xml:space="preserve"><value>Helle oder dunkle Anzeige</value></data>
+  <data name="profile.light" xml:space="preserve"><value>Hell</value></data>
+  <data name="profile.dark" xml:space="preserve"><value>Dunkel</value></data>
+  <data name="profile.password" xml:space="preserve"><value>Passwort</value></data>
+  <data name="profile.passwordDescription" xml:space="preserve"><value>Ändere dein Anmeldepasswort</value></data>
+  <data name="profile.sessionsEnd" xml:space="preserve"><value>Nach der Änderung enden alle Sitzungen; anschließend mit dem neuen Passwort erneut anmelden.</value></data>
+  <data name="users.managersOnly" xml:space="preserve"><value>Nur Manager können Benutzer verwalten.</value></data>
+  <data name="users.loading" xml:space="preserve"><value>Benutzer werden geladen…</value></data>
+  <data name="users.user" xml:space="preserve"><value>Benutzer</value></data>
+  <data name="users.actionsFor" xml:space="preserve"><value>Aktionen für {name}</value></data>
+  <data name="users.actions" xml:space="preserve"><value>Aktionen</value></data>
+  <data name="users.inactive" xml:space="preserve"><value>Inaktiv</value></data>
+  <data name="users.mustChange" xml:space="preserve"><value>Muss Passwort ändern</value></data>
+  <data name="users.saved" xml:space="preserve"><value>{name} gespeichert</value></data>
+  <data name="users.usernameHint" xml:space="preserve"><value>Wird zur Anmeldung verwendet. Kann später nicht geändert werden.</value></data>
+  <data name="users.resetNamed" xml:space="preserve"><value>Passwort für {name} zurücksetzen</value></data>
+  <data name="users.resetConfirm" xml:space="preserve"><value>Passwort für {name} zurücksetzen? Alle Sitzungen enden und bei der nächsten Anmeldung muss ein neues Passwort gewählt werden.</value></data>
+  <data name="users.lastManager" xml:space="preserve"><value>{name} ist der letzte aktive Manager und muss aktiver Manager bleiben.</value></data>
+  <data name="users.sessionsRevoked" xml:space="preserve"><value>Eine Rollenänderung oder Deaktivierung beendet alle Sitzungen dieses Benutzers.</value></data>
+  <data name="users.temporaryFor" xml:space="preserve"><value>Vorläufiges Passwort für {name}:</value></data>
+  <data name="users.temporaryOnce" xml:space="preserve"><value>Dieses Passwort wird nur einmal angezeigt. Sicher an {name} weitergeben; es muss bei der ersten Anmeldung geändert werden.</value></data>
+  <data name="users.copy" xml:space="preserve"><value>Kopieren</value></data>
+  <data name="users.copied" xml:space="preserve"><value>Kopiert</value></data>
+  <data name="users.done" xml:space="preserve"><value>Fertig</value></data>
+  <data name="assignments.title" xml:space="preserve"><value>Kontozuweisungen</value></data>
+  <data name="assignments.membersLoading" xml:space="preserve"><value>Mitglieder werden geladen…</value></data>
+  <data name="assignments.listFailed" xml:space="preserve"><value>Die Mitglieder konnten nicht geladen werden. Bitte versuche es erneut.</value></data>
+  <data name="assignments.noMembers" xml:space="preserve"><value>Noch keine Mitglieder</value></data>
+  <data name="assignments.createMember" xml:space="preserve"><value>Mitglied unter Benutzer anlegen</value></data>
+  <data name="assignments.assigned" xml:space="preserve"><value>Zugewiesene Konten</value></data>
+  <data name="assignments.noAccounts" xml:space="preserve"><value>Keine Konten</value></data>
+  <data name="assignments.named" xml:space="preserve"><value>Zugewiesene Konten für {name}</value></data>
+  <data name="assignments.loading" xml:space="preserve"><value>Zugewiesene Konten werden geladen…</value></data>
+  <data name="assignments.noActiveAccounts" xml:space="preserve"><value>Keine aktiven Konten verfügbar.</value></data>
+  <data name="assignments.reload" xml:space="preserve"><value>Neu laden</value></data>
+  <data name="assignments.loadFailed" xml:space="preserve"><value>Die zugewiesenen Konten konnten nicht geladen werden. Bitte versuche es erneut.</value></data>
+  <data name="assignments.saveUnconfirmed" xml:space="preserve"><value>Das Speichern konnte nicht bestätigt werden. Lade die aktuellen Zuweisungen neu, bevor du entscheidest, ob du erneut speicherst.</value></data>
+  <data name="assignments.unavailable" xml:space="preserve"><value>Ein Konto kann nicht mehr zugewiesen werden. Lade die Kontenliste neu und prüfe deine Auswahl.</value></data>
+  <data name="assignments.notMember" xml:space="preserve"><value>Konten können nur Mitgliedern zugewiesen werden. Lade die Benutzerliste neu.</value></data>
+  <data name="assignments.saving" xml:space="preserve"><value>Wird gespeichert…</value></data>
+  <data name="assignments.saved" xml:space="preserve"><value>Zugewiesene Konten gespeichert.</value></data>
+  <data name="accounts.title" xml:space="preserve"><value>Konten</value></data>
+  <data name="accounts.deleteAccount" xml:space="preserve"><value>Konto löschen</value></data>
+  <data name="accounts.deleteExplanation" xml:space="preserve"><value>{name} löschen? Konten ohne Einzahlungen, Abhebungen oder gutgeschriebenes Taschengeld werden sofort gelöscht. Andernfalls erfolgt die Löschung in 30 Tagen.</value></data>
+  <data name="accounts.scheduledForDeletion" xml:space="preserve"><value>Zur Löschung am {date} vorgemerkt</value></data>
+  <data name="accounts.deletionDate" xml:space="preserve"><value>Löschdatum</value></data>
+  <data name="accounts.scheduledDeletions" xml:space="preserve"><value>Zur Löschung vorgemerkt</value></data>
+  <data name="accounts.reactivate" xml:space="preserve"><value>Reaktivieren</value></data>
+  <data name="accounts.reactivateExplanation" xml:space="preserve"><value>{name} reaktivieren? Die Taschengeldeinstellungen bleiben unverändert.</value></data>
+  <data name="accounts.reactivated" xml:space="preserve"><value>Konto reaktiviert.</value></data>
+  <data name="accounts.missedAllowance" xml:space="preserve"><value>Ausstehendes Taschengeld</value></data>
+  <data name="accounts.creditMissed" xml:space="preserve"><value>Nachzahlen</value></data>
+  <data name="accounts.dropMissed" xml:space="preserve"><value>Dauerhaft verfallen lassen</value></data>
+  <data name="accounts.monthlyAllowance" xml:space="preserve"><value>Monatliches Taschengeld</value></data>
+  <data name="accounts.allowanceLoading" xml:space="preserve"><value>Taschengeld wird geladen...</value></data>
+  <data name="accounts.noAllowance" xml:space="preserve"><value>Kein monatliches Taschengeld</value></data>
+  <data name="accounts.setAllowance" xml:space="preserve"><value>Taschengeld festlegen</value></data>
+  <data name="accounts.allowanceAmount" xml:space="preserve"><value>Betrag pro Monat ({currency})</value></data>
+  <data name="accounts.allowancePerMonth" xml:space="preserve"><value>{amount} pro Monat</value></data>
+  <data name="accounts.allowanceActive" xml:space="preserve"><value>Automatisches monatliches Taschengeld aktiv</value></data>
+  <data name="accounts.allowancePaused" xml:space="preserve"><value>Automatisches monatliches Taschengeld pausiert</value></data>
+  <data name="accounts.allowancePausedReason" xml:space="preserve"><value>Solange dieses Konto zur Löschung vorgemerkt ist, erfolgen keine automatischen Taschengeldgutschriften.</value></data>
+  <data name="accounts.allowanceSavedFrom" xml:space="preserve"><value>Gespeicherte Taschengeldeinstellung ab {month}.</value></data>
+  <data name="accounts.allowanceScheduledTitle" xml:space="preserve"><value>Automatisches monatliches Taschengeld geplant</value></data>
+  <data name="accounts.allowanceScheduledMonthly" xml:space="preserve"><value>{amount} monatlich ab {month}</value></data>
+  <data name="accounts.allowanceScheduledStop" xml:space="preserve"><value>Automatisches Taschengeld deaktiviert ab {month}</value></data>
+  <data name="accounts.allowanceStarts" xml:space="preserve"><value>Die Gutschriften erfolgen automatisch ab {month}.</value></data>
+  <data name="accounts.allowanceStops" xml:space="preserve"><value>Ab {month} ist das automatische Taschengeld deaktiviert.</value></data>
+  <data name="accounts.allowanceCurrent" xml:space="preserve"><value>Für diesen Monat beträgt das Taschengeld {amount}.</value></data>
+  <data name="accounts.allowanceNoneThisMonth" xml:space="preserve"><value>Diesen Monat gibt es noch kein Taschengeld.</value></data>
+  <data name="accounts.allowanceDisabled" xml:space="preserve"><value>Automatisches Taschengeld deaktiviert.</value></data>
+  <data name="accounts.allowanceScheduled" xml:space="preserve"><value>Ab {month}: {amount} pro Monat</value></data>
+  <data name="accounts.allowanceRetained" xml:space="preserve"><value>Gespeicherter Betrag: {amount}</value></data>
+  <data name="accounts.allowanceSaved" xml:space="preserve"><value>Taschengeldkonfiguration gespeichert. Es wurde kein Geld gebucht.</value></data>
+  <data name="accounts.allowanceEffective" xml:space="preserve"><value>Änderungen gelten ab {month}. Monatliche Gutschriften sind am ersten Tag in der Geschäftszeitzone fällig. Das Speichern bucht kein Geld.</value></data>
+  <data name="accounts.allowanceNeedsOpening" xml:space="preserve"><value>Vor dem Aktivieren des Taschengelds einen Eröffnungsbetrag buchen.</value></data>
+  <data name="accounts.creditRuns" xml:space="preserve"><value>Gutschriften</value></data>
+  <data name="accounts.creditRunCredited" xml:space="preserve"><value>{amount} gutgeschrieben am {date}</value></data>
+  <data name="accounts.creditRunPending" xml:space="preserve"><value>{amount} für {month} ausstehend.</value></data>
+  <data name="accounts.creditRunFailed" xml:space="preserve"><value>{amount} für {month} fehlgeschlagen. Automatischer Wiederholungsversuch ausstehend.</value></data>
+  <data name="accounts.creditRunFailedBadge" xml:space="preserve"><value>Taschengeldgutschrift fehlgeschlagen</value></data>
+  <data name="accounts.creditRunPendingPaused" xml:space="preserve"><value>{amount} für {month} ausstehend. Automatischer Wiederholungsversuch pausiert.</value></data>
+  <data name="accounts.creditRunFailedPaused" xml:space="preserve"><value>{amount} für {month} fehlgeschlagen. Automatischer Wiederholungsversuch pausiert.</value></data>
+  <data name="accounts.lastCredit" xml:space="preserve"><value>Letzte Gutschrift: {date}</value></data>
+  <data name="accounts.nextCredit" xml:space="preserve"><value>Nächste geplante Gutschrift: {month}</value></data>
+  <data name="accounts.creditForMonth" xml:space="preserve"><value>(für {month})</value></data>
+  <data name="accounts.noCredits" xml:space="preserve"><value>Noch keine Gutschriften</value></data>
+  <data name="accounts.creditPending" xml:space="preserve"><value>Gutschrift für {month} ausstehend. Automatischer Wiederholungsversuch ausstehend.</value></data>
+  <data name="accounts.creditFailed" xml:space="preserve"><value>Gutschrift für {month} fehlgeschlagen. Automatischer Wiederholungsversuch ausstehend.</value></data>
+  <data name="accounts.creditAttempt" xml:space="preserve"><value>Letzter Versuch: {date}. Versuche: {attempts}.</value></data>
+  <data name="accounts.creditRangeFailure" xml:space="preserve"><value>Die Gutschrift konnte nicht im unterstützten Geldbereich gebucht werden. Es wurde kein Geld gebucht.</value></data>
+  <data name="accounts.creditStorageFailed" xml:space="preserve"><value>Die Gutschrift konnte nicht gespeichert werden. Automatischer Wiederholungsversuch ausstehend.</value></data>
+  <data name="accounts.creditStoragePaused" xml:space="preserve"><value>Die Gutschrift konnte nicht gespeichert werden. Automatischer Wiederholungsversuch pausiert.</value></data>
+  <data name="accounts.automatic" xml:space="preserve"><value>Automatisch</value></data>
+  <data name="accounts.allowancePeriod" xml:space="preserve"><value>Taschengeld für {month}</value></data>
+  <data name="accounts.receives" xml:space="preserve"><value>Erhält</value></data>
+  <data name="accounts.monthly" xml:space="preserve"><value>monatlich</value></data>
+  <data name="accounts.name" xml:space="preserve"><value>Kontoname</value></data>
+  <data name="accounts.nameHint" xml:space="preserve"><value>1–40 Zeichen, eindeutig</value></data>
+  <data name="accounts.create" xml:space="preserve"><value>Konto anlegen</value></data>
+  <data name="accounts.edit" xml:space="preserve"><value>Konto bearbeiten</value></data>
+  <data name="accounts.editNamed" xml:space="preserve"><value>{name} bearbeiten</value></data>
+  <data name="accounts.save" xml:space="preserve"><value>Speichern</value></data>
+  <data name="accounts.savedNamed" xml:space="preserve"><value>{name} gespeichert</value></data>
+  <data name="accounts.cancel" xml:space="preserve"><value>Abbrechen</value></data>
+  <data name="accounts.open" xml:space="preserve"><value>{name} öffnen</value></data>
+  <data name="accounts.status" xml:space="preserve"><value>Status</value></data>
+  <data name="accounts.actions" xml:space="preserve"><value>Aktionen</value></data>
+  <data name="accounts.active" xml:space="preserve"><value>Aktiv</value></data>
+  <data name="accounts.members" xml:space="preserve"><value>Mitglieder</value></data>
+  <data name="accounts.memberAssignmentInfo" xml:space="preserve"><value>Zugewiesene Mitglieder können Kontostand, Taschengeld und Buchungen dieses Kontos einsehen, solange sowohl das Konto als auch das Mitglied aktiv sind. Mitglieder können keine Änderungen vornehmen.</value></data>
+  <data name="accounts.assignMemberNamed" xml:space="preserve"><value>{name} diesem Konto zuweisen</value></data>
+  <data name="accounts.memberFilter" xml:space="preserve"><value>Nach Mitglied filtern</value></data>
+  <data name="accounts.allMembers" xml:space="preserve"><value>Alle Mitglieder</value></data>
+  <data name="accounts.membersLoading" xml:space="preserve"><value>Zugewiesene Mitglieder werden geladen…</value></data>
+  <data name="accounts.membersUnavailable" xml:space="preserve"><value>Zugewiesene Mitglieder konnten nicht geladen werden.</value></data>
+  <data name="accounts.membersLoadFailed" xml:space="preserve"><value>Die Mitglieder konnten nicht geladen werden. Bitte versuche es erneut.</value></data>
+  <data name="accounts.noAssignedMembers" xml:space="preserve"><value>Keine Mitglieder zugewiesen</value></data>
+  <data name="accounts.noMemberAccounts" xml:space="preserve"><value>Diesem Mitglied sind keine Konten zugewiesen.</value></data>
+  <data name="accounts.assignMember" xml:space="preserve"><value>Mitglied zuweisen</value></data>
+  <data name="accounts.assignMembersNamed" xml:space="preserve"><value>Mitglieder für {name} zuweisen</value></data>
+  <data name="accounts.selectMembers" xml:space="preserve"><value>Mitglieder auswählen</value></data>
+  <data name="accounts.noMembersAvailable" xml:space="preserve"><value>Keine Mitglieder verfügbar.</value></data>
+  <data name="accounts.memberInactive" xml:space="preserve"><value>Inaktiv</value></data>
+  <data name="accounts.membersSaved" xml:space="preserve"><value>Mitglieder für {name} gespeichert.</value></data>
+  <data name="accounts.memberRemoved" xml:space="preserve"><value>{name} wurde von {account} entfernt.</value></data>
+  <data name="accounts.removeMember" xml:space="preserve"><value>Entfernen</value></data>
+  <data name="accounts.removeMemberNamed" xml:space="preserve"><value>{name} von diesem Konto entfernen</value></data>
+  <data name="accounts.removeMemberConfirm" xml:space="preserve"><value>{name} von {account} entfernen? Der Zugriff wird sofort entzogen.</value></data>
+  <data name="accounts.assignmentUnavailable" xml:space="preserve"><value>Dieses Konto ist nicht mehr für Zuweisungen verfügbar. Lade den Status neu und prüfe ihn.</value></data>
+  <data name="accounts.managersOnly" xml:space="preserve"><value>Nur Manager können Konten verwalten.</value></data>
+  <data name="accounts.toOverview" xml:space="preserve"><value>Zur Übersicht</value></data>
+  <data name="accounts.refresh" xml:space="preserve"><value>Konten neu laden</value></data>
+  <data name="accounts.loading" xml:space="preserve"><value>Konten werden geladen…</value></data>
+  <data name="accounts.empty" xml:space="preserve"><value>Noch keine Konten</value></data>
+  <data name="accounts.balance" xml:space="preserve"><value>Kontostand</value></data>
+  <data name="accounts.accountDetails" xml:space="preserve"><value>Kontodetails</value></data>
+  <data name="accounts.bookings" xml:space="preserve"><value>Buchungen</value></data>
+  <data name="accounts.creditWarning" xml:space="preserve"><value>Eine Taschengeldgutschrift ist fehlgeschlagen.</value></data>
+  <data name="accounts.viewBookings" xml:space="preserve"><value>Buchungen ansehen</value></data>
+  <data name="accounts.uninitialized" xml:space="preserve"><value>Nicht initialisiert</value></data>
+  <data name="accounts.uninitializedHint" xml:space="preserve"><value>Lege zuerst den Anfangsbestand fest, um dieses Konto zu initialisieren.</value></data>
+  <data name="accounts.openingTitle" xml:space="preserve"><value>Eröffnungsbetrag</value></data>
+  <data name="accounts.openingIntro" xml:space="preserve"><value>Dieses Konto hat noch keinen Eröffnungsbetrag. Einmalig buchen, um das Konto zu starten.</value></data>
+  <data name="accounts.openingHint" xml:space="preserve"><value>Darf negativ sein. Höchstens zwei Nachkommastellen.</value></data>
+  <data name="accounts.openingAmount" xml:space="preserve"><value>Eröffnungsbetrag ({currency})</value></data>
+  <data name="accounts.postOpening" xml:space="preserve"><value>Eröffnungsbetrag buchen</value></data>
+  <data name="accounts.openingSaved" xml:space="preserve"><value>Eröffnungsbetrag gebucht</value></data>
+  <data name="accounts.confirmOpeningTitle" xml:space="preserve"><value>Eröffnungsbetrag buchen?</value></data>
+  <data name="accounts.confirmOpening" xml:space="preserve"><value>{amount} als Eröffnungsbetrag für {name} buchen? Der Betrag kann danach nicht mehr geändert werden.</value></data>
+  <data name="accounts.noOpeningMember" xml:space="preserve"><value>Dieses Konto hat noch keinen Eröffnungsbetrag. Ein Manager muss ihn zuerst buchen.</value></data>
+  <data name="accounts.recordTransaction" xml:space="preserve"><value>Buchung erfassen</value></data>
+  <data name="accounts.type" xml:space="preserve"><value>Art</value></data>
+  <data name="accounts.amount" xml:space="preserve"><value>Betrag</value></data>
+  <data name="accounts.amountHint" xml:space="preserve"><value>Positiver Betrag, höchstens zwei Nachkommastellen</value></data>
+  <data name="accounts.recordDeposit" xml:space="preserve"><value>Einzahlung buchen</value></data>
+  <data name="accounts.recordWithdrawal" xml:space="preserve"><value>Abhebung buchen</value></data>
+  <data name="accounts.depositSaved" xml:space="preserve"><value>Einzahlung gebucht</value></data>
+  <data name="accounts.withdrawalSaved" xml:space="preserve"><value>Abhebung gebucht</value></data>
+  <data name="accounts.comment" xml:space="preserve"><value>Kommentar (optional)</value></data>
+  <data name="accounts.commentHeader" xml:space="preserve"><value>Kommentar</value></data>
+  <data name="accounts.postedBy" xml:space="preserve"><value>Erfasst von</value></data>
+  <data name="accounts.changeImage" xml:space="preserve"><value>Bild von {name} ändern</value></data>
+  <data name="accounts.accountImage" xml:space="preserve"><value>Kontobild</value></data>
+  <data name="accounts.cropArea" xml:space="preserve"><value>Zuschneidebereich</value></data>
+  <data name="accounts.zoom" xml:space="preserve"><value>Zoom</value></data>
+  <data name="accounts.zoomIn" xml:space="preserve"><value>Vergrößern</value></data>
+  <data name="accounts.zoomOut" xml:space="preserve"><value>Verkleinern</value></data>
+  <data name="accounts.cropHint" xml:space="preserve"><value>Bild ziehen, um es zu positionieren, und mit dem Regler zoomen. Mit den Pfeiltasten bewegen und mit Plus oder Minus zoomen. Der Kreis zeigt den sichtbaren Bereich.</value></data>
+  <data name="accounts.applyCrop" xml:space="preserve"><value>Zuschnitt übernehmen</value></data>
+  <data name="accounts.discardCrop" xml:space="preserve"><value>Verwerfen</value></data>
+  <data name="accounts.uploadImage" xml:space="preserve"><value>Bild hochladen</value></data>
+  <data name="accounts.removeImage" xml:space="preserve"><value>Bild entfernen</value></data>
+  <data name="accounts.imageHint" xml:space="preserve"><value>PNG, JPEG oder WebP. Höchstens 20 MiB; größere Bilder werden automatisch verkleinert. Ohne Bild wird der erste Buchstabe des Namens angezeigt.</value></data>
+  <data name="accounts.imageLoading" xml:space="preserve"><value>Bild wird vorbereitet...</value></data>
+  <data name="accounts.imageSaved" xml:space="preserve"><value>Kontobild gespeichert</value></data>
+  <data name="accounts.postedAt" xml:space="preserve"><value>Datum</value></data>
+  <data name="accounts.deposit" xml:space="preserve"><value>Einzahlung</value></data>
+  <data name="accounts.withdrawal" xml:space="preserve"><value>Abhebung</value></data>
+  <data name="accounts.transactionAmount" xml:space="preserve"><value>Betrag ({currency})</value></data>
+  <data name="accounts.history" xml:space="preserve"><value>Buchungsverlauf</value></data>
+  <data name="accounts.allowanceOnly" xml:space="preserve"><value>Nur Taschengeldgutschriften</value></data>
+  <data name="accounts.noAllowanceTransactions" xml:space="preserve"><value>Keine gespeicherten Taschengeldgutschriften.</value></data>
+  <data name="accounts.historyLoading" xml:space="preserve"><value>Buchungen werden geladen...</value></data>
+  <data name="accounts.historyEmpty" xml:space="preserve"><value>Keine Buchungen</value></data>
+  <data name="accounts.loadMore" xml:space="preserve"><value>Mehr laden…</value></data>
+  <data name="accounts.historyLoaded" xml:space="preserve"><value>{count} von {total} geladen</value></data>
+  <data name="accounts.page" xml:space="preserve"><value>Seite {page}</value></data>
+  <data name="accounts.sources.opening" xml:space="preserve"><value>Eröffnung</value></data>
+  <data name="accounts.sources.deposit" xml:space="preserve"><value>Einzahlung</value></data>
+  <data name="accounts.sources.withdrawal" xml:space="preserve"><value>Abhebung</value></data>
+  <data name="accounts.sources.allowance" xml:space="preserve"><value>Taschengeld</value></data>
+  <data name="accounts.errors.invalid_allowance_amount" xml:space="preserve"><value>Einen positiven Taschengeldbetrag mit höchstens zwei Nachkommastellen im unterstützten Geldbereich eingeben.</value></data>
+  <data name="accounts.errors.allowance_conflict" xml:space="preserve"><value>Eine andere Änderung wurde gespeichert. Abbrechen, das Konto aktualisieren und vor dem Speichern das aktuelle Taschengeld prüfen.</value></data>
+  <data name="accounts.errors.invalid_image" xml:space="preserve"><value>Ein gültiges, nicht animiertes PNG-, JPEG- oder WebP-Bild auswählen.</value></data>
+  <data name="accounts.errors.image_too_large" xml:space="preserve"><value>Das Bild darf höchstens 20 MiB (20.971.520 Bytes) groß sein.</value></data>
+  <data name="accounts.errors.image_dimensions" xml:space="preserve"><value>Das Bild darf höchstens 16.384 Pixel breit oder hoch sein und höchstens 64 Megapixel haben.</value></data>
+  <data name="accounts.errors.image_processing_failed" xml:space="preserve"><value>Der Zuschnitt konnte nicht vorbereitet werden. Erneut versuchen.</value></data>
+  <data name="accounts.errors.image_unavailable" xml:space="preserve"><value>Das Bild konnte nicht gespeichert werden. Das bisherige Bild bleibt unverändert. Erneut versuchen.</value></data>
+  <data name="accounts.errors.invalid_opening_amount" xml:space="preserve"><value>Einen Betrag mit höchstens zwei Nachkommastellen im unterstützten vorzeichenbehafteten Wertebereich eingeben.</value></data>
+  <data name="accounts.errors.invalid_transaction_amount" xml:space="preserve"><value>Einen positiven Betrag mit höchstens zwei Nachkommastellen im unterstützten Wertebereich eingeben.</value></data>
+  <data name="accounts.errors.invalid_transaction_source" xml:space="preserve"><value>Einzahlung oder Abhebung auswählen.</value></data>
+  <data name="accounts.errors.not_initialized" xml:space="preserve"><value>Vor weiteren Buchungen einen Eröffnungsbetrag buchen.</value></data>
+  <data name="accounts.errors.balance_overflow" xml:space="preserve"><value>Diese Buchung würde den unterstützten Wertebereich überschreiten. Es wurde kein Geld gebucht.</value></data>
+  <data name="accounts.errors.invalid_page_size" xml:space="preserve"><value>Die angeforderte Anzahl von Buchungen ist ungültig.</value></data>
+  <data name="accounts.errors.invalid_history_source" xml:space="preserve"><value>Der angeforderte Verlaufsfilter ist ungültig.</value></data>
+  <data name="accounts.errors.invalid_history_cursor" xml:space="preserve"><value>Die Verlaufsseite ist ungültig. Das Konto neu laden.</value></data>
+  <data name="accounts.errors.invalid_comment" xml:space="preserve"><value>Der Kommentar darf höchstens 500 Zeichen enthalten.</value></data>
+  <data name="accounts.errors.invalid_idempotency_key" xml:space="preserve"><value>Das Konto neu laden und erneut versuchen.</value></data>
+  <data name="accounts.errors.already_initialized" xml:space="preserve"><value>Dieses Konto hat bereits eine Eröffnungsbuchung. Neu laden, um den Kontostand zu sehen.</value></data>
+  <data name="accounts.errors.idempotency_conflict" xml:space="preserve"><value>Diese Anfrage wurde bereits für eine andere Buchung verwendet. Das Konto vor einem erneuten Versuch neu laden.</value></data>
+  <data name="accounts.errors.invalid_account_name" xml:space="preserve"><value>Einen Kontonamen mit 1–40 Zeichen eingeben.</value></data>
+  <data name="accounts.errors.account_name_taken" xml:space="preserve"><value>Ein Konto mit diesem Namen existiert bereits.</value></data>
+  <data name="accounts.errors.account_retired" xml:space="preserve"><value>Dieses Konto ist zur Löschung vorgemerkt und kann nicht geändert werden. Aktualisiere das Konto.</value></data>
+  <data name="accounts.errors.account_deletion_expired" xml:space="preserve"><value>Der Löschzeitpunkt ist erreicht. Dieses Konto kann nicht mehr reaktiviert werden.</value></data>
+  <data name="accounts.errors.missed_allowance_policy_required" xml:space="preserve"><value>Wähle, was mit dem ausstehenden Taschengeld geschehen soll.</value></data>
+  <data name="accounts.errors.invalid_missed_allowance_policy" xml:space="preserve"><value>Wähle, ob ausstehendes Taschengeld nachgezahlt wird oder dauerhaft verfällt.</value></data>
+  <data name="accounts.errors.not_found" xml:space="preserve"><value>Dieses Konto existiert nicht.</value></data>
+  <data name="accounts.errors.csrf_invalid" xml:space="preserve"><value>Die Sitzung hat sich geändert. Neu laden und erneut versuchen.</value></data>
+  <data name="accounts.errors.unauthorized" xml:space="preserve"><value>Die Sitzung ist abgelaufen. Bitte erneut anmelden.</value></data>
+  <data name="accounts.errors.forbidden" xml:space="preserve"><value>Für diese Aktion fehlt die Berechtigung.</value></data>
+  <data name="accounts.errors.unavailable" xml:space="preserve"><value>Konten konnten nicht geladen oder gespeichert werden. Bitte erneut versuchen.</value></data>
+  <data name="auth.setup.title" xml:space="preserve"><value>Ersten Manager erstellen</value></data>
+  <data name="auth.setup.intro" xml:space="preserve"><value>Richte den ersten Manager für diese Instanz ein.</value></data>
+  <data name="auth.setup.loading" xml:space="preserve"><value>Es wird geprüft, ob die Einrichtung verfügbar ist…</value></data>
+  <data name="auth.setup.statusError" xml:space="preserve"><value>Die Verfügbarkeit der Einrichtung konnte nicht geprüft werden. Bitte versuche es erneut.</value></data>
+  <data name="auth.setup.invalidUsername" xml:space="preserve"><value>Gib einen Benutzernamen mit höchstens 100 Zeichen ein. Erlaubt sind Buchstaben, Zahlen und . _ @ + oder -.</value></data>
+  <data name="auth.setup.invalidDisplayName" xml:space="preserve"><value>Gib einen Anzeigenamen mit höchstens 100 Zeichen ein.</value></data>
+  <data name="auth.setup.invalidPassword" xml:space="preserve"><value>Verwende 12 bis 32 Zeichen mit einem Großbuchstaben, einem Kleinbuchstaben und einer Zahl.</value></data>
+  <data name="auth.setup.create" xml:space="preserve"><value>Manager erstellen</value></data>
+  <data name="auth.setup.creating" xml:space="preserve"><value>Manager wird erstellt…</value></data>
+  <data name="auth.setup.created" xml:space="preserve"><value>Manager erstellt. Bitte melde dich an.</value></data>
+  <data name="auth.setup.taken" xml:space="preserve"><value>Die Einrichtung wurde bereits abgeschlossen. Bitte melde dich an.</value></data>
+  <data name="auth.setup.saveFailed" xml:space="preserve"><value>Die Erstellung des Managers konnte nicht bestätigt werden. Bitte versuche es erneut.</value></data>
+  <data name="auth.login" xml:space="preserve"><value>Anmelden</value></data>
+  <data name="auth.logout" xml:space="preserve"><value>Abmelden</value></data>
+  <data name="auth.username" xml:space="preserve"><value>Benutzername</value></data>
+  <data name="auth.password" xml:space="preserve"><value>Passwort</value></data>
+  <data name="auth.currentPassword" xml:space="preserve"><value>Aktuelles Passwort</value></data>
+  <data name="auth.newPassword" xml:space="preserve"><value>Neues Passwort</value></data>
+  <data name="auth.confirmPassword" xml:space="preserve"><value>Neues Passwort bestätigen</value></data>
+  <data name="auth.passwordConfirmationRequired" xml:space="preserve"><value>Bitte das neue Passwort bestätigen.</value></data>
+  <data name="auth.passwordMismatch" xml:space="preserve"><value>Die Passwörter stimmen nicht überein.</value></data>
+  <data name="auth.changePassword" xml:space="preserve"><value>Passwort ändern</value></data>
+  <data name="auth.passwordChanged" xml:space="preserve"><value>Passwort geändert. Bitte erneut anmelden.</value></data>
+  <data name="auth.passwordHint" xml:space="preserve"><value>12 bis 32 Zeichen mit Groß- und Kleinbuchstaben und einer Ziffer</value></data>
+  <data name="auth.passwordTooShort" xml:space="preserve"><value>Das neue Passwort benötigt mindestens 12 Zeichen.</value></data>
+  <data name="auth.passwordTooLong" xml:space="preserve"><value>Höchstens 32 Zeichen verwenden.</value></data>
+  <data name="auth.sessionExpired" xml:space="preserve"><value>Die Sitzung ist abgelaufen. Bitte erneut anmelden.</value></data>
+  <data name="auth.changeTitle" xml:space="preserve"><value>Neues Passwort wählen</value></data>
+  <data name="auth.mustChange" xml:space="preserve"><value>Die Anmeldung erfolgte mit einem vorläufigen Passwort. Zum Fortfahren ein eigenes Passwort wählen.</value></data>
+  <data name="auth.forgot" xml:space="preserve"><value>Passwort vergessen? Ein Manager kann es zurücksetzen.</value></data>
+  <data name="auth.users" xml:space="preserve"><value>Benutzer</value></data>
+  <data name="auth.displayName" xml:space="preserve"><value>Anzeigename</value></data>
+  <data name="auth.role" xml:space="preserve"><value>Rolle</value></data>
+  <data name="auth.Manager" xml:space="preserve"><value>Manager</value></data>
+  <data name="auth.Member" xml:space="preserve"><value>Mitglied</value></data>
+  <data name="auth.active" xml:space="preserve"><value>Aktiv</value></data>
+  <data name="auth.disabled" xml:space="preserve"><value>Deaktiviert</value></data>
+  <data name="auth.createUser" xml:space="preserve"><value>Benutzer anlegen</value></data>
+  <data name="auth.editUser" xml:space="preserve"><value>{name} bearbeiten</value></data>
+  <data name="auth.temporaryPassword" xml:space="preserve"><value>Vorläufiges Passwort</value></data>
+  <data name="auth.resetPassword" xml:space="preserve"><value>Passwort zurücksetzen</value></data>
+  <data name="auth.save" xml:space="preserve"><value>Speichern</value></data>
+  <data name="auth.errors.invalid_credentials" xml:space="preserve"><value>Benutzername oder Passwort ist falsch.</value></data>
+  <data name="auth.errors.invalid_user" xml:space="preserve"><value>Benutzername und Anzeigename prüfen. Beide benötigen 1–100 Zeichen und der Benutzername darf noch nicht vergeben sein.</value></data>
+  <data name="auth.errors.invalid_theme" xml:space="preserve"><value>Eine unterstützte Darstellung auswählen.</value></data>
+  <data name="auth.errors.not_found" xml:space="preserve"><value>Dieser Benutzer existiert nicht mehr. Die Liste neu laden.</value></data>
+  <data name="auth.errors.invalid_password" xml:space="preserve"><value>Aktuelles Passwort prüfen. Das neue Passwort benötigt 12 bis 32 Zeichen, Groß- und Kleinbuchstaben und eine Ziffer.</value></data>
+  <data name="auth.errors.last_manager" xml:space="preserve"><value>Der letzte aktive Manager kann nicht deaktiviert oder zum Mitglied geändert werden.</value></data>
+  <data name="auth.errors.csrf_invalid" xml:space="preserve"><value>Die Sitzung hat sich geändert. Neu laden und erneut versuchen.</value></data>
+  <data name="auth.errors.invalid_language" xml:space="preserve"><value>Eine unterstützte Sprache auswählen.</value></data>
+  <data name="auth.errors.unauthorized" xml:space="preserve"><value>Anmeldung fehlgeschlagen oder Sitzung abgelaufen. Zugangsdaten prüfen und erneut anmelden.</value></data>
+  <data name="auth.errors.forbidden" xml:space="preserve"><value>Für diese Aktion fehlt die Berechtigung.</value></data>
+  <data name="auth.errors.throttled" xml:space="preserve"><value>Zu viele Versuche. Bitte später erneut versuchen.</value></data>
+  <data name="auth.errors.unavailable" xml:space="preserve"><value>Verbindung fehlgeschlagen. Bitte erneut versuchen.</value></data>
+</root>

@@ -1,0 +1,85 @@
+@if (State is { } state)
+{
+  @if (Detail && state.Scheduled is { Enabled: true, Amount: { } scheduledAmount } pending)
+  {
+    <span id="account-details-allowance-status">@Text.Get(Paused ? "accounts.allowancePaused" : "accounts.allowanceScheduledTitle")</span>
+    <span class="amount-positive" id="account-details-allowance-amount-display">
+      @Text.Get("accounts.allowancePerMonth", ("amount", Text.Money(scheduledAmount, state.Currency, true)))
+    </span>
+    <span id="account-details-allowance-scheduled">
+      @Text.Get(Paused ? "accounts.allowanceSavedFrom" : "accounts.allowanceStarts", ("month", Text.Month(pending.EffectiveMonth)))
+    </span>
+    <span id="account-details-allowance-current">
+      @if (state.Current is { Enabled: true, Amount: { } currentAmount })
+      {
+        @Text.Get("accounts.allowanceCurrent", ("amount", Text.Money(currentAmount, state.Currency, true)))
+      }
+      else
+      {
+        @Text.Get("accounts.allowanceNoneThisMonth")
+      }
+    </span>
+  }
+  else if (Detail && state.Scheduled?.Enabled == false && state.Current is { Enabled: true, Amount: { } previous })
+  {
+    <span id="account-details-allowance-scheduled">
+      @Text.Get("accounts.allowanceStops", ("month", Text.Month(state.Scheduled.EffectiveMonth)))
+    </span>
+    <span id="account-details-allowance-current">
+      @Text.Get("accounts.allowanceCurrent", ("amount", Text.Money(previous, state.Currency, true)))
+    </span>
+  }
+  else if (state.Current is { Enabled: true, Amount: { } amount })
+  {
+    @if (Detail)
+    {
+      <span id="account-details-allowance-status">
+        @Text.Get(Paused ? "accounts.allowancePaused" : "accounts.allowanceActive")
+      </span>
+    }
+    <span
+      class="amount-positive"
+      id="@(Detail ? "account-details-allowance-amount-display" : null)"
+    >
+      @Text.Get("accounts.allowancePerMonth", ("amount", Text.Money(amount, state.Currency, true)))
+    </span>
+    <span class="allowance-execution" data-testid="card-allowance-execution">
+
+      @if (state.OutstandingExecution is { } run)
+      {
+        @Text.Get(run.Status == "failed" ? "accounts.creditFailed" : "accounts.creditPending", ("month", run.BusinessMonth))
+      }
+      else if (state.LatestExecution?.CreditedAtUtc is { } date)
+      {
+        @Text.Get("accounts.lastCredit", ("date", Text.Date(date, state.Timezone)))
+      }
+      else
+      {
+        @Text.Get("accounts.nextCredit", ("month", state.NextEffectiveMonth))
+      }
+    </span>
+  }
+  else if (state.Scheduled?.Enabled != true)
+  {
+    <span id="@(Detail ? "account-details-allowance-disabled" : null)">@Text.Get(Detail ? "accounts.allowanceDisabled" : "accounts.noAllowance")</span>
+  }
+
+  @if (state.Scheduled is { } scheduled && !Detail && (scheduled.Enabled || state.Current?.Enabled == true))
+  {
+    <span
+      class="allowance-execution"
+      data-testid="card-allowance-scheduled"
+    >
+      @Text.Get(scheduled.Enabled
+          ? state.Current?.Enabled == true ? "accounts.allowanceScheduled" : "accounts.allowanceScheduledMonthly"
+          : "accounts.allowanceScheduledStop",
+      ("amount", Text.Money(scheduled.Amount, state.Currency, true)), ("month", Text.Month(scheduled.EffectiveMonth)))
+    </span>
+  }
+}
+
+@code {
+    [Parameter] public AllowanceResponse? State { get; set; }
+    [Parameter] public bool Paused { get; set; }
+    [Parameter] public bool Detail { get; set; }
+}

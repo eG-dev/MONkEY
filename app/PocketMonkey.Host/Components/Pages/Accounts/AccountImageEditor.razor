@@ -1,0 +1,129 @@
+<ModalDialog Id="account-details-image-dialog" Title="@Text.Get("accounts.accountImage")" Close="Close">
+  <div class="stack">
+    <ErrorMessage Message="@Status.Error" Id="account-details-image-error" />
+
+    <div hidden="@(!cropping)">
+      <canvas
+        id="account-details-crop-stage"
+        width="512"
+        height="512"
+        tabindex="0"
+        aria-label="@Text.Get("accounts.cropArea")"
+        aria-describedby="account-details-crop-hint"
+      ></canvas>
+
+      <div class="actions">
+        <button class="action secondary" id="account-details-crop-zoom-out" aria-label="@Text.Get("accounts.zoomOut")">−</button>
+        <input id="account-details-crop-zoom" type="range" min="1" max="4" step="0.01" aria-label="@Text.Get("accounts.zoom")" />
+        <button class="action secondary" id="account-details-crop-zoom-in" aria-label="@Text.Get("accounts.zoomIn")">+</button>
+      </div>
+
+      <p class="hint" id="account-details-crop-hint">@Text.Get("accounts.cropHint")</p>
+      <div class="actions">
+        <button class="action secondary" id="account-details-crop-discard" @onclick="DiscardAsync">@Text.Get("accounts.discardCrop")</button>
+        <button class="action" id="account-details-crop-apply" @onclick="ApplyAsync">@Text.Get("accounts.applyCrop")</button>
+      </div>
+    </div>
+
+    <div hidden="@cropping" class="stack">
+      <AccountAvatar Name="@Account.Name" Id="account-details-image-preview" Url="@(remove ? null : preview ?? Account.ImageUrl)" />
+      <label class="field">
+        @Text.Get("accounts.uploadImage")
+        <input id="account-details-image-upload" type="file" accept="image/png,image/jpeg,image/webp" @onchange="SelectAsync" />
+      </label>
+      <p class="hint" id="account-details-image-hint">@Text.Get("accounts.imageHint")</p>
+
+      <div class="actions">
+        @if (Account.ImageUrl != null || preview != null)
+        {
+          <button class="action secondary" id="account-details-image-remove" @onclick="() => remove = true">@Text.Get("accounts.removeImage")</button>
+        }
+        <button class="action secondary" id="account-details-image-cancel" @onclick="Close">@Text.Get("accounts.cancel")</button>
+        <button class="action" id="account-details-image-save" disabled="@(saving || (!remove && preview == null))" @onclick="SaveAsync">
+          @Text.Get("accounts.save")
+        </button>
+      </div>
+    </div>
+  </div>
+</ModalDialog>
+
+@code {
+    [Parameter, EditorRequired] public AccountResponse Account { get; set; } = default!;
+    [Parameter] public EventCallback Close { get; set; }
+    [Parameter] public EventCallback Saved { get; set; }
+
+    private bool cropping;
+    private bool remove;
+    private bool saving;
+    private string? preview;
+
+    private string? focusTarget;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (focusTarget != null)
+        {
+            var target = focusTarget;
+            focusTarget = null;
+            await Browser.InvokeAsync<object?>("focus", target);
+        }
+    }
+
+    private async Task SelectAsync()
+    {
+        Status.Clear();
+        var error = await Browser.InvokeAsync<string?>("prepareCrop");
+
+        if (!string.IsNullOrEmpty(error))
+        {
+            Status.Fail("accounts.errors." + error);
+            return;
+        }
+
+        cropping = Status.Error == null;
+        focusTarget = "account-details-crop-stage";
+    }
+
+    private async Task DiscardAsync()
+    {
+        await Browser.InvokeAsync<object?>("discardCrop");
+        cropping = false;
+        focusTarget = "account-details-image-upload";
+    }
+
+    private async Task ApplyAsync()
+    {
+        preview = await Browser.InvokeAsync<string?>("applyCrop");
+        remove = false;
+        focusTarget = "account-details-image-save";
+        cropping = false;
+    }
+
+    private async Task SaveAsync()
+    {
+        if (saving)
+        {
+            return;
+        }
+
+        saving = true;
+
+        try
+        {
+            var result = await Browser.InvokeAsync<JsonElement>("saveImage", Account.Id, remove);
+
+            if (result.ValueKind == JsonValueKind.Object && result.GetProperty("ok").GetBoolean())
+            {
+                await Saved.InvokeAsync();
+            }
+            else
+            {
+                Status.Fail("accounts.errors.image_unavailable");
+            }
+        }
+        finally
+        {
+            saving = false;
+        }
+    }
+}

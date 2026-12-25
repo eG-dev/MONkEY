@@ -77,7 +77,7 @@ hover <code style="background-color:#2C2C2C;color:#ffffff;padding:0 0.8em;border
 The Overview failed-execution row and the surface specimen use this alias.
 Successful/scheduled rows remain dimmed. Destructive-action Danger colors,
 existing status aliases and sign-based monetary colors are unchanged; this is
-not a global recoloring of validation or feedback components. Angular uses the
+not a global recoloring of validation or feedback components. Blazor uses the
 same foreground values and semantic alias.
 
 ### Usage
@@ -129,12 +129,13 @@ differences, not substitutes for control boundaries or keyboard focus.
 | Primary / secondary text on hovered card | 13.02 / 6.35:1 | 10.58 / 6.66:1 |
 | Muted text on card / hovered card | 4.70 / 4.54:1 | 5.65 / 5.15:1 |
 | Focus color on card / hovered card | 11.76 / 11.34:1 | 9.01 / 8.21:1 |
-| Secondary-button label, default / hover / active | 13.02 / 10.68 / 8.26:1 | 9.57 / 8.23 / 5.74:1 |
+| Secondary-button label and outline on panel, default / hover / active | 11.76 / 10.02 / 8.46:1 | 9.01 / 7.59 / 6.18:1 |
 
-Secondary-button fills are <code style="background-color:#EBEBEB;color:#000000;padding:0 0.8em;border:1px solid #888;border-radius:3px;white-space:nowrap">#EBEBEB</code> / <code style="background-color:#D6D6D6;color:#000000;padding:0 0.8em;border:1px solid #888;border-radius:3px;white-space:nowrap">#D6D6D6</code> / <code style="background-color:#BDBDBD;color:#000000;padding:0 0.8em;border:1px solid #888;border-radius:3px;white-space:nowrap">#BDBDBD</code> in light mode and
-<code style="background-color:#333333;color:#ffffff;padding:0 0.8em;border:1px solid #888;border-radius:3px;white-space:nowrap">#333333</code> / <code style="background-color:#3D3D3D;color:#ffffff;padding:0 0.8em;border:1px solid #888;border-radius:3px;white-space:nowrap">#3D3D3D</code> / <code style="background-color:#545454;color:#ffffff;padding:0 0.8em;border:1px solid #888;border-radius:3px;white-space:nowrap">#545454</code> in dark mode. Their labels remain primary text.
+Secondary buttons use the theme action color for both text and border on a
+transparent background. Hover and press mix 8% and 16% of that color into
+the panel surface, respectively.
 The [surface specimen](specimens/colors-surfaces.html) and shared prototypes
-demonstrate the treatment, mapped into Angular application SCSS.
+demonstrate the treatment, mapped into Blazor application CSS.
 
 ### Established Pairs
 

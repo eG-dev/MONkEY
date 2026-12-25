@@ -71,7 +71,7 @@ Build the image and run the shared [scenario loader](../../../scripts/financial-
 from the repository root:
 
 ```text
-npm --prefix app/web run build:image
+npm run build:image
 node scripts/financial-scenarios.mjs signed-balances
 ```
 

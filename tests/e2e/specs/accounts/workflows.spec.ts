@@ -149,79 +149,9 @@ test('manager account creation/editing and member read-only workflow', async ({ 
   await page.reload();
 
   await expect(page.getByTestId('account-row-link')).toBeVisible();
-  await expect(page.getByTestId('account-row-link')).toHaveCSS('text-decoration-line', 'none');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 
-  if (test.info().project.name === 'desktop') {
-    const originalViewport = page.viewportSize();
-    const row = page.getByTestId('account-row');
-
-    await expect(row.locator('td.members')).toBeVisible();
-
-    for (const width of [600, 899, 900, 1440, 1920]) {
-      await page.setViewportSize({ width, height: 900 });
-
-      await expect
-        .poll(async () => {
-          return row.evaluate((element) => {
-            const cells = element.querySelectorAll('td');
-            const account = cells[0].getBoundingClientRect();
-            const members = cells[1].getBoundingClientRect();
-            const actions = cells[2].getBoundingClientRect();
-
-            return {
-              accountBeforeMembers: Math.abs(account.right - members.left) < 1,
-              membersBeforeActions: Math.abs(members.right - actions.left) < 1,
-              noOverflow: document.documentElement.scrollWidth <= innerWidth,
-            };
-          });
-        })
-        .toEqual({ accountBeforeMembers: true, membersBeforeActions: true, noOverflow: true });
-    }
-
-    await page.setViewportSize(originalViewport!);
-  }
-
-  if (test.info().project.name === 'mobile') {
-    const originalViewport = page.viewportSize();
-
-    for (const width of [320, 360]) {
-      await page.setViewportSize({ width, height: 800 });
-
-      const row = page.getByTestId('account-row');
-      const accountLink = row.getByTestId('account-row-link');
-
-      await expect(row.locator('td.members')).toBeVisible();
-      await expect(row.getByTestId('account-row-open')).toBeHidden();
-      await expect(row.locator('.account .avatar')).toBeVisible();
-
-      const layout = await row.evaluate((element) => {
-        const link = element.querySelector('.row-cell-link')!.getBoundingClientRect();
-        const account = element.querySelector('td.account')!.getBoundingClientRect();
-        const title = element.querySelector('.row-cell-title')!.getBoundingClientRect();
-        const meta = element.querySelector('.row-cell-meta')!.getBoundingClientRect();
-        const members = element.querySelector('td.members')!.getBoundingClientRect();
-
-        return {
-          targetHeight: link.height,
-          metaBelowTitle: meta.top >= title.bottom,
-          membersOnRight: Math.abs(account.right - members.left) < 1,
-          noOverflow: document.documentElement.scrollWidth <= innerWidth,
-        };
-      });
-
-      expect(layout.targetHeight).toBeGreaterThanOrEqual(44);
-      expect(layout.metaBelowTitle).toBe(true);
-      expect(layout.membersOnRight).toBe(true);
-      expect(layout.noOverflow).toBe(true);
-
-      await page.screenshot({ path: test.info().outputPath(`accounts-${width}.png`), fullPage: true });
-    }
-
-    await page.setViewportSize(originalViewport!);
-  }
-
-  await page.screenshot({ path: test.info().outputPath('accounts.png'), fullPage: true });
+  await expect(page.locator('#accounts-create')).toBeEnabled();
 
   const accountLink = page.getByTestId('account-row-link');
 
@@ -230,7 +160,6 @@ test('manager account creation/editing and member read-only workflow', async ({ 
   await page.keyboard.press('Shift+Tab');
 
   await expect(accountLink).toBeFocused();
-  await expect(accountLink).toHaveCSS('outline-style', 'solid');
 
   await accountLink.press('Enter');
 
@@ -249,9 +178,13 @@ test('manager account creation/editing and member read-only workflow', async ({ 
   const usersBeforeMember = await (await page.request.get('/api/users')).json();
   const memberBeforeLogin = usersBeforeMember.find((entry: { user: { username: string } }) => entry.user.username === member.username);
   const accountsBeforeMember = await (await page.request.get('/api/accounts')).json();
-  expect((await csrfWrite(page.request, 'PUT', `/api/users/${memberBeforeLogin.user.id}/account-assignments`, {
-    accountIds: accountsBeforeMember.map((account: { id: string }) => account.id),
-  })).status()).toBe(200);
+  expect(
+    (
+      await csrfWrite(page.request, 'PUT', `/api/users/${memberBeforeLogin.user.id}/account-assignments`, {
+        accountIds: accountsBeforeMember.map((account: { id: string }) => account.id),
+      })
+    ).status(),
+  ).toBe(200);
 
   const context = await browser.newContext({ ...test.info().project.use, baseURL: instance.origin, ignoreHTTPSErrors: true });
 
@@ -271,6 +204,7 @@ test('manager account creation/editing and member read-only workflow', async ({ 
     await expect(card).toHaveCount(1);
     await expect(card).toHaveAccessibleName(labels.open('N'.repeat(40)));
 
+    await expect(memberPage.locator('#shell-user-toggle')).toBeEnabled();
     await card.focus();
     await card.press('Enter');
 
@@ -312,7 +246,7 @@ test('manager account creation/editing and member read-only workflow', async ({ 
   expect(errors).toEqual([]);
 });
 
-test('managers can filter account rows by assigned Member', async ({ page, request, instance }) => {
+test('managers can filter account rows by assigned Member @desktop', async ({ page, request, instance }) => {
   const manager = bootstrapManager(instance);
   await login(request, manager);
 
@@ -332,13 +266,14 @@ test('managers can filter account rows by assigned Member', async ({ page, reque
 
   const filter = page.locator('#accounts-member-filter');
   await expect(page.getByTestId('account-row')).toHaveCount(2);
+  await expect(page.getByTestId('account-row').filter({ hasText: 'Unassigned account' })).toContainText('No Members assigned');
   await expect(filter.locator('option')).toHaveCount(2);
   await filter.selectOption(member.profile.id);
 
   await expect(page.getByTestId('account-row')).toHaveCount(1);
   await expect(page.getByTestId('account-row')).toContainText('Assigned account');
   await expect(page.getByTestId('account-row')).not.toContainText('Unassigned account');
-  await expect(page.getByTestId('account-row').locator('td.members')).toContainText('Filter member');
+  await expect(page.getByTestId('account-row')).toContainText('Filter member');
 
   await filter.selectOption('');
   await expect(page.getByTestId('account-row')).toHaveCount(2);

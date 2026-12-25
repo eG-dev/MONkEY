@@ -8,7 +8,7 @@ approval does not certify outstanding accessibility or technical checks.
 
 Neutral tonal panels/cards and restrained elevation replace decorative
 outlines; functional control boundaries, selected-state indicators and focus
-rings remain. Angular maps these values into application SCSS without importing
+rings remain. Blazor maps these values into application CSS without importing
 the specimen stylesheet. Review the [surface specimen](specimens/colors-surfaces.html)
 and [overview prototype](../prototypes/accounts-overview/index.html).
 
@@ -23,7 +23,7 @@ decoration.
 - [Typography](typography.md): Roboto, font assets, and type roles.
 - [Logo](logo.md): supplied assets and usage rules.
 - [Accessibility](accessibility.md): WCAG 2.2 AA target and outstanding verification.
-- [Component design notes](components.md): product-specific patterns on top of Taiga UI.
+- [Component design notes](components.md): product-specific patterns on top of MudBlazor.
 - [Design-system specimens](specimens/index.html): browser-viewable colors, typography, spacing, and shell examples.
 - [Click prototypes](../prototypes/README.md): the application shell and every view, offline.
 - [Reference stylesheet](styles.css): imports the design tokens and base styles.
@@ -52,10 +52,10 @@ not create a requirement, permission, API, or business rule.
 | Shared fonts and images | [docs/design/assets](../assets) |
 | Shell design | [Prototype](../prototypes/application-shell/index.html) and [element-linked notes](../prototypes/application-shell/design-notes.js) |
 | Click prototypes | [prototypes](../prototypes/README.md), outside the application build |
-| Angular application | [web](../../../app/web) with Taiga UI 5 and locally bundled Lucide assets |
+| Blazor application | [host](../../../app/PocketMonkey.Host/Components/) with MudBlazor and locally bundled Lucide assets |
 
-Do not import the specimen stylesheet into Angular. When the design primitives are
-approved, map the tokens onto Taiga's CSS variables in the web application in a
+Do not import the specimen stylesheet into Blazor. When the design primitives are
+approved, map the tokens onto MudBlazor's CSS variables in the web application in a
 separate, verified change.
 
 ## Content and Behavior
@@ -124,7 +124,7 @@ Use the locally bundled Lucide assets from `lucide-static`; never load icons or
 fonts from a CDN. Typical icon sizes are 16px in tables, 18px in controls, and
 20-24px in navigation and the toolbar. No emoji as icons.
 
-Taiga owns standard controls, dialogs, notifications, and other primitives. The
+Use MudBlazor alongside accessible native controls and dialogs. The
 [component notes](components.md) only record product-specific choices.
 
 ## Tokens and Assets
@@ -133,7 +133,7 @@ The [reference styles](styles) contain the [colors](styles/colors.css),
 [typography](styles/typography.css), [spacing](styles/spacing.css),
 [font declarations](styles/fonts.css), and [base rules](styles/base.css) used by
 the specimens and the prototype. Keep token names and values synchronized when
-they are adopted in Angular.
+they are adopted in Blazor.
 
 Fonts and images live once in [docs/design/assets](../assets); do not duplicate
 them in the design system. Specimens and the prototype load all assets locally

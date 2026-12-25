@@ -1,0 +1,169 @@
+@use '../layout';
+
+.overview-view {
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: var(--space-7);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .placeholder {
+    height: 12rem;
+  }
+
+  .create-first {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--text-link);
+    font: var(--type-body-lg);
+    cursor: pointer;
+  }
+
+  .create-first:disabled {
+    cursor: default;
+  }
+
+  .card {
+    --avatar-size: 128px;
+    --avatar-center: calc(var(--avatar-size) / 2);
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    grid-template-columns: calc(var(--avatar-size) - var(--space-5)) minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr;
+    column-gap: var(--space-5);
+    row-gap: var(--space-2);
+    height: 100%;
+    padding: var(--space-5);
+    border: 0;
+    border-radius: var(--radius-md);
+    background: var(--surface-card);
+    color: var(--text-primary);
+    text-decoration: none;
+  }
+  .card:hover {
+    background: var(--surface-card-hover);
+    box-shadow: var(--shadow-1);
+    color: var(--text-primary);
+  }
+
+  @supports (mask-image: radial-gradient(circle, transparent, black)) {
+    .card,
+    .card:hover {
+      background: none;
+      box-shadow: none;
+    }
+    .card::before {
+      position: absolute;
+      z-index: -1;
+      inset: 0;
+      border-radius: inherit;
+      border-top-left-radius: var(--avatar-center);
+      background: var(--surface-card);
+      mask-image: radial-gradient(circle at var(--avatar-center) var(--avatar-center), transparent calc(var(--avatar-center) + var(--space-3) - 1px), black calc(var(--avatar-center) + var(--space-3)));
+      content: "";
+    }
+    .card:dir(rtl)::before {
+      transform: scaleX(-1);
+    }
+    .card:hover::before {
+      background: var(--surface-card-hover);
+    }
+  }
+  @supports (clip-path: shape(from 0 0, line to 100% 0, close)) and (width: calc(sqrt(pow(2px / 1px, 2)) * 1px)) {
+    .card::before {
+      --cutout-radius: calc(var(--avatar-center) + var(--space-3));
+      --corner-radius: var(--space-4);
+      --center-distance: calc(var(--cutout-radius) + var(--corner-radius));
+      --side-offset: calc(var(--avatar-center) - var(--corner-radius));
+      /* Find where the rounded join is tangent to the circular cutout. */
+      --join-offset: calc(sqrt(pow(var(--center-distance) / 1px, 2) - pow(var(--side-offset) / 1px, 2)) * 1px);
+      --cutout-end: calc(var(--avatar-center) + var(--join-offset));
+      --tangent-ratio: calc(var(--cutout-radius) / var(--center-distance));
+      --tangent-near: calc(var(--avatar-center) - var(--side-offset) * var(--tangent-ratio));
+      --tangent-far: calc(var(--avatar-center) + var(--join-offset) * var(--tangent-ratio));
+      border-top-left-radius: inherit;
+      mask-image: none;
+      clip-path: shape(from var(--cutout-end) 0, line to 100% 0, line to 100% 100%, line to 0 100%, line to 0 var(--cutout-end), arc to var(--tangent-near) var(--tangent-far) of var(--corner-radius) cw, arc to var(--tangent-far) var(--tangent-near) of var(--cutout-radius) ccw, arc to var(--cutout-end) 0 of var(--corner-radius) cw, close);
+    }
+  }
+  .card-identity {
+    display: grid;
+    grid-column: 2;
+    grid-row: 1;
+    align-self: center;
+  }
+
+  .card-name {
+    font: var(--type-h2);
+    overflow-wrap: anywhere;
+  }
+
+  .card-badges {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .card-badges .badge {
+    margin-block-start: var(--space-2);
+  }
+
+  .card > .avatar {
+    grid-column: 1;
+    grid-row: 1/3;
+    align-self: start;
+    width: var(--avatar-size);
+    height: var(--avatar-size);
+    margin-block-start: calc(-1 * var(--space-5));
+    margin-inline-start: calc(-1 * var(--space-5));
+    font: var(--type-h1);
+  }
+
+  .card-balance-group {
+    grid-column: 2;
+    grid-row: 2;
+    display: grid;
+    gap: var(--space-2);
+    text-align: end;
+  }
+
+  .card-balance {
+    font: var(--type-h1);
+    font-size: 32px;
+    font-variant-numeric: tabular-nums;
+    text-align: end;
+    overflow-wrap: anywhere;
+  }
+  .card-balance.muted {
+    font: var(--type-body-lg);
+  }
+
+  .card-allowance {
+    grid-column: 1/-1;
+    grid-row: 3;
+    align-self: end;
+    margin-block-start: var(--space-4);
+    font: var(--type-caption);
+    overflow-wrap: anywhere;
+  }
+
+  .allowance-execution {
+    display: block;
+    margin-top: var(--space-2);
+    color: var(--text-dimmed);
+  }
+
+  .allowance-execution-failed {
+    color: var(--status-error-fg);
+  }
+
+  @media (max-width: layout.$phone-max) {
+    .cards {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-4);
+    }
+  }
+}

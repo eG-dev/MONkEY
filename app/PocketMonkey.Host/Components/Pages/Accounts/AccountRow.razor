@@ -1,0 +1,91 @@
+@{
+    var retired = Account.PurgeAtUtc != null;
+    var prefix = retired ? "archived-account" : "account-row";
+    var openLabel = Text.Get("accounts.open", ("name", Account.Name));
+}
+
+<tr data-testid="@(retired ? "archived-account-row" : "account-row")">
+  <td class="account">
+    <a class="row-cell row-cell-link" data-testid="@prefix-link" aria-label="@openLabel" href="/accounts/@Account.Id">
+      <AccountAvatar Small Name="@Account.Name" Url="@Account.ImageUrl" />
+
+      <span class="row-cell-content">
+        <span class="row-cell-title">
+          <span>@Account.Name</span>
+
+          @if (!retired && Account.Balance == null)
+          {
+            <span class="badge badge-neutral">
+              <span class="icon icon-info" aria-hidden="true"></span>
+              @Text.Get("accounts.uninitialized")
+            </span>
+          }
+          else if (!retired && Allowance is { Current.Enabled: true, OutstandingExecution.Status: "failed" })
+          {
+            <span class="badge badge-danger">
+              <span class="icon icon-circle-alert" aria-hidden="true"></span>
+              @Text.Get("accounts.creditRunFailedBadge")
+            </span>
+          }
+        </span>
+
+        @if (!retired)
+        {
+          <span class="row-cell-meta">
+            @if (Account.Balance == null)
+            {
+              <span>@Text.Get("accounts.uninitializedHint")</span>
+            }
+            else
+            {
+              <AccountBalance Account="@Account" />
+
+              @if (Allowance?.Current is { Enabled: true, Amount: { } amount })
+              {
+                <span>
+                  @Text.Get("accounts.receives")
+                  <span class="amount-positive">@Text.Money(amount, Account.Currency, true)</span>
+                  @Text.Get("accounts.monthly")
+                </span>
+              }
+              else
+              {
+                <span>@Text.Get("accounts.noAllowance")</span>
+              }
+            }
+          </span>
+        }
+      </span>
+    </a>
+  </td>
+
+  @if (Account.PurgeAtUtc is { } deletionDate)
+  {
+    <td>@Text.Get("accounts.scheduledForDeletion", ("date", deletionDate.ToString("d", Text.Culture)))</td>
+  }
+  else if (MemberNames != null)
+  {
+    <td class="members">
+      @if (MemberNames.Length == 0)
+      {
+        <span class="muted">@Text.Get("accounts.noAssignedMembers")</span>
+      }
+      else
+      {
+        @MemberNames
+      }
+    </td>
+  }
+
+  <td class="row-actions actions-cell">
+    <a href="/accounts/@Account.Id" data-testid="@prefix-open" aria-label="@openLabel" title="@openLabel">
+      <span class="icon icon-chevron-right" aria-hidden="true"></span>
+    </a>
+  </td>
+</tr>
+
+@code {
+    [Parameter, EditorRequired] public AccountResponse Account { get; set; } = default!;
+    [Parameter] public AllowanceResponse? Allowance { get; set; }
+    [Parameter] public string? MemberNames { get; set; }
+}

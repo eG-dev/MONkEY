@@ -1,0 +1,291 @@
+@use '../layout';
+
+.account-details-view {
+  .back-link {
+    margin-bottom: var(--space-7);
+  }
+
+  .details-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-5);
+    margin-bottom: var(--space-7);
+  }
+  .details-head > .page-title {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .details-head > .avatar,
+  .details-head > button {
+    flex-shrink: 0;
+  }
+  .details-head > .view-actions {
+    margin-inline-start: auto;
+  }
+
+  .view-actions {
+    display: flex;
+    align-items: center;
+    justify-content: end;
+    gap: var(--space-3);
+    max-width: 100%;
+  }
+  .view-actions > button:first-child {
+    flex-shrink: 0;
+  }
+  .view-actions > button:last-child {
+    white-space: normal;
+  }
+
+  .icon-action {
+    display: inline-grid;
+    place-items: center;
+    width: var(--control-md);
+    height: var(--control-md);
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-sm);
+    color: var(--text-link);
+    background: transparent;
+  }
+  .icon-action:hover:not(:disabled),
+  .details-tabs [role=tab]:hover:not(:disabled) {
+    background: var(--surface-hover);
+  }
+
+  .view-actions .action,
+  button.allowance-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-3);
+    max-width: 100%;
+    padding: var(--space-2) var(--space-5);
+    font-weight: var(--weight-bold);
+  }
+  button.allowance-action {
+    min-height: 2rem;
+    padding-inline: var(--space-4);
+    font: var(--type-caption);
+  }
+
+  .saved {
+    margin-bottom: var(--space-5);
+  }
+
+  .delete-action {
+    color: var(--action-danger);
+  }
+
+  .delete-confirm {
+    background: var(--action-danger);
+    color: var(--action-danger-text);
+  }
+  .delete-confirm:hover:not(:disabled) {
+    background: var(--action-danger-hover);
+  }
+
+  .retired-banner {
+    margin-bottom: var(--space-7);
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .retired-banner > .message-body {
+    flex: 1 1 12rem;
+  }
+
+  .avatar-button {
+    position: relative;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    cursor: pointer;
+  }
+
+  .avatar-badge {
+    position: absolute;
+    inset-inline-end: -2px;
+    bottom: -2px;
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    background: var(--surface-panel);
+    color: var(--icon-default);
+    border: 0;
+    border-radius: 50%;
+    padding: 0;
+    font-size: 14px;
+  }
+
+  .crop {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-5);
+  }
+
+  .crop-stage {
+    position: relative;
+    width: 260px;
+    max-width: 100%;
+    aspect-ratio: 1;
+    overflow: hidden;
+    background: var(--surface-sunken);
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+  }
+  .crop-stage:active {
+    cursor: grabbing;
+  }
+  .crop-stage:focus-visible {
+    outline: 2px solid var(--indicator-selected);
+    outline-offset: 2px;
+  }
+  .crop-stage img {
+    position: absolute;
+    max-width: none;
+    pointer-events: none;
+  }
+
+  .crop-mask {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    box-shadow: 0 0 0 100vmax var(--surface-overlay);
+    outline: 2px solid var(--surface-panel);
+    outline-offset: -2px;
+    pointer-events: none;
+  }
+
+  .crop-zoom {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    width: 260px;
+    max-width: 100%;
+  }
+  .crop-zoom input {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .layout {
+    display: grid;
+    grid-template-columns: minmax(18rem, 27.5rem) minmax(0, 1fr);
+    gap: var(--space-7);
+    align-items: start;
+  }
+  .layout > * {
+    min-width: 0;
+  }
+
+  .side {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-5);
+    max-width: 47.5rem;
+  }
+  .side > .panel + .panel {
+    margin-top: 0;
+  }
+  #account-details-allowance-disabled {
+    color: var(--text-secondary);
+  }
+
+  .main:not([hidden]) {
+    display: grid;
+    gap: var(--space-5);
+    min-width: 0;
+  }
+
+  .details-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+    margin-bottom: var(--space-7);
+  }
+  .details-tabs [role=tab] {
+    min-height: var(--control-lg);
+    padding-inline: var(--space-5);
+    border: 0;
+    border-bottom: 3px solid transparent;
+    border-radius: 0;
+    background: transparent;
+    font-weight: var(--weight-medium);
+    color: var(--text-secondary);
+  }
+  .details-tabs [role=tab][aria-selected=true] {
+    border-bottom-color: var(--indicator-selected);
+    color: var(--text-selected);
+  }
+
+  .credit-warning {
+    margin-bottom: var(--space-5);
+  }
+
+  .history {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-variant-numeric: tabular-nums;
+
+    > li {
+      overflow-wrap: anywhere;
+
+      & + li {
+        margin-block-start: var(--space-5);
+        padding-block-start: var(--space-5);
+        border-block-start: 1px solid color-mix(in srgb, var(--border-default) 70%, var(--border-strong));
+      }
+    }
+  }
+
+  .history-progress {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: var(--space-4);
+    overflow-anchor: none;
+  }
+
+  .balance {
+    display: block;
+    margin-top: var(--space-3);
+    font: var(--type-display);
+    font-weight: var(--weight-medium);
+    font-variant-numeric: tabular-nums;
+    text-align: start;
+    overflow-wrap: anywhere;
+  }
+  .balance.muted {
+    font: var(--type-h2);
+  }
+
+  .transaction-form[data-mode=deposit] .segments input:checked + span {
+    background: var(--action-deposit);
+    color: var(--action-deposit-text);
+  }
+  .transaction-form[data-mode=withdrawal] .segments input:checked + span {
+    background: var(--action-withdrawal);
+    color: var(--action-withdrawal-text);
+  }
+  .transaction-form[data-mode=deposit] .input-prefix {
+    color: var(--amount-positive);
+  }
+  .transaction-form[data-mode=withdrawal] .input-prefix {
+    color: var(--amount-negative);
+  }
+  .transaction-form .icon {
+    font-size: 1rem;
+  }
+
+  @media (max-width: layout.$compact-max) {
+    .layout {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+}

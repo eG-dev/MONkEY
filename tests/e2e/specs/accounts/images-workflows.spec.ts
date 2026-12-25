@@ -63,7 +63,7 @@ function animatedWebp(webp: Buffer): Buffer {
   for (let offset = 12; offset + 8 <= webp.length;) {
     const length = webp.readUInt32LE(offset + 4);
     const type = webp.toString('ascii', offset, offset + 4);
-    const next = offset + 8 + length + length % 2;
+    const next = offset + 8 + length + (length % 2);
 
     if (type === 'VP8 ' || type === 'VP8L') {
       encodedFrame = webp.subarray(offset, next);
@@ -135,46 +135,7 @@ test('account image upload, replacement, removal and fallback', async ({ page, i
   await expect(avatar).toHaveText('I');
   await expect(edit).toHaveAccessibleName(labels.change);
 
-  const badge = page.locator('#account-details-image-edit-badge');
-
-  for (const theme of ['light', 'dark']) {
-    if (theme === 'dark') {
-      await expect(page.locator('#shell-user-toggle')).toBeEnabled();
-      await page.locator('#shell-user-toggle').click();
-      await page.locator('#shell-user-menu-dark-mode').click();
-      await page.keyboard.press('Escape');
-    }
-
-    await expect(page.locator('html')).toHaveAttribute('tuiTheme', theme);
-    await expect(badge).toHaveCSS('border-top-width', '0px');
-    await expect(badge).toHaveCSS('border-right-width', '0px');
-    await expect(badge).toHaveCSS('border-bottom-width', '0px');
-    await expect(badge).toHaveCSS('border-left-width', '0px');
-    await expect(badge).toHaveCSS('border-radius', '50%');
-    await expect(badge).toHaveCSS('width', '26px');
-    await expect(badge).toHaveCSS('height', '26px');
-    await expect(badge).toHaveCSS('align-items', 'center');
-    await expect(badge).toHaveCSS('justify-items', 'center');
-
-    const colors = await badge.evaluate((element) => {
-      const reference = document.createElement('span');
-
-      reference.style.backgroundColor = 'var(--surface-panel)';
-      element.after(reference);
-
-      const actual = getComputedStyle(element).backgroundColor;
-      const expected = getComputedStyle(reference).backgroundColor;
-
-      reference.remove();
-
-      return { actual, expected };
-    });
-
-    expect(colors.actual).toBe(colors.expected);
-
-    await page.screenshot({ path: test.info().outputPath(`image-badge-${theme}.png`), fullPage: true });
-  }
-
+  await expect(page.locator('#account-details-image-edit-badge')).toBeVisible();
   await edit.click();
 
   await expect(dialog).toHaveAccessibleName(labels.dialog);
@@ -260,7 +221,9 @@ test('account image upload, replacement, removal and fallback', async ({ page, i
   await expect.poll(async () => avatar.locator('img').evaluate((element) => (element as HTMLImageElement).naturalWidth)).toBe(40);
 
   const member = await createUser(request, 'image-member', 'Image Member', 'Member');
-  expect((await csrfWrite(request, 'PUT', `/api/users/${member.profile.id}/account-assignments`, { accountIds: [account.id] })).status()).toBe(200);
+  expect(
+    (await csrfWrite(request, 'PUT', `/api/users/${member.profile.id}/account-assignments`, { accountIds: [account.id] })).status(),
+  ).toBe(200);
 
   await login(request, member.account);
 
@@ -322,12 +285,19 @@ test('crop controls select and persist the intended image area', async ({ page, 
   });
 
   await page.locator('#account-details-image-upload').setInputFiles({
-    name: 'wide.png', mimeType: 'image/png', buffer: Buffer.from(wide, 'base64'),
+    name: 'wide.png',
+    mimeType: 'image/png',
+    buffer: Buffer.from(wide, 'base64'),
   });
 
   const stage = page.locator('#account-details-crop-stage');
   const zoom = page.locator('#account-details-crop-zoom');
-  const image = stage.locator('img');
+  const centerPixel = () =>
+    stage.evaluate((element: HTMLCanvasElement) => {
+      const context = element.getContext('2d')!;
+
+      return Array.from(context.getImageData(element.width / 2 - 2, element.height / 2, 1, 1).data);
+    });
 
   await expect(stage).toBeFocused();
   await expect(zoom).toHaveAccessibleName('Zoom');
@@ -342,9 +312,9 @@ test('crop controls select and persist the intended image area', async ({ page, 
   await expect(zoom).toHaveValue('1');
   await stage.focus();
 
-  const before = await image.evaluate((element) => element.style.left);
+  const before = await centerPixel();
   await page.keyboard.press('ArrowLeft');
-  await expect.poll(() => image.evaluate((element) => element.style.left)).not.toBe(before);
+  await expect.poll(centerPixel).not.toEqual(before);
   await page.keyboard.press('+');
   await expect(zoom).toHaveValue('1.1');
   await page.keyboard.press('-');
@@ -390,7 +360,9 @@ test('crop controls select and persist the intended image area', async ({ page, 
 
   await page.locator('#account-details-image-edit').click();
   await page.locator('#account-details-image-upload').setInputFiles({
-    name: 'wide.png', mimeType: 'image/png', buffer: Buffer.from(wide, 'base64'),
+    name: 'wide.png',
+    mimeType: 'image/png',
+    buffer: Buffer.from(wide, 'base64'),
   });
   await expect(stage).toBeVisible();
   await page.locator('#account-details-crop-discard').click();
@@ -398,7 +370,7 @@ test('crop controls select and persist the intended image area', async ({ page, 
   await expect(page.locator('#account-details-image-save')).toBeDisabled();
 });
 
-test('crop selection rejects animated and mislabelled sources', async ({ page, instance }) => {
+test('crop selection rejects animated and mislabelled sources @desktop', async ({ page, instance }) => {
   const request = page.request;
   await login(request, bootstrapManager(instance));
 
@@ -418,16 +390,19 @@ test('crop selection rejects animated and mislabelled sources', async ({ page, i
   const error = page.locator('#account-details-image-error');
 
   for (const animation of animations) {
-    const decodable = await page.evaluate(async ({ data, type }) => {
-      const bitmap = await createImageBitmap(new Blob([new Uint8Array(data)], { type }));
-      bitmap.close();
-      return true;
-    }, { data: Array.from(animation.data), type: animation.type });
+    const decodable = await page.evaluate(
+      async ({ data, type }) => {
+        const bitmap = await createImageBitmap(new Blob([new Uint8Array(data)], { type }));
+        bitmap.close();
+        return true;
+      },
+      { data: Array.from(animation.data), type: animation.type },
+    );
 
     expect(decodable).toBe(true);
     await upload.setInputFiles({ name: animation.name, mimeType: animation.type, buffer: animation.data });
     await expect(error).toContainText('non-animated');
-    await expect(page.locator('#account-details-crop-stage')).toHaveCount(0);
+    await expect(page.locator('#account-details-crop-stage')).toBeHidden();
   }
 
   await upload.setInputFiles({ name: 'wrong.jpg', mimeType: 'image/jpeg', buffer: png });

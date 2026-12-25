@@ -1,0 +1,199 @@
+<div class="login-view">
+  <div class="page">
+    <div class="languages" role="group" aria-label="@Text.Get("language")">
+
+      @foreach (var language in new[] { "de", "en" })
+      {
+        <button id="login-language-@language" lang="@language" aria-pressed="@((Text.Language == language).ToString().ToLowerInvariant())"
+          @onclick="() => Choose(language)">@(language == "de" ? "Deutsch" : "English")
+        </button>
+      }
+    </div>
+    <div class="column">
+      <main class="card">
+        <img class="card-logo" src="/images/monkey.png" alt="POCKET MONkEY" width="260" height="47" />
+
+        @if (Access.User is not null)
+        {
+          <h1 id="login-title">@Text.Get("auth.changeTitle")</h1>
+          <p id="login-must-change">@Text.Get("auth.mustChange")</p>
+          <ChangePasswordForm Language="@Text.Language" Prefix="login" />
+        }
+        else
+        {
+          <h1 id="login-title">@Text.Get(Access.Setup ? "auth.setup.title" : "auth.login")</h1>
+
+          @if (notice != null)
+          {
+            <div class="message message-info" id="login-notice" role="status">@Text.Get(notice)</div>
+          }
+          <form
+            class="form"
+            id="@FormIdPrefix-form"
+            novalidate
+            method="post"
+            @onsubmit="Submit"
+            @onsubmit:preventDefault
+          >
+
+            @if (Access.Setup)
+            {
+              <p id="setup-intro">@Text.Get("auth.setup.intro")</p>
+            }
+            <label class="field">@Text.Get("auth.username")
+              <input
+                disabled="@(!RendererInfo.IsInteractive)"
+                class="input"
+                id="@FormIdPrefix-username"
+                autocomplete="username"
+                required
+                maxlength="100"
+                @bind="username"
+              />
+            </label>
+
+            @if (Access.Setup)
+            {
+              <label class="field">@Text.Get("auth.displayName")
+                <input
+                  disabled="@(!RendererInfo.IsInteractive)"
+                  class="input"
+                  id="setup-display-name"
+                  required
+                  maxlength="100"
+                  @bind="displayName"
+                />
+              </label>
+            }
+            <label class="field">@Text.Get("auth.password")
+              <input
+                disabled="@(!RendererInfo.IsInteractive)"
+                class="input"
+                type="password"
+                id="@FormIdPrefix-password"
+                autocomplete="@(Access.Setup ? "new-password" : "current-password")"
+                required
+                @bind="password"
+              />
+            </label>
+
+            @if (Access.Setup)
+            {
+              <p class="hint" id="setup-password-hint">@Text.Get("auth.passwordHint")</p>
+              <label class="field">@Text.Get("auth.confirmPassword")
+                <input
+                  disabled="@(!RendererInfo.IsInteractive)"
+                  class="input"
+                  type="password"
+                  id="setup-confirmation"
+                  required
+                  autocomplete="new-password"
+                  @bind="confirmation"
+                />
+              </label>
+            }
+            <ErrorMessage Message="@Status.Error" Id="@(FormIdPrefix + errorSuffix)" />
+            <MudButton
+              Class="action"
+              id="@(FormIdPrefix + "-submit")"
+              ButtonType="ButtonType.Submit"
+              Disabled="@(busy || !RendererInfo.IsInteractive)"
+            >
+              @Text.Get(Access.Setup ? "auth.setup.create" : "auth.login")
+            </MudButton>
+          </form>
+
+          @if (!Access.Setup)
+          {
+            <p class="hint forgot">@Text.Get("auth.forgot")</p>
+          }
+        }
+      </main>
+    </div>
+    <footer class="login-footer">
+      <span id="login-version">@Text.Get("shell.version", ("version", Build.Version))</span> |
+      <button disabled="@(!RendererInfo.IsInteractive)" id="login-about" @onclick="OpenAbout">@Text.Get("about.title")</button>
+    </footer>
+  </div>
+</div>
+
+@code {
+    [Parameter] public EventCallback OpenAbout { get; set; }
+    private string FormIdPrefix => Access.Setup ? "setup" : "login";
+    private string errorSuffix = "-error";
+    private string username = "";
+    private string displayName = "";
+    private string password = "";
+    private string confirmation = "";
+    private string? notice;
+    private bool busy;
+
+    protected override void OnInitialized()
+    {
+        if (new Uri(Nav.Uri).Query == "?passwordChanged")
+        {
+            notice = "auth.passwordChanged";
+        }
+    }
+
+    private async Task Choose(string language)
+    {
+        Text.Language = language;
+        await Browser.InvokeAsync<object?>("language", language, false);
+    }
+
+    private async Task Submit()
+    {
+        if (busy)
+        {
+            return;
+        }
+
+        busy = true;
+        errorSuffix = "-error";
+
+        try
+        {
+            if (password.Length > 32)
+            {
+                errorSuffix = "-password-error";
+                Status.Fail("auth.passwordTooLong");
+                await Browser.InvokeAsync<object?>("focus", FormIdPrefix + "-password");
+            }
+            else if (Access.Setup)
+            {
+                if (string.IsNullOrWhiteSpace(username))
+                {
+                    errorSuffix = "-username-error";
+                    Status.Fail("auth.setup.invalidUsername");
+                    await Browser.InvokeAsync<object?>("focus", "setup-username");
+                }
+                else if (password != confirmation)
+                {
+                    errorSuffix = "-confirmation-error";
+                    Status.Fail("auth.passwordMismatch");
+                }
+                else
+                {
+                    var created = await Browser.SendAsync("/api/setup/manager", new { username, displayName, password });
+
+                    if (created != null || Status.ErrorKey == "auth.setup.taken")
+                    {
+                        Status.Clear();
+                        Access.Setup = false;
+                        password = confirmation = "";
+                        notice = created != null ? "auth.setup.created" : "auth.setup.taken";
+                    }
+                }
+            }
+            else if (await Browser.SendAsync("/api/auth/login", new { username, password }) != null)
+            {
+                Nav.Refresh(true);
+            }
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+}

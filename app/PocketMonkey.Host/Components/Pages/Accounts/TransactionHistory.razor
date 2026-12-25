@@ -1,0 +1,165 @@
+@if (Allowance?.OutstandingExecution is { } execution)
+{
+  var failed = execution.Status == "failed";
+  var message = failed ? "accounts.creditRunFailed" : "accounts.creditRunPending";
+
+  <section
+    id="account-details-credit-outstanding"
+    role="@(failed ? "alert" : "status")"
+    class="message @(failed ? "message-danger" : "message-info")"
+  >
+    <div class="message-body">
+      @Text.Get(Paused ? message + "Paused" : message,
+          ("amount", Text.Money(execution.Amount, Allowance.Currency, true)),
+          ("month", execution.BusinessMonth))
+
+      @if (Access.Manager && execution.LastAttemptAtUtc is { } attempt)
+      {
+        <p id="account-details-credit-attempt">
+          @Text.Get("accounts.creditAttempt", ("date", Text.Timestamp(attempt, Allowance.Timezone)), ("attempts", execution.Attempts))
+        </p>
+
+        @if (failed)
+        {
+          <p id="account-details-credit-failure-reason">
+            @Text.Get(execution.ErrorCode == "balance_overflow"
+                ? "accounts.creditRangeFailure"
+                : Paused ? "accounts.creditStoragePaused" : "accounts.creditStorageFailed")
+          </p>
+        }
+      }
+    </div>
+  </section>
+}
+
+<section class="panel stack" aria-labelledby="account-details-history-title">
+  <div class="panel-header">
+    <h2 class="panel-title" id="account-details-history-title">@Text.Get("accounts.history")</h2>
+
+    <SwitchField
+      Id="account-details-allowance-filter"
+      Label="@Text.Get("accounts.allowanceOnly")"
+      Disabled="@Status.Busy"
+      @bind-Value="allowanceOnly"
+      @bind-Value:after="ResetAsync"
+    />
+  </div>
+
+  @if (history != null && entries.Count > 0)
+  {
+    <ul class="history" id="account-details-history" aria-labelledby="account-details-history-title">
+      @foreach (var entry in entries)
+      {
+        <li @key="entry.Id" data-testid="ledger-entry" class="row-cell">
+          <div class="row-cell-content">
+            <div class="row-cell-title @(entry.Amount.StartsWith('-') ? "amount-negative" : "amount-positive")">
+              @Text.Money(entry.Amount, entry.Currency, true)
+            </div>
+            @if (!string.IsNullOrWhiteSpace(entry.Comment))
+            {
+              <div>@entry.Comment</div>
+            }
+
+            <div class="row-cell-meta">
+              @Text.Get("accounts.sources." + entry.Source.ToString().ToLowerInvariant()) ·
+              <time datetime="@entry.OccurredAtUtc.ToString("O")">@Text.Timestamp(entry.OccurredAtUtc, history.Timezone)</time> ·
+              @(entry.AllowanceMonth == null ? entry.ActorDisplayName : Text.Get("accounts.automatic"))
+              @if (entry.AllowanceMonth != null)
+              {
+                @Text.Get("accounts.allowancePeriod", ("month", entry.AllowanceMonth))
+              }
+            </div>
+          </div>
+        </li>
+      }
+    </ul>
+
+    @if (history.TotalCount > BatchSize)
+    {
+      <div class="history-progress">
+        <span class="muted" role="status">
+          @Text.Get("accounts.historyLoaded", ("count", entries.Count), ("total", history.TotalCount))
+        </span>
+
+        @if (history.NextCursor != null && Status.Error == null)
+        {
+          <button
+            type="button"
+            class="action secondary"
+            id="account-details-history-more"
+            aria-controls="account-details-history"
+            disabled="@Status.Busy"
+            @onclick="LoadAsync"
+          >
+            @Text.Get("accounts.loadMore")
+          </button>
+        }
+      </div>
+    }
+  }
+  else if (history != null)
+  {
+    <p id="account-details-history-empty">@Text.Get(allowanceOnly ? "accounts.noAllowanceTransactions" : "accounts.historyEmpty")</p>
+  }
+
+  @if (Status.Error != null)
+  {
+    <ErrorMessage Message="@Status.Error" Id="account-details-history-error" />
+    <button class="action" id="account-details-history-retry" disabled="@Status.Busy" @onclick="LoadAsync">@Text.Get("tryAgain")</button>
+  }
+</section>
+
+@code {
+    [Parameter] public bool Paused { get; set; }
+    [Parameter, EditorRequired] public string AccountId { get; set; } = "";
+    [Parameter] public AllowanceResponse? Allowance { get; set; }
+
+    private const int BatchSize = 10;
+    private readonly List<LedgerEntryResponse> entries = [];
+    private LedgerHistoryResponse? history;
+    private bool allowanceOnly;
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private Task ResetAsync()
+    {
+        entries.Clear();
+        history = null;
+        return LoadAsync();
+    }
+
+    private Task LoadAsync() => Access.ExecuteAsync(async (services, user) =>
+    {
+        if (history is { NextCursor: null })
+        {
+            return;
+        }
+
+        var ledger = services.GetRequiredService<LedgerAdministration>();
+        var memberId = Access.Manager ? null : user.Id;
+        var source = allowanceOnly ? "allowance" : null;
+        var result = await ledger.HistoryAsync(AccountId, BatchSize, history?.NextCursor, default, memberId, source);
+
+        if (result.Error == LedgerError.HistoryRetentionChanged)
+        {
+            entries.Clear();
+            history = null;
+            result = await ledger.HistoryAsync(AccountId, BatchSize, null, default, memberId, source);
+        }
+
+        if (result.History == null)
+        {
+            if (result.Error == LedgerError.NotFound)
+            {
+                entries.Clear();
+                history = null;
+            }
+
+            Status.Fail(result.Error == LedgerError.NotFound ? "accounts.errors.not_found" : "accounts.errors.unavailable");
+            return;
+        }
+
+        history = result.History;
+        entries.AddRange(history.Entries);
+    }, managerOnly: false);
+}

@@ -1,0 +1,118 @@
+<section role="tabpanel" id="account-details-panel-members" aria-labelledby="account-details-tab-members" class="account-members-view">
+  <p id="account-details-members-info">@Text.Get("accounts.memberAssignmentInfo")</p>
+
+  <div class="panel stack" id="account-details-members-panel">
+    <h2 class="panel-title" id="account-details-members-title">@Text.Get("accounts.members")</h2>
+
+    @foreach (var member in members)
+    {
+      <label
+        data-testid="account-detail-member"
+        data-username="@member.User.Username"
+        class="switch-row"
+      >
+        <span>
+          @member.User.DisplayName (@member.User.Username)
+          @if (!member.IsActive)
+          {
+            <span class="badge badge-muted">@Text.Get("accounts.memberInactive")</span>
+          }
+        </span>
+        <input
+          @key="(member.User.Id, Status.Error)"
+          type="checkbox"
+          role="switch"
+          data-testid="account-detail-member-switch"
+          aria-checked="@assigned.Contains(member.User.Id).ToString().ToLowerInvariant()"
+          checked="@assigned.Contains(member.User.Id)"
+          disabled="@(Status.Busy || Status.Error != null)"
+          @onchange="change => SetAssignmentAsync(member.User.Id, change.Value is true)"
+        />
+      </label>
+    }
+
+    @if (members.Count == 0)
+    {
+      <p>@Text.Get("assignments.noMembers")</p>
+      <a href="/administration/users">@Text.Get("assignments.createMember")</a>
+    }
+
+    @if (Status.Error != null)
+    {
+      <ErrorMessage Message="@Status.Error" Id="account-details-members-save-error" />
+      <button class="action" id="account-details-members-reload" @onclick="Reload">@Text.Get("assignments.reload")</button>
+    }
+  </div>
+</section>
+
+@code {
+    [Parameter, EditorRequired] public string AccountId { get; set; } = "";
+
+    [Parameter] public EventCallback Reload { get; set; }
+
+    private List<UserResponse> members = [];
+    private readonly HashSet<string> assigned = [];
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private Task LoadAsync() => Access.ExecuteAsync(async (services, _) =>
+    {
+        members = await services
+            .GetRequiredService<UserAdministration>()
+            .ListAsync(default);
+        members.RemoveAll(member => member.User.Role != UserRole.Member);
+        var assignments = services.GetRequiredService<MemberAccountAssignments>();
+        assigned.Clear();
+
+        foreach (var member in members)
+        {
+            var result = await assignments.GetAsync(member.User.Id, default);
+
+            if (result.Response?.AccountIds.Contains(AccountId) == true)
+            {
+                assigned.Add(member.User.Id);
+            }
+        }
+    });
+
+    private Task SetAssignmentAsync(string userId, bool selected) => Access.ExecuteAsync(async (services, _) =>
+    {
+        var assignments = services.GetRequiredService<MemberAccountAssignments>();
+        var current = await assignments.GetAsync(userId, default);
+
+        if (current.Response == null)
+        {
+            Status.Fail(current.Error == "assignment_target_not_member" ? "assignments.notMember" : "assignments.loadFailed");
+            return;
+        }
+
+        var ids = current.Response.AccountIds.ToHashSet();
+
+        if (selected)
+        {
+            ids.Add(AccountId);
+        }
+        else
+        {
+            ids.Remove(AccountId);
+        }
+
+        var request = new UpdateMemberAccountAssignmentsRequest { AccountIds = ids.ToArray() };
+        var result = await assignments.ReplaceAsync(userId, request, default);
+
+        if (result.Error != null)
+        {
+            Status.Fail(result.Error == "assignment_target_not_member" ? "assignments.notMember" : "assignments.saveUnconfirmed");
+            return;
+        }
+
+        if (selected)
+        {
+            assigned.Add(userId);
+        }
+        else
+        {
+            assigned.Remove(userId);
+        }
+    });
+}

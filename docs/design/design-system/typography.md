@@ -28,7 +28,7 @@ is only meant for rare technical text; amounts use Roboto's tabular figures.
 
 ## Currency Formatting
 
-The shared click prototype and Angular apply the same rule. Hide the fractional
+The shared click prototype and Blazor apply the same rule. Hide the fractional
 part only for zero
 cents; otherwise retain exactly two fractional digits. Examples below omit
 unchanged signs and currency labels for clarity.
@@ -73,13 +73,11 @@ License 1.1, as declared in the font metadata. The
 and [contributors](../assets/fonts/Roboto/CONTRIBUTORS.txt) notices are copied
 from [googlefonts/roboto-classic](https://github.com/googlefonts/roboto-classic).
 Ship `OFL.txt` with any distribution that includes the fonts, including the
-Angular application. The fonts must not be sold on their own.
+Blazor application. The fonts must not be sold on their own.
 
 ## Readability and Localization
 
-- Match these pixel-based role sizes in the Angular application. Do not convert
-  them to `rem` assuming a 16px root: Taiga uses a 14px root, which would shrink
-  body text and headings. Keep Taiga button text sizing independent of these
+- Match these pixel-based role sizes in the Blazor application. Keep MudBlazor button text sizing independent of these
   content roles; changing content typography must not resize buttons or spacing.
 - Prefer Regular for text and Medium or Bold for emphasis. Do not use Light for
   small or essential text.

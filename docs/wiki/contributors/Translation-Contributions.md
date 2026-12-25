@@ -10,15 +10,11 @@ repository root.
 
 ## Edit the Catalogs
 
-- [English catalogs](../../../app/web/public/i18n/en/shell.json) are the source
-  and missing-key fallback.
-- [German catalogs](../../../app/web/public/i18n/de/shell.json) must remain
-  complete; fallback is not a delivered translation.
-- The [language registry](../../../app/web/src/app/i18n/languages.ts) connects
-  language IDs, locales, catalogs, text direction and UI-library resources.
+- [English resources](../../../app/PocketMonkey.Host/Components/Localization/DisplayText.resx) provide the fallback.
+- [German resources](../../../app/PocketMonkey.Host/Components/Localization/DisplayText.de.resx) must cover every key.
+- [DisplayText](../../../app/PocketMonkey.Host/Components/Localization/DisplayText.cs) selects the formatting culture.
 
-Keep the same nested keys and structure in every language. Edit `shell.json`, not
-generated assets, build output or the published Wiki. Include headings, buttons,
+Edit these resources directly. Avoid editing generated assets, build output or the published Wiki. Include headings, buttons,
 validation, notifications, tooltips, accessible names, empty/error/loading states
 and authentication messages.
 
@@ -27,8 +23,7 @@ For every change:
 - use stable semantic keys, not translated sentences as identifiers;
 - add a new key to every supported language in the same pull request;
 - translate complete messages instead of concatenating fragments;
-- preserve ICU argument names, types, select keys and plural offsets;
-- keep an `other` branch and use the target language's plural rules;
+- preserve named placeholders in every translation;
 - treat catalog values as text, never executable or rendered HTML.
 
 Do not translate placeholders such as `{name}`, `{amount}` or `{month}`, or
@@ -40,12 +35,12 @@ not translation catalogs.
 ## Validate and Review
 
 ```sh
-npm --prefix app/web run check:catalogs
-npm --prefix app/web run build
+npm run check:catalogs
+dotnet build PocketMonkey.slnx
 ```
 
 The catalog checker verifies structure, key completeness, non-empty messages,
-ICU syntax and argument compatibility. It does not verify wording or layout.
+XML syntax and placeholder compatibility. It does not verify wording or layout.
 
 Run the affected workflow in German and English. Check mobile and desktop,
 light and dark themes, long names and amounts, plural forms, and
@@ -65,8 +60,7 @@ Discuss the language ID, formatting locale, translation ownership and
 verification scope before advertising support. Adding a registry entry alone is
 not complete support.
 
-Copy the complete English catalog structure, register local Angular and Taiga
-resources, and provide a native display name and text direction. Coordinate any
+Copy the complete English catalog structure, extend the culture mapping in DisplayText, and provide a native display name and text direction. Coordinate any
 required backend/configuration contract changes through the backend review
 process: saved preferences and instance defaults currently accept only `de`/`en`
 and `de-DE`/`en-US`.

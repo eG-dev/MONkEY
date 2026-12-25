@@ -1,0 +1,12 @@
+@if (Message != null)
+{
+  <div role="alert" class="message message-danger" id="@Id">
+    <span class="icon icon-circle-alert" aria-hidden="true"></span>
+    <span class="message-body">@Message</span>
+  </div>
+}
+
+@code {
+    [Parameter] public string? Message { get; set; }
+    [Parameter] public string? Id { get; set; }
+}

@@ -1,0 +1,22 @@
+{
+  "name": "pocket-monkey",
+  "version": "1.0.0",
+  "engines": {
+    "node": ">=26.0.0 <27"
+  },
+  "scripts": {
+    "prepare:about": "node scripts/prepare-about.mjs",
+    "check:about": "node scripts/check-about.mjs",
+    "check:catalogs": "node scripts/check-catalogs.mjs",
+    "build": "node scripts/prepare-about.mjs",
+    "build:debug": "node scripts/prepare-about.mjs && dotnet build app/PocketMonkey.Host/PocketMonkey.Host.csproj -c Debug -p:RestoreLockedMode=true",
+    "build:image": "node scripts/build-image.mjs",
+    "predev": "node scripts/prepare-about.mjs",
+    "dev": "node scripts/dev.mjs"
+  },
+  "private": true,
+  "packageManager": "npm@12.2.3",
+  "devDependencies": {
+    "semver": "7.8.6"
+  }
+}

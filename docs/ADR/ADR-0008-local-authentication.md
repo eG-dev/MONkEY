@@ -1,7 +1,7 @@
 # ADR-0008 Local Authentication
 
 _Creation date_: 2026-10-07
-_Updated_: 2026-12-20
+_Updated_: 2026-12-25
 
 ## Context
 
@@ -19,7 +19,7 @@ until setup is complete.
 
 - Use ASP.NET Core Identity with EF Core SQLite, immutable user IDs, unique normalized usernames that cannot be changed after creation, and Manager/Member roles. Do not expose public registration.
 - Use backend-issued HttpOnly authentication cookies, Secure in production, with SameSite=Lax and eight-hour absolute expiry. Do not use persistent remember-me sessions or browser-stored bearer tokens.
-- Forward cookies through the same-origin Web-BFF, including SSR requests and authentication responses. Keep credentials out of hydration data and private responses out of shared caches.
+- Handle cookies directly in the same-origin ASP.NET Core host. Validate the authenticated identity for each circuit operation and close expired connections. Keep credentials out of hydration data and private responses out of shared caches.
 - Validate antiforgery tokens on unsafe requests, including login and logout. SameSite alone is not CSRF protection.
 - Revalidate account status and security stamps on every authenticated request. Password resets, disablement, and role changes revoke existing sessions on the next request. Persist Data Protection keys so valid sessions survive container restart.
 - Permit first-Manager creation through the web or a host-operated command only while no users exist, with an atomic backend check and creation. Protect web setup with antiforgery validation and rate limiting. Do not seed default passwords or offer general public registration.
@@ -32,6 +32,8 @@ This specializes [shared-instance access](ADR-0003-shared-instance-access.md) an
 preserves the [application boundaries](ADR-0002-application-boundaries.md).
 
 ## Change History
+
+- 2026-12-25: Consolidate rendering and HTTP handling in the ASP.NET Core host to simplify deployment and dependency maintenance.
 
 - 2026-12-20: Clarified that usernames remain immutable, matching the existing user-management behavior.
 - 2026-12-09: Removed persisted audit-event requirements for bootstrap and recovery; operational failure logging remains and must exclude credentials and private payloads.

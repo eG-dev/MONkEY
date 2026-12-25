@@ -5,10 +5,10 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { testMigrationLayout } from '../../scripts/test-migration-layout.mjs';
 
-test('migration layout accepts valid artifacts and rejects invalid layouts', t => {
+test('migration layout accepts valid artifacts and rejects invalid layouts', (t) => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'pocket-monkey-migrations-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
-  const directory = path.join(root, 'app/backend/PocketMonkey.Storage/Migrations');
+  const directory = path.join(root, 'app/PocketMonkey.Storage/Migrations');
   fs.mkdirSync(directory, { recursive: true });
   const write = (name, source) => fs.writeFileSync(path.join(directory, name), source);
   const valid = 'namespace PocketMonkey.Storage.Migrations; class Example {}';

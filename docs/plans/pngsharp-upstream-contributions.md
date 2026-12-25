@@ -70,9 +70,9 @@ Image-upload transport work is independent.
 ### Purpose and responsibilities
 
 Implement [ADR-0014](../ADR/ADR-0014-private-account-images.md) using
-PngSharp 0.6.1 while preserving the committed Web-BFF transport limit. The
+PngSharp 0.6.1 while preserving the committed HTTP host transport limit. The
 existing `PocketMonkey.Host.Services.AccountImages` in
-[AccountImages.cs](../../app/backend/PocketMonkey.Host/Services/AccountImages.cs)
+[AccountImages.cs](../../app/PocketMonkey.Host/Services/AccountImages.cs)
 owns upload validation, normalization and image-file lifecycle. Replace its
 SkiaSharp processing with PngSharp and a narrow, bounded PNG preflight:
 inspect the signature, header dimensions and chunk boundaries before decoding,
@@ -88,7 +88,7 @@ storage failures. Keep the existing immutable-file and audit workflow.
 ### API and data
 
 - The existing `PocketMonkey.Host.Endpoints.AccountImageEndpoints` in
-  [AccountImageEndpoints.cs](../../app/backend/PocketMonkey.Host/Endpoints/AccountImageEndpoints.cs)
+  [AccountImageEndpoints.cs](../../app/PocketMonkey.Host/Endpoints/AccountImageEndpoints.cs)
   keeps the same routes, role checks and response shapes. Manager `PUT`
   accepts only `image/png`, with dimensions from 1 to 512 on each axis;
   direct JPEG, WebP and larger PNG uploads are rejected. The browser continues
@@ -96,7 +96,7 @@ storage failures. Keep the existing immutable-file and audit workflow.
 - Keep `image_too_large`/413 for the existing body limit,
   `image_dimensions`/400 for unsupported dimensions, and
   `invalid_image`/400 for malformed, animated or unsupported input.
-  Preserve the Web-BFF's earlier 413 transport rejection and existing
+  Preserve the HTTP host's earlier 413 transport rejection and existing
   authentication, antiforgery and account-access behavior.
 - No entity, database schema, migration, job, financial history or existing
   image-file format changes. Previously stored PNGs remain readable; file
@@ -106,7 +106,7 @@ storage failures. Keep the existing immutable-file and audit workflow.
 ### Dependencies and verification
 
 - Replace SkiaSharp references in
-  [PocketMonkey.Host.csproj](../../app/backend/PocketMonkey.Host/PocketMonkey.Host.csproj)
+  [PocketMonkey.Host.csproj](../../app/PocketMonkey.Host/PocketMonkey.Host.csproj)
   and update the affected lock files. Remove SkiaSharp usage from the existing
   `RuntimeChecks.Tests.ImagePersistenceCheck` in
   [ImagePersistenceCheck.cs](../../tests/integration/RuntimeChecks/Tests/ImagePersistenceCheck.cs).

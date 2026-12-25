@@ -1,0 +1,16 @@
+<div class="page-header">
+  <h1 id="administration-title" class="page-title">@Text.Get("shell.administration")</h1>
+</div>
+
+<nav class="tabs" aria-label="@Text.Get("shell.administration")">
+  <NavLink id="administration-tab-profile" href="/administration" Match="NavLinkMatch.All">
+    @Text.Get("shell.profile")
+  </NavLink>
+
+  @if (Access.Manager)
+  {
+    <NavLink id="administration-tab-users" href="/administration/users">
+      @Text.Get("auth.users")
+    </NavLink>
+  }
+</nav>

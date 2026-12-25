@@ -6,12 +6,14 @@ import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 export function testMigrationLayout(repositoryRoot = root) {
-  const directory = path.join(repositoryRoot, 'app/backend/PocketMonkey.Storage/Migrations');
+  const directory = path.join(repositoryRoot, 'app/PocketMonkey.Storage/Migrations');
   const entries = fs.readdirSync(directory, { withFileTypes: true });
-  assert(entries.every(entry => !entry.isDirectory() && !entry.isSymbolicLink()),
-    'Keep generated EF artifacts directly in Migrations');
+  assert(
+    entries.every((entry) => !entry.isDirectory() && !entry.isSymbolicLink()),
+    'Keep generated EF artifacts directly in Migrations',
+  );
 
-  const files = entries.filter(entry => entry.name.endsWith('.cs')).map(entry => entry.name);
+  const files = entries.filter((entry) => entry.name.endsWith('.cs')).map((entry) => entry.name);
   let snapshots = 0;
   for (const filename of files) {
     const source = fs.readFileSync(path.join(directory, filename), 'utf8');

@@ -1,0 +1,120 @@
+<ModalDialog Id="about-dialog" Full Title="@Text.Get("about.title")" Close="Close">
+  <div class="about-dialog-view">
+    <nav class="about-tabs" role="tablist">
+      @foreach (var tab in new[] { "overview", "license", "notices", "legal" })
+      {
+        <button
+          id="about-tab-@tab"
+          class="@(selected == tab ? "active" : "")"
+          role="tab"
+          tabindex="@(selected == tab ? 0 : -1)"
+          aria-controls="about-panel-@tab"
+          aria-selected="@((selected == tab).ToString().ToLowerInvariant())"
+          @onclick="() => selected = tab"
+        >
+          @Text.Get(tab == "license" ? "about.projectLicense" : "about." + tab)
+        </button>
+      }
+    </nav>
+
+    <div class="about-content">
+      <section class="stack" id="about-panel-@selected" role="tabpanel">
+        @switch (selected)
+        {
+          case "overview":
+            <div class="about-brand">
+              <img src="/images/monkey_face.png" width="72" alt="" />
+              <h2 id="about-product-title">POCKET MONkEY</h2>
+            </div>
+            <p id="about-version">@Text.Get("shell.version", ("version", Build.Version))</p>
+            <p id="about-revision">
+              @Text.Get(Build.Revision == null ? "about.revisionUnavailable" : Build.RevisionKey, ("revision", Build.Revision))
+            </p>
+            <a
+              id="about-github"
+              href="@Build.Repository"
+              aria-disabled="@(Build.Repository == null ? "true" : null)"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <span class="icon icon-github" aria-hidden="true"></span>
+              @Text.Get("about.repository")
+            </a>
+
+            <a
+              id="about-source"
+              href="@Build.Source"
+              aria-disabled="@(Build.Source == null ? "true" : null)"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <span class="icon icon-info" aria-hidden="true"></span>
+              @Text.Get(Build.Source == null ? "about.sourceUnmatched" : "about.source")
+            </a>
+            break;
+
+          case "license":
+            <h2 id="about-license-title">@Text.Get("about.licenseName")</h2>
+            <a id="about-license-file" href="/licenses/AGPL-3.0-only.txt" target="_blank">@Text.Get("about.openLicense")</a>
+            <pre class="legal" tabindex="0" id="about-license-text">@Build.ReadLicense()</pre>
+            break;
+
+          case "notices":
+            var entries = Build.Entries.Where(Matches).ToList();
+
+            <h2 id="about-notices-title">@Text.Get("about.notices")</h2>
+            <p id="about-snapshot-created">@Text.Get("about.snapshotCreated", ("created", Build.Created?.UtcDateTime.ToString(Text.Language == "de" ? "dd.MM.yyyy" : "MM/dd/yyyy", Text.Culture)))</p>
+            <a id="about-notices-file" href="/licenses/THIRD-PARTY-NOTICES.txt" target="_blank">@Text.Get("about.openNotices")</a>
+            <label class="field">
+              @Text.Get("about.search")
+              <input id="about-search" class="input" type="search" @bind="search" @bind:event="oninput" />
+            </label>
+            <p id="about-search-status" role="status">@Text.Get("about.count", ("count", entries.Count))</p>
+
+            @if (entries.Count == 0)
+            {
+              <p id="about-no-results">@Text.Get("about.noResults")</p>
+            }
+
+            <ul>
+              @foreach (var entry in entries)
+              {
+                <li data-testid="about-component-@entry.GetProperty("id").GetString()">
+                  @entry.GetProperty("name").GetString()
+                  @(entry.GetProperty("version").GetString() ?? Text.Get("about.versionPending")) ·
+                  @(entry.GetProperty("licenseExpression").GetString() ?? Text.Get("about.licensePending"))
+                </li>
+              }
+            </ul>
+            break;
+
+          case "legal":
+            <p id="about-legal-review">@Text.Get("about.legalContext")</p>
+
+            @foreach (var topic in new[] { "operator", "warranty", "privacy" })
+            {
+              <section id="about-@topic-section">
+                <h3 id="about-@topic-title">@Text.Get("about." + topic)</h3>
+                @foreach (var paragraph in Text.Get("about." + topic + "Text").ReplaceLineEndings("\n").Split("\n\n"))
+                  {
+                    <p>@paragraph</p>
+                  }
+              </section>
+            }
+            break;
+        }
+      </section>
+    </div>
+  </div>
+</ModalDialog>
+
+@code {
+    [Parameter] public EventCallback Close { get; set; }
+
+    private string selected = "overview";
+    private string search = "";
+
+    private bool Matches(JsonElement entry) => entry
+        .EnumerateObject()
+        .Any(property => property.Name != "id" && property.Value.ToString().Contains(search.Trim(), StringComparison.OrdinalIgnoreCase));
+}

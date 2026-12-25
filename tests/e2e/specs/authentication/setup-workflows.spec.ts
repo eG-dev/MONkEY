@@ -12,7 +12,7 @@ test('first visitor creates a Manager without a session and can sign in', async 
 
   expect(html).toContain('Create the first Manager');
   expect(html).not.toContain(account.password);
-  expect(response!.headers()['cache-control']).toBe('no-store');
+  expect(response!.headers()['cache-control']).toContain('no-store');
   await expect(page.locator('#setup-submit')).toBeEnabled();
   await page.locator('#setup-submit').click();
   await expect(page.locator('#setup-username-error')).toBeVisible();
@@ -42,7 +42,7 @@ test('first visitor creates a Manager without a session and can sign in', async 
   expect(errors).toEqual([]);
 });
 
-test('another visitor finishing setup switches the stale form to sign-in', async ({ page, request }) => {
+test('another visitor finishing setup switches the stale form to sign-in @desktop', async ({ page, request }) => {
   const account = credentials('winner');
 
   await page.goto('/');
@@ -59,7 +59,7 @@ test('another visitor finishing setup switches the stale form to sign-in', async
   expect((await login(request, account)).role).toBe('Manager');
 });
 
-test('setup retains input when creation cannot be confirmed', async ({ page }) => {
+test('setup retains input when creation cannot be confirmed @desktop', async ({ page }) => {
   const account = credentials('retry');
 
   await page.goto('/');

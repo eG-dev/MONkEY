@@ -51,8 +51,9 @@ body {
 }
 
 .button-secondary {
-  background: var(--action-secondary);
-  color: var(--text-primary);
+  background: transparent;
+  color: var(--action-secondary);
+  border: 1px solid currentColor;
 }
 
 .button-secondary:hover {

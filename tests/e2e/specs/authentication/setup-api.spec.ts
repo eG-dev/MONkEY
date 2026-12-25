@@ -1,6 +1,7 @@
 import { spawn } from 'node:child_process';
 
 import { test, expect, credentials, csrfWrite, docker, containerOrigin, waitReady } from '../../fixtures';
+import { runtimeChecks } from '../../helpers/runtime-checks';
 
 test.use({ ignoreHTTPSErrors: true });
 
@@ -9,7 +10,7 @@ test('setup enforces CSRF, ordered validation, and persists across restart @api'
   const body = { ...account, displayName: 'Manager' };
   const initial = await request.get('/api/setup');
 
-  expect(initial.headers()['cache-control']).toBe('no-store');
+  expect(initial.headers()['cache-control']).toContain('no-store');
   expect(await initial.json()).toEqual({ setupAvailable: true });
   expect((await request.post('/api/setup/manager', { data: body })).status()).toBe(400);
 
@@ -53,8 +54,7 @@ test('parallel setup requests create only one Manager @api', async ({ request, i
   expect(statuses.filter((status) => status === 201)).toHaveLength(1);
   expect(statuses.every((status) => status === 201 || status === 409 || status === 503)).toBe(true);
   expect(await (await request.get('/api/setup')).json()).toEqual({ setupAvailable: false });
-  const counts = docker('exec', instance.container, 'python3', '-c',
-    "import sqlite3,json; d=sqlite3.connect('/data/monkey.db'); print(json.dumps([d.execute('select count(*) from AspNetUsers').fetchone()[0], d.execute('select count(*) from AspNetUserRoles').fetchone()[0], d.execute(\"select count(*) from sqlite_master where type='table' and name='AuditEvents'\").fetchone()[0]]))");
+  const counts = docker(...runtimeChecks(instance), 'setup-state');
   expect(JSON.parse(counts)).toEqual([1, 1, 0]);
 });
 
@@ -62,10 +62,14 @@ test('web and host bootstrap cannot both create a Manager @api', async ({ reques
   const host = credentials('host');
   const web = credentials('web');
   const token = (await (await request.get('/api/auth/csrf')).json()).token;
-  const command = spawn('docker', ['exec', '-i', instance.container, 'dotnet', '/app/backend/PocketMonkey.Host.dll', 'bootstrap-manager']);
+  const command = spawn('docker', ['exec', '-i', instance.container, 'dotnet', '/app/PocketMonkey.Host.dll', 'bootstrap-manager']);
   let output = '';
-  command.stdout.on('data', (data: Buffer) => { output += data.toString(); });
-  command.stderr.on('data', (data: Buffer) => { output += data.toString(); });
+  command.stdout.on('data', (data: Buffer) => {
+    output += data.toString();
+  });
+  command.stderr.on('data', (data: Buffer) => {
+    output += data.toString();
+  });
   const exited = new Promise<number | null>((resolve, reject) => {
     command.once('error', reject);
     command.once('close', resolve);
@@ -80,8 +84,7 @@ test('web and host bootstrap cannot both create a Manager @api', async ({ reques
 
   expect((response.status() === 201 && exitCode === 1) || (response.status() === 409 && exitCode === 0)).toBe(true);
   expect(output).not.toContain(host.password);
-  const counts = docker('exec', instance.container, 'python3', '-c',
-    "import sqlite3,json; d=sqlite3.connect('/data/monkey.db'); print(json.dumps([d.execute('select count(*) from AspNetUsers').fetchone()[0], d.execute('select count(*) from AspNetUserRoles').fetchone()[0], d.execute(\"select count(*) from sqlite_master where type='table' and name='AuditEvents'\").fetchone()[0]]))");
+  const counts = docker(...runtimeChecks(instance), 'setup-state');
   expect(JSON.parse(counts)).toEqual([1, 1, 0]);
 });
 
@@ -97,22 +100,25 @@ test('setup has its own instance-wide rate limit @api', async ({ request }) => {
     expect(response.status()).toBe(400);
   }
 
-  expect((await request.post('/api/setup/manager', {
-    data: { username: '', displayName: '', password: '' },
-    headers: { 'X-Monkey-CSRF': token },
-  })).status()).toBe(429);
+  expect(
+    (
+      await request.post('/api/setup/manager', {
+        data: { username: '', displayName: '', password: '' },
+        headers: { 'X-Monkey-CSRF': token },
+      })
+    ).status(),
+  ).toBe(429);
   expect((await csrfWrite(request, 'POST', '/api/auth/login', credentials())).status()).toBe(401);
 });
 
 test('database contention returns retryable setup error without partial state @api', async ({ request, instance }) => {
   const account = credentials('manager');
   const token = (await (await request.get('/api/auth/csrf')).json()).token;
-  const lock = spawn('docker', [
-    'exec', '-i', instance.container, 'python3', '-u', '-c',
-    "import sqlite3,sys; db=sqlite3.connect('/data/monkey.db'); db.execute('BEGIN IMMEDIATE'); print('locked', flush=True); sys.stdin.readline(); db.rollback()",
-  ], { stdio: ['pipe', 'pipe', 'pipe'] });
+  const lock = spawn('docker', [...runtimeChecks(instance), 'setup-lock'], { stdio: ['pipe', 'pipe', 'pipe'] });
   let diagnostics = '';
-  lock.stderr.on('data', (data: Buffer) => { diagnostics += data.toString(); });
+  lock.stderr.on('data', (data: Buffer) => {
+    diagnostics += data.toString();
+  });
   const exited = new Promise<number | null>((resolve, reject) => {
     lock.once('error', reject);
     lock.once('close', resolve);

@@ -94,7 +94,7 @@ for (const role of ['Manager', 'Member'] as const) {
     await page.getByRole('radio', { name: 'Dark' }).check({ force: true });
 
     expect((await themeSaved).status()).toBe(204);
-    await expect(page.locator('html')).toHaveAttribute('tuiTheme', 'dark');
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
     await trigger.click();
 
     await expect(current).toHaveValue('');

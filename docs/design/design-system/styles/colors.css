@@ -93,9 +93,9 @@
   --action-primary-hover: var(--primary-hover);
   --action-primary-active: var(--primary-active);
   --action-primary-text: var(--grey-0);
-  --action-secondary: var(--grey-100);
-  --action-secondary-hover: var(--grey-200);
-  --action-secondary-active: var(--grey-300);
+  --action-secondary: var(--action-primary);
+  --action-secondary-hover: color-mix(in srgb, var(--action-secondary) 8%, var(--surface-panel));
+  --action-secondary-active: color-mix(in srgb, var(--action-secondary) 16%, var(--surface-panel));
   --action-danger: var(--pm-color-danger);
   --action-danger-hover: var(--danger-hover);
   --action-danger-text: var(--pm-white);
@@ -172,9 +172,9 @@
   --action-primary-hover: var(--secondary-hover);
   --action-primary-active: var(--secondary-active);
   --action-primary-text: var(--pm-color-text);
-  --action-secondary: #333333;
-  --action-secondary-hover: var(--grey-700);
-  --action-secondary-active: var(--grey-600);
+  --action-secondary: var(--action-primary);
+  --action-secondary-hover: color-mix(in srgb, var(--action-secondary) 8%, var(--surface-panel));
+  --action-secondary-active: color-mix(in srgb, var(--action-secondary) 16%, var(--surface-panel));
   --focus-ring: 0 0 0 2px var(--surface-app), 0 0 0 4px var(--border-focus);
   --success-fg: #5fd38d;
   --success-bg: #0f2e1c;

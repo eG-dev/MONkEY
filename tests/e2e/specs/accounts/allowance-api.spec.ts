@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
-import { resolve } from 'node:path';
 
-import { test, expect, bootstrapManager, csrfWrite, login, docker, image, containerOrigin, waitReady } from '../../fixtures';
+import { test, expect, bootstrapManager, csrfWrite, login, docker, containerOrigin, waitReady } from '../../fixtures';
+import { runtimeChecks } from '../../helpers/runtime-checks';
 import { createAccount, createReader } from '../../helpers/ledger';
 
 test.use({ ignoreHTTPSErrors: true });
@@ -99,21 +99,7 @@ test('allowance concurrent edits conflict and retries retain one scheduled confi
 });
 
 test('allowance revision boundaries, constraints and persistence rollback hold in real SQLite @api', async () => {
-  const result = docker(
-    'run',
-    '--rm',
-    '--network',
-    'none',
-    '--user',
-    '10001:10001',
-    '--entrypoint',
-    'dotnet',
-    '--mount',
-    `type=bind,source=${resolve(__dirname, '../../../integration/RuntimeChecks/bin/Release/net11.0')},target=/checks,readonly`,
-    image,
-    '/checks/RuntimeChecks.dll',
-    'allowance-persistence',
-  );
+  const result = docker(...runtimeChecks(), 'allowance-persistence');
 
   expect(result).toBe('allowance_persistence_passed');
 });

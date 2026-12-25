@@ -58,8 +58,8 @@ h1, h2, h3, p { margin: 0; }
 .button-primary { background: var(--action-primary); color: var(--action-primary-text); }
 .button-primary:hover:not(:disabled) { background: var(--action-primary-hover); color: var(--action-primary-text); }
 .button-primary:active:not(:disabled) { background: var(--action-primary-active); }
-.button-secondary { background: var(--action-secondary); color: var(--text-primary); }
-.button-secondary:hover:not(:disabled) { background: var(--action-secondary-hover); color: var(--text-primary); }
+.button-secondary { background: transparent; color: var(--action-secondary); border-color: currentColor; }
+.button-secondary:hover:not(:disabled) { background: var(--action-secondary-hover); color: var(--action-secondary); }
 .button-secondary:active:not(:disabled) { background: var(--action-secondary-active); }
 .button-danger { background: var(--action-danger); color: var(--action-danger-text); }
 .button-danger:hover:not(:disabled) { background: var(--action-danger-hover); }

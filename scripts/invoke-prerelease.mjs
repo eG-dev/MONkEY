@@ -15,39 +15,59 @@ function gitCommand(repositoryRoot, args) {
 function assertVersion(version) {
   const match = /^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(?:-([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?$/.exec(version);
   assert(match, 'Use a strict version such as 1.0.0 or 0.3.0-beta.1, without a v prefix.');
-  assert(!match[4]?.split('.').some(identifier => /^0[0-9]+$/.test(identifier)), 'Numeric prerelease identifiers must not have leading zeroes.');
+  assert(
+    !match[4]?.split('.').some((identifier) => /^0[0-9]+$/.test(identifier)),
+    'Numeric prerelease identifiers must not have leading zeroes.',
+  );
 }
 
-export async function invokePrerelease({ action, version, repositoryRoot = root, git = gitCommand,
-  request = fetch, prompt, output = console.log }) {
+export async function invokePrerelease({
+  action,
+  version,
+  repositoryRoot = root,
+  git = gitCommand,
+  request = fetch,
+  prompt,
+  output = console.log,
+}) {
   assert(action === 'Prepare' || action === 'Tag', 'Choose Prepare or Tag.');
   const runGit = (...args) => git(repositoryRoot, args);
   function cleanMain() {
     assert(!runGit('status', '--porcelain', '--untracked-files=normal'), 'The worktree must be clean.');
     assert.equal(runGit('branch', '--show-current'), 'main', 'Switch to main first.');
     const remote = runGit('remote', 'get-url', 'origin');
-    assert(/^(https:\/\/github\.com\/|git@github\.com:|ssh:\/\/git@github\.com\/)eG-dev\/MONkEY(?:\.git)?\/?$/i.test(remote),
-      'origin must point to the eG-dev/MONkEY GitHub repository.');
+    assert(
+      /^(https:\/\/github\.com\/|git@github\.com:|ssh:\/\/git@github\.com\/)eG-dev\/MONkEY(?:\.git)?\/?$/i.test(remote),
+      'origin must point to the eG-dev/MONkEY GitHub repository.',
+    );
     const revision = runGit('rev-parse', 'HEAD');
     const remoteMain = runGit('ls-remote', '--heads', 'origin', 'refs/heads/main').split('\n').filter(Boolean);
-    assert(remoteMain.length === 1 && remoteMain[0].split('\t')[0] === revision,
-      'Local main must exactly match origin/main. Fetch and update it first.');
+    assert(
+      remoteMain.length === 1 && remoteMain[0].split('\t')[0] === revision,
+      'Local main must exactly match origin/main. Fetch and update it first.',
+    );
     return revision;
   }
   function tagAvailable(tag) {
-    assert(!runGit('tag', '--list', tag) && !runGit('ls-remote', '--tags', 'origin', `refs/tags/${tag}`),
-      `Tag ${tag} already exists locally or on origin; this helper does not move or reuse tags.`);
+    assert(
+      !runGit('tag', '--list', tag) && !runGit('ls-remote', '--tags', 'origin', `refs/tags/${tag}`),
+      `Tag ${tag} already exists locally or on origin; this helper does not move or reuse tags.`,
+    );
   }
   function branchAvailable(branch) {
-    assert(!runGit('branch', '--list', branch) && !runGit('ls-remote', '--heads', 'origin', `refs/heads/${branch}`),
-      `Branch ${branch} already exists locally or on origin.`);
+    assert(
+      !runGit('branch', '--list', branch) && !runGit('ls-remote', '--heads', 'origin', `refs/heads/${branch}`),
+      `Branch ${branch} already exists locally or on origin.`,
+    );
   }
 
   const revision = cleanMain();
-  const manifest = JSON.parse(fs.readFileSync(path.join(repositoryRoot, 'app/web/package.json'), 'utf8'));
-  const lock = JSON.parse(fs.readFileSync(path.join(repositoryRoot, 'app/web/package-lock.json'), 'utf8'));
-  assert(lock.version === manifest.version && lock.packages?.['']?.version === manifest.version,
-    'Manifest and lockfile versions disagree.');
+  const manifest = JSON.parse(fs.readFileSync(path.join(repositoryRoot, 'package.json'), 'utf8'));
+  const lock = JSON.parse(fs.readFileSync(path.join(repositoryRoot, 'package-lock.json'), 'utf8'));
+  assert(
+    lock.version === manifest.version && lock.packages?.['']?.version === manifest.version,
+    'Manifest and lockfile versions disagree.',
+  );
 
   if (action === 'Prepare') {
     assert(version, 'Prepare requires --version.');
@@ -61,13 +81,16 @@ export async function invokePrerelease({ action, version, repositoryRoot = root,
     tagAvailable(`v${version}`);
     branchAvailable(branch);
     runGit('switch', '-c', branch);
-    const npmArgs = ['--prefix', 'app/web', 'version', version, '--no-git-tag-version', '--ignore-scripts'];
-    const npm = process.platform === 'win32'
-      ? spawnSync(process.env.ComSpec || 'cmd.exe', ['/d', '/s', '/c', `npm ${npmArgs.join(' ')}`],
-        { cwd: repositoryRoot, stdio: 'inherit' })
-      : spawnSync('npm', npmArgs, { cwd: repositoryRoot, stdio: 'inherit' });
+    const npmArgs = ['version', version, '--no-git-tag-version', '--ignore-scripts'];
+    const npm =
+      process.platform === 'win32'
+        ? spawnSync(process.env.ComSpec || 'cmd.exe', ['/d', '/s', '/c', `npm ${npmArgs.join(' ')}`], {
+            cwd: repositoryRoot,
+            stdio: 'inherit',
+          })
+        : spawnSync('npm', npmArgs, { cwd: repositoryRoot, stdio: 'inherit' });
     assert.equal(npm.status, 0, `npm version failed; inspect the branch before retrying. ${npm.error?.message ?? ''}`);
-    runGit('add', '--', 'app/web/package.json', 'app/web/package-lock.json');
+    runGit('add', '--', 'package.json', 'package-lock.json');
     runGit('commit', '-m', `Prepare ${version} version`);
     runGit('push', '--set-upstream', 'origin', branch);
     output(`Open and merge a PR for ${branch}. Tag the reviewed main commit afterwards.`);
@@ -78,20 +101,25 @@ export async function invokePrerelease({ action, version, repositoryRoot = root,
     const tag = `v${version}`;
     tagAvailable(tag);
     const uri = `https://api.github.com/repos/eG-dev/MONkEY/actions/workflows/ci.yml/runs?branch=main&event=push&head_sha=${revision}&per_page=10`;
-    const response = await request(uri, { headers: { 'User-Agent': 'POCKET-MONkEY-release-helper', Accept: 'application/vnd.github+json' } });
+    const response = await request(uri, {
+      headers: { 'User-Agent': 'POCKET-MONkEY-release-helper', Accept: 'application/vnd.github+json' },
+    });
     assert(response.ok, `GitHub CI query failed with HTTP ${response.status}.`);
     const runs = await response.json();
-    const run = runs.workflow_runs.filter(item => item.head_sha === revision && item.head_branch === 'main' && item.event === 'push')
+    const run = runs.workflow_runs
+      .filter((item) => item.head_sha === revision && item.head_branch === 'main' && item.event === 'push')
       .sort((left, right) => right.run_number - left.run_number)[0];
     assert(run && run.status === 'completed' && run.conclusion === 'success', `No successful latest main CI run found for ${revision}.`);
     output(`Verified main CI: ${run.html_url}`);
 
-    const { dependencyOverview } = await import(pathToFileURL(path.join(repositoryRoot, 'app/web/scripts/dependency-overview.mjs')).href);
+    const { dependencyOverview } = await import(pathToFileURL(path.join(repositoryRoot, 'scripts/dependency-overview.mjs')).href);
     try {
       dependencyOverview(repositoryRoot);
       assert(fs.readFileSync(path.join(repositoryRoot, 'THIRD-PARTY-NOTICES.txt')).length > 0, 'Third-party notices are empty.');
     } catch (error) {
-      throw new Error(`Release notice validation failed; review and resolve the reported inputs before tagging: ${error.message}`, { cause: error });
+      throw new Error(`Release notice validation failed; review and resolve the reported inputs before tagging: ${error.message}`, {
+        cause: error,
+      });
     }
     output(`Tag and push ${tag} at ${revision}. Pushing starts the release workflow.`);
     output('Confirm that rights, source delivery, security, tag protection and remaining release gates have been reviewed.');
@@ -108,7 +136,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const input = createInterface({ input: process.stdin, output: process.stdout });
   try {
     const { values } = parseArgs({ options: { action: { type: 'string' }, version: { type: 'string' } } });
-    await invokePrerelease({ action: values.action, version: values.version, prompt: message => input.question(message) });
+    await invokePrerelease({ action: values.action, version: values.version, prompt: (message) => input.question(message) });
   } catch (error) {
     console.error(error.message);
     process.exitCode = 1;

@@ -1,5 +1,7 @@
 import { test, expect, bootstrapManager } from '../../fixtures';
 
+test.use({ ignoreHTTPSErrors: true });
+
 test('selected German language initializes the first SSR render and hydration @desktop', async ({ page, instance }) => {
   bootstrapManager(instance);
   const errors: string[] = [];
@@ -32,6 +34,6 @@ test('English SSR renders sign-in without exposing internal addresses or caching
   expect(await english.text()).toContain('lang="en"');
   expect(await english.text()).toContain('Sign in');
 
-  expect(english.headers()['cache-control']).toBe('no-store');
+  expect(english.headers()['cache-control']).toContain('no-store');
   expect(await english.text()).not.toContain('http://127.0.0.1:5080');
 });

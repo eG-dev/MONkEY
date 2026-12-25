@@ -135,7 +135,7 @@ From the recovery deployment's configured release directory, replace the absolut
 host directory and snapshot filename in this command:
 
 ```sh
-docker compose -f compose.yaml run --rm --no-deps --user 10001:10001 --entrypoint dotnet --volume /absolute/private/snapshots:/recovery:ro app /app/backend/PocketMonkey.Host.dll import-financial /recovery/snapshot.json
+docker compose -f compose.yaml run --rm --no-deps --user 10001:10001 --entrypoint dotnet --volume /absolute/private/snapshots:/recovery:ro app /app/PocketMonkey.Host.dll import-financial /recovery/snapshot.json
 ```
 
 If `USERMAP_UID` or `USERMAP_GID` is customized, use that configured pair after
@@ -220,7 +220,7 @@ For an existing Manager who cannot sign in, run the interactive operator command
 against the running intended instance:
 
 ```sh
-docker compose -f compose.yaml exec --user 10001:10001 app dotnet /app/backend/PocketMonkey.Host.dll recover-manager
+docker compose -f compose.yaml exec --user 10001:10001 app dotnet /app/PocketMonkey.Host.dll recover-manager
 ```
 
 If `USERMAP_UID` or `USERMAP_GID` is customized, use that configured pair after

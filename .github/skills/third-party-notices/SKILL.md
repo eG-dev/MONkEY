@@ -20,7 +20,7 @@ third-party notice material. Review-only requests do not change files.
    matching upstream version as evidence and preserve applicable license,
    copyright and NOTICE texts. Record missing or conflicting information for
    human review; do not infer rights or completeness from SBOM identifiers.
-4. Run `npm --prefix app/web run check:about` and review the diff. The About
+4. Run `npm run check:about` and review the diff. The About
    build generates its local overview from the committed snapshot. Report
    unresolved findings; leave commits, pushes and release actions to the user
    unless explicitly requested.

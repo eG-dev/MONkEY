@@ -1,0 +1,328 @@
+@page "/accounts"
+
+@if (Overview)
+{
+  <section class="overview-view">
+    <div class="page-header">
+      <h1 class="page-title" id="overview-title">@Text.Get("shell.overview")</h1>
+
+      @if (Access.Manager)
+      {
+        <a
+          id="overview-manage-accounts"
+          href="/accounts"
+        >
+          @Text.Get("overview.manage") <span class="icon icon-arrow-right"></span>
+        </a>
+      }
+    </div>
+
+    @if (accounts.Count > 0)
+    {
+      <ul class="cards" id="overview-accounts">
+
+        @foreach (var account in accounts)
+        {
+          <li>
+            <a
+              class="card"
+              data-testid="account-card"
+              href="/accounts/@account.Id"
+              aria-label="@Text.Get("accounts.open", ("name", account.Name))"
+            >
+              <AccountAvatar Name="@account.Name" Url="@account.ImageUrl" />
+              <span class="card-identity">
+                <span class="card-name">@account.Name</span>
+
+                @if (account.Balance == null)
+                {
+                  <span
+                    class="badge badge-neutral"
+                    data-testid="account-card-status"
+                  >
+                    @Text.Get("accounts.uninitialized")
+                  </span>
+                }
+                else if (allowances.GetValueOrDefault(account.Id) is { Current.Enabled: true, OutstandingExecution.Status: "failed" })
+                {
+                  <span class="badge badge-danger" data-testid="account-card-status">
+                    @Text.Get("accounts.creditRunFailedBadge")
+                  </span>
+                }
+              </span>
+
+              @if (account.Balance != null)
+              {
+                <span class="card-balance-group">
+                  <span
+                    class="label"
+                    data-testid="card-balance-label"
+                  >
+                    @Text.Get("accounts.balance")
+                  </span>
+                  <AccountBalance Account="@account" Class="card-balance" TestId="card-balance" />
+                </span>
+                <span class="card-allowance" data-testid="card-allowance">
+                  <AllowanceSummary State="allowances.GetValueOrDefault(account.Id)" />
+                </span>
+              }
+              else
+              {
+                <span
+                  class="card-allowance muted"
+                  data-testid="card-uninitialized-hint"
+                >
+                  @Text.Get("accounts.uninitializedHint")
+                </span>
+              }
+            </a>
+          </li>
+        }
+      </ul>
+    }
+    else
+    {
+      <div class="empty" id="overview-empty">
+        <strong>@Text.Get(Access.Manager ? "accounts.empty" : "overview.noAssignedAccounts")</strong>
+
+        @if (Access.Manager)
+        {
+          <button
+            class="create-first"
+            id="overview-create-first"
+            disabled="@(!RendererInfo.IsInteractive)"
+            @onclick="Open"
+          >
+            @Text.Get("overview.createFirst")
+          </button>
+        }
+        else
+        {
+          <span>@Text.Get("overview.askManager")</span>
+        }
+      </div>
+    }
+  </section>
+}
+else if (!Access.Manager)
+{
+  <p id="accounts-managers-only">@Text.Get("accounts.managersOnly") <a href="/">@Text.Get("accounts.toOverview")</a>
+  </p>
+}
+else
+{
+  <section class="accounts-view">
+    <div class="page-header">
+      <h1 class="page-title" id="accounts-title">@Text.Get("accounts.title")</h1>
+      <div class="page-actions">
+
+        @if (members.Count > 0)
+        {
+          <select
+            class="input member-filter"
+            id="accounts-member-filter"
+            disabled="@(!RendererInfo.IsInteractive)"
+            aria-label="@Text.Get("accounts.memberFilter")"
+            @bind="filter"
+          >
+            <option value="">@Text.Get("accounts.allMembers")</option>
+
+            @foreach (var member in members)
+            {
+              <option value="@member.Id">@member.DisplayName</option>
+            }
+          </select>
+        }
+
+        <button class="action" id="accounts-create" disabled="@(!RendererInfo.IsInteractive)" @onclick="Open">
+          <span class="icon icon-plus" aria-hidden="true"></span>
+          @Text.Get("accounts.create")
+        </button>
+      </div>
+    </div>
+
+    @foreach (var retired in new[] { false, true })
+    {
+      var list = retired ? archived : accounts.Where(x => filter == "" || assigned[filter].Contains(x.Id)).ToList();
+      var showMembers = !retired && members.Count > 0;
+
+      @if (retired && list.Count > 0)
+      {
+        <h2 class="archived-accounts" id="accounts-archived-title">@Text.Get("accounts.scheduledDeletions")</h2>
+      }
+
+      @if (list.Count > 0)
+      {
+        <div class="table-wrap">
+          <table
+            class="table stack-table"
+            id="@(retired ? "accounts-archived-table" : "accounts-table")"
+          >
+            <colgroup>
+              <col class="account-column" />
+
+              @if (retired || showMembers)
+              {
+                <col class="member-column" />
+              }
+
+              <col class="actions-column" />
+            </colgroup>
+            <thead class="visually-hidden">
+              <tr>
+                <th scope="col">@Text.Get("accounts.name")</th>
+
+                @if (retired || showMembers)
+                {
+                  <th scope="col">@Text.Get(retired ? "accounts.deletionDate" : "accounts.members")</th>
+                }
+
+                <th scope="col">@Text.Get("accounts.actions")</th>
+              </tr>
+            </thead>
+            <tbody>
+              @foreach (var account in list)
+              {
+                var memberNames = showMembers
+                    ? string.Join(", ", members.Where(member => assigned[member.Id].Contains(account.Id)).Select(member => member.DisplayName))
+                    : null;
+
+                <AccountRow
+                  @key="account.Id"
+                  Account="@account"
+                  Allowance="@allowances.GetValueOrDefault(account.Id)"
+                  MemberNames="@memberNames"
+                />
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+      else if (!retired)
+      {
+        <p
+          class="empty"
+          id="@(filter == "" ? "accounts-empty" : "accounts-filter-empty")"
+        >
+          @Text.Get(filter == "" ? "accounts.empty" : "accounts.noMemberAccounts")
+        </p>
+      }
+    }
+  </section>
+}
+
+@if (creating)
+{
+  <ModalDialog Id="@(FormIdPrefix + "-dialog")" Title="@Text.Get("accounts.create")" Close="Close">
+    <form id="@FormIdPrefix-form" @onsubmit="Create" @onsubmit:preventDefault>
+      <label class="field">@Text.Get("accounts.name")
+        <input class="input" id="@FormIdPrefix-name" required autofocus maxlength="40" @bind="name" />
+      </label>
+      <span class="hint" id="@FormIdPrefix-name-hint">@Text.Get("accounts.nameHint")</span>
+      <ErrorMessage Message="@Status.Error" Id="@(FormIdPrefix + "-error")" />
+      <div class="actions">
+        <button
+          class="action secondary"
+          type="button"
+          id="@FormIdPrefix-cancel"
+          @onclick="Close"
+        >
+          @Text.Get("accounts.cancel")
+        </button>
+        <button
+          class="action"
+          id="@FormIdPrefix-submit"
+          disabled="@Status.Busy"
+        >
+          @Text.Get("accounts.create")
+        </button>
+      </div>
+    </form>
+  </ModalDialog>
+}
+else
+{
+  <ErrorMessage Message="@Status.Error" Id="@(Overview ? "overview-error" : "accounts-error")" />
+}
+
+@code {
+    [Parameter] public bool Overview { get; set; }
+
+    private List<AccountResponse> accounts = [];
+    private List<AccountResponse> archived = [];
+    private List<SessionResponse> members = [];
+    private Dictionary<string, IReadOnlyList<string>> assigned = [];
+    private Dictionary<string, AllowanceResponse?> allowances = [];
+    private string filter = "";
+    private string name = "";
+    private bool creating;
+    private string FormIdPrefix => Overview ? "overview-create" : "accounts-create";
+
+    protected override Task OnParametersSetAsync() => Access.ExecuteAsync(async (services, user) =>
+    {
+        members.Clear();
+        assigned.Clear();
+        allowances.Clear();
+        filter = "";
+        creating = false;
+
+        var admin = services.GetRequiredService<AccountAdministration>();
+        var memberId = Access.Manager ? null : user.Id;
+        accounts = await admin.ListAsync(default, memberId);
+
+        if (Overview || Access.Manager)
+        {
+            var allowance = services.GetRequiredService<AllowanceAdministration>();
+
+            foreach (var account in accounts)
+            {
+                allowances[account.Id] = await allowance.FindAsync(account.Id, default, Access.Manager, memberId);
+            }
+        }
+
+        if (!Overview && Access.Manager)
+        {
+            archived = await admin.ListRetiredAsync(default);
+            var directory = await services
+                .GetRequiredService<UserAdministration>()
+                .ListAsync(default);
+            var assignments = services.GetRequiredService<MemberAccountAssignments>();
+
+            foreach (var member in directory.Where(row => row.User.Role == UserRole.Member).OrderBy(row => row.User.DisplayName))
+            {
+                var result = await assignments.GetAsync(member.User.Id, default);
+                members.Add(member.User);
+                assigned[member.User.Id] = result.Response?.AccountIds ?? [];
+            }
+        }
+    }, false);
+
+    private void Open()
+    {
+        name = "";
+        creating = true;
+        Status.Clear();
+    }
+
+    private void Close()
+    {
+        creating = false;
+        Status.Clear();
+    }
+
+    private Task Create() => Access.ExecuteAsync(async (services, _) =>
+    {
+        var result = await services
+            .GetRequiredService<AccountAdministration>()
+            .CreateAsync(new CreateAccountRequest { Name = name }, default);
+
+        if (result.Account != null)
+        {
+            Nav.NavigateTo("/accounts/" + result.Account.Id, true);
+        }
+        else
+        {
+            Status.Fail(result.Error == AccountError.DuplicateName ? "accounts.errors.account_name_taken" : "accounts.errors.invalid_account_name");
+        }
+    });
+}

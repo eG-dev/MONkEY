@@ -1,0 +1,49 @@
+@font-face { font-family: lucide; src: url('/assets/lucide/lucide.woff2') format('woff2'); }
+.icon::before { font-family: lucide; font-style: normal; }
+
+$icons: (
+  "github": "\e0e6",
+  "info": "\e0f9",
+  "calendar": "\e063",
+  "circle-alert": "\e077",
+  "arrow-left": "\e048",
+  "pencil": "\e1f9",
+  "trash-2": "\e18e",
+  "refresh-cw": "\e145",
+  "plus": "\e13d",
+  "triangle-alert": "\e193",
+  "minus": "\e11c",
+  "circle-check": "\e226",
+  "chevron-left": "\e06e",
+  "chevron-right": "\e06f",
+  "x": "\e1b2",
+  "arrow-right": "\e049",
+  "menu": "\e115",
+  "circle-user": "\e461",
+  "user": "\e19f",
+  "moon": "\e11e",
+  "log-out": "\e10e",
+  "layout-dashboard": "\e1c1",
+  "wallet": "\e204",
+  "wrench": "\e1b1",
+  "ban": "\e051",
+  "ellipsis": "\e0b6",
+  "key-round": "\e4a3",
+  "copy": "\e09e",
+);
+
+@each $name, $glyph in $icons {
+  .icon-#{$name}::before {
+    content: $glyph;
+  }
+}
+
+@each $weight, $variant in (300: Light, 400: Regular, 500: Medium, 700: Bold) {
+  @font-face {
+    font-family: "Roboto";
+    font-style: normal;
+    font-weight: $weight;
+    font-display: swap;
+    src: url("/fonts/roboto/Roboto-#{$variant}.woff2") format("woff2");
+  }
+}

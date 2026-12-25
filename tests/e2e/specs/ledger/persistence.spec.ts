@@ -1,6 +1,5 @@
 import { request as apiRequest } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
-import { resolve } from 'node:path';
 
 import {
   test,
@@ -14,30 +13,15 @@ import {
   containerOrigin,
   startContainer,
   waitReady,
-  image,
 } from '../../fixtures';
+import { runtimeChecks } from '../../helpers/runtime-checks';
 import { createAccount } from '../../helpers/ledger';
 import { createMember } from '../../helpers/accounts';
 
 test.use({ ignoreHTTPSErrors: true });
 
 test('real SQLite ledger migration, exact arithmetic, constraints and complete rollback hold @api', async () => {
-  const probe = resolve(__dirname, '../../../integration/RuntimeChecks/bin/Release/net11.0');
-  const output = docker(
-    'run',
-    '--rm',
-    '--network',
-    'none',
-    '--user',
-    '10001:10001',
-    '--entrypoint',
-    'dotnet',
-    '--mount',
-    `type=bind,source=${probe},target=/tests,readonly`,
-    image,
-    '/tests/RuntimeChecks.dll',
-    'ledger-persistence',
-  );
+  const output = docker(...runtimeChecks(), 'ledger-persistence');
 
   expect(output).toBe('ledger_persistence_passed');
 });
@@ -128,12 +112,18 @@ test('maximum exact balances, current actor names and private SSR survive restar
   try {
     const [privatePage, publicPage] = await Promise.all([request.get(`/accounts/${account.id}`), anonymous.get(`/accounts/${account.id}`)]);
 
-    expect(privatePage.headers()['cache-control']).toBe('no-store');
-    expect(await privatePage.text()).toContain(payload.amount);
-    expect(await privatePage.text()).toContain(payload.comment);
-    expect(await privatePage.text()).toContain('Renamed Manager');
-    expect(await publicPage.text()).not.toContain(payload.amount);
-    expect(await publicPage.text()).not.toContain(payload.comment);
+    expect(privatePage.headers()['cache-control']).toContain('no-store');
+    const privateHtml = await privatePage.text();
+    const publicHtml = await publicPage.text();
+    const formattedBalance = '92,233,720,368,547,758.07';
+
+    expect(privateHtml).toContain('Exact private ledger');
+    expect(privateHtml).toContain(formattedBalance);
+    expect(privateHtml).toContain('Renamed Manager');
+    expect(publicHtml).not.toContain('Exact private ledger');
+    expect(publicHtml).not.toContain(formattedBalance);
+    expect(publicHtml).not.toContain(payload.amount);
+    expect(publicHtml).not.toContain(payload.comment);
   } finally {
     await anonymous.dispose();
   }

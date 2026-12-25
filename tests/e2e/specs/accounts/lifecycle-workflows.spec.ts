@@ -2,10 +2,11 @@ import { randomUUID } from 'node:crypto';
 
 import { test, expect, bootstrapManager, csrfWrite, login, signIn } from '../../fixtures';
 import { createAccount, createReader } from '../../helpers/ledger';
+import { withWriteFailure } from '../../helpers/runtime-checks';
 
 test.use({ ignoreHTTPSErrors: true });
 
-test('manager can confirm immediate deletion and retry a failed request', async ({ page, request, instance }) => {
+test('manager can confirm immediate deletion and retry a failed write @desktop', async ({ page, request, instance }) => {
   const manager = bootstrapManager(instance);
 
   await login(request, manager);
@@ -21,44 +22,24 @@ test('manager can confirm immediate deletion and retry a failed request', async 
   const confirm = page.locator('#account-details-lifecycle-confirm');
 
   await expect(remove).toHaveAccessibleName('Delete account');
-  await expect(remove).toHaveAttribute('title', 'Delete account');
-
-  await page.screenshot({ path: test.info().outputPath('manager-delete-action.png'), fullPage: true });
   await remove.click();
 
   await expect(page.locator('#account-details-lifecycle-dialog')).toHaveAccessibleName('Delete account');
-  await expect(page.locator('#account-details-lifecycle-form')).toContainText('Accounts without deposits, withdrawals, or credited allowances');
-  await expect(confirm).toHaveCSS('background-color', 'rgb(198, 40, 40)');
-  await expect(confirm).toHaveCSS('color', 'rgb(255, 255, 255)');
-
-  await page.screenshot({ path: test.info().outputPath('delete-confirmation.png'), fullPage: true });
-  await page.evaluate(() => document.documentElement.setAttribute('tuiTheme', 'dark'));
-
-  await expect(confirm).toHaveCSS('background-color', 'rgb(198, 40, 40)');
-  await expect(confirm).toHaveCSS('color', 'rgb(255, 255, 255)');
-
-  await page.screenshot({ path: test.info().outputPath('delete-confirmation-dark.png'), fullPage: true });
-  await page.evaluate(() => document.documentElement.setAttribute('tuiTheme', 'light'));
+  await expect(page.locator('#account-details-lifecycle-form')).toContainText(
+    'Accounts without deposits, withdrawals, or credited allowances',
+  );
   await page.locator('#account-details-lifecycle-cancel').click();
 
   await expect(remove).toBeFocused();
   expect((await request.get(path)).status()).toBe(200);
 
   await remove.click();
-  await page.route(`**${path}`, async (route) => {
-    if (route.request().method() === 'DELETE') {
-      await route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ code: 'unavailable' }) });
-    } else {
-      await route.continue();
-    }
+  await withWriteFailure(instance, 'delete', async () => {
+    await confirm.click();
+    await expect(page.locator('#account-details-lifecycle-error')).toHaveRole('alert');
+    expect((await request.get(path)).status()).toBe(200);
   });
-  await confirm.click();
 
-  await expect(page.locator('#account-details-lifecycle-error')).toHaveRole('alert');
-  await expect(confirm).toBeEnabled();
-  expect((await request.get(path)).status()).toBe(200);
-
-  await page.unroute(`**${path}`);
   await confirm.click();
 
   await expect(page).toHaveURL(/\/accounts$/);

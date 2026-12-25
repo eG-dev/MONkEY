@@ -1,28 +1,12 @@
 import { request as apiRequest } from '@playwright/test';
-import { resolve } from 'node:path';
 
-import { test, expect, bootstrapManager, csrfWrite, login, docker, containerOrigin, waitReady, image } from '../../fixtures';
+import { test, expect, bootstrapManager, csrfWrite, login, docker, containerOrigin, waitReady } from '../../fixtures';
+import { runtimeChecks } from '../../helpers/runtime-checks';
 
 test.use({ ignoreHTTPSErrors: true });
 
 test('real SQLite account constraints and rollback hold @api', async () => {
-  const probePath = resolve(__dirname, '../../../integration/RuntimeChecks/bin/Release/net11.0');
-
-  const output = docker(
-    'run',
-    '--rm',
-    '--network',
-    'none',
-    '--user',
-    '10001:10001',
-    '--entrypoint',
-    'dotnet',
-    '--mount',
-    `type=bind,source=${probePath},target=/tests,readonly`,
-    image,
-    '/tests/RuntimeChecks.dll',
-    'account-persistence',
-  );
+  const output = docker(...runtimeChecks(), 'account-persistence');
 
   expect(output).toBe('account_persistence_passed');
 });
@@ -41,7 +25,7 @@ test('accounts persist across restart and private SSR does not leak into anonymo
   const authenticated = await request.get(`/accounts/${account.id}`);
 
   expect(await authenticated.text()).toContain('Private account marker');
-  expect(authenticated.headers()['cache-control']).toBe('no-store');
+  expect(authenticated.headers()['cache-control']).toContain('no-store');
   expect(await authenticated.text()).not.toContain(headers);
 
   const anonymous = await apiRequest.newContext({

@@ -46,8 +46,8 @@ Thumbs.db
 **/obj/
 **/node_modules/
 **/dist/
-**/.angular/
 **/playwright-report/
 **/test-results/
 .local/
 .build/
+app/PocketMonkey.Host/wwwroot/css/
