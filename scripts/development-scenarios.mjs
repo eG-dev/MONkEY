@@ -2,7 +2,16 @@ import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
 import {
-  chmodSync, closeSync, existsSync, fsyncSync, lstatSync, mkdirSync, openSync, readFileSync, unlinkSync, writeFileSync,
+  chmodSync,
+  closeSync,
+  existsSync,
+  fsyncSync,
+  lstatSync,
+  mkdirSync,
+  openSync,
+  readFileSync,
+  unlinkSync,
+  writeFileSync,
 } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
@@ -40,10 +49,12 @@ function prepareState() {
 }
 
 function environment(container) {
-  return Object.fromEntries((container.Config.Env ?? []).map((value) => {
-    const separator = value.indexOf('=');
-    return [value.slice(0, separator), value.slice(separator + 1)];
-  }));
+  return Object.fromEntries(
+    (container.Config.Env ?? []).map((value) => {
+      const separator = value.indexOf('=');
+      return [value.slice(0, separator), value.slice(separator + 1)];
+    }),
+  );
 }
 
 function contextIdentity() {
@@ -61,15 +72,24 @@ function targetFromContainer(container, context) {
   const settings = environment(container);
   const mounts = container.Mounts.filter((mount) => mount.Destination === '/data');
 
-  if (!project || !service || mounts.length !== 1 || mounts[0].Type !== 'volume'
-      || !mounts[0].RW || container.Mounts.length !== 1 || (settings.MONKEY_DATA_PATH ?? '/data') !== '/data') {
+  if (
+    !project ||
+    !service ||
+    mounts.length !== 1 ||
+    mounts[0].Type !== 'volume' ||
+    !mounts[0].RW ||
+    container.Mounts.length !== 1 ||
+    (settings.MONKEY_DATA_PATH ?? '/data') !== '/data'
+  ) {
     return null;
   }
 
   const volume = inspect('volume', mounts[0].Name);
   assert(volume.CreatedAt, 'The selected volume has no creation identity.');
-  assert(volume.Driver === 'local' && Object.keys(volume.Options ?? {}).length === 0,
-    'Only ordinary local Docker named volumes are supported; bind-backed and custom volumes are refused.');
+  assert(
+    volume.Driver === 'local' && Object.keys(volume.Options ?? {}).length === 0,
+    'Only ordinary local Docker named volumes are supported; bind-backed and custom volumes are refused.',
+  );
 
   return {
     context,
@@ -90,47 +110,63 @@ function targetFromContainer(container, context) {
 }
 
 function discover(context) {
-  const ids = docker('ps', '--all', '--filter', 'label=com.docker.compose.project', '--format', '{{.ID}}')
-    .split('\n').filter(Boolean);
+  const ids = docker('ps', '--all', '--filter', 'label=com.docker.compose.project', '--format', '{{.ID}}').split('\n').filter(Boolean);
   const containers = ids.map((id) => inspect('container', id));
   const candidates = containers.map((container) => targetFromContainer(container, context)).filter(Boolean);
 
-  return candidates.filter((candidate) =>
-    containers.filter((container) => container.Config.Labels?.['com.docker.compose.project'] === candidate.project
-      && container.Config.Labels?.['com.docker.compose.service'] === candidate.service).length === 1);
+  return candidates.filter(
+    (candidate) =>
+      containers.filter(
+        (container) =>
+          container.Config.Labels?.['com.docker.compose.project'] === candidate.project &&
+          container.Config.Labels?.['com.docker.compose.service'] === candidate.service,
+      ).length === 1,
+  );
 }
 
 function sameDesignation(first, second) {
-  return first.context.name === second.context.name && first.context.endpointHash === second.context.endpointHash
-    && first.project === second.project && first.service === second.service
-    && first.volume === second.volume && first.createdAt === second.createdAt;
+  return (
+    first.context.name === second.context.name &&
+    first.context.endpointHash === second.context.endpointHash &&
+    first.project === second.project &&
+    first.service === second.service &&
+    first.volume === second.volume &&
+    first.createdAt === second.createdAt
+  );
 }
 
 function checkTarget(target) {
   assert.deepEqual(contextIdentity(), target.context, 'Docker context changed; refusing reset.');
   const current = targetFromContainer(inspect('container', target.containerId), target.context);
-  assert(current && sameDesignation(current, target) && current.image === target.image,
-    'Compose target or image changed; refusing reset.');
+  assert(current && sameDesignation(current, target) && current.image === target.image, 'Compose target or image changed; refusing reset.');
   assert.deepEqual(current.settings, target.settings, 'Compose configuration changed; refusing reset.');
-  const users = docker('ps', '--all', '--filter', `volume=${target.volume}`, '--format', '{{.ID}}')
-    .split('\n').filter(Boolean);
+  const users = docker('ps', '--all', '--filter', `volume=${target.volume}`, '--format', '{{.ID}}').split('\n').filter(Boolean);
   assert(users.length === 1 && target.containerId.startsWith(users[0]), 'Volume is attached to an unrelated container.');
   const container = inspect('container', target.containerId);
   assert(!container.State.Running, 'Stop the selected Compose service before resetting its data.');
 }
 
-function volumeOperation(image, target, action, source) {
+const transferImage = 'node:26.15.0-bookworm-slim@sha256:4a5807762790d6e489c993634938788d597859e636be4c5219f4f3690119ba2f';
+
+function volumeOperation(target, action, source) {
   const args = [
-    'run', '--rm', '--network', 'none', '--entrypoint', 'node',
-    '--mount', `type=volume,source=${target},target=/target`,
-    '--mount', `type=bind,source=${transferScript},target=/scenario-volume-transfer.mjs,readonly`,
+    'run',
+    '--rm',
+    '--network',
+    'none',
+    '--entrypoint',
+    'node',
+    '--mount',
+    `type=volume,source=${target},target=/target`,
+    '--mount',
+    `type=bind,source=${transferScript},target=/scenario-volume-transfer.mjs,readonly`,
   ];
 
   if (source) {
     args.push('--mount', `type=volume,source=${source},target=/source,readonly`);
   }
 
-  docker(...args, image, '/scenario-volume-transfer.mjs', action);
+  docker(...args, '--user', '10001:10001', transferImage, '/scenario-volume-transfer.mjs', action);
 }
 
 function environmentArgs(settings) {
@@ -157,12 +193,31 @@ function stage(target, scenario, password, volume, stageId) {
   assert.equal(details.Labels?.['org.pocketmonkey.scenario-stage'], stageId, 'Refusing to use an unowned staging volume.');
 
   try {
-    docker('run', '--rm', '--network', 'none', '--user', '0:0', '--entrypoint', 'node',
-      '--mount', `type=volume,source=${volume},target=/data`, target.image,
-      '-e', "const fs=require('node:fs'); fs.chownSync('/data',10001,10001); fs.chmodSync('/data',0o700)");
+    docker(
+      'run',
+      '--rm',
+      '--network',
+      'none',
+      '--user',
+      '0:0',
+      '--entrypoint',
+      'sh',
+      '--mount',
+      `type=volume,source=${volume},target=/data`,
+      target.image,
+      '-c',
+      'chown 10001:10001 /data && chmod 700 /data',
+    );
     const args = [
-      'run', '--rm', '--network', 'none', '--entrypoint', 'dotnet',
-      ...environmentArgs(target.settings), '--mount', `type=volume,source=${volume},target=/data`,
+      'run',
+      '--rm',
+      '--network',
+      'none',
+      '--entrypoint',
+      'dotnet',
+      ...environmentArgs(target.settings),
+      '--mount',
+      `type=volume,source=${volume},target=/data`,
     ];
 
     if (scenario !== 'clear') {
@@ -170,18 +225,33 @@ function stage(target, scenario, password, volume, stageId) {
       const fixturePath = resolve(fixtureRoot, `${scenario}.json`);
       rejectLinks(fixturePath);
       const fixture = JSON.parse(readFileSync(fixturePath, 'utf8'));
-      assert(fixture.timezone === target.settings.TZ && fixture.currency === target.settings.MONKEY_CURRENCY
-        && String(fixture.transactionRetentionMonths) === target.settings.MONKEY_TRANSACTION_RETENTION_MONTHS,
-      'Scenario configuration does not match the selected installation (TZ, currency or retention).');
-      docker(...args, '--mount', `type=bind,source=${fixtureRoot},target=/fixtures,readonly`, target.image,
-        '/app/backend/PocketMonkey.Host.dll', 'import-financial', `/fixtures/${scenario}.json`);
+      assert(
+        fixture.timezone === target.settings.TZ &&
+          fixture.currency === target.settings.MONKEY_CURRENCY &&
+          String(fixture.transactionRetentionMonths) === target.settings.MONKEY_TRANSACTION_RETENTION_MONTHS,
+        'Scenario configuration does not match the selected installation (TZ, currency or retention).',
+      );
+      docker(
+        ...args,
+        '--mount',
+        `type=bind,source=${fixtureRoot},target=/fixtures,readonly`,
+        target.image,
+        '/app/PocketMonkey.Host.dll',
+        'import-financial',
+        `/fixtures/${scenario}.json`,
+      );
     }
 
-    const result = spawnSync('docker', [...args, '--interactive', target.image,
-      '/app/backend/PocketMonkey.Host.dll', 'bootstrap-manager'], {
-      input: `manager\n${password}\n${password}\n`, encoding: 'utf8', timeout: 120_000,
+    const result = spawnSync('docker', [...args, '--interactive', target.image, '/app/PocketMonkey.Host.dll', 'bootstrap-manager'], {
+      input: `manager\n${password}\n${password}\n`,
+      encoding: 'utf8',
+      timeout: 120_000,
     });
-    assert.equal(result.status, 0, `Manager bootstrap failed: ${result.stderr || result.stdout || result.error?.message || 'unknown error'}`);
+    assert.equal(
+      result.status,
+      0,
+      `Manager bootstrap failed: ${result.stderr || result.stdout || result.error?.message || 'unknown error'}`,
+    );
   } catch (error) {
     try {
       removeStage(volume, stageId);
@@ -240,7 +310,9 @@ export async function runDevelopmentWizard() {
     const targets = discover(context);
     assert(targets.length > 0, 'No eligible single-service Compose installation with a named /data volume was found.');
     console.log('Select a development Compose installation:');
-    targets.forEach((target, index) => console.log(`${index + 1}: ${target.project}/${target.service} volume=${target.volume} image=${target.image}`));
+    targets.forEach((target, index) =>
+      console.log(`${index + 1}: ${target.project}/${target.service} volume=${target.volume} image=${target.image}`),
+    );
     const selected = Number(await prompt('Installation number: '));
     assert(Number.isInteger(selected) && selected >= 1 && selected <= targets.length, 'Invalid installation selection.');
     const target = targets[selected - 1];
@@ -249,7 +321,10 @@ export async function runDevelopmentWizard() {
     if (existsSync(designationFile)) {
       const existing = JSON.parse(readFileSync(designationFile, 'utf8'));
       if (existing.context.name === target.context.name && existing.project === target.project && existing.service === target.service) {
-        assert(sameDesignation(existing, target), 'The previously designated target changed; review and remove its local designation before continuing.');
+        assert(
+          sameDesignation(existing, target),
+          'The previously designated target changed; review and remove its local designation before continuing.',
+        );
       }
     }
 
@@ -257,9 +332,21 @@ export async function runDevelopmentWizard() {
     if (!existing || !sameDesignation(existing, target)) {
       console.log(`Designate ${target.project}/${target.service}, volume ${target.volume}, for destructive development resets.`);
       assert.equal(await prompt('Type DESIGNATE to continue: '), 'DESIGNATE', 'Designation cancelled.');
-      writeFileSync(designationFile, JSON.stringify({
-        context: target.context, project: target.project, service: target.service, volume: target.volume, createdAt: target.createdAt,
-      }, null, 2), { mode: 0o600 });
+      writeFileSync(
+        designationFile,
+        JSON.stringify(
+          {
+            context: target.context,
+            project: target.project,
+            service: target.service,
+            volume: target.volume,
+            createdAt: target.createdAt,
+          },
+          null,
+          2,
+        ),
+        { mode: 0o600 },
+      );
     }
 
     const key = createHash('sha256').update(`${target.context.endpointHash}\n${target.volume}`).digest('hex');
@@ -306,7 +393,7 @@ export async function runDevelopmentWizard() {
 
       try {
         checkTarget(target);
-        volumeOperation(target.image, target.volume, 'check');
+        volumeOperation(target.volume, 'check');
         checkTarget(target);
 
         if (!existsSync(marker)) {
@@ -314,7 +401,7 @@ export async function runDevelopmentWizard() {
         }
 
         try {
-          volumeOperation(target.image, target.volume, 'replace', stagingVolume);
+          volumeOperation(target.volume, 'replace', stagingVolume);
           checkTarget(target);
           unlinkSync(marker);
         } catch (error) {

@@ -1,0 +1,19 @@
+<span class="avatar @(Small ? "small" : "")" aria-hidden="true" id="@Id">
+
+  @if (Url != null && Url != failed)
+  {
+    <img src="@Url" alt="" @onerror="() => failed = Url" />
+  }
+  else
+  {
+    @StringInfo.GetNextTextElement(Name)
+  }
+</span>
+
+@code {
+    [Parameter] public string Name { get; set; } = "";
+    [Parameter] public string? Url { get; set; }
+    [Parameter] public string? Id { get; set; }
+    [Parameter] public bool Small { get; set; }
+    private string? failed;
+}

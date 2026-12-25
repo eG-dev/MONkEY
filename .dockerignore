@@ -2,10 +2,10 @@
 **/bin
 **/obj
 **/dist
-**/.angular
 **/.vscode
 **/playwright-report
 **/test-results
-.local
+**/.local
 deploy/storage
 .git
+app/PocketMonkey.Host/wwwroot/css/

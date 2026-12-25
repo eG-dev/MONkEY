@@ -1,0 +1,27 @@
+<MudThemeProvider />
+<MudPopoverProvider />
+<MudDialogProvider />
+<MudSnackbarProvider />
+
+@if (ready)
+{
+  <div inert="@(!RendererInfo.IsInteractive)">
+    <Router AppAssembly="typeof(App).Assembly">
+      <Found Context="routeData">
+        <RouteView RouteData="routeData" DefaultLayout="typeof(MainLayout)" />
+      </Found>
+    </Router>
+  </div>
+}
+
+@code {
+    [Parameter] public string Language { get; set; } = "de";
+    [CascadingParameter] private Task<AuthenticationState> Authentication { get; set; } = default!;
+    private bool ready;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        await Access.InitializeAsync(Language, (await Authentication).User);
+        ready = true;
+    }
+}

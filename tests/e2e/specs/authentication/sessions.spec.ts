@@ -60,7 +60,7 @@ test('theme preference persists in the session and SSR document @api', async ({ 
   const html = await (await request.get('/')).text();
 
   expect(html).toContain('data-theme-preference="dark"');
-  expect(html).toMatch(/<html[^>]*tuiTheme="dark"/i);
+  expect(html).toMatch(/<html[^>]*data-theme="dark"/i);
 
   expect((await csrfWrite(request, 'PUT', '/api/auth/theme', { theme: null })).status()).toBe(400);
 
@@ -122,10 +122,10 @@ test('member permissions and concurrent SSR identity stay isolated @api', async 
     const managerHtml = await managerPage.text();
     const memberHtml = await memberPage.text();
 
-    expect(managerHtml).toContain(managerProfile.id);
-    expect(managerHtml).not.toContain(profile.id);
-    expect(memberHtml).toContain(profile.id);
-    expect(memberHtml).not.toContain(managerProfile.id);
+    expect(managerHtml).toContain(manager.username + ', Manager');
+    expect(managerHtml).not.toContain('Member display');
+    expect(memberHtml).toContain('Member display, Member');
+    expect(memberHtml).not.toContain(manager.username + ', Manager');
 
     expect(managerHtml).toContain('lang="en"');
     expect(memberHtml).toContain('lang="en"');
@@ -133,7 +133,7 @@ test('member permissions and concurrent SSR identity stay isolated @api', async 
     expect(memberHtml).not.toContain(member.password);
     expect(memberHtml).not.toContain('__Host-monkey-session');
 
-    expect(memberPage.headers()['cache-control']).toBe('no-store');
+    expect(memberPage.headers()['cache-control']).toContain('no-store');
   } finally {
     await memberContext.dispose();
   }

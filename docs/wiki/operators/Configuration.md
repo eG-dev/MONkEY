@@ -17,7 +17,7 @@ Compose interpolation; an explicit `environment` entry takes precedence over it.
 | Variable | Default | Purpose |
 | --- | --- | --- |
 | `MONKEY_PUBLIC_URL` | Required in production | Public HTTPS origin used for redirects and origin validation. |
-| `TZ` | `UTC` | IANA business timezone, for example `Europe/Berlin`, shared by Node and .NET. |
+| `TZ` | `UTC` | IANA business timezone, for example `Europe/Berlin`. |
 | `MONKEY_DATA_PATH` | `/data` | Absolute container path containing persistent application state. |
 | `USERMAP_UID` | `10001` | Positive decimal UID without leading zeros for the application and newly created storage directories. |
 | `USERMAP_GID` | `10001` | Positive decimal GID without leading zeros for the application and newly created storage directories. |
@@ -27,7 +27,7 @@ Compose interpolation; an explicit `environment` entry takes precedence over it.
 | `MONKEY_TRANSACTION_RETENTION_MONTHS` | `6` | UTC calendar-month detail retention: `1` through `120`; `0` retains unlimited history. |
 | `MONKEY_EXPORT_PATH` | Unset; disabled | Absolute private export directory outside the main data root. |
 | `MONKEY_EXPORT_KEEP_COUNT` | `30` | Financial snapshots to retain: `1` through `365`; `0` retains all snapshots. |
-| `MONKEY_TRUSTED_PROXIES` | Empty; trust none | Explicit proxy IP addresses or CIDRs allowed to supply forwarded headers. |
+| `MONKEY_TRUSTED_PROXIES` | Empty; trust none | Accepted for configuration compatibility. The host validates the list and ignores forwarded headers. |
 
 The default Compose bind mount uses `./storage` relative to the base Compose
 file. Change its source under the app service to the desired host path.
@@ -96,9 +96,7 @@ there. Named volumes and other mounts can still be configured explicitly.
 ## HTTPS and Proxy Trust
 
 Production authentication requires HTTPS. Set `MONKEY_PUBLIC_URL` to the browser's
-actual origin and terminate TLS at a reverse proxy. Forward HTTP to port 8080;
-do not expose the internal backend port. Configure explicit trusted proxy addresses
-only when forwarded headers are needed. An empty setting trusts none.
+actual origin and terminate TLS at a reverse proxy. Forward HTTP and WebSocket upgrades to port 8080. Preserve the external Host header including any non-default port. Restrict upstream access to the proxy.
 
 Do not disable Secure cookies based on the public URL, trust arbitrary forwarded
 headers, or expose the full server environment to the browser. Passwords, bootstrap
@@ -116,16 +114,16 @@ server {
     ssl_certificate_key /etc/nginx/tls/monkey.key;
     location / {
         proxy_pass http://127.0.0.1:8080;
-        proxy_set_header Host $host;
-        proxy_set_header X-Forwarded-Proto $scheme;
-        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_http_version 1.1;
+        proxy_set_header Host $http_host;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
     }
 }
 ```
 
 Set `MONKEY_PUBLIC_URL` to the matching HTTPS origin. A proxy in a separate
-container needs appropriate networking: its `127.0.0.1` is not the host. Trust
-only the actual proxy IP or CIDR seen by the application, if needed.
+container needs appropriate networking: its `127.0.0.1` is not the host. The host uses the configured public scheme.
 
 ## Optional Financial Exports
 

@@ -1,7 +1,7 @@
 # ADR-0014 Private Account Images
 
 _Creation date_: 2026-10-10
-_Updated_: 2026-12-09
+_Updated_: 2026-12-25
 
 ## Context
 
@@ -12,7 +12,7 @@ and the filesystem cannot share a transaction.
 ## Decision
 
 - Managers upload, replace, and remove images. Ready authenticated Managers
-  may read active and retired account images through the Web-BFF; Members may
+  may read active and retired account images through the ASP.NET Core host; Members may
   read only images of their assigned active accounts under
   [ADR-0003](ADR-0003-shared-instance-access.md) and
   [ADR-0009](ADR-0009-shared-accounts.md). Apply the account-access check in the
@@ -23,7 +23,7 @@ and the filesystem cannot share a transaction.
 - Enforce roles and antiforgery in the backend and use no-store responses.
   Never expose the image directory as static content or treat possession of an
   image URL/key as authorization. Previously delivered images cannot be recalled.
-- The Web-BFF may reject image requests exceeding its transport limit before
+- The host may reject image requests exceeding its transport limit before
   authentication or antiforgery checks; the backend still enforces all access
   and image-validation rules on forwarded and direct requests.
 - The browser accepts PNG, JPEG, and WebP source images up to 20 MiB, 16,384
@@ -63,6 +63,8 @@ and the filesystem cannot share a transaction.
   concurrent-read recovery; grace-period collection avoids that coupling.
 
 ## Change History
+
+- 2026-12-25: Consolidate rendering and HTTP handling in the ASP.NET Core host to simplify deployment and dependency maintenance.
 
 - 2026-12-09: Removed image audit-event persistence; file/reference atomicity, authorization and durable cleanup remain unchanged.
 - 2026-10-30: Aligned image reads with assigned-active-account Member access and Manager retired-account access; backend checks apply to direct URLs and SSR without changing image storage or cleanup rules.

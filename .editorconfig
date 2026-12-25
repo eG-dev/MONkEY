@@ -10,3 +10,11 @@ end_of_line = crlf
 
 # IDE0290: Use primary constructor
 csharp_style_prefer_primary_constructors = false
+
+[*.{mjs,ts,scss}]
+charset = utf-8
+indent_style = space
+indent_size = 2
+insert_final_newline = true
+trim_trailing_whitespace = true
+quote_type = single

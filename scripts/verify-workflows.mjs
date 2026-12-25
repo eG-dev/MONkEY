@@ -9,7 +9,8 @@ import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const require = createRequire(path.join(root, 'tests/e2e/package.json'));
 const YAML = require('yaml');
-const readWorkflow = filename => YAML.parse(fs.readFileSync(path.join(root, '.github/workflows', filename), 'utf8'), { uniqueKeys: true });
+const readWorkflow = (filename) =>
+  YAML.parse(fs.readFileSync(path.join(root, '.github/workflows', filename), 'utf8'), { uniqueKeys: true });
 const ci = readWorkflow('ci.yml');
 const release = readWorkflow('ghcr-release.yml');
 const wikiPublish = readWorkflow('wiki-publish.yml');
@@ -17,7 +18,13 @@ const wikiPublish = readWorkflow('wiki-publish.yml');
 function validateWikiWorkflow(workflow) {
   assert.deepEqual(Object.keys(workflow.on).sort(), ['push', 'workflow_dispatch']);
   assert.deepEqual(workflow.on.push.branches, ['main']);
-  for (const required of ['docs/wiki/**', 'scripts/wiki.mjs', 'scripts/check-wiki.mjs', 'tests/e2e/package-lock.json', '.github/workflows/wiki-publish.yml']) {
+  for (const required of [
+    'docs/wiki/**',
+    'scripts/wiki.mjs',
+    'scripts/check-wiki.mjs',
+    'tests/e2e/package-lock.json',
+    '.github/workflows/wiki-publish.yml',
+  ]) {
     assert(workflow.on.push.paths.includes(required), `Missing Wiki publication trigger: ${required}`);
   }
   assert.deepEqual(workflow.permissions, { contents: 'read' });
@@ -28,14 +35,14 @@ function validateWikiWorkflow(workflow) {
   assert.deepEqual(job.permissions ?? workflow.permissions, { contents: 'read' });
   assert(!job.env, 'No job-wide credentials');
   const steps = job.steps;
-  const checkout = steps.find(step => step.uses?.startsWith('actions/checkout@'));
+  const checkout = steps.find((step) => step.uses?.startsWith('actions/checkout@'));
   assert.equal(checkout.with['persist-credentials'], false);
   assert.equal(checkout.with['fetch-depth'], 0);
   for (const step of steps) {
     assert(!step.if && !step['continue-on-error'], 'Wiki checks must not be bypassed');
     if (step.uses) assert(/@[a-f0-9]{40}$/.test(step.uses), 'Wiki actions must be pinned');
   }
-  const credentialSteps = steps.filter(step => JSON.stringify(step).includes('secrets.'));
+  const credentialSteps = steps.filter((step) => JSON.stringify(step).includes('secrets.'));
   assert.equal(credentialSteps.length, 1);
   const publisher = credentialSteps[0];
   assert.deepEqual(publisher.env, { WIKI_PUBLISH_TOKEN: '${{ secrets.WIKI_PUBLISH_TOKEN }}' });
@@ -44,9 +51,17 @@ function validateWikiWorkflow(workflow) {
   assert(publisher.run.includes('"$current" != "$GITHUB_SHA"'));
   assert(publisher.run.includes('node scripts/wiki.mjs --publish'));
   assert(!publisher.run.includes('set -x'));
-  const validation = steps.slice(0, -1).map(step => step.run ?? '').join('\n');
-  for (const command of ['npm --prefix tests/e2e ci --ignore-scripts', 'node scripts/check-wiki.mjs',
-    'node scripts/check-docs.mjs', 'node scripts/verify-workflows.mjs', 'node scripts/wiki.mjs']) {
+  const validation = steps
+    .slice(0, -1)
+    .map((step) => step.run ?? '')
+    .join('\n');
+  for (const command of [
+    'npm --prefix tests/e2e ci --ignore-scripts',
+    'node scripts/check-wiki.mjs',
+    'node scripts/check-docs.mjs',
+    'node scripts/verify-workflows.mjs',
+    'node scripts/wiki.mjs',
+  ]) {
     assert(validation.includes(command), `Missing pre-publication check: ${command}`);
   }
   assert(!validation.includes('--publish'));
@@ -54,17 +69,27 @@ function validateWikiWorkflow(workflow) {
 
 validateWikiWorkflow(wikiPublish);
 for (const mutate of [
-  workflow => { workflow.permissions.packages = 'write'; },
-  workflow => { workflow.on.pull_request_target = {}; },
-  workflow => { workflow.jobs.publish.if = "github.ref == 'refs/heads/main'"; },
-  workflow => { workflow.jobs.publish.steps[0].env = { TOKEN: '${{ secrets.WIKI_PUBLISH_TOKEN }}' }; },
-  workflow => { workflow.jobs.publish.steps[3]['continue-on-error'] = true; },
+  (workflow) => {
+    workflow.permissions.packages = 'write';
+  },
+  (workflow) => {
+    workflow.on.pull_request_target = {};
+  },
+  (workflow) => {
+    workflow.jobs.publish.if = "github.ref == 'refs/heads/main'";
+  },
+  (workflow) => {
+    workflow.jobs.publish.steps[0].env = { TOKEN: '${{ secrets.WIKI_PUBLISH_TOKEN }}' };
+  },
+  (workflow) => {
+    workflow.jobs.publish.steps[3]['continue-on-error'] = true;
+  },
 ]) {
   const changed = structuredClone(wikiPublish);
   mutate(changed);
   assert.throws(() => validateWikiWorkflow(changed), 'Unsafe Wiki publication change was accepted');
 }
-assert(ci.jobs.repository.steps.some(step => step.run === 'node scripts/check-wiki.mjs'));
+assert(ci.jobs.repository.steps.some((step) => step.run === 'node scripts/check-wiki.mjs'));
 console.log('PASS: validated main-only Wiki publication, isolated credential step and read-only PR checks; 5 unsafe changes rejected');
 
 function validateWorkflows(verification, publication) {
@@ -88,19 +113,35 @@ function validateWorkflows(verification, publication) {
   assert(!repository.needs && !builds.needs, 'Repository checks and application builds must run independently');
   assert.deepEqual([...candidate.needs].sort(), ['builds', 'repository'], 'Image verification must wait for all checks');
   assert.equal(repository['runs-on'], 'ubuntu-26.04');
-  const scriptTests = repository.steps.find(step => step.run === 'node --test tests/scripts/migration-layout.test.mjs tests/scripts/prerelease.test.mjs');
+  const scriptTests = repository.steps.find(
+    (step) => step.run === 'node --test tests/scripts/migration-layout.test.mjs tests/scripts/prerelease.test.mjs',
+  );
   assert(scriptTests && !scriptTests.if && !scriptTests['continue-on-error'], 'Repository checks must run script safety tests');
   for (const [job, commands] of [
-    [repository, ['npm --prefix app/web run check:about', 'node scripts/verify-workflows.mjs',
-      'node scripts/test-migration-layout.mjs',
-      'node scripts/check-wiki.mjs', 'node scripts/check-docs.mjs',
-      'npm --prefix app/web run check:catalogs', 'npm --prefix app/web audit --audit-level=high',
-      'npm --prefix tests/e2e audit --audit-level=high']],
-    [builds, ['dotnet build PocketMonkey.slnx --configuration Release -p:RestoreLockedMode=true',
-      'npm --prefix app/web run build', 'npm --prefix tests/e2e run check']],
+    [
+      repository,
+      [
+        'npm run check:about',
+        'node scripts/verify-workflows.mjs',
+        'node scripts/test-migration-layout.mjs',
+        'node scripts/check-wiki.mjs',
+        'node scripts/check-docs.mjs',
+        'npm run check:catalogs',
+        'npm audit --audit-level=high',
+        'npm --prefix tests/e2e audit --audit-level=high',
+      ],
+    ],
+    [
+      builds,
+      [
+        'dotnet build PocketMonkey.slnx --configuration Release -p:RestoreLockedMode=true',
+        'npm run build',
+        'npm --prefix tests/e2e run check',
+      ],
+    ],
   ]) {
     for (const command of commands) {
-      const step = job.steps.find(item => item.run?.includes(command));
+      const step = job.steps.find((item) => item.run?.includes(command));
       assert(step && !step.if && !step['continue-on-error'], `Missing required check: ${command}`);
     }
   }
@@ -112,22 +153,27 @@ function validateWorkflows(verification, publication) {
   function requiredSteps(job, names) {
     let previous = -1;
     for (const name of names) {
-      const index = job.steps.findIndex(step => (step.run ?? step.uses ?? '').includes(name));
+      const index = job.steps.findIndex((step) => (step.run ?? step.uses ?? '').includes(name));
       assert(index > previous, `Missing or out-of-order step: ${name}`);
       assert(!job.steps[index].if && !job.steps[index]['continue-on-error']);
       previous = index;
     }
   }
   requiredSteps(candidate, ['run build:image', 'docker save', 'actions/upload-artifact@']);
-  requiredSteps(e2e, ['actions/setup-dotnet@', 'dotnet build tests/integration/RuntimeChecks/RuntimeChecks.csproj --configuration Release -p:RestoreLockedMode=true',
-    'actions/download-artifact@', 'docker load', 'npm --prefix tests/e2e test']);
-  assert.equal(e2e.steps.find(step => step.uses?.startsWith('actions/setup-dotnet@')).with['global-json-file'], 'global.json');
+  requiredSteps(e2e, [
+    'actions/setup-dotnet@',
+    'dotnet build tests/integration/RuntimeChecks/RuntimeChecks.csproj --configuration Release -p:RestoreLockedMode=true',
+    'actions/download-artifact@',
+    'docker load',
+    'npm --prefix tests/e2e test',
+  ]);
+  assert.equal(e2e.steps.find((step) => step.uses?.startsWith('actions/setup-dotnet@')).with['global-json-file'], 'global.json');
   const [gate, download, artifact] = image.steps;
   assert.equal(gate.run, 'test "$CANDIDATE_RESULT" = success && test "$E2E_RESULT" = success');
   assert.deepEqual(gate.env, { CANDIDATE_RESULT: '${{ needs.candidate.result }}', E2E_RESULT: '${{ needs.e2e.result }}' });
   assert(!gate.if && !gate['continue-on-error']);
   assert.equal(download.if, '${{ inputs.export_image }}');
-  for (const step of [download, e2e.steps.find(step => step.uses?.startsWith('actions/download-artifact@'))]) {
+  for (const step of [download, e2e.steps.find((step) => step.uses?.startsWith('actions/download-artifact@'))]) {
     assert(step.uses.startsWith('actions/download-artifact@') && !step['continue-on-error']);
     assert.equal(step.with['artifact-ids'], '${{ needs.candidate.outputs.artifact_id }}');
     assert.equal(step.with.path, '.local/rehearsal');
@@ -156,11 +202,15 @@ function validateWorkflows(verification, publication) {
   assert.deepEqual(publication.permissions, { contents: 'read' });
   assert.deepEqual(publication.jobs.identity.permissions ?? publication.permissions, { contents: 'read' });
   assert.equal(publication.concurrency['cancel-in-progress'], false);
-  const identity = publication.jobs.identity.steps.map(step => step.run ?? '').join('\n');
+  const identity = publication.jobs.identity.steps.map((step) => step.run ?? '').join('\n');
   assert(identity.includes('GITHUB_REF_PROTECTED') && identity.includes('merge-base --is-ancestor'));
-  const tagRules = publication.jobs.identity.steps.find(step => step.id === 'tag_rules');
-  assert(tagRules && tagRules.run.includes('index("creation")') &&
-    tagRules.run.includes('index("update")') && tagRules.run.includes('index("deletion")'));
+  const tagRules = publication.jobs.identity.steps.find((step) => step.id === 'tag_rules');
+  assert(
+    tagRules &&
+      tagRules.run.includes('index("creation")') &&
+      tagRules.run.includes('index("update")') &&
+      tagRules.run.includes('index("deletion")'),
+  );
   const verificationJob = publication.jobs.verify;
   assert.equal(verificationJob.uses, './.github/workflows/ci.yml');
   assert.deepEqual(verificationJob.permissions, { contents: 'read' });
@@ -170,7 +220,7 @@ function validateWorkflows(verification, publication) {
   const attester = publication.jobs.attest;
   assert.deepEqual(attester.needs, ['identity', 'verify']);
   assert.deepEqual(attester.permissions, { actions: 'read', contents: 'read', attestations: 'write', 'id-token': 'write' });
-  assert(attester.steps.every(step => !step.if && !step['continue-on-error']));
+  assert(attester.steps.every((step) => !step.if && !step['continue-on-error']));
   assert.equal(attester.steps[0].with['artifact-ids'], '${{ needs.verify.outputs.artifact_id }}');
   assert.equal(attester.steps[0].with.path, '${{ runner.temp }}/release-candidate');
   assert(attester.steps[2].uses.startsWith('actions/attest-build-provenance@'));
@@ -180,7 +230,7 @@ function validateWorkflows(verification, publication) {
   assert.equal(attester.outputs.digest, '${{ steps.identity.outputs.digest }}');
   assert.equal(attester.outputs.attempt, '${{ steps.identity.outputs.attempt }}');
   const publisher = publication.jobs.publish;
-  assert(['identity', 'verify', 'attest', 'draft'].every(dependency => publisher.needs.includes(dependency)));
+  assert(['identity', 'verify', 'attest', 'draft'].every((dependency) => publisher.needs.includes(dependency)));
   assert(!publisher.if || publisher.if.replace(/[${}\s]/g, '') === 'success()');
   assert.equal(publisher.environment.name ?? publisher.environment, 'release');
   assert.deepEqual(publisher.concurrency, {
@@ -190,9 +240,9 @@ function validateWorkflows(verification, publication) {
   });
   assert.deepEqual(publisher.permissions, { actions: 'read', attestations: 'read', contents: 'write', packages: 'write' });
   assert.deepEqual(publication.jobs.draft.permissions, { contents: 'write' });
-  assert(['verify', 'attest'].every(dependency => publication.jobs.draft.needs.includes(dependency)));
-  assert(publisher.steps.filter(step => step.uses).length === 1);
-  const exactDownload = publisher.steps.find(step => step.id === 'download');
+  assert(['verify', 'attest'].every((dependency) => publication.jobs.draft.needs.includes(dependency)));
+  assert(publisher.steps.filter((step) => step.uses).length === 1);
+  const exactDownload = publisher.steps.find((step) => step.id === 'download');
   assert(exactDownload.uses.startsWith('actions/download-artifact@'));
   assert(!exactDownload.if && !exactDownload['continue-on-error']);
   assert.equal(exactDownload.with['artifact-ids'], '${{ needs.attest.outputs.artifact_id }}');
@@ -200,50 +250,74 @@ function validateWorkflows(verification, publication) {
   assert.equal(publisher.env.ARTIFACT_ID, '${{ needs.attest.outputs.artifact_id }}');
   assert.equal(publisher.env.BUNDLE_DIGEST, '${{ needs.attest.outputs.digest }}');
   assert.equal(publisher.env.BUNDLE_ATTEMPT, '${{ needs.attest.outputs.attempt }}');
-  const scripts = publisher.steps.map(step => step.run ?? '');
+  const scripts = publisher.steps.map((step) => step.run ?? '');
   const source = scripts.join('\n');
-  const releaseCommand = scripts.find(script => /gh api --method PATCH\b/.test(script)) ?? '';
+  const releaseCommand = scripts.find((script) => /gh api --method PATCH\b/.test(script)) ?? '';
   assert(releaseCommand.includes('--argjson prerelease "$PRERELEASE"'));
   assert(releaseCommand.includes('make_latest: (if $prerelease then "false" else "legacy" end)'));
   assert(!/\bdocker\s+(build|buildx)\b/.test(source), 'Publish the tested image without rebuilding');
-  for (const evidence of ['required_reviewers', 'GITHUB_RUN_ID', 'sha256sum --check',
-    'org.opencontainers.image.revision', 'org.pocketmonkey.build.dirty', '.config.digest']) {
+  for (const evidence of [
+    'required_reviewers',
+    'GITHUB_RUN_ID',
+    'sha256sum --check',
+    'org.opencontainers.image.revision',
+    'org.pocketmonkey.build.dirty',
+    '.config.digest',
+  ]) {
     assert(source.includes(evidence), `Missing publication protection: ${evidence}`);
   }
-  const approval = publisher.steps.find(step => step.id === 'access').run;
-  assert(['access', 'provenance'].every(id => {
-    const step = publisher.steps.find(item => item.id === id);
-    return step && !step.if && !step['continue-on-error'];
-  }));
+  const approval = publisher.steps.find((step) => step.id === 'access').run;
+  assert(
+    ['access', 'provenance'].every((id) => {
+      const step = publisher.steps.find((item) => item.id === id);
+      return step && !step.if && !step['continue-on-error'];
+    }),
+  );
   assert(approval.includes('test "$BUNDLE_ATTEMPT" = "$GITHUB_RUN_ATTEMPT"'));
   assert(approval.includes('actions/runs/$GITHUB_RUN_ID/approvals'));
   assert(approval.includes('.state == "approved"'));
   assert(!approval.includes('.comment'));
-  const provenance = publisher.steps.find(step => step.id === 'provenance').run;
-  for (const required of ['gh attestation verify', '--cert-identity', '--source-ref', '--source-digest',
-    '--deny-self-hosted-runners', 'sha256sum --check', 'GitHub CLI 2.102.0 or later']) {
+  const provenance = publisher.steps.find((step) => step.id === 'provenance').run;
+  for (const required of [
+    'gh attestation verify',
+    '--cert-identity',
+    '--source-ref',
+    '--source-digest',
+    '--deny-self-hosted-runners',
+    'sha256sum --check',
+    'GitHub CLI 2.102.0 or later',
+  ]) {
     assert(provenance.includes(required), `Missing provenance protection: ${required}`);
   }
   assert(provenance.includes('https://github.com/$GH_REPO/.github/workflows/ghcr-release.yml@refs/tags/$RELEASE_TAG'));
   assert(provenance.indexOf('gh attestation verify') < provenance.indexOf('tar --extract'));
-  const aliasStep = publisher.steps.find(step => step.id === 'aliases');
+  const aliasStep = publisher.steps.find((step) => step.id === 'aliases');
   assert(aliasStep && aliasStep.if === "${{ needs.identity.outputs.prerelease == 'false' }}");
-  assert(publisher.steps.indexOf(aliasStep) > publisher.steps.findIndex(step => step.id === 'anonymous'));
-  assert(publisher.steps.indexOf(aliasStep) < publisher.steps.findIndex(step => step.id === 'assets'));
+  assert(publisher.steps.indexOf(aliasStep) > publisher.steps.findIndex((step) => step.id === 'anonymous'));
+  assert(publisher.steps.indexOf(aliasStep) < publisher.steps.findIndex((step) => step.id === 'assets'));
   assert(aliasStep.run.includes('for alias in "$major.$minor" "$major" latest'));
   assert(aliasStep.run.includes('test "$existing_digest" = "$DIGEST"'));
   assert(aliasStep.run.includes('test "$actual_digest" = "$DIGEST"'));
   for (const step of publisher.steps) {
     const pushes = [...(step.run ?? '').matchAll(/^\s*docker\s+push\s+(.+)$/gm)];
-    assert(pushes.every(match => step.id === 'push'
-      ? /^['"]?\$IMAGE:\$VERSION['"]?\s*$/.test(match[1])
-      : step.id === 'aliases' && /^['"]?\$IMAGE:\$alias['"]?\s*$/.test(match[1])),
-    'Only the immutable version and guarded stable aliases may be pushed');
+    assert(
+      pushes.every((match) =>
+        step.id === 'push'
+          ? /^['"]?\$IMAGE:\$VERSION['"]?\s*$/.test(match[1])
+          : step.id === 'aliases' && /^['"]?\$IMAGE:\$alias['"]?\s*$/.test(match[1]),
+      ),
+      'Only the immutable version and guarded stable aliases may be pushed',
+    );
   }
   let previous = -1;
-  for (const command of [/gh attestation verify\b/, /docker load\b/, /docker push\b/,
-    /docker --config\s+["']?\$anonymous["']?\s+pull\s+["']?\$IMAGE@\$DIGEST/, /gh api --method PATCH\b/]) {
-    const index = scripts.findIndex(script => command.test(script));
+  for (const command of [
+    /gh attestation verify\b/,
+    /docker load\b/,
+    /docker push\b/,
+    /docker --config\s+["']?\$anonymous["']?\s+pull\s+["']?\$IMAGE@\$DIGEST/,
+    /gh api --method PATCH\b/,
+  ]) {
+    const index = scripts.findIndex((script) => command.test(script));
     assert(index > previous, `Missing or premature publication operation: ${command}`);
     previous = index;
   }
@@ -251,37 +325,84 @@ function validateWorkflows(verification, publication) {
 
 validateWorkflows(ci, release);
 for (const mutate of [
-  workflow => { workflow.jobs.verify.permissions.packages = 'write'; },
-  workflow => { workflow.jobs.publish.environment.name = 'unprotected'; },
-  workflow => { workflow.jobs.publish.needs = ['identity', 'draft']; },
-  workflow => { workflow.jobs.publish.steps.push({ run: 'docker build .' }); },
-  workflow => { workflow.jobs.publish.steps.push({ run: 'docker push "$IMAGE:latest"' }); },
-  workflow => { workflow.jobs.identity.steps.find(step => step.uses).uses = 'actions/checkout@v7'; },
-  workflow => { workflow.jobs.publish.steps.find(step => step.id === 'aliases').if = undefined; },
-  workflow => { delete workflow.jobs.publish.concurrency; },
-  workflow => { workflow.jobs.attest.steps[0].with['artifact-ids'] = 'untrusted'; },
-  workflow => { workflow.jobs.publish.steps.find(step => step.id === 'download').with['artifact-ids'] = 'untrusted'; },
-  workflow => { workflow.jobs.publish.steps.find(step => step.id === 'provenance').run =
-    workflow.jobs.publish.steps.find(step => step.id === 'provenance').run.replace('--source-digest', '--ignored-digest'); },
-  workflow => { workflow.jobs.publish.steps.find(step => step.id === 'provenance').run =
-    workflow.jobs.publish.steps.find(step => step.id === 'provenance').run.replace('ghcr-release.yml', 'other.yml'); },
-  workflow => { workflow.jobs.publish.steps.find(step => step.id === 'access').run =
-    workflow.jobs.publish.steps.find(step => step.id === 'access').run.replace('.state == "approved"', 'true'); },
-  workflow => { workflow.jobs.identity.steps = workflow.jobs.identity.steps.filter(step => step.id !== 'tag_rules'); },
+  (workflow) => {
+    workflow.jobs.verify.permissions.packages = 'write';
+  },
+  (workflow) => {
+    workflow.jobs.publish.environment.name = 'unprotected';
+  },
+  (workflow) => {
+    workflow.jobs.publish.needs = ['identity', 'draft'];
+  },
+  (workflow) => {
+    workflow.jobs.publish.steps.push({ run: 'docker build .' });
+  },
+  (workflow) => {
+    workflow.jobs.publish.steps.push({ run: 'docker push "$IMAGE:latest"' });
+  },
+  (workflow) => {
+    workflow.jobs.identity.steps.find((step) => step.uses).uses = 'actions/checkout@v7';
+  },
+  (workflow) => {
+    workflow.jobs.publish.steps.find((step) => step.id === 'aliases').if = undefined;
+  },
+  (workflow) => {
+    delete workflow.jobs.publish.concurrency;
+  },
+  (workflow) => {
+    workflow.jobs.attest.steps[0].with['artifact-ids'] = 'untrusted';
+  },
+  (workflow) => {
+    workflow.jobs.publish.steps.find((step) => step.id === 'download').with['artifact-ids'] = 'untrusted';
+  },
+  (workflow) => {
+    workflow.jobs.publish.steps.find((step) => step.id === 'provenance').run = workflow.jobs.publish.steps
+      .find((step) => step.id === 'provenance')
+      .run.replace('--source-digest', '--ignored-digest');
+  },
+  (workflow) => {
+    workflow.jobs.publish.steps.find((step) => step.id === 'provenance').run = workflow.jobs.publish.steps
+      .find((step) => step.id === 'provenance')
+      .run.replace('ghcr-release.yml', 'other.yml');
+  },
+  (workflow) => {
+    workflow.jobs.publish.steps.find((step) => step.id === 'access').run = workflow.jobs.publish.steps
+      .find((step) => step.id === 'access')
+      .run.replace('.state == "approved"', 'true');
+  },
+  (workflow) => {
+    workflow.jobs.identity.steps = workflow.jobs.identity.steps.filter((step) => step.id !== 'tag_rules');
+  },
 ]) {
   const changed = structuredClone(release);
   mutate(changed);
   assert.throws(() => validateWorkflows(ci, changed), 'Unsafe publication change was accepted');
 }
 for (const mutate of [
-  workflow => { workflow.jobs.candidate.needs = ['builds']; },
-  workflow => { workflow.jobs.builds.if = '${{ false }}'; },
-  workflow => { workflow.jobs.repository.steps.find(step => step.run?.includes('check:catalogs'))['continue-on-error'] = true; },
-  workflow => { workflow.jobs.candidate.steps.find(step => step.run?.includes('docker save')).if = '${{ always() }}'; },
-  workflow => { workflow.jobs.e2e.steps = workflow.jobs.e2e.steps.filter(step => !step.run?.includes('RuntimeChecks.csproj')); },
-  workflow => { workflow.jobs.repository['runs-on'] = 'windows-2025'; },
-  workflow => { workflow.jobs.repository.steps.find(step => step.run?.includes('tests/scripts/prerelease.test.mjs'))['continue-on-error'] = true; },
-  workflow => { workflow.jobs.repository.steps.find(step => step.uses).uses = 'actions/checkout@main'; },
+  (workflow) => {
+    workflow.jobs.candidate.needs = ['builds'];
+  },
+  (workflow) => {
+    workflow.jobs.builds.if = '${{ false }}';
+  },
+  (workflow) => {
+    workflow.jobs.repository.steps.find((step) => step.run?.includes('check:catalogs'))['continue-on-error'] = true;
+  },
+  (workflow) => {
+    workflow.jobs.candidate.steps.find((step) => step.run?.includes('docker save')).if = '${{ always() }}';
+  },
+  (workflow) => {
+    workflow.jobs.e2e.steps = workflow.jobs.e2e.steps.filter((step) => !step.run?.includes('RuntimeChecks.csproj'));
+  },
+  (workflow) => {
+    workflow.jobs.repository['runs-on'] = 'windows-2025';
+  },
+  (workflow) => {
+    workflow.jobs.repository.steps.find((step) => step.run?.includes('tests/scripts/prerelease.test.mjs'))['continue-on-error'] = true;
+  },
+  (workflow) => {
+    workflow.jobs.repository.steps.find((step) => step.uses).uses = 'actions/checkout@main';
+  },
 ]) {
   const changed = structuredClone(ci);
   mutate(changed);
@@ -290,18 +411,19 @@ for (const mutate of [
 console.log('PASS: read-only verification, pinned release actions and protected same-artifact publishing; 14 unsafe changes rejected');
 console.log('PASS: parallel checks and builds gate image testing and export; 8 unsafe CI changes rejected');
 
-const selector = ci.jobs.candidate.steps.find(step => Object.hasOwn(step.env ?? {}, 'FULL_E2E'));
+const selector = ci.jobs.candidate.steps.find((step) => Object.hasOwn(step.env ?? {}, 'FULL_E2E'));
 assert(selector && selector.if === undefined, 'Production-image verification must always run');
 assert(!selector['continue-on-error'], 'Production-image verification failures must fail the job');
 assert.equal(selector.env.FULL_E2E, "${{ contains(github.event.pull_request.labels.*.name, 'full-e2e') }}");
 assert.equal(selector.env.EXPORT_IMAGE, '${{ inputs.export_image }}');
 assert.equal(selector.env.RELEASE_TAG, '${{ inputs.release_tag }}');
-assert(['synchronize', 'labeled', 'unlabeled'].every(activity => ci.on.pull_request.types.includes(activity)));
-const bash = process.platform === 'win32'
-  ? path.resolve(execFileSync('git', ['--exec-path'], { encoding: 'utf8' }).trim(), '../../../bin/bash.exe')
-  : 'bash';
+assert(['synchronize', 'labeled', 'unlabeled'].every((activity) => ci.on.pull_request.types.includes(activity)));
+const bash =
+  process.platform === 'win32'
+    ? path.resolve(execFileSync('git', ['--exec-path'], { encoding: 'utf8' }).trim(), '../../../bin/bash.exe')
+    : 'bash';
 
-const tagRulesStep = release.jobs.identity.steps.find(step => step.id === 'tag_rules');
+const tagRulesStep = release.jobs.identity.steps.find((step) => step.id === 'tag_rules');
 const tagRulesFixture = fs.mkdtempSync(path.join(tmpdir(), 'pocket-monkey-tag-rules-'));
 try {
   for (const [name, types, include, exclude, succeeds] of [
@@ -312,20 +434,35 @@ try {
     ['different pattern', ['creation', 'update', 'deletion'], ['refs/tags/release-*'], [], false],
     ['excluded tags', ['creation', 'update', 'deletion'], ['refs/tags/v*'], ['refs/tags/v1*'], false],
   ]) {
-    const ruleset = { conditions: { ref_name: { include, exclude } }, rules: types.map(type => ({ type })) };
-    const result = spawnSync(bash, ['-e', '-o', 'pipefail', '-c', `
+    const ruleset = { conditions: { ref_name: { include, exclude } }, rules: types.map((type) => ({ type })) };
+    const result = spawnSync(
+      bash,
+      [
+        '-e',
+        '-o',
+        'pipefail',
+        '-c',
+        `
       function jq() { command "$JQ_EXECUTABLE" "$@"; }
       function gh() {
         if test "$2" = --paginate; then echo '[[{"id":123,"target":"tag","enforcement":"active"}]]'
         else printf '%s' "$RULESET"; fi
       }
       ${tagRulesStep.run}
-    `], {
-      cwd: tagRulesFixture,
-      encoding: 'utf8',
-      env: { ...process.env, JQ_EXECUTABLE: process.env.JQ_EXECUTABLE ?? 'jq',
-        GITHUB_REPOSITORY: 'fixture/repo', RUNNER_TEMP: '.', RULESET: JSON.stringify(ruleset) },
-    });
+    `,
+      ],
+      {
+        cwd: tagRulesFixture,
+        encoding: 'utf8',
+        env: {
+          ...process.env,
+          JQ_EXECUTABLE: process.env.JQ_EXECUTABLE ?? 'jq',
+          GITHUB_REPOSITORY: 'fixture/repo',
+          RUNNER_TEMP: '.',
+          RULESET: JSON.stringify(ruleset),
+        },
+      },
+    );
     assert.ifError(result.error);
     assert.equal(result.status === 0, succeeds, `${name}: ${result.stderr}`);
   }
@@ -334,10 +471,9 @@ try {
 }
 console.log('PASS: release tags require an active ruleset restricting creation, update and deletion');
 
-const identityStep = release.jobs.identity.steps.find(step => step.id === 'identity');
+const identityStep = release.jobs.identity.steps.find((step) => step.id === 'identity');
 const identityFixture = fs.mkdtempSync(path.join(tmpdir(), 'pocket-monkey-release-identity-'));
 try {
-  fs.mkdirSync(path.join(identityFixture, 'app', 'web'), { recursive: true });
   for (const [version, tag, protectedRef, tags, expected] of [
     ['1.0.0', 'v1.0.0', 'true', 'v1.0.0\nv0.9.0\nv0.8.0-beta', ['false', 'v0.9.0']],
     ['1.0.0-beta.2', 'v1.0.0-beta.2', 'true', 'v1.0.0-beta.2\nv1.0.0-beta.1', ['true', 'v1.0.0-beta.1']],
@@ -345,8 +481,15 @@ try {
     ['1.0.0', 'v1.0.0', 'false', '', null],
     ['01.0.0', 'v01.0.0', 'true', '', null],
   ]) {
-    fs.writeFileSync(path.join(identityFixture, 'app', 'web', 'package.json'), JSON.stringify({ version }));
-    const result = spawnSync(bash, ['-e', '-o', 'pipefail', '-c', `
+    fs.writeFileSync(path.join(identityFixture, 'package.json'), JSON.stringify({ version }));
+    const result = spawnSync(
+      bash,
+      [
+        '-e',
+        '-o',
+        'pipefail',
+        '-c',
+        `
       function git() {
         case "$1" in
           rev-parse) printf '%s\\n' "$GITHUB_SHA" ;;
@@ -356,13 +499,23 @@ try {
         esac
       }
       ${identityStep.run}
-    `], {
-      cwd: identityFixture,
-      encoding: 'utf8',
-      env: { ...process.env, GITHUB_OUTPUT: 'identity-output', GITHUB_REF_TYPE: 'tag',
-        GITHUB_REF_PROTECTED: protectedRef, GITHUB_REF_NAME: tag, GITHUB_SHA: 'fixture-revision',
-        GITHUB_REPOSITORY: 'eG-dev/MONkEY', TAGS: tags },
-    });
+    `,
+      ],
+      {
+        cwd: identityFixture,
+        encoding: 'utf8',
+        env: {
+          ...process.env,
+          GITHUB_OUTPUT: 'identity-output',
+          GITHUB_REF_TYPE: 'tag',
+          GITHUB_REF_PROTECTED: protectedRef,
+          GITHUB_REF_NAME: tag,
+          GITHUB_SHA: 'fixture-revision',
+          GITHUB_REPOSITORY: 'eG-dev/MONkEY',
+          TAGS: tags,
+        },
+      },
+    );
     assert.ifError(result.error);
     if (expected) {
       assert.equal(result.status, 0, result.stderr);
@@ -379,8 +532,8 @@ try {
 }
 console.log('PASS: protected stable and prerelease tag identities select matching release types and baselines');
 
-const draftStep = release.jobs.draft.steps.find(step => step.run?.includes('gh release create'));
-const assetsStep = release.jobs.publish.steps.find(step => step.id === 'assets');
+const draftStep = release.jobs.draft.steps.find((step) => step.run?.includes('gh release create'));
+const assetsStep = release.jobs.publish.steps.find((step) => step.id === 'assets');
 const releaseFixture = fs.mkdtempSync(path.join(tmpdir(), 'pocket-monkey-release-metadata-'));
 try {
   for (const [prerelease, releases, succeeds, creates] of [
@@ -393,7 +546,14 @@ try {
   ]) {
     const createPath = path.join(releaseFixture, 'created');
     if (fs.existsSync(createPath)) fs.unlinkSync(createPath);
-    const result = spawnSync(bash, ['-e', '-o', 'pipefail', '-c', `
+    const result = spawnSync(
+      bash,
+      [
+        '-e',
+        '-o',
+        'pipefail',
+        '-c',
+        `
       function jq() { command "$JQ_EXECUTABLE" "$@"; }
       function gh() {
         if test "$1" = api; then printf '%s' "$RELEASES"
@@ -401,13 +561,24 @@ try {
         else return 1; fi
       }
       ${draftStep.run}
-    `], {
-      cwd: releaseFixture,
-      encoding: 'utf8',
-      env: { ...process.env, JQ_EXECUTABLE: process.env.JQ_EXECUTABLE ?? 'jq', RELEASES: JSON.stringify([releases]),
-        GH_REPO: 'fixture/repo', RELEASE_TAG: 'v1.0.0', VERSION: '1.0.0', REVISION: 'fixture',
-        PREVIOUS_TAG: 'v0.9.0', PRERELEASE: prerelease },
-    });
+    `,
+      ],
+      {
+        cwd: releaseFixture,
+        encoding: 'utf8',
+        env: {
+          ...process.env,
+          JQ_EXECUTABLE: process.env.JQ_EXECUTABLE ?? 'jq',
+          RELEASES: JSON.stringify([releases]),
+          GH_REPO: 'fixture/repo',
+          RELEASE_TAG: 'v1.0.0',
+          VERSION: '1.0.0',
+          REVISION: 'fixture',
+          PREVIOUS_TAG: 'v0.9.0',
+          PRERELEASE: prerelease,
+        },
+      },
+    );
     assert.ifError(result.error);
     assert.equal(result.status === 0, succeeds, result.stderr);
     assert.equal(fs.existsSync(createPath), creates);
@@ -419,7 +590,14 @@ try {
   }
   fs.writeFileSync(path.join(releaseFixture, 'notes.md'), 'Reviewed notes');
   for (const prerelease of ['true', 'false']) {
-    const result = spawnSync(bash, ['-e', '-o', 'pipefail', '-c', `
+    const result = spawnSync(
+      bash,
+      [
+        '-e',
+        '-o',
+        'pipefail',
+        '-c',
+        `
       function jq() { command "$JQ_EXECUTABLE" "$@"; }
       function gh() {
         if test "$1" = release && test "$2" = view; then echo 123
@@ -427,16 +605,28 @@ try {
         else return 1; fi
       }
       ${assetsStep.run.slice(assetsStep.run.indexOf('release_id='))}
-    `], {
-      cwd: releaseFixture,
-      encoding: 'utf8',
-      env: { ...process.env, JQ_EXECUTABLE: process.env.JQ_EXECUTABLE ?? 'jq', PRERELEASE: prerelease,
-        GH_REPO: 'fixture/repo', RELEASE_TAG: 'v1.0.0', IMAGE: 'fixture', DIGEST: 'fixture',
-        GITHUB_STEP_SUMMARY: 'summary' },
-    });
+    `,
+      ],
+      {
+        cwd: releaseFixture,
+        encoding: 'utf8',
+        env: {
+          ...process.env,
+          JQ_EXECUTABLE: process.env.JQ_EXECUTABLE ?? 'jq',
+          PRERELEASE: prerelease,
+          GH_REPO: 'fixture/repo',
+          RELEASE_TAG: 'v1.0.0',
+          IMAGE: 'fixture',
+          DIGEST: 'fixture',
+          GITHUB_STEP_SUMMARY: 'summary',
+        },
+      },
+    );
     assert.equal(result.status, 0, result.stderr);
     assert.deepEqual(JSON.parse(fs.readFileSync(path.join(releaseFixture, 'payload.json'))), {
-      draft: false, prerelease: prerelease === 'true', body: 'Reviewed notes',
+      draft: false,
+      prerelease: prerelease === 'true',
+      body: 'Reviewed notes',
       make_latest: prerelease === 'true' ? 'false' : 'legacy',
     });
   }
@@ -445,7 +635,7 @@ try {
 }
 console.log('PASS: stable and prerelease drafts, mismatch rejection and final release metadata');
 
-const reviewStep = release.jobs.draft.steps.find(step => step.id === 'candidate_review');
+const reviewStep = release.jobs.draft.steps.find((step) => step.id === 'candidate_review');
 assert(reviewStep, 'Missing pre-approval candidate review summary');
 assert(release.jobs.draft.needs.includes('verify'));
 assert(!release.jobs.draft.environment, 'The candidate instructions must be available before environment approval');
@@ -455,21 +645,38 @@ const reviewFixture = fs.mkdtempSync(path.join(tmpdir(), 'pocket-monkey-candidat
 try {
   const summaryPath = path.join(reviewFixture, 'summary.md');
   const revision = 'a'.repeat(40);
-  const result = spawnSync(bash, ['-e', '-o', 'pipefail', '-c',
-    'function gh() { return 99; }\nfunction docker() { return 99; }\n' + reviewStep.run], {
-    cwd: reviewFixture,
-    encoding: 'utf8',
-    env: { ...process.env, GH_REPO: 'eG-dev/MONkEY', RELEASE_TAG: 'v0.1.0-beta.3', VERSION: '0.1.0-beta.3',
-      REVISION: revision, GITHUB_RUN_ID: '123456', GITHUB_RUN_ATTEMPT: '2', GITHUB_STEP_SUMMARY: summaryPath,
-      ARTIFACT_ID: '987', BUNDLE_DIGEST: 'b'.repeat(64), BUNDLE_ATTEMPT: '2' },
-  });
+  const result = spawnSync(
+    bash,
+    ['-e', '-o', 'pipefail', '-c', 'function gh() { return 99; }\nfunction docker() { return 99; }\n' + reviewStep.run],
+    {
+      cwd: reviewFixture,
+      encoding: 'utf8',
+      env: {
+        ...process.env,
+        GH_REPO: 'eG-dev/MONkEY',
+        RELEASE_TAG: 'v0.1.0-beta.3',
+        VERSION: '0.1.0-beta.3',
+        REVISION: revision,
+        GITHUB_RUN_ID: '123456',
+        GITHUB_RUN_ATTEMPT: '2',
+        GITHUB_STEP_SUMMARY: summaryPath,
+        ARTIFACT_ID: '987',
+        BUNDLE_DIGEST: 'b'.repeat(64),
+        BUNDLE_ATTEMPT: '2',
+      },
+    },
+  );
   assert.equal(result.status, 0, result.error?.message ?? result.stderr);
   const summary = fs.readFileSync(summaryPath, 'utf8');
   assert(summary.includes('https://github.com/eG-dev/MONkEY/actions/runs/123456'));
   assert(summary.includes('(attempt 2)'));
   assert(summary.includes('Version: 0.1.0-beta.3'));
   assert(summary.includes(`Source: \`${revision}\``));
-  assert(summary.includes(`https://github.com/eG-dev/MONkEY/blob/${revision}/docs/wiki/maintainers/Builds-and-Releases.md#review-before-approval`));
+  assert(
+    summary.includes(
+      `https://github.com/eG-dev/MONkEY/blob/${revision}/docs/wiki/maintainers/Builds-and-Releases.md#review-before-approval`,
+    ),
+  );
   assert(summary.includes(`SHA-256 \`${'b'.repeat(64)}\``));
   assert(summary.includes('After reviewing this bundle and the draft release, approve the release environment.'));
   assert(summary.includes('A rerun or changed artifact requires fresh review.'));
@@ -478,7 +685,7 @@ try {
 }
 console.log('PASS: actual pre-approval summary identifies the candidate run, attempt, source and review guidance without lifecycle calls');
 
-const approvalStep = release.jobs.publish.steps.find(step => step.id === 'access');
+const approvalStep = release.jobs.publish.steps.find((step) => step.id === 'access');
 const approvalDigest = 'b'.repeat(64);
 for (const [name, approvals, attempt, succeeds] of [
   ['free-text approval', [{ state: 'approved', comment: 'Release approved', environments: [{ name: 'Release' }] }], '2', true],
@@ -488,7 +695,14 @@ for (const [name, approvals, attempt, succeeds] of [
   ['publishing-only rerun', [{ state: 'approved', comment: '', environments: [{ name: 'release' }] }], '3', false],
   ['missing approval', [], '2', false],
 ]) {
-  const result = spawnSync(bash, ['-e', '-o', 'pipefail', '-c', `
+  const result = spawnSync(
+    bash,
+    [
+      '-e',
+      '-o',
+      'pipefail',
+      '-c',
+      `
     function jq() { command "$JQ_EXECUTABLE" "$@"; }
     function curl() {
       if [[ "$PUBLIC_SOURCE_FAILURE" = true ]]; then
@@ -503,14 +717,28 @@ for (const [name, approvals, attempt, succeeds] of [
       else return 1; fi
     }
     ${approvalStep.run}
-  `], {
-    encoding: 'utf8',
-    env: { ...process.env, JQ_EXECUTABLE: process.env.JQ_EXECUTABLE ?? 'jq', APPROVALS: JSON.stringify(approvals),
-      RUNNER_TEMP: process.env.TEMP ?? tmpdir(), PUBLIC_SOURCE_FAILURE: 'false',
-      GH_REPO: 'fixture/repo', REVISION: 'fixture', RELEASE_TAG: 'v1.0.0', PRERELEASE: 'false',
-      GITHUB_RUN_ID: '123456', GITHUB_RUN_ATTEMPT: attempt, ARTIFACT_ID: '987',
-      BUNDLE_DIGEST: approvalDigest, BUNDLE_ATTEMPT: '2' },
-  });
+  `,
+    ],
+    {
+      encoding: 'utf8',
+      env: {
+        ...process.env,
+        JQ_EXECUTABLE: process.env.JQ_EXECUTABLE ?? 'jq',
+        APPROVALS: JSON.stringify(approvals),
+        RUNNER_TEMP: process.env.TEMP ?? tmpdir(),
+        PUBLIC_SOURCE_FAILURE: 'false',
+        GH_REPO: 'fixture/repo',
+        REVISION: 'fixture',
+        RELEASE_TAG: 'v1.0.0',
+        PRERELEASE: 'false',
+        GITHUB_RUN_ID: '123456',
+        GITHUB_RUN_ATTEMPT: attempt,
+        ARTIFACT_ID: '987',
+        BUNDLE_DIGEST: approvalDigest,
+        BUNDLE_ATTEMPT: '2',
+      },
+    },
+  );
   assert.ifError(result.error);
   assert.equal(result.status === 0, succeeds, `${name}: ${result.stderr}`);
 }
@@ -518,17 +746,27 @@ console.log('PASS: release environment approvals accept free text and publishing
 
 const publicSourceFixture = fs.mkdtempSync(path.join(tmpdir(), 'pocket-monkey-public-source-'));
 try {
-  const result = spawnSync(bash, ['-e', '-o', 'pipefail', '-c', `
+  const result = spawnSync(
+    bash,
+    [
+      '-e',
+      '-o',
+      'pipefail',
+      '-c',
+      `
     function gh() { echo true; }
     function curl() {
       printf '%s\\n' 'API rate limit exceeded' > "$RUNNER_TEMP/public-source-response"
       return 22
     }
     ${approvalStep.run}
-  `], {
-    encoding: 'utf8',
-    env: { ...process.env, RUNNER_TEMP: publicSourceFixture, GH_REPO: 'fixture/repo', REVISION: 'fixture' },
-  });
+  `,
+    ],
+    {
+      encoding: 'utf8',
+      env: { ...process.env, RUNNER_TEMP: publicSourceFixture, GH_REPO: 'fixture/repo', REVISION: 'fixture' },
+    },
+  );
   assert.ifError(result.error);
   assert.notEqual(result.status, 0);
   assert.match(result.stderr, /Could not verify anonymous access to the release source/);
@@ -551,16 +789,23 @@ for (const [event, full, exported, tag, command] of [
   try {
     const file = path.join(output, 'outputs');
     const result = spawnSync(bash, ['-e', '-c', selector.run], {
-      cwd: output, encoding: 'utf8',
+      cwd: output,
+      encoding: 'utf8',
       env: { ...process.env, GITHUB_OUTPUT: 'outputs', GITHUB_EVENT_NAME: event, FULL_E2E: full, EXPORT_IMAGE: exported, RELEASE_TAG: tag },
     });
     assert.equal(result.status, 0, result.error?.message ?? result.stderr);
-    const shards = JSON.parse(fs.readFileSync(file, 'utf8').trim().replace(/^shards=/, ''));
+    const shards = JSON.parse(
+      fs
+        .readFileSync(file, 'utf8')
+        .trim()
+        .replace(/^shards=/, ''),
+    );
     assert.deepEqual(shards, command === 'test' ? ['1/3', '2/3', '3/3'] : ['smoke']);
-    const runner = ci.jobs.e2e.steps.find(step => step.env?.SHARD === '${{ matrix.shard }}');
+    const runner = ci.jobs.e2e.steps.find((step) => step.env?.SHARD === '${{ matrix.shard }}');
     for (const shard of shards) {
       const run = spawnSync(bash, ['-e', '-c', 'function npm() { echo "$*"; }\n' + runner.run], {
-        encoding: 'utf8', env: { ...process.env, SHARD: shard },
+        encoding: 'utf8',
+        env: { ...process.env, SHARD: shard },
       });
       assert.equal(run.status, 0);
       assert.equal(run.stdout.trim(), '--prefix tests/e2e ' + (shard === 'smoke' ? command : 'test -- --shard=' + shard));
@@ -571,14 +816,14 @@ for (const [event, full, exported, tag, command] of [
 }
 console.log('PASS: actual smoke/full shell selection for 7 PR, main, manual and release/export contexts');
 
-const aliasStep = release.jobs.publish.steps.find(step => step.id === 'aliases');
+const aliasStep = release.jobs.publish.steps.find((step) => step.id === 'aliases');
 const aliasDigest = `sha256:${'a'.repeat(64)}`;
 const newDigest = `sha256:${'b'.repeat(64)}`;
 const aliasCases = [
   ['new aliases', {}, ['1.0', '1', 'latest'], true],
-  ['older aliases', { '1.0': '1.0.0', '1': '1.0.0', latest: '0.9.0' }, ['1.0', '1', 'latest'], true],
-  ['newer aliases', { '1.0': '1.0.9', '1': '1.1.0', latest: '2.0.0' }, [], true],
-  ['equal matching aliases', { '1.0': '1.0.1', '1': '1.0.1', latest: '1.0.1' }, [], true, newDigest],
+  ['older aliases', { '1.0': '1.0.0', 1: '1.0.0', latest: '0.9.0' }, ['1.0', '1', 'latest'], true],
+  ['newer aliases', { '1.0': '1.0.9', 1: '1.1.0', latest: '2.0.0' }, [], true],
+  ['equal matching aliases', { '1.0': '1.0.1', 1: '1.0.1', latest: '1.0.1' }, [], true, newDigest],
   ['equal conflicting alias', { '1.0': '1.0.1' }, [], false],
   ['invalid alias version', { '1.0': 'not-a-version' }, [], false],
   ['alias outside its version line', { '1.0': '1.1.0' }, [], false],
@@ -635,9 +880,17 @@ try {
     const result = spawnSync(bash, ['-e', '-o', 'pipefail', '-c', mocks + aliasStep.run], {
       cwd: aliasFixture,
       encoding: 'utf8',
-      env: { ...process.env, JQ_EXECUTABLE: process.env.JQ_EXECUTABLE ?? 'jq', ALIASES: JSON.stringify(aliases),
-        EXISTING_DIGEST: existingDigest, DIGEST: newDigest, IMAGE: 'ghcr.io/fixture/image',
-        VERSION: '1.0.1', GH_TOKEN: 'fixture', GITHUB_ACTOR: 'fixture' },
+      env: {
+        ...process.env,
+        JQ_EXECUTABLE: process.env.JQ_EXECUTABLE ?? 'jq',
+        ALIASES: JSON.stringify(aliases),
+        EXISTING_DIGEST: existingDigest,
+        DIGEST: newDigest,
+        IMAGE: 'ghcr.io/fixture/image',
+        VERSION: '1.0.1',
+        GH_TOKEN: 'fixture',
+        GITHUB_ACTOR: 'fixture',
+      },
     });
     assert.ifError(result.error);
     if (succeeds) assert.equal(result.status, 0, `${name}: ${result.stderr}`);
@@ -651,7 +904,7 @@ try {
 }
 console.log('PASS: stable aliases advance only from older or absent versions and reject conflicts and registry errors');
 
-const pushScript = release.jobs.publish.steps.find(step => step.id === 'push').run;
+const pushScript = release.jobs.publish.steps.find((step) => step.id === 'push').run;
 const manifestFunctions = pushScript.slice(pushScript.indexOf('accept='), pushScript.indexOf('status=$(manifest)'));
 assert(manifestFunctions.includes('verify_manifest()'));
 const configDigest = `sha256:${'1'.repeat(64)}`;
@@ -709,9 +962,18 @@ try {
     const result = spawnSync(bash, ['-e', '-o', 'pipefail', '-c', script], {
       cwd: fixtureRoot,
       encoding: 'utf8',
-      env: { ...process.env, JQ_EXECUTABLE: process.env.JQ_EXECUTABLE ?? 'jq', VERSION: 'test-version',
-        package: 'owner/package', registry_token: 'fixture', expected_id: expected,
-        TOP_DIGEST: topDigest, RUNTIME_DIGEST: runtimeDigest, CHILD_STATUS: childStatus, EXPECTED_CONFIG: configDigest },
+      env: {
+        ...process.env,
+        JQ_EXECUTABLE: process.env.JQ_EXECUTABLE ?? 'jq',
+        VERSION: 'test-version',
+        package: 'owner/package',
+        registry_token: 'fixture',
+        expected_id: expected,
+        TOP_DIGEST: topDigest,
+        RUNTIME_DIGEST: runtimeDigest,
+        CHILD_STATUS: childStatus,
+        EXPECTED_CONFIG: configDigest,
+      },
     });
     assert.ifError(result.error);
     if (succeeds) assert.equal(result.status, 0, `${name}: ${result.stderr}`);
@@ -720,7 +982,9 @@ try {
 } finally {
   fs.rmSync(fixtureRoot, { recursive: true, force: true });
 }
-console.log(`PASS: actual registry verifier for ${manifestCases.length} index, classic, mismatch and malformed-manifest cases (jq required; JQ_EXECUTABLE overrides its path)`);
+console.log(
+  `PASS: actual registry verifier for ${manifestCases.length} index, classic, mismatch and malformed-manifest cases (jq required; JQ_EXECUTABLE overrides its path)`,
+);
 
 const deploymentFixture = fs.mkdtempSync(path.join(tmpdir(), 'pocket-monkey-deployment-'));
 try {
@@ -730,7 +994,7 @@ try {
     assert.equal(typeof value, 'string');
     assert(!value.includes('${'), 'Default deployment settings must be directly editable');
   }
-  const assets = release.jobs.publish.steps.find(step => step.id === 'assets').run;
+  const assets = release.jobs.publish.steps.find((step) => step.id === 'assets').run;
   const boundary = assets.indexOf('cp verified/image.json verified/build-info.json ./');
   assert(boundary > 0, 'Missing release deployment guide');
   assert(!assets.includes('compose.env'), 'Release bundles must not require an environment file');
@@ -738,12 +1002,22 @@ try {
   fs.writeFileSync(path.join(deploymentFixture, 'verified/deployment.json'), JSON.stringify(compose));
   fs.copyFileSync(path.join(root, 'deploy/compose.exports.yaml'), path.join(deploymentFixture, 'verified/compose.exports.yaml'));
   fs.copyFileSync(path.join(root, 'docs/wiki/operators/Release-Deployment.md'), path.join(deploymentFixture, 'verified/DEPLOYMENT.md'));
-  const result = spawnSync(bash, ['-e', '-o', 'pipefail', '-c',
-    'function jq() { command "$JQ_EXECUTABLE" "$@"; }\n' + assets.slice(0, boundary)], {
-    cwd: deploymentFixture, encoding: 'utf8', env: { ...process.env, IMAGE: 'ghcr.io/eg-dev/monkey',
-      DIGEST: indexDigest, GH_REPO: 'eG-dev/MONkEY', REVISION: 'a'.repeat(40),
-      JQ_EXECUTABLE: process.env.JQ_EXECUTABLE ?? 'jq' },
-  });
+  const result = spawnSync(
+    bash,
+    ['-e', '-o', 'pipefail', '-c', 'function jq() { command "$JQ_EXECUTABLE" "$@"; }\n' + assets.slice(0, boundary)],
+    {
+      cwd: deploymentFixture,
+      encoding: 'utf8',
+      env: {
+        ...process.env,
+        IMAGE: 'ghcr.io/eg-dev/monkey',
+        DIGEST: indexDigest,
+        GH_REPO: 'eG-dev/MONkEY',
+        REVISION: 'a'.repeat(40),
+        JQ_EXECUTABLE: process.env.JQ_EXECUTABLE ?? 'jq',
+      },
+    },
+  );
   assert.equal(result.status, 0, result.error?.message ?? result.stderr);
   const generated = YAML.parse(fs.readFileSync(path.join(deploymentFixture, 'bundle/compose.yaml'), 'utf8'));
   assert.equal(generated.name, 'pocket-monkey');
@@ -769,7 +1043,9 @@ try {
 } finally {
   fs.rmSync(deploymentFixture, { recursive: true, force: true });
 }
-console.log('PASS: release bundle pins the app and preserves bind storage and optional exports without an initializer service or environment file');
+console.log(
+  'PASS: release bundle pins the app and preserves bind storage and optional exports without an initializer service or environment file',
+);
 
 const exportFixture = fs.mkdtempSync(path.join(tmpdir(), 'pocket-monkey-artifact-export-'));
 try {
@@ -777,18 +1053,27 @@ try {
   fs.mkdirSync(path.join(exportFixture, '.build/about'), { recursive: true });
   fs.mkdirSync(path.join(exportFixture, 'tests/e2e'), { recursive: true });
   fs.mkdirSync(path.join(exportFixture, 'docs/wiki/operators'), { recursive: true });
-  fs.copyFileSync(path.join(root, 'docs/wiki/operators/Release-Deployment.md'), path.join(exportFixture, 'docs/wiki/operators/Release-Deployment.md'));
-  fs.symlinkSync(path.join(root, 'tests/e2e/node_modules'), path.join(exportFixture, 'tests/e2e/node_modules'),
-    process.platform === 'win32' ? 'junction' : 'dir');
+  fs.copyFileSync(
+    path.join(root, 'docs/wiki/operators/Release-Deployment.md'),
+    path.join(exportFixture, 'docs/wiki/operators/Release-Deployment.md'),
+  );
+  fs.symlinkSync(
+    path.join(root, 'tests/e2e/node_modules'),
+    path.join(exportFixture, 'tests/e2e/node_modules'),
+    process.platform === 'win32' ? 'junction' : 'dir',
+  );
   for (const filename of ['compose.yaml', 'compose.exports.yaml']) {
     fs.copyFileSync(path.join(root, 'deploy', filename), path.join(exportFixture, 'deploy', filename));
   }
   fs.writeFileSync(path.join(exportFixture, '.build/about/build-info.json'), '{}\n');
-  const exporter = ci.jobs.candidate.steps.find(step => step.run?.includes('docker save'));
+  const exporter = ci.jobs.candidate.steps.find((step) => step.run?.includes('docker save'));
   assert(exporter, 'Missing verified image exporter');
-  const dockerStub = 'function docker() { case "$1" in save) printf fixture-image ;; image) printf \'[{"Id":"fixture-image"}]\\n\' ;; *) return 1 ;; esac; }\n';
+  const dockerStub =
+    'function docker() { case "$1" in save) printf fixture-image ;; image) printf \'[{"Id":"fixture-image"}]\\n\' ;; *) return 1 ;; esac; }\n';
   const result = spawnSync(bash, ['-e', '-o', 'pipefail', '-c', dockerStub + exporter.run + '\nsha256sum --check SHA256SUMS'], {
-    cwd: exportFixture, encoding: 'utf8', env: process.env,
+    cwd: exportFixture,
+    encoding: 'utf8',
+    env: process.env,
   });
   assert.equal(result.status, 0, result.error?.message ?? result.stderr);
   const exported = JSON.parse(fs.readFileSync(path.join(exportFixture, '.local/rehearsal/deployment.json'), 'utf8'));
@@ -800,18 +1085,20 @@ try {
   assert.equal(fs.readFileSync(guide, 'utf8'), fs.readFileSync(path.join(root, 'docs/wiki/operators/Release-Deployment.md'), 'utf8'));
   const sumsPath = path.join(verified, 'SHA256SUMS');
   const sums = fs.readFileSync(sumsPath, 'utf8');
-  const packageStep = release.jobs.attest.steps.find(step => step.id === 'identity').run;
-  const checkPackage = () => spawnSync(bash, ['-e', '-o', 'pipefail', '-c', packageStep], {
-    cwd: exportFixture, encoding: 'utf8',
-    env: { ...process.env, RUNNER_TEMP: '.', GITHUB_OUTPUT: 'bundle-output', GITHUB_RUN_ATTEMPT: '2' },
-  });
+  const packageStep = release.jobs.attest.steps.find((step) => step.id === 'identity').run;
+  const checkPackage = () =>
+    spawnSync(bash, ['-e', '-o', 'pipefail', '-c', packageStep], {
+      cwd: exportFixture,
+      encoding: 'utf8',
+      env: { ...process.env, RUNNER_TEMP: '.', GITHUB_OUTPUT: 'bundle-output', GITHUB_RUN_ATTEMPT: '2' },
+    });
   assert.equal(checkPackage().status, 0, 'Attester rejected the verified deployment guidance');
   assert(fs.existsSync(path.join(exportFixture, 'release-bundle.tar')));
   const digest = /^digest=([0-9a-f]{64})$/m.exec(fs.readFileSync(path.join(exportFixture, 'bundle-output'), 'utf8'))?.[1];
   assert(digest, 'Missing attested bundle digest');
   fs.mkdirSync(path.join(exportFixture, 'release-download'));
   fs.copyFileSync(path.join(exportFixture, 'release-bundle.tar'), path.join(exportFixture, 'release-download/release-bundle.tar'));
-  const provenance = release.jobs.publish.steps.find(step => step.id === 'provenance').run;
+  const provenance = release.jobs.publish.steps.find((step) => step.id === 'provenance').run;
   for (const [name, expectedDigest, version, attestation, succeeds] of [
     ['valid attestation', digest, '2.102.0', 'true', true],
     ['wrong digest', 'f'.repeat(64), '2.102.0', 'true', false],
@@ -819,24 +1106,45 @@ try {
     ['failed attestation', digest, '2.102.0', 'false', false],
   ]) {
     fs.rmSync(path.join(exportFixture, 'verified'), { recursive: true, force: true });
-    const checked = spawnSync(bash, ['-e', '-o', 'pipefail', '-c', `
+    const checked = spawnSync(
+      bash,
+      [
+        '-e',
+        '-o',
+        'pipefail',
+        '-c',
+        `
       function gh() {
         if test "$1" = --version; then echo "gh version $CLI_VERSION (fixture)"
         elif test "$1" = attestation && test "$2" = verify; then test "$ATTESTATION" = true
         else return 1; fi
       }
       ${provenance}
-    `], {
-      cwd: exportFixture,
-      encoding: 'utf8',
-      env: { ...process.env, RUNNER_TEMP: '.', BUNDLE_DIGEST: expectedDigest, CLI_VERSION: version,
-        ATTESTATION: attestation, GH_REPO: 'fixture/repo', RELEASE_TAG: 'v1.0.0', REVISION: 'a'.repeat(40) },
-    });
+    `,
+      ],
+      {
+        cwd: exportFixture,
+        encoding: 'utf8',
+        env: {
+          ...process.env,
+          RUNNER_TEMP: '.',
+          BUNDLE_DIGEST: expectedDigest,
+          CLI_VERSION: version,
+          ATTESTATION: attestation,
+          GH_REPO: 'fixture/repo',
+          RELEASE_TAG: 'v1.0.0',
+          REVISION: 'a'.repeat(40),
+        },
+      },
+    );
     assert.ifError(checked.error);
     assert.equal(checked.status === 0, succeeds, `${name}: ${checked.stderr}`);
     assert.equal(fs.existsSync(path.join(exportFixture, 'verified')), succeeds, name);
   }
-  const withoutGuide = sums.split('\n').filter(line => !/\s+[* ]?DEPLOYMENT\.md\s*$/.test(line)).join('\n');
+  const withoutGuide = sums
+    .split('\n')
+    .filter((line) => !/\s+[* ]?DEPLOYMENT\.md\s*$/.test(line))
+    .join('\n');
   assert.notEqual(withoutGuide, sums, 'Missing deployment guide checksum in exported artifact');
   fs.writeFileSync(sumsPath, withoutGuide);
   assert.notEqual(checkPackage().status, 0, 'Attester accepted an unlisted deployment guide');

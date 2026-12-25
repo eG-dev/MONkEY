@@ -11,7 +11,7 @@ No shared mount or pointer skill is used.
 | Design index | [README](README.md); current design, evidence and open questions in the [prototype notes](prototypes/README.md). |
 | Prototype stage | Each view declares `rough`, `interactive` or `complete` in its `design-review-stage` meta element. Complete counts as approved; the user or agent working on it sets completion after verification. No approval register. |
 | Decision records | [ADR-0013](../ADR/ADR-0013-wireframes-and-click-prototypes.md) owns design/completion; [ADR-0005](../ADR/ADR-0005-e2e-first-verification.md) owns application verification. Read applicable [domain ADRs](../ADR/README.md). |
-| Design baseline | Read the [design guide](design-system/README.md), applicable [components](design-system/components.md) and [typography](design-system/typography.md); inspect the affected or nearest analogous [prototype](prototypes/) and [Angular component](../../app/web/src/app/components/). |
+| Design baseline | Read the [design guide](design-system/README.md), applicable [components](design-system/components.md) and [typography](design-system/typography.md); inspect the affected or nearest analogous [prototype](prototypes/) and [Blazor component](../../app/PocketMonkey.Host/Components/). |
 | Business context | None. Requirements and ADRs remain authoritative. |
 | Brand standard | None; use the existing design system. |
 | Legacy wireframes | None after annotation migration. Retired drawings, previews and approval register remain in Git history, not a second review surface. |
@@ -25,7 +25,7 @@ No shared mount or pointer skill is used.
 | Behavior library | Existing Alpine.js 3.17.5, local [script, license and provenance](prototypes/shared/vendor/alpinejs/); prototype-only, not shipped. Page bodies remain Alpine templates; do not introduce a parallel rendering engine. |
 | Prototype icons | Lucide 1.85.0, loaded from the skill's [local assets](../../.github/skills/ui-design/assets/icons/README.md) before the review runtime. The `Proto.icon`/`x-icon` adapters use the same bundle for dynamic content. Keep license/provenance; do not change production icons. |
 | Local assets | [Fonts and images](assets/); local assets only, no CDNs. Keep the skill folder with the design folder for offline review. |
-| Implementation | Angular SSR/Taiga, following the [web instructions](../../.github/instructions/web.instructions.md) and [development/testing guide](../wiki/contributors/Development-and-Testing.md). |
+| Implementation | Blazor Interactive Server/MudBlazor, following the [web instructions](../../.github/instructions/web.instructions.md) and [development/testing guide](../wiki/contributors/Development-and-Testing.md). |
 
 ## Workflow
 
@@ -63,9 +63,9 @@ No shared mount or pointer skill is used.
 | Shared create-account dialog | Prototypes | [account-create.js](prototypes/shared/account-create.js); consumers Overview and Accounts. |
 | About dialog | Prototypes | [about.js](prototypes/shared/about.js); invoked by shell, login and [About host](prototypes/about/index.html). Uses brief placeholder copy and links to the root license and third-party notices. |
 | Design styles | Prototypes/specimens | [styles.css](design-system/styles.css), [modules](design-system/styles/), [specimens](design-system/specimens/). |
-| Modal dialog | Application | [modal-dialog.ts](../../app/web/src/app/components/modal-dialog/modal-dialog.ts), [template](../../app/web/src/app/components/modal-dialog/modal-dialog.html); consumer [Profile](../../app/web/src/app/components/profile/profile.html). |
-| Amount formatting/tone | Application | [currency-amount.pipe.ts](../../app/web/src/app/pipes/currency-amount/currency-amount.pipe.ts), [amount-tone.pipe.ts](../../app/web/src/app/pipes/amount-tone/amount-tone.pipe.ts); consumer [Accounts](../../app/web/src/app/components/accounts/accounts.html). |
-| Language/theme | Application | [language](../../app/web/src/app/services/language/), [theme](../../app/web/src/app/services/theme/) services. |
+| Modal dialog | Application | [ModalDialog](../../app/PocketMonkey.Host/Components/Shared/ModalDialog.razor) |
+| Amount formatting | Application | [DisplayText](../../app/PocketMonkey.Host/Components/Localization/DisplayText.cs) |
+| Language/theme | Application | [MainLayout](../../app/PocketMonkey.Host/Components/Layout/MainLayout.razor) |
 
 Use `Proto.t(key, params)`, `Proto.money(minor)`/`Proto.amountHtml(minor)` and
 `Proto.date(iso, withTime)` for translated content and formatting.

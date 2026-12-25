@@ -1,5 +1,7 @@
 <Project>
   <PropertyGroup>
     <RestoreConfigFile>$(MSBuildThisFileDirectory)NuGet.Config</RestoreConfigFile>
+    <!-- The package reads this before the project file. dotnet watch tracks SCSS inputs. -->
+    <SassCompilerEnableWatcher>false</SassCompilerEnableWatcher>
   </PropertyGroup>
 </Project>

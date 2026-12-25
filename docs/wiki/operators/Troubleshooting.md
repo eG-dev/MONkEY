@@ -18,8 +18,8 @@ docker compose -f compose.yaml logs --tail 100 app
 
 Check the first startup failure rather than only the last message in a restart
 loop. Record the application version, exact image digest and time of the failure.
-The application contains supervised Node and .NET processes; a process failure
-can stop the whole container, and its restart policy may then restart it.
+The ASP.NET Core process runs under Tini. A host failure stops the container.
+Its restart policy determines whether it starts again.
 
 `config --quiet` validates without printing the resolved configuration. The full
 `docker compose config` output can include private values and mount paths; do not
@@ -30,8 +30,8 @@ database files, passwords, cookies, authentication keys or unredacted logs.
 
 | Endpoint | Successful response means | What it does not prove |
 | --- | --- | --- |
-| `/health/live` | The web process responds | Backend or storage availability, successful sign-in or working jobs |
-| `/health/ready` | The web process can reach backend readiness, which checks database access and persistent storage | Successful exports, every financial workflow or off-host backup protection |
+| `/health/live` | The ASP.NET Core host responds | Storage availability, successful sign-in or working jobs |
+| `/health/ready` | The host can access the database and persistent storage | Successful exports, every financial workflow or off-host backup protection |
 
 Web readiness returns HTTP `200` with status `ready`, or HTTP `503` with status
 `unavailable`. The image's Docker health check uses readiness. A failed request or
@@ -56,9 +56,7 @@ through a Docker network may have no published host port at all.
 
 If the upstream is ready but the public request fails, check DNS, certificates,
 proxy routing and networking. If upstream readiness fails too, inspect application
-logs, database access, mount permissions and available storage. A `502` with code
-`backend_unavailable` from the Web-BFF means its backend request failed; do not
-expose the backend port as a workaround.
+logs, database access, mount permissions and available storage. If the page loads but controls remain disabled, check that the proxy forwards WebSocket upgrades for `/_blazor` and preserves the public Host header.
 
 ## Startup or Configuration Changes Fail
 
@@ -96,10 +94,8 @@ container, not the application or Docker host. The host-loopback proxy example i
 the [configuration guide](Configuration.md#https-and-proxy-trust) is specifically
 for a proxy on the same host.
 
-Trust forwarded headers only from the proxy IP addresses or CIDRs actually seen
-by the web process. Leave `MONKEY_TRUSTED_PROXIES` empty when that processing is
-not needed. Never use a trust-all network as a troubleshooting shortcut. Missing
-proxy trust can also cause client-IP rate limiting to group requests together.
+The host ignores forwarded headers. Check that the proxy preserves the external
+Host and allows WebSocket upgrades on `/_blazor`.
 
 If a request reports `csrf_invalid`, reload the application at its configured
 origin and retry with a fresh page. Check proxy origin/cookie handling if it

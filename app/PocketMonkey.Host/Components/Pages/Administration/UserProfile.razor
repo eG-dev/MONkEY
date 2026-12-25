@@ -1,0 +1,123 @@
+@page "/administration"
+
+<AdministrationTabs />
+
+@if (Access.User is { } user)
+{
+  <div class="profile-view">
+    <div class="profile">
+      <header class="profile-identity">
+        <AccountAvatar Name="@user.DisplayName" />
+        <div class="profile-identity-content">
+          <h2 class="profile-identity-title">@user.DisplayName <span class="badge badge-neutral">@Text.Get("auth." + user.Role)</span>
+          </h2>
+          <span class="profile-identity-username">@user.Username</span>
+        </div>
+      </header>
+      <ErrorMessage Message="@Status.Error" Id="profile-preference-error" />
+      <section class="panel setting-row" aria-labelledby="profile-language-title">
+        <div>
+          <h3 id="profile-language-title">@Text.Get("language")</h3>
+          <p>@Text.Get("profile.languageDescription")</p>
+        </div>
+        <div class="segments">
+
+          @foreach (var lang in new[] { "de", "en" })
+          {
+            <label>
+              <input
+                id="profile-language-@lang"
+                type="radio"
+                name="language"
+                checked="@(Text.Language == lang)"
+                @onchange="() => Language(lang)"
+              />
+              <span>@(lang == "de" ? "Deutsch" : "English")</span>
+            </label>
+          }
+        </div>
+      </section>
+      <section class="panel setting-row" aria-labelledby="profile-appearance-title">
+        <div>
+          <h3 id="profile-appearance-title">@Text.Get("profile.appearance")</h3>
+          <p>@Text.Get("profile.appearanceDescription")</p>
+        </div>
+        <div class="segments">
+
+          @foreach (var theme in new[] { "light", "dark" })
+          {
+            <label>
+              <input
+                id="profile-theme-@theme"
+                type="radio"
+                name="theme"
+                checked="@(selectedTheme == theme)"
+                @onchange="() => Theme(theme)"
+              />
+              <span>@Text.Get("profile." + theme)</span>
+            </label>
+          }
+        </div>
+      </section>
+      <section class="panel setting-row" aria-labelledby="profile-password-title">
+        <div>
+          <h3 id="profile-password-title">@Text.Get("profile.password")</h3>
+          <p>@Text.Get("profile.passwordDescription")</p>
+        </div>
+        <button
+          class="action secondary"
+          id="profile-change-password"
+          disabled="@(!RendererInfo.IsInteractive)"
+          @onclick="() => change = true"
+        >
+          @Text.Get("auth.changePassword")
+        </button>
+      </section>
+    </div>
+  </div>
+}
+
+@if (change)
+{
+  <ModalDialog Id="profile-password-dialog" Title="@Text.Get("auth.changePassword")" Close="Close">
+    <p>@Text.Get("profile.sessionsEnd")</p>
+    <ChangePasswordForm Cancel="Close" />
+  </ModalDialog>
+}
+
+@code {
+    private bool change;
+    private string selectedTheme = "light";
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            selectedTheme = await Browser.InvokeAsync<bool>("isDark") ? "dark" : "light";
+            StateHasChanged();
+        }
+    }
+
+    private void Close()
+    {
+        change = false;
+        Status.Clear();
+    }
+
+    private async Task Language(string language)
+    {
+        if (await Browser.SendAsync("/api/auth/language", new { language }, "PUT") != null)
+        {
+            await Browser.InvokeAsync<object?>("language", language);
+        }
+    }
+
+    private async Task Theme(string theme)
+    {
+        if (await Browser.SendAsync("/api/auth/theme", new { theme }, "PUT") != null)
+        {
+            selectedTheme = theme;
+            await Browser.InvokeAsync<bool>("theme", theme);
+        }
+    }
+}

@@ -1,8 +1,8 @@
 # Component Design Notes
 
 These framework-neutral notes record POCKET MONkEY-specific choices on top of
-Taiga UI. They are design inputs, not a component API or proof that a component
-exists in Angular. Use the [design guide](README.md) and [reference styles](styles)
+MudBlazor. They are design inputs, not a component API or proof that a component
+exists in Blazor. Use the [design guide](README.md) and [reference styles](styles)
 for shared values and the [accessibility baseline](accessibility.md) for
 interaction requirements. Each prototype records its own stage under the
 [staged design workflow](../README.md#prototype-stage).
@@ -28,7 +28,8 @@ interaction requirements. Each prototype records its own stage under the
 - Use raised surfaces and existing shadows for menus, dialogs and toasts.
   Regular panels stay flat; account cards gain only subtle hover elevation.
 - Use alternating soft table-row tones and spacing instead of row rules.
-  Secondary buttons use a neutral fill rather than an outlined style.
+- Secondary buttons use a transparent background with a matching label and
+  outline in the theme's action color. Hover and press add a subtle tint.
 - Keep borders where they convey interaction or state: input boundaries,
   checkbox/radio outlines, selected navigation/tab indicators and error inputs.
   Always retain visible keyboard focus. Do not remove boundaries in forced
@@ -72,7 +73,7 @@ scroller and preserve the search while switching tabs. The
 - Omit the fractional part for zero cents; retain exactly two digits for
   nonzero cents. See the
   [formatting examples](typography.md#currency-formatting).
-  The shared click-prototype and Angular formatters apply the same rule.
+  The shared click-prototype and Blazor formatters apply the same rule.
 - Right-align comparable amounts. Render positive amounts with `--amount-positive`
   (green), negative with `--amount-negative` (red), and zero with
   `--amount-zero` (standard text). Always show the sign as well; see
@@ -117,8 +118,8 @@ Use one shared cell pattern for table rows that identify an item
   with its allowance below.
 - When the whole cell is a link, it has no underline; row hover and visible
   keyboard focus identify interaction. Phone tap targets stay at least 44px.
-- The Angular application uses the matching shared `.row-cell*` and `.badge*`
-  styles from [`_components.scss`](../../../app/web/src/styles/_components.scss);
+- The Blazor application uses the matching shared `.row-cell*` and `.badge*`
+  styles from [`_design.scss`](../../../app/PocketMonkey.Host/Styles/_design.scss);
   prototypes remain framework-neutral.
 
 ## Account Management Rows
@@ -137,7 +138,7 @@ Use one shared cell pattern for table rows that identify an item
 - Below 600px, both tables become two-column rows: identity left, Members (caption
   size) or deletion date right; the chevron is hidden. Long names wrap, amounts are never
   truncated and the page has no horizontal overflow.
-- The Angular table uses per-view column widths for this layout.
+- The Blazor table uses per-view column widths for this layout.
 
 ## Overview Allowance Execution
 

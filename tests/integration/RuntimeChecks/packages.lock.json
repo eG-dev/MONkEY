@@ -85,6 +85,11 @@
         "resolved": "3.11.0",
         "contentHash": "kvQz+mL/fnDw2VaE8zMyQhbMv7FmOYUydIhCVNKxQdrLu9XiMT/07DHwJ5YkRO2uzcxTFvMAKFKKywxoyLKHcA=="
       },
+      "MudBlazor": {
+        "type": "Transitive",
+        "resolved": "9.17.0",
+        "contentHash": "hFcmF+9KTbREuzF5Pk8rDwNK1jb1npoVmxVR800F26fS5aO+v0hdQLRBN6HgIgguAtKUe2FhnH/Ehu1lsTibqQ=="
+      },
       "PngSharp": {
         "type": "Transitive",
         "resolved": "0.6.1",
@@ -129,6 +134,7 @@
         "type": "Project",
         "dependencies": {
           "Microsoft.AspNetCore.OpenApi": "[11.0.1, )",
+          "MudBlazor": "[9.17.0, )",
           "PngSharp": "[0.6.1, )",
           "PocketMonkey.Storage": "[1.0.0, )"
         }

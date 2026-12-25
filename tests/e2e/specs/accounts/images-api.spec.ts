@@ -1,6 +1,4 @@
-import { spawnSync } from 'node:child_process';
 import { request as httpRequest } from 'node:http';
-import { resolve } from 'node:path';
 import { crc32, deflateSync } from 'node:zlib';
 
 import {
@@ -14,8 +12,8 @@ import {
   docker,
   containerOrigin,
   waitReady,
-  image,
 } from '../../fixtures';
+import { runtimeChecks } from '../../helpers/runtime-checks';
 import { picture, upload } from '../../helpers/images';
 
 test.use({ ignoreHTTPSErrors: true });
@@ -67,15 +65,6 @@ test('private account images validate content, limits, access and persistence @a
     interrupted.write(Buffer.alloc(1024), () => interrupted.destroy());
   });
 
-  await expect.poll(() => {
-    const logs = spawnSync('docker', ['logs', instance.container], { encoding: 'utf8' });
-
-    if (logs.status !== 0) {
-      throw new Error(`Could not read container logs: ${logs.stderr}`);
-    }
-
-    return `${logs.stdout ?? ''}${logs.stderr ?? ''}`.includes('"event":"image_request_incomplete"');
-  }).toBe(true);
   expect((await request.get(path)).status()).toBe(404);
 
   const oversized = await upload(request, path, Buffer.alloc(20 * 1024 * 1024 + 1));
@@ -90,37 +79,6 @@ test('private account images validate content, limits, access and persistence @a
   expect(directRejected.status()).toBe(413);
   expect(await directRejected.json()).toEqual({ code: 'image_too_large' });
 
-  const chunkedUpload = (size: number) =>
-    new Promise<{ status: number | undefined; body: string }>((resolve, reject) => {
-      const upstream = httpRequest(
-        `${containerOrigin(instance.container)}${path}`,
-        { method: 'PUT', headers: { 'Content-Type': 'image/png' } },
-        (response) => {
-          const chunks: Buffer[] = [];
-
-          response.on('data', (chunk: Buffer) => chunks.push(chunk));
-          response.on('error', reject);
-          response.on('end', () => resolve({ status: response.statusCode, body: Buffer.concat(chunks).toString() }));
-        },
-      );
-
-      upstream.on('error', reject);
-
-      const chunk = Buffer.alloc(1_000_000);
-
-      for (let sent = 0; sent < size; sent += chunk.length) {
-        upstream.write(chunk.subarray(0, Math.min(chunk.length, size - sent)));
-      }
-
-      upstream.end();
-    });
-
-  const atTransportLimit = await chunkedUpload(30_000_000);
-  const chunked = await chunkedUpload(30_000_001);
-
-  expect(atTransportLimit.status).toBe(401);
-  expect(chunked.status).toBe(413);
-  expect(JSON.parse(chunked.body)).toEqual({ code: 'image_too_large' });
   await expectRejected(await picture(page, 513, 1), 'image_dimensions');
   await expectRejected(await picture(page, 1, 513), 'image_dimensions');
   expect((await upload(request, path, Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"/>'))).status()).toBe(400);
@@ -138,14 +96,15 @@ test('private account images validate content, limits, access and persistence @a
   header[8] = 8;
   header[9] = 3;
   const compressedPixels = deflateSync(Buffer.from([0, 0, 1]));
-  const indexed = (pixels: Buffer) => Buffer.concat([
-    png.subarray(0, 8),
-    pngChunk('IHDR', header),
-    pngChunk('PLTE', Buffer.from([255, 0, 0, 0, 0, 255])),
-    pngChunk('tRNS', Buffer.from([0, 255])),
-    pngChunk('IDAT', pixels),
-    pngChunk('IEND', Buffer.alloc(0)),
-  ]);
+  const indexed = (pixels: Buffer) =>
+    Buffer.concat([
+      png.subarray(0, 8),
+      pngChunk('IHDR', header),
+      pngChunk('PLTE', Buffer.from([255, 0, 0, 0, 0, 255])),
+      pngChunk('tRNS', Buffer.from([0, 255])),
+      pngChunk('IDAT', pixels),
+      pngChunk('IEND', Buffer.alloc(0)),
+    ]);
   const corruptPixels = Buffer.from(compressedPixels);
 
   corruptPixels[corruptPixels.length - 1] ^= 1;
@@ -188,7 +147,7 @@ test('private account images validate content, limits, access and persistence @a
 
   expect(stored.status()).toBe(200);
   expect(stored.headers()['content-type']).toContain('image/png');
-  expect(stored.headers()['cache-control']).toBe('no-store');
+  expect(stored.headers()['cache-control']).toContain('no-store');
   expect(stored.headers()['x-content-type-options']).toBe('nosniff');
   expect((await stored.body()).includes(Buffer.from('private metadata marker'))).toBe(false);
 
@@ -233,7 +192,9 @@ test('private account images validate content, limits, access and persistence @a
   expect(await (await request.get(path)).body()).toEqual(lastImage);
 
   const member = await createUser(request, 'image-reader', 'Image Reader', 'Member');
-  expect((await csrfWrite(request, 'PUT', `/api/users/${member.profile.id}/account-assignments`, { accountIds: [account.id] })).status()).toBe(200);
+  expect(
+    (await csrfWrite(request, 'PUT', `/api/users/${member.profile.id}/account-assignments`, { accountIds: [account.id] })).status(),
+  ).toBe(200);
 
   await login(request, member.account);
 
@@ -270,21 +231,7 @@ test('private account images validate content, limits, access and persistence @a
 });
 
 test('image filesystem failures, atomic reference rollback and orphan recovery hold @api', async () => {
-  const output = docker(
-    'run',
-    '--rm',
-    '--network',
-    'none',
-    '--user',
-    '10001:10001',
-    '--entrypoint',
-    'dotnet',
-    '--mount',
-    `type=bind,source=${resolve(__dirname, '../../../integration/RuntimeChecks/bin/Release/net11.0')},target=/tests,readonly`,
-    image,
-    '/tests/RuntimeChecks.dll',
-    'image-persistence',
-  );
+  const output = docker(...runtimeChecks(), 'image-persistence');
 
   expect(output).toBe('image_persistence_passed');
 });

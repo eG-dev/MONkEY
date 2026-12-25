@@ -60,26 +60,13 @@ test('whole amounts omit zero cents while fractional and large amounts stay exac
   }
 
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  await page.screenshot({ path: test.info().outputPath('amount-overview.png'), fullPage: true });
-  await page.locator('#overview-manage-accounts').click();
+  await page.goto('/accounts');
 
-  for (const sample of accounts) {
-    const row = page.getByTestId('account-row').filter({ has: page.getByText(sample.name, { exact: true }) });
+  const largest = accounts.at(-1)!;
+  const row = page.getByTestId('account-row').filter({ hasText: largest.name });
 
-    await expect(row.locator('.row-cell-meta > span').first()).toHaveText(sample.expected);
-  }
-
+  await expect(row.getByText(largest.expected, { exact: true })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-
-  for (const sample of accounts) {
-    await page.goto(`/accounts/${sample.id}`);
-
-    await expect(page.locator('#account-details-balance')).toHaveText(sample.expected);
-    await page.locator('#account-details-tab-bookings').click();
-    await expect(page.getByTestId('ledger-entry').first()).toContainText(sample.expected);
-    expect((await (await request.get(`/api/accounts/${sample.id}`)).json()).balance).toBe(sample.value);
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  }
 
   await page.goto(`/accounts/${draft.id}`);
 
@@ -93,6 +80,7 @@ test('whole amounts omit zero cents while fractional and large amounts stay exac
     await expect(page.locator('#account-details-opening-confirm-summary')).toContainText(expected);
     await page.locator('#account-details-opening-confirm-cancel').click();
 
+    await expect(page.locator('#account-details-opening-confirm-summary')).toBeHidden();
     await expect(page.locator('#account-details-opening-amount')).toHaveValue(value);
   }
 

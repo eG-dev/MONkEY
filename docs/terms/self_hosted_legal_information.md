@@ -5,7 +5,7 @@ behavior; not a legal review or deployment-specific publication approval**.
 
 R1 approval recorded on 2026-10-23: "sounds good, lets keep it". This accepts the
 general wording, not legal enforceability, deployment-specific publication
-readiness or an unreviewed prototype/Angular revision.
+readiness or an unreviewed prototype/Blazor revision.
 
 R2 replaces the SPDX identifier in explanatory prose with the full license name,
 as requested on 2026-10-24. The license remains version 3 only, not version 3 or
@@ -27,7 +27,7 @@ The wording follows [ADR-0018](../ADR/ADR-0018-project-license.md).
 It does not modify the standard [project license](../../LICENSE) or third-party
 terms. It adds no
 acceptance checkbox, consent record, registration gate or new backend contract.
-The [shared About prototype](../design/prototypes/about/index.html) and Angular
+The [shared About prototype](../design/prototypes/about/index.html) and Blazor
 present the same three sections. They do not close the publication-review
 questions below.
 

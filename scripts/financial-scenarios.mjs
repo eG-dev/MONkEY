@@ -121,7 +121,7 @@ export async function loadScenario({
     '--mount',
     `type=bind,source=${fixtureRoot},target=/fixtures,readonly`,
     image,
-    '/app/backend/PocketMonkey.Host.dll',
+    '/app/PocketMonkey.Host.dll',
     'import-financial',
     `/fixtures/${scenario}.json`,
   );
@@ -139,7 +139,7 @@ export async function loadScenario({
       '--mount',
       volumeMount,
       image,
-      '/app/backend/PocketMonkey.Host.dll',
+      '/app/PocketMonkey.Host.dll',
       'bootstrap-manager',
     ],
     { input: `${credentials.username}\n${credentials.password}\n${credentials.password}\n`, encoding: 'utf8', timeout: 120_000 },

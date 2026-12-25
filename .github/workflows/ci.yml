@@ -49,14 +49,14 @@ jobs:
           node-version: "26.15.0"
           cache: npm
           cache-dependency-path: |
-            app/web/package-lock.json
+            package-lock.json
             tests/e2e/package-lock.json
-      - name: Restore locked web dependencies
-        run: npm --prefix app/web ci --ignore-scripts
+      - name: Restore locked build dependencies
+        run: npm ci --ignore-scripts
       - name: Restore locked test tooling
         run: npm --prefix tests/e2e ci --ignore-scripts
       - name: Verify About build-input generation and release validation
-        run: npm --prefix app/web run check:about
+        run: npm run check:about
       - name: Verify workflow safety and EF artifacts
         run: |
           node scripts/verify-workflows.mjs
@@ -70,9 +70,9 @@ jobs:
           DOCS_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: node scripts/check-docs.mjs --base "$DOCS_BASE"
       - name: Verify translation catalogs
-        run: npm --prefix app/web run check:catalogs
-      - name: Audit web dependencies
-        run: npm --prefix app/web audit --audit-level=high
+        run: npm run check:catalogs
+      - name: Audit build dependencies
+        run: npm audit --audit-level=high
       - name: Audit test tooling
         run: npm --prefix tests/e2e audit --audit-level=high
 
@@ -89,19 +89,19 @@ jobs:
           node-version: "26.15.0"
           cache: npm
           cache-dependency-path: |
-            app/web/package-lock.json
+            package-lock.json
             tests/e2e/package-lock.json
       - uses: actions/setup-dotnet@v6.1.0
         with:
           global-json-file: global.json
-      - name: Restore locked web dependencies
-        run: npm --prefix app/web ci --ignore-scripts
+      - name: Restore locked build dependencies
+        run: npm ci --ignore-scripts
       - name: Restore locked test tooling
         run: npm --prefix tests/e2e ci --ignore-scripts
-      - name: Build backend independently
+      - name: Prepare local About assets
+        run: npm run build
+      - name: Build ASP.NET Core and Blazor
         run: dotnet build PocketMonkey.slnx --configuration Release -p:RestoreLockedMode=true
-      - name: Build Angular SSR independently
-        run: npm --prefix app/web run build
       - name: Typecheck E2E fixtures
         run: npm --prefix tests/e2e run check
 
@@ -123,10 +123,10 @@ jobs:
           node-version: "26.15.0"
           cache: npm
           cache-dependency-path: |
-            app/web/package-lock.json
+            package-lock.json
             tests/e2e/package-lock.json
-      - name: Restore locked web dependencies
-        run: npm --prefix app/web ci --ignore-scripts
+      - name: Restore locked build dependencies
+        run: npm ci --ignore-scripts
       - name: Restore locked test tooling
         run: npm --prefix tests/e2e ci --ignore-scripts
       - name: Build production image
@@ -143,7 +143,7 @@ jobs:
             args+=(--release-tag "$RELEASE_TAG" --repository-url "$REPOSITORY_URL")
           fi
 
-          npm --prefix app/web run build:image -- "${args[@]}"
+          npm run build:image -- "${args[@]}"
       - name: Select E2E shards
         id: suite
         env:

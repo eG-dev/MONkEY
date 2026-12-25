@@ -1,5 +1,5 @@
 <Solution>
-  <Project Path="app/backend/PocketMonkey.Host/PocketMonkey.Host.csproj" />
-  <Project Path="app/backend/PocketMonkey.Storage/PocketMonkey.Storage.csproj" />
+  <Project Path="app/PocketMonkey.Host/PocketMonkey.Host.csproj" />
+  <Project Path="app/PocketMonkey.Storage/PocketMonkey.Storage.csproj" />
   <Project Path="tests/integration/RuntimeChecks/RuntimeChecks.csproj" />
 </Solution>

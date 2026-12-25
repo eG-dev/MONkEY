@@ -1,0 +1,19 @@
+<dialog class="dialog @(Full ? "dialog-full-size" : "")" id="@Id" aria-labelledby="@Id-title" @oncancel="Close" @oncancel:preventDefault>
+  <div class="dialog-header">
+    <h2 class="dialog-title" id="@Id-title">@Title</h2>
+    <button type="button" id="@Id-close" aria-label="@Text.Get("close")" @onclick="Close">
+      <span class="icon icon-x"></span>
+    </button>
+  </div>
+  <div class="dialog-body">@ChildContent</div>
+</dialog>
+
+@code {
+    [Parameter, EditorRequired] public string Id { get; set; } = "";
+    [Parameter] public string Title { get; set; } = "";
+    [Parameter] public bool Full { get; set; }
+    [Parameter] public EventCallback Close { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    protected override Task OnAfterRenderAsync(bool firstRender) => Browser.InvokeAsync<object?>("show", Id);
+}

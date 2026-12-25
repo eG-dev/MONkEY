@@ -1,0 +1,26 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "POCKET MONkEY",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "Build POCKET MONkEY",
+      "program": "${workspaceFolder}/app/PocketMonkey.Host/bin/Debug/net11.0/PocketMonkey.Host.dll",
+      "cwd": "${workspaceFolder}/app/PocketMonkey.Host",
+      "env": {
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "ASPNETCORE_URLS": "http://127.0.0.1:4180",
+        "MONKEY_DATA_PATH": "${workspaceFolder}/.local/dev",
+        "MONKEY_PUBLIC_URL": "http://127.0.0.1:4180",
+        "MONKEY_DEFAULT_LOCALE": "de-DE",
+        "MONKEY_CURRENCY": "EUR",
+        "TZ": "Europe/Berlin"
+      },
+      "serverReadyAction": {
+        "action": "openExternally",
+        "pattern": "Now listening on: (http://127\\.0\\.0\\.1:4180)"
+      }
+    }
+  ]
+}

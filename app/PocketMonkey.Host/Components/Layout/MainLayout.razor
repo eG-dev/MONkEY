@@ -1,0 +1,221 @@
+@inherits LayoutComponentBase
+@implements IAsyncDisposable
+
+@if (Access.User is null or { MustChangePassword: true })
+{
+  <SignIn OpenAbout="ShowAbout" />
+}
+else
+{
+  <div class="shell-view">
+    <div class="shell @(wide ? "wide" : "compact") @(visible ? "" : "navigation-hidden")">
+      <header class="header">
+        <button
+          class="header-button"
+          id="shell-navigation-toggle"
+          type="button"
+          aria-controls="shell-navigation"
+          disabled="@(!RendererInfo.IsInteractive)"
+          aria-expanded="@visible.ToString().ToLowerInvariant()"
+          aria-label="@(Text.Get(visible ? "shell.hideNavigation" : "shell.showNavigation"))"
+          title="@(Text.Get(visible ? "shell.hideNavigation" : "shell.showNavigation"))"
+          @onclick="ToggleNavigation"
+          @onkeydown="HandleKeyAsync"
+        >
+          <span class="icon icon-menu" aria-hidden="true"></span>
+        </button>
+        <a class="logo-link" id="shell-home" href="/" @onclick="CloseDrawer">
+          <img class="logo" src="/images/monkey.png" alt="POCKET MONkEY" width="177" height="32" />
+        </a>
+        <span class="spacer"></span>
+
+        @if (Access.User is { } user)
+        {
+          <button
+            class="header-button"
+            id="shell-user-toggle"
+            type="button"
+            popovertarget="shell-user-menu"
+            aria-haspopup="menu"
+            disabled="@(!RendererInfo.IsInteractive)"
+            aria-label="@(user.DisplayName + ", " + Text.Get("auth." + user.Role))"
+            title="@(user.DisplayName + ", " + Text.Get("auth." + user.Role))"
+          >
+            <span class="icon icon-circle-user" aria-hidden="true"></span>
+          </button>
+          <div class="user-menu" id="shell-user-menu" popover role="menu" aria-label="@(Text.Get("shell.userMenu"))">
+            <div class="menu-user">
+              <span class="menu-user-name">@(user.DisplayName)</span>
+              <span class="menu-user-role">@(Text.Get("auth." + user.Role))</span>
+            </div>
+            <div class="menu-divider" role="separator">
+            </div>
+            <a class="menu-item" id="shell-user-menu-profile" role="menuitem" href="/administration" @onclick="CloseDrawer">
+              <span class="icon icon-user" aria-hidden="true"></span>
+              @(Text.Get("shell.profile"))
+            </a>
+            <button
+              class="menu-item"
+              id="shell-user-menu-dark-mode"
+              type="button"
+              role="menuitemcheckbox"
+              aria-checked="@dark.ToString().ToLowerInvariant()"
+              @onclick="ToggleDarkAsync"
+            >
+              <span class="icon icon-moon" aria-hidden="true"></span>
+              @(Text.Get("shell.darkMode"))
+              <span class="switch" aria-hidden="true" aria-checked="@dark.ToString().ToLowerInvariant()"></span>
+            </button>
+            <button class="menu-item" id="shell-user-menu-logout" type="button" role="menuitem" @onclick="LogoutAsync">
+              <span class="icon icon-log-out" aria-hidden="true"></span>
+              @(Text.Get("auth.logout"))
+            </button>
+          </div>
+        }
+      </header>
+
+      @if (!wide && visible)
+      {
+        <div class="backdrop" @onclick="ToggleNavigation">
+        </div>
+      }
+
+      <aside
+        class="drawer"
+        id="shell-navigation"
+        aria-label="@(Text.Get("shell.navigation"))"
+        hidden="@(!visible)"
+        @onkeydown="HandleKeyAsync"
+      >
+        <nav class="navigation" aria-label="@(Text.Get("shell.mainNavigation"))">
+          <NavLink id="shell-navigation-overview" href="/" Match="NavLinkMatch.All" @onclick="CloseDrawer">
+            <span class="icon icon-layout-dashboard" aria-hidden="true"></span>
+            @(Text.Get("shell.overview"))
+          </NavLink>
+
+          @if (Access.Manager)
+          {
+            <NavLink id="shell-navigation-accounts" href="/accounts" @onclick="CloseDrawer">
+              <span class="icon icon-wallet" aria-hidden="true"></span>
+              @(Text.Get("accounts.title"))
+            </NavLink>
+          }
+
+          <div class="navigation-footer">
+            <NavLink id="shell-navigation-administration" href="/administration" @onclick="CloseDrawer">
+              <span class="icon icon-wrench" aria-hidden="true"></span>
+              @(Text.Get("shell.administration"))
+            </NavLink>
+            <button
+              class="about-button"
+              id="shell-navigation-about"
+              type="button"
+              disabled="@(!RendererInfo.IsInteractive)"
+              @onclick="ShowAbout"
+            >
+              <span class="icon icon-info" aria-hidden="true"></span>
+              @(Text.Get("about.title"))
+            </button>
+          </div>
+        </nav>
+        <div class="application-info">
+          <span class="application-name">POCKET MONkEY</span>
+          <span
+            class="application-version"
+            id="shell-version"
+          >
+            @(Text.Get("shell.version", ("version", Build.Version)))
+          </span>
+        </div>
+      </aside>
+      <main class="workspace" id="shell-main" inert="@(!wide && visible)">
+        <div class="content">
+          @Body
+        </div>
+      </main>
+    </div>
+  </div>
+
+}
+
+@if (about)
+{
+  <AboutDialog Close="() => about = false" />
+}
+
+@code {
+    private DotNetObjectReference<MainLayout>? reference;
+    private bool about;
+
+    private bool wide;
+    private bool visible;
+    private bool dark;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender || Access.User is null)
+        {
+            return;
+        }
+
+        reference = DotNetObjectReference.Create(this);
+        dark = await Browser.InvokeAsync<bool>("theme", Access.User!.Theme);
+        SetWide(await Browser.InvokeAsync<bool>("observeWidth", reference));
+    }
+
+    [JSInvokable]
+    public void SetWide(bool isWide)
+    {
+        wide = isWide;
+        visible = wide;
+        StateHasChanged();
+    }
+
+    private void ShowAbout() => about = true;
+
+    private void ToggleNavigation() => visible = !visible;
+
+    private void CloseDrawer()
+    {
+        if (!wide)
+        {
+            visible = false;
+        }
+    }
+
+    private async Task HandleKeyAsync(KeyboardEventArgs args)
+    {
+        if (args.Key == "Escape" && visible && !wide && !about)
+        {
+            CloseDrawer();
+            await Browser.InvokeAsync<object?>("focus", "shell-navigation-toggle");
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (reference != null)
+        {
+            await Browser.InvokeAsync<object?>("stopObservingWidth");
+            reference.Dispose();
+        }
+    }
+
+    private async Task ToggleDarkAsync()
+    {
+        var theme = dark ? "light" : "dark";
+
+        if (await Browser.SendAsync("/api/auth/theme", new { theme }, "PUT") != null)
+        {
+            dark = await Browser.InvokeAsync<bool>("theme", theme);
+        }
+    }
+
+    private async Task LogoutAsync()
+    {
+        if (await Browser.SendAsync("/api/auth/logout", new {}) != null)
+        {
+            Nav.NavigateTo("/", true);
+        }
+    }
+}

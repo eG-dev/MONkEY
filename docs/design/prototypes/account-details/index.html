@@ -68,7 +68,7 @@
     .member-name { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); min-width: 0; overflow-wrap: anywhere; }
     .member-row .message { margin-top: var(--space-3); }
     .switch[aria-disabled="true"] { opacity: .5; cursor: wait; }
-    .pager { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4); margin-top: var(--space-5); }
+    .history-progress { display: flex; justify-content: center; overflow-anchor: none; flex-wrap: wrap; align-items: center; gap: var(--space-4); margin-top: var(--space-5); }
     .history-table { table-layout: fixed; }
     .history-filter { display: flex; align-items: center; gap: var(--space-3); }
     .transaction-form .segments span { gap: 6px; }
@@ -261,7 +261,7 @@
                   <div class="history-filter">
                     <span id="allowance-filter-label" x-text="Proto.t('allowanceOnly')"></span>
                     <button class="switch" type="button" role="switch" id="allowance-filter" aria-labelledby="allowance-filter-label"
-                      :aria-checked="String(allowanceOnly)" @click="allowanceOnly = !allowanceOnly; page = 0"></button>
+                      :aria-checked="String(allowanceOnly)" @click="toggleAllowanceFilter()"></button>
                   </div>
                 </div>
                 <template x-if="historyEntries.length">
@@ -295,15 +295,10 @@
                         </tbody>
                       </table>
                     </div>
-                    <nav class="pager" :aria-label="Proto.t('pages')">
-                      <button class="button button-secondary" type="button" id="previous" @click="previousPage()" :disabled="currentPage === 0">
-                        <svg class="icon" x-icon="left"></svg><span x-text="Proto.t('previous')"></span>
-                      </button>
-                      <span x-text="Proto.t('pageOf', { page: currentPage + 1, pages: historyPages })"></span>
-                      <button class="button button-secondary" type="button" id="next" @click="nextPage()" :disabled="currentPage >= historyPages - 1">
-                        <span x-text="Proto.t('next')"></span><svg class="icon" x-icon="right"></svg>
-                      </button>
-                    </nav>
+                    <div class="history-progress" x-show="showHistoryProgress">
+                      <span role="status" class="muted" x-text="Proto.t('historyLoaded', { count: visibleHistory.length, total: historyEntries.length })"></span>
+                      <button class="button button-secondary" type="button" id="load-more" x-show="hasMoreHistory" @click="loadMore()" x-text="Proto.t('loadMore')"></button>
+                    </div>
                   </div>
                 </template>
                 <div class="empty" x-show="!historyEntries.length" x-text="Proto.t(allowanceOnly ? 'noAllowanceTransactions' : 'noTransactions')"></div>
@@ -589,7 +584,7 @@
           openingAmount: 'Opening amount', openingIntro: 'Post the opening amount before recording transactions. It cannot be changed later.', openingHint: 'May be negative or zero',
           openingInvalid: 'Enter an amount with at most two decimal places.', postOpening: 'Post opening amount', confirmOpeningTitle: 'Post opening amount?',
           confirmOpening: 'Post {amount} as the opening amount for {name}? It cannot be changed later.', openingPosted: 'Opening amount posted.', noOpeningMember: 'This account has no opening amount yet.',
-          transactions: 'Transactions', transaction: 'Transaction', allowanceOnly: 'Allowance credits only', allowancePeriod: 'For {month}', noAllowanceTransactions: 'No retained allowance credits.', commentHeader: 'Comment', allowanceComment: 'Monthly allowance', noTransactions: 'No transactions yet', date: 'Date', postedBy: 'Recorded by', pages: 'Transaction pages', previous: 'Previous', next: 'Next', pageOf: 'Page {page} of {pages}'
+          transactions: 'Transactions', transaction: 'Transaction', allowanceOnly: 'Allowance credits only', allowancePeriod: 'For {month}', noAllowanceTransactions: 'No retained allowance credits.', commentHeader: 'Comment', allowanceComment: 'Monthly allowance', noTransactions: 'No transactions yet', date: 'Date', postedBy: 'Recorded by', loadMore: 'Load more…', historyLoaded: '{count} of {total} loaded'
         },
         de: {
           memberAssignmentInfo: 'Zugewiesene Mitglieder können Kontostand, Taschengeld und Buchungen dieses Kontos einsehen, solange sowohl das Konto als auch das Mitglied aktiv sind. Mitglieder können keine Änderungen vornehmen.',
@@ -617,7 +612,7 @@
           openingAmount: 'Eröffnungsbetrag', openingIntro: 'Vor weiteren Buchungen den Eröffnungsbetrag buchen. Er kann später nicht geändert werden.', openingHint: 'Darf negativ oder null sein',
           openingInvalid: 'Einen Betrag mit höchstens zwei Nachkommastellen eingeben.', postOpening: 'Eröffnungsbetrag buchen', confirmOpeningTitle: 'Eröffnungsbetrag buchen?',
           confirmOpening: '{amount} als Eröffnungsbetrag für {name} buchen? Er kann später nicht geändert werden.', openingPosted: 'Eröffnungsbetrag gebucht.', noOpeningMember: 'Für dieses Konto gibt es noch keinen Eröffnungsbetrag.',
-          transactions: 'Buchungen', transaction: 'Buchung', allowanceOnly: 'Nur Taschengeldgutschriften', allowancePeriod: 'Für {month}', noAllowanceTransactions: 'Keine gespeicherten Taschengeldgutschriften.', commentHeader: 'Kommentar', allowanceComment: 'Monatliches Taschengeld', noTransactions: 'Noch keine Buchungen', date: 'Datum', postedBy: 'Erfasst von', pages: 'Buchungsseiten', previous: 'Zurück', next: 'Weiter', pageOf: 'Seite {page} von {pages}'
+          transactions: 'Buchungen', transaction: 'Buchung', allowanceOnly: 'Nur Taschengeldgutschriften', allowancePeriod: 'Für {month}', noAllowanceTransactions: 'Keine gespeicherten Taschengeldgutschriften.', commentHeader: 'Kommentar', allowanceComment: 'Monatliches Taschengeld', noTransactions: 'Noch keine Buchungen', date: 'Datum', postedBy: 'Erfasst von', loadMore: 'Mehr laden…', historyLoaded: '{count} von {total} geladen'
         }
       }
     });

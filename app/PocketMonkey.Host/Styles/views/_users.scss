@@ -1,0 +1,108 @@
+@use '../layout';
+
+.users-view {
+  #users-create {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-3);
+    font-weight: var(--weight-bold);
+  }
+
+  .row-actions {
+    width: 1%;
+    white-space: nowrap;
+    text-align: end;
+  }
+
+  .user-actions-trigger,
+  .user-actions button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: var(--control-lg);
+    min-height: var(--control-lg);
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--text-link);
+  }
+
+  .row-actions button:hover:not(:disabled),
+  .user-actions-trigger:has(+ :popover-open) {
+    background: var(--surface-hover);
+  }
+
+  @media (min-width: layout.$tablet-min) {
+    .user-actions-trigger,
+    .user-actions button > span:not(.icon) {
+      display: none;
+    }
+
+    .user-actions {
+      display: inline-flex;
+      position: static;
+      gap: var(--space-2);
+      border: 0;
+      padding: 0;
+      margin: 0;
+      background: transparent;
+      vertical-align: middle;
+    }
+  }
+
+  @media (max-width: layout.$phone-max) {
+    .user-cell {
+      grid-column: 1;
+      min-width: 0;
+    }
+
+    .row-actions {
+      grid-column: 2;
+      grid-row: 1 / 3;
+      align-self: center;
+      width: auto;
+    }
+
+    .user-actions:popover-open {
+      display: grid;
+      position: fixed;
+      width: max-content;
+      max-width: calc(100vw - 2 * var(--space-5));
+      max-height: 50dvh;
+      padding: var(--space-2);
+      border: 1px solid var(--control-border);
+      border-radius: var(--radius-md);
+      background: var(--surface-raised);
+      box-shadow: var(--shadow-2);
+      white-space: normal;
+    }
+
+    @supports (anchor-scope: --user-actions) {
+      .row-actions {
+        anchor-scope: --user-actions;
+      }
+
+      .user-actions-trigger {
+        anchor-name: --user-actions;
+      }
+
+      .user-actions:popover-open {
+        position-anchor: --user-actions;
+        inset: auto;
+        top: anchor(bottom);
+        right: anchor(right);
+        margin: var(--space-2) 0;
+        position-try-fallbacks: flip-block;
+      }
+    }
+
+    .user-actions button {
+      justify-content: flex-start;
+      gap: var(--space-3);
+      padding: var(--space-3);
+      color: var(--text-primary);
+      text-align: start;
+      overflow-wrap: anywhere;
+    }
+  }
+}

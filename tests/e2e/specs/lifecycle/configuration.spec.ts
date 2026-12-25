@@ -98,11 +98,21 @@ standalone('storage with group/other permissions starts with a warning', async (
 
   try {
     docker(
-      'run', '--detach', '--name', name, '--publish', '127.0.0.1::8080',
-      '--env', 'MONKEY_PUBLIC_URL=https://localhost',
-      '--mount', `type=volume,source=${volume},target=/data`,
-      '--entrypoint', '/bin/sh',
-      image, '-c', 'chmod 0777 /data && exec /app/start.sh',
+      'run',
+      '--detach',
+      '--name',
+      name,
+      '--publish',
+      '127.0.0.1::8080',
+      '--env',
+      'MONKEY_PUBLIC_URL=https://localhost',
+      '--mount',
+      `type=volume,source=${volume},target=/data`,
+      '--entrypoint',
+      '/bin/sh',
+      image,
+      '-c',
+      'chmod 0777 /data && exec /app/entrypoint.sh',
     );
     await waitReady(containerOrigin(name));
     const logs = spawnSync('docker', ['logs', name], { encoding: 'utf8' });

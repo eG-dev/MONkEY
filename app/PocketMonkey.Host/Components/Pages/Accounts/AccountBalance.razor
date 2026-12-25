@@ -1,0 +1,15 @@
+<span class="@Class @Tone" id="@Id" data-testid="@TestId">@Text.Money(Account.Balance, Account.Currency, true)</span>
+
+@code {
+    [Parameter, EditorRequired] public AccountResponse Account { get; set; } = default!;
+    [Parameter] public string? Class { get; set; }
+    [Parameter] public string? Id { get; set; }
+    [Parameter] public string? TestId { get; set; }
+
+    private string Tone => Account.Balance switch
+    {
+        null or "0.00" => "amount-zero",
+        string value when value.StartsWith('-') => "amount-negative",
+        _ => "amount-positive"
+    };
+}

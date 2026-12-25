@@ -1,6 +1,6 @@
 function accountDetails() {
   const accountId = new URLSearchParams(location.search).get('account') ?? 'noah';
-  const pageSize = 10;
+  const batchSize = 10;
   const prototypeNow = Proto.now();
   const clearAccountAssignments = id => {
     Proto.data.users.forEach(user => {
@@ -70,7 +70,7 @@ function accountDetails() {
   }
 
   return {
-    page: 0,
+    historyLimit: batchSize,
     selectedTab: 'overview',
     allowanceOnly: false,
     openingAmount: '',
@@ -197,15 +197,14 @@ function accountDetails() {
         .filter(entry => !this.allowanceOnly || entry.type === 'allowance')
         .sort((first, second) => new Date(second.at) - new Date(first.at));
     },
-    get historyPages() {
-      return Math.ceil(this.historyEntries.length / pageSize);
-    },
-    get currentPage() {
-      return Math.min(this.page, Math.max(0, this.historyPages - 1));
-    },
     get visibleHistory() {
-      const start = this.currentPage * pageSize;
-      return this.historyEntries.slice(start, start + pageSize);
+      return this.historyEntries.slice(0, this.historyLimit);
+    },
+    get hasMoreHistory() {
+      return this.historyLimit < this.historyEntries.length;
+    },
+    get showHistoryProgress() {
+      return this.historyEntries.length > batchSize;
     },
     get creditIssues() {
       const account = this.account;
@@ -253,20 +252,16 @@ function accountDetails() {
       Proto.savePrefs({ viewState: 'normal' });
     },
     refresh() {
-      this.page = 0;
+      this.historyLimit = batchSize;
       this.memberError = '';
       this.memberErrorId = '';
     },
-    previousPage() {
-      this.page = Math.max(0, this.currentPage - 1);
-      this.scrollToHistory();
+    toggleAllowanceFilter() {
+      this.allowanceOnly = !this.allowanceOnly;
+      this.historyLimit = batchSize;
     },
-    nextPage() {
-      this.page = Math.min(this.historyPages - 1, this.currentPage + 1);
-      this.scrollToHistory();
-    },
-    scrollToHistory() {
-      document.getElementById('account-history')?.scrollIntoView();
+    loadMore() {
+      this.historyLimit += batchSize;
     },
     async toggleMember(member) {
       if (!this.editable || this.memberSaving) {
@@ -681,7 +676,7 @@ function accountDetails() {
               this.draft.amount = '';
               this.draft.comment = '';
               this.close();
-              page.page = 0;
+              page.historyLimit = batchSize;
               Proto.toast(Proto.t(type === 'deposit' ? 'deposited' : 'withdrawn', {
                 amount: Proto.money(minor, { signed: false }).text,
                 name: account.name

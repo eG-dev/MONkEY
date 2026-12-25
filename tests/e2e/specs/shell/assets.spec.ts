@@ -1,5 +1,7 @@
 import { test, expect, bootstrapManager } from '../../fixtures';
 
+test.use({ ignoreHTTPSErrors: true });
+
 test('hydrated English shell survives reload and uses local assets', async ({ page, instance }) => {
   bootstrapManager(instance);
   const errors: string[] = [];
@@ -56,6 +58,7 @@ test('API routes stay outside SSR fallback and local assets are downloadable @de
   const write = await request.post('/api/unsupported');
   const file = await request.get('/api/unsupported/file');
   const font = await request.get('/assets/lucide/lucide.woff2');
+  const styles = await request.get('/css/app.css');
   const favicon = await request.get('/favicon.png');
   const roboto = await request.get('/fonts/roboto/Roboto-Regular.woff2');
   const logo = await request.get('/images/monkey.png');
@@ -65,6 +68,9 @@ test('API routes stay outside SSR fallback and local assets are downloadable @de
 
   expect(file.status()).toBe(404);
   expect((await request.get('/api/unsupported')).status()).toBe(404);
+
+  expect(styles.status()).toBe(200);
+  expect(styles.headers()['content-type']).toContain('text/css');
 
   expect(font.status()).toBe(200);
 

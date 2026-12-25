@@ -86,7 +86,7 @@ attempt details and safe failure reasons are Manager-only. A failed credit is
 also flagged on Overview with a link to Bookings. A switch filters retained
 transactions to allowance credits, not pending or failed runs. Older credits may
 have expired from transaction history even though execution records persist.
-History is newest first, with 10 transactions per page and recorded-by attribution. Each
+History is newest first, with ten entries initially and recorded-by attribution. Load more appends up to ten older entries. Each
 single-column row leads with the signed amount and any comment, followed by
 the type and other details in dimmed text.
 Its section heading is visually hidden.
@@ -280,13 +280,13 @@ Current account-details checks in integrated Chromium:
 | Standalone | Manager, English/light at 1440px: image selection, keyboard positioning/zoom, discard, apply/save and failed-save retry. German/dark presentation at 1440px; English/light at 360px. | Pass; no browser errors. |
 | Integrated | Navigate Overview → Emma: Manager crop keyboard positioning and apply/save at 1440px; Member read-only image state at 1440px/360px. | Pass; no browser errors. |
 | Standalone and integrated | Members access explanation in English/German and light/dark at 1440px/360px; placement, wrapping and complete-stage badge. Standalone also checked loading/error, Member visibility, switch saving and note highlighting. | Pass. |
-| Standalone | Manager/Member, English/German, light/dark at 1440px/360px: Overview pane widths and Balance note; left-aligned filter and single-column amount-first Booking rows without overflow. Keyboard filtering, pagination reset and empty allowance state. English/German, light/dark, desktop/phone: comment above dimmed metadata, including rows without comments. | Pass. |
+| Standalone | Manager/Member, English/German, light/dark at 1440px/360px: Overview pane widths and Balance note; left-aligned filter and single-column amount-first Booking rows without overflow. Keyboard filtering, filter reset and empty allowance state. English/German, light/dark, desktop/phone: comment above dimmed metadata, including rows without comments. | Pass. |
 | Standalone | Manager assignment/removal, inactive and duplicate names, loading, errors, retry, retired read-only, keyboard focus and Members note highlighting; German/dark phone list. | Pass; failed saves left the switch unchanged. |
 | Standalone | All 11 note targets highlighted in applicable tabs and states; account loading/error/retry, opening balance validation and failed-save retry, retired read-only and reactivation validation and retry, transaction and allowance failed-save retries. | Pass; input and choices were retained on failure and fictional data restored. |
 | Integrated | Navigate from Overview to Emma for Manager/Member, English/German, light/dark at 1440px/360px; check pane widths, role visibility, Bookings, filtering and overflow. | Pass; 16 combinations without page errors. |
 | Integrated | Navigate through Overview, Emma and Administration at 1440px/360px: Overview panes, Members and Profile match widths. Check Balance note highlight and Bookings filter. | Pass. |
 | Integrated | Navigate from Overview to Emma at 1440px/360px: single-column Booking rows, left-aligned filter, filtering and Transactions note highlight. Check comment above dimmed metadata. | Pass. |
-| Pagination | Standalone: 24 transactions across pages of 10, 10 and 4, with no gaps; allowance filtering resets the page and supports an empty result. Integrated at 1440px/360px: next, previous and filtering. | Pass. |
+| Incremental loading | Standalone and integrated at 1440px and 360px. Load older entries, verify existing rows remain and reset the list when filtering. | Pass. |
 | Integrated | Navigate from Overview to Emma, assign an inactive Member and highlight the Members note. | Pass. |
 | Review markers | Standalone and integrated account tabs at 1440px/360px; class, style, hidden and root-attribute visibility changes in the standalone view and skill example; marker toggle and hidden-target highlight cleanup. | Pass; markers settle without repeated idle updates. |
 

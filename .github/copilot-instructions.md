@@ -30,13 +30,13 @@
 
 ## Repository Layout
 
-- Application paths are `app/web`, `app/backend`, `tests/e2e`, `tests/integration`, and `deploy`; the solution and shared build configuration live at the root. Use [Development and Testing](../docs/wiki/contributors/Development-and-Testing.md) for commands.
+- Application paths are `app`, `scripts`, `tests/e2e`, `tests/integration`, and `deploy`; the solution and shared build configuration live at the root. Use [Development and Testing](../docs/wiki/contributors/Development-and-Testing.md) for commands.
 - Maintain concise current guides in `docs/wiki`; do not add timestamped implementation or verification logs to documentation. Use Git history for delivery history and ADRs for enduring decisions.
 - Repository cleanup does not authorize deleting deployed Azure resources, rewriting Git history, changing visibility, or publishing releases.
 
 ## Product Invariants
 
-- The backend owns authorization, business rules, persistence, and jobs; Angular/Web-BFF owns rendering and transport. UI guards are not security enforcement.
+- The backend owns authorization, business rules, persistence, and jobs; Blazor owns rendering and interaction. UI guards are not security enforcement.
 - Use a shared instance with Manager and Member roles, not tenancy. Members read only assigned active accounts; Managers read all accounts and perform business writes. Personal preferences do not grant business-write access. Do not add email or Azure data import.
 - Financial writes must be atomic, use exact monetary arithmetic, and be safe under retries/concurrency. Jobs must be idempotent. Do not silently rewrite financial history.
 - Keep SSR identity and language request-scoped. Never expose server secrets or privately cache one user's response for another user.

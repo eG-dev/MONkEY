@@ -10,15 +10,5 @@
   },
   "vulnerabilityAlerts": {
     "dependencyDashboardApproval": true
-  },
-  "packageRules": [
-    {
-      "description": "Angular framework and CLI packages pin each other's exact versions as peers",
-      "extends": [
-        "monorepo:angular",
-        "monorepo:angular-cli"
-      ],
-      "groupName": "angular"
-    }
-  ]
+  }
 }

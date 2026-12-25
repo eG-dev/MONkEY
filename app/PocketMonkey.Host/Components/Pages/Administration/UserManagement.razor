@@ -1,0 +1,321 @@
+@page "/administration/users"
+
+<AdministrationTabs />
+
+@if (!Access.Manager)
+{
+  <p id="users-managers-only">@Text.Get("users.managersOnly")</p>
+}
+else
+{
+  <section class="users-view stack">
+    <div class="actions">
+      <button
+        id="users-create"
+        class="action"
+        disabled="@(!RendererInfo.IsInteractive)"
+        @onclick='() => Open("create")'
+      >
+        <span class="icon icon-plus" aria-hidden="true"></span>
+        @Text.Get("auth.createUser")
+      </button>
+    </div>
+
+    @if (mode == "")
+    {
+      <ErrorMessage Message="@Status.Error" Id="users-error" />
+    }
+
+    @if (saved != null)
+    {
+      <p id="users-saved" role="status">@Text.Get("users.saved", ("name", saved))</p>
+    }
+
+    <div class="table-wrap">
+      <table class="table stack-table" id="users-table">
+        <thead>
+          <tr>
+            <th scope="col">@Text.Get("users.user")</th>
+            <th scope="col">@Text.Get("auth.role")</th>
+            <th scope="col" class="row-actions">@Text.Get("users.actions")</th>
+          </tr>
+        </thead>
+        <tbody>
+          @foreach (var row in rows)
+          {
+            var user = row.User;
+            var actionsId = "user-actions-" + user.Id;
+            var actionsLabel = Text.Get("users.actionsFor", ("name", user.Username));
+            var editLabel = Text.Get("auth.editUser", ("name", user.Username));
+            var resetLabel = Text.Get("users.resetNamed", ("name", user.Username));
+
+            <tr @key="user.Id" data-testid="user-row" data-username="@user.Username">
+              <td class="user-cell">
+                <div class="row-cell-content">
+                  <div class="row-cell-title">
+                    <span>@user.DisplayName</span>
+
+                    @if (!row.IsActive)
+                    {
+                      <span class="badge badge-muted">@Text.Get("users.inactive")</span>
+                    }
+
+                    @if (user.MustChangePassword)
+                    {
+                      <span class="badge badge-warning">@Text.Get("users.mustChange")</span>
+                    }
+                  </div>
+                  <span class="row-cell-meta">@user.Username</span>
+                </div>
+              </td>
+              <td>@Text.Get("auth." + user.Role)</td>
+              <td class="row-actions">
+                <button
+                  type="button"
+                  class="user-actions-trigger"
+                  popovertarget="@actionsId"
+                  aria-label="@actionsLabel"
+                  title="@actionsLabel"
+                  disabled="@(!RendererInfo.IsInteractive)"
+                >
+                  <span class="icon icon-ellipsis" aria-hidden="true"></span>
+                </button>
+
+                <div class="user-actions" id="@actionsId" popover="auto" role="group" aria-label="@actionsLabel">
+                  <button
+                    type="button"
+                    data-testid="user-row-edit"
+                    aria-label="@editLabel"
+                    title="@editLabel"
+                    disabled="@(!RendererInfo.IsInteractive)"
+                    @onclick='() => Open("edit", row)'
+                  >
+                    <span class="icon icon-pencil" aria-hidden="true"></span>
+                    <span>@editLabel</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    data-testid="user-row-reset"
+                    aria-label="@resetLabel"
+                    title="@resetLabel"
+                    disabled="@(!RendererInfo.IsInteractive)"
+                    @onclick='() => Open("reset", row)'
+                  >
+                    <span class="icon icon-key-round" aria-hidden="true"></span>
+                    <span>@resetLabel</span>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+}
+
+@if (mode == "password")
+{
+  <ModalDialog Id="users-password-dialog" Title="@Text.Get("auth.temporaryPassword")" Close="Close">
+    <p>@Text.Get("users.temporaryFor", ("name", username))</p>
+    <code class="temporary-password" id="users-temporary-password">@temporary</code>
+    <p>@Text.Get("users.temporaryOnce", ("name", username))</p>
+    <div class="actions">
+      <button
+        class="action secondary"
+        id="users-temporary-password-copy"
+        @onclick="Copy"
+      >
+        @Text.Get(copied ? "users.copied" : "users.copy")
+      </button>
+      <button class="action" id="users-password-done" @onclick="Close">@Text.Get("users.done")</button>
+    </div>
+  </ModalDialog>
+}
+else if (mode != "")
+{
+  var prefix = "users-" + mode;
+  var last = selected is { IsActive: true, User.Role: UserRole.Manager } && rows.Count(x => x.IsActive && x.User.Role == UserRole.Manager) == 1;
+  <ModalDialog Id="@(prefix + "-dialog")" Title="@Title" Close="Close">
+    <form id="@prefix-form" @onsubmit="Save" @onsubmit:preventDefault>
+
+      @if (mode == "reset")
+      {
+        <p>@Text.Get("users.resetConfirm", ("name", username))</p>
+      }
+      else
+      {
+        @if (mode == "create")
+        {
+          <label class="field">@Text.Get("auth.username")
+            <input required class="input" id="users-create-username" maxlength="100" @bind="username" />
+          </label>
+          <p class="hint">@Text.Get("users.usernameHint")</p>
+        }
+        <label class="field">@Text.Get("auth.displayName")
+          <input required class="input" id="@prefix-display-name" maxlength="100" @bind="displayName" />
+        </label>
+        <fieldset class="segments" disabled="@last">
+
+          @foreach (var value in new[] { UserRole.Member, UserRole.Manager })
+          {
+            <label>
+              <input
+                id="@prefix-role-@value.ToString().ToLowerInvariant()"
+                name="role"
+                type="radio"
+                checked="@(role == value)"
+                @onchange="() => role = value"
+              />
+              <span>@Text.Get("auth." + value)</span>
+            </label>
+          }
+        </fieldset>
+
+        @if (mode == "edit")
+        {
+          <SwitchField
+            Id="users-edit-active"
+            Label="@Text.Get("auth.active")"
+            Disabled="@(last || Status.Busy)"
+            @bind-Value="active"
+          />
+
+          @if (last)
+          {
+            <p id="users-edit-last-manager">@Text.Get("users.lastManager", ("name", username))</p>
+          }
+          <p id="users-edit-sessions-revoked">@Text.Get("users.sessionsRevoked")</p>
+        }
+      }
+      <ErrorMessage Message="@Status.Error" Id="@(prefix + "-error")" />
+      <div class="actions">
+        <button
+          class="action secondary"
+          id="@prefix-cancel"
+          type="button"
+          @onclick="Close"
+        >
+          @Text.Get("accounts.cancel")
+        </button>
+        <button
+          class="action"
+          id="@(prefix + (mode == "edit" ? "-save" : "-submit"))"
+          disabled="@Status.Busy"
+        >
+          @Text.Get(mode == "reset" ? "auth.resetPassword" : "auth.save")
+        </button>
+      </div>
+    </form>
+  </ModalDialog>
+}
+
+@code {
+    private List<UserResponse> rows = [];
+    private UserResponse? selected;
+    private string mode = "";
+    private string username = "";
+    private string displayName = "";
+    private string temporary = "";
+    private string? saved;
+    private UserRole role;
+    private bool active;
+    private bool copied;
+    private string Title => Text.Get(mode switch
+    {
+        "create" => "auth.createUser",
+
+        "edit" => "auth.editUser",
+
+        _ => "users.resetNamed"
+    }, ("name", username));
+
+    protected override Task OnInitializedAsync() => Access.Manager ? Access.ExecuteAsync((services, _) => Load(services)) : Task.CompletedTask;
+
+    private async Task Load(IServiceProvider services)
+    {
+        rows = await services
+            .GetRequiredService<UserAdministration>()
+            .ListAsync(default);
+    }
+
+    private async Task Open(string action, UserResponse? row = null)
+    {
+        Status.Clear();
+        mode = action;
+        selected = row;
+        username = row?.User.Username ?? "";
+        displayName = row?.User.DisplayName ?? "";
+        role = row?.User.Role ?? UserRole.Member;
+        active = row?.IsActive ?? true;
+        saved = null;
+        copied = false;
+        await Browser.InvokeAsync<object?>("closeMenus");
+    }
+
+    private async Task Copy()
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("navigator.clipboard.writeText", temporary);
+            copied = true;
+        }
+        catch (JSException)
+        {
+            copied = false;
+        }
+    }
+
+    private void Close()
+    {
+        if (Status.Busy)
+        {
+            return;
+        }
+
+        temporary = mode = "";
+        Status.Clear();
+    }
+
+    private Task Save() => Access.ExecuteAsync(async (services, current) =>
+    {
+        var users = services.GetRequiredService<UserAdministration>();
+        var password = TemporaryPassword.Generate();
+        var error = mode switch
+        {
+            "create" => await users.CreateAsync(new CreateUserRequest { Username = username, DisplayName = displayName, Role = role, Password = password }, false, default),
+
+            "edit" => await users.UpdateAsync(selected!.User.Id, new UpdateUserRequest { DisplayName = displayName, Role = role, IsActive = active }, default),
+
+            "reset" => await users.ResetAsync(selected!.User.Id, password, false, default),
+
+            _ => throw new InvalidOperationException()
+        };
+
+        if (error.HasValue)
+        {
+            Status.Fail("auth.errors." + error.Value.ToCode());
+            return;
+        }
+
+        if (mode == "edit")
+        {
+            mode = "";
+            saved = displayName;
+
+            if (selected!.User.Id == current.Id)
+            {
+                Nav.Refresh(true);
+                return;
+            }
+        }
+        else
+        {
+            temporary = password;
+            mode = "password";
+        }
+
+        await Load(services);
+    });
+}

@@ -18,11 +18,11 @@ Routine local builds and tests do not replace the artifact produced and retained
 by release verification.
 
 The application version comes from
-[app/web/package.json](../../../app/web/package.json); both version fields in its
+[package.json](../../../package.json); both version fields in its
 lockfile must match. Use the maintained wrapper for local image checks:
 
 ```sh
-npm --prefix app/web run build:image
+npm run build:image
 ```
 
 The wrapper prepares build metadata and local notices, builds
@@ -80,7 +80,7 @@ and push that same tag rather than recreating it.
 For a manual equivalent, update only the application version:
 
 ```sh
-npm --prefix app/web version 1.1.0 --no-git-tag-version --ignore-scripts
+npm version 1.1.0 --no-git-tag-version --ignore-scripts
 ```
 
 Review and merge the version change. Confirm the same successful `main` CI,

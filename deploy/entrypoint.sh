@@ -85,7 +85,7 @@ if [ "$(id -u)" -eq 0 ]; then
 
     exec setpriv --bounding-set=-all --inh-caps=-all --ambient-caps=-all --no-new-privs \
         --reuid="$USERMAP_UID" --regid="$USERMAP_GID" --clear-groups -- \
-        /usr/bin/tini -- /app/start.sh
+        /usr/bin/tini -- /usr/bin/dotnet /app/PocketMonkey.Host.dll
 fi
 
 if [ "$(id -u)" != "$USERMAP_UID" ] || [ "$(id -g)" != "$USERMAP_GID" ]; then
@@ -93,4 +93,4 @@ if [ "$(id -u)" != "$USERMAP_UID" ] || [ "$(id -g)" != "$USERMAP_GID" ]; then
     exit 1
 fi
 
-exec /usr/bin/tini -- /app/start.sh
+exec /usr/bin/tini -- /usr/bin/dotnet /app/PocketMonkey.Host.dll

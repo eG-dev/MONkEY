@@ -1,5 +1,7 @@
 import { test, expect } from '../../fixtures';
 
+test.use({ ignoreHTTPSErrors: true });
+
 test('German setup renders on the server and hydrates without overflow', async ({ page, instance, isMobile }) => {
   const errors: string[] = [];
 
@@ -18,7 +20,7 @@ test('German setup renders on the server and hydrates without overflow', async (
   expect(html).toContain('Ersten Manager erstellen');
   await expect(page.locator('#login-title')).toHaveText('Ersten Manager erstellen');
   await expect(page.locator('#setup-submit')).toBeEnabled();
-  await expect(page.locator('html')).toHaveAttribute('tuiTheme', 'dark');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await page.keyboard.press('Tab');
   await expect(page.locator('#login-language-de')).toBeFocused();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);

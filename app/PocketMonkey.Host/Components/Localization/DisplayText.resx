@@ -1,0 +1,347 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <data name="language" xml:space="preserve"><value>Language</value></data>
+  <data name="close" xml:space="preserve"><value>Close</value></data>
+  <data name="tryAgain" xml:space="preserve"><value>Try again</value></data>
+  <data name="about.title" xml:space="preserve"><value>About</value></data>
+  <data name="about.loading" xml:space="preserve"><value>Loading About...</value></data>
+  <data name="about.loadFailed" xml:space="preserve"><value>About could not be loaded. Close this dialog to keep working, or reload the page to try again. Reloading clears unsaved form input.</value></data>
+  <data name="about.reload" xml:space="preserve"><value>Reload page</value></data>
+  <data name="about.overview" xml:space="preserve"><value>Overview</value></data>
+  <data name="about.notices" xml:space="preserve"><value>Third-party notices</value></data>
+  <data name="about.legal" xml:space="preserve"><value>Legal information</value></data>
+  <data name="about.revisionUnavailable" xml:space="preserve"><value>Source revision unavailable in this build.</value></data>
+  <data name="about.releaseRevision" xml:space="preserve"><value>Release · {revision}</value></data>
+  <data name="about.developmentRevision" xml:space="preserve"><value>Development build · {revision}</value></data>
+  <data name="about.dirtyRevision" xml:space="preserve"><value>Development build · {revision} (uncommitted changes)</value></data>
+  <data name="about.repository" xml:space="preserve"><value>GitHub project</value></data>
+  <data name="about.source" xml:space="preserve"><value>Source for this version</value></data>
+  <data name="about.sourcePending" xml:space="preserve"><value>Repository and release-source URLs are pending.</value></data>
+  <data name="about.sourceUnmatched" xml:space="preserve"><value>Source link unavailable for a modified or unidentified build.</value></data>
+  <data name="about.projectLicense" xml:space="preserve"><value>Project license</value></data>
+  <data name="about.licenseName" xml:space="preserve"><value>GNU Affero General Public License, version 3 only</value></data>
+  <data name="about.licenseText" xml:space="preserve"><value>Full GNU AGPL version 3 license text</value></data>
+  <data name="about.openLicense" xml:space="preserve"><value>Open full license file</value></data>
+  <data name="about.snapshotCreated" xml:space="preserve"><value>Updated: {created}</value></data>
+  <data name="about.openNotices" xml:space="preserve"><value>Open third-party notices</value></data>
+  <data name="about.search" xml:space="preserve"><value>Search components</value></data>
+  <data name="about.count" xml:space="preserve"><value>Matching components: {count}</value></data>
+  <data name="about.versionPending" xml:space="preserve"><value>Unknown version</value></data>
+  <data name="about.licensePending" xml:space="preserve"><value>Unknown license</value></data>
+  <data name="about.noResults" xml:space="preserve"><value>No matching components.</value></data>
+  <data name="about.legalContext" xml:space="preserve"><value>This general software description is not a complete privacy notice for every deployment.</value></data>
+  <data name="about.operator" xml:space="preserve"><value>Operator responsibilities</value></data>
+  <data name="about.operatorText" xml:space="preserve"><value>POCKET MONkEY is self-hosted software, not a hosting or managed service provided by the project. The instance operator is the person or organisation deploying and controlling this installation. Project maintainers and ordinary household users are not automatically its operator; an application's Manager role alone does not determine who has legal responsibility for a deployment.
+
+The operator is responsible for appropriate hosting, network exposure and HTTPS, access control, configuration, persistent storage, confidential backups and tested recovery, and installation of application, dependency and host security updates. Restrict access to intended users. LAN or VPN access does not remove the need to assess these protections. Backups must include the database, account images and persistent authentication keys, with the configuration needed to restore the installation correctly.
+
+The project supplies software, not an availability commitment, monitoring service, maintenance contract or recovery service. A separately arranged service is governed by its own agreement, not implied by use of POCKET MONkEY.</value></data>
+  <data name="about.warranty" xml:space="preserve"><value>Warranty and liability</value></data>
+  <data name="about.warrantyText" xml:space="preserve"><value>To the extent permitted by applicable law, the software is provided "as is" and "as available", without warranties, consistently with the GNU Affero General Public License, version 3, including its warranty and liability provisions. The project makes no promise of uninterrupted availability, suitability for a particular purpose, error-free calculations or balances, continued maintenance, support, or a security-update schedule. Users and operators should verify results before relying on them.
+
+These statements do not exclude or limit liability where exclusion or limitation is prohibited by applicable law, or override mandatory rights or an applicable separate agreement. They do not reduce the project's engineering and verification requirements or relieve an operator of responsibilities imposed by law.
+
+The project software is licensed under the GNU Affero General Public License, version 3; third-party components retain their own terms. This information does not change those licenses, remove recipients' rights, or add a commercial-use restriction. The full unmodified project license is available in the Project license tab; accompanying third-party material is available under Third-party notices. A notice listing alone does not establish completeness or compliance with every license obligation.</value></data>
+  <data name="about.privacy" xml:space="preserve"><value>Privacy information</value></data>
+  <data name="about.privacyText" xml:space="preserve"><value>This installation processes information needed to manage access and shared pocket-money records. This includes usernames and display names, authentication and session/security records, language and theme preferences, account names and images, balances, transaction amounts/dates/comments and recorded attribution, and monthly-allowance settings and execution records. Do not enter unnecessary personal or sensitive information into names, images or comments.
+
+Managers can read all accounts. Members can read only active accounts assigned to them by a Manager. Accounts remain shared instance resources, not individually owned private spaces. Host administrators and parties with storage or backup access may have access outside the application's role controls.
+
+Browser cookies support authentication, request security and language selection. Connecting to an installation also exposes technical request information to its host and, where used, its reverse proxy. Application/host logs and backups may contain additional information depending on configuration. Hosting providers or other integrations are the operator's deployment choices, not a hosted service supplied by the project. Using the software does not automatically send household records to project maintainers; sharing diagnostics or bug reports can disclose data, so review and redact them first.
+
+The operator determines the installation's purposes, access, hosting and backup practices and must assess applicable privacy obligations. This general software description is not a complete privacy notice for every deployment. Ask the instance operator for the installation's contact details and, where applicable, information about legal basis, recipients, storage locations, transfers, retention and your rights. No particular legal basis or exemption is assumed.
+
+Transaction-detail retention defaults to 6 UTC calendar months and can be configured by the operator. Cleanup removes eligible older transaction details, not all associated data: balances, opening entries and durable processing identities remain. A minimal account-level record of whether a manual transaction has occurred is retained until account deletion; it contains no transaction details. Disabling a user prevents access but is not data erasure. Backups may retain earlier copies; increasing the retention period does not recover details already removed. This setting is not a promise of automatic deletion or anonymisation of all personal information. Any applicable request or retention obligation needs deployment-specific assessment by the operator.</value></data>
+  <data name="shell.overview" xml:space="preserve"><value>Overview</value></data>
+  <data name="shell.administration" xml:space="preserve"><value>Administration</value></data>
+  <data name="shell.profile" xml:space="preserve"><value>Profile</value></data>
+  <data name="shell.darkMode" xml:space="preserve"><value>Dark mode</value></data>
+  <data name="shell.showNavigation" xml:space="preserve"><value>Show navigation</value></data>
+  <data name="shell.hideNavigation" xml:space="preserve"><value>Hide navigation</value></data>
+  <data name="shell.userMenu" xml:space="preserve"><value>User menu</value></data>
+  <data name="shell.navigation" xml:space="preserve"><value>Navigation</value></data>
+  <data name="shell.mainNavigation" xml:space="preserve"><value>Main navigation</value></data>
+  <data name="shell.version" xml:space="preserve"><value>Version {version}</value></data>
+  <data name="overview.manage" xml:space="preserve"><value>Manage accounts</value></data>
+  <data name="overview.createFirst" xml:space="preserve"><value>Create the first account</value></data>
+  <data name="overview.noAssignedAccounts" xml:space="preserve"><value>No accounts to show</value></data>
+  <data name="overview.askManager" xml:space="preserve"><value>No active accounts are assigned to you. Ask a Manager if you need access to an account.</value></data>
+  <data name="profile.languageDescription" xml:space="preserve"><value>Used across the application</value></data>
+  <data name="profile.appearance" xml:space="preserve"><value>Appearance</value></data>
+  <data name="profile.appearanceDescription" xml:space="preserve"><value>Light or dark display</value></data>
+  <data name="profile.light" xml:space="preserve"><value>Light</value></data>
+  <data name="profile.dark" xml:space="preserve"><value>Dark</value></data>
+  <data name="profile.password" xml:space="preserve"><value>Password</value></data>
+  <data name="profile.passwordDescription" xml:space="preserve"><value>Change your sign-in password</value></data>
+  <data name="profile.sessionsEnd" xml:space="preserve"><value>After the change, all sessions end and you sign in again with the new password.</value></data>
+  <data name="users.managersOnly" xml:space="preserve"><value>Only managers can manage users.</value></data>
+  <data name="users.loading" xml:space="preserve"><value>Loading users...</value></data>
+  <data name="users.user" xml:space="preserve"><value>User</value></data>
+  <data name="users.actionsFor" xml:space="preserve"><value>Actions for {name}</value></data>
+  <data name="users.actions" xml:space="preserve"><value>Actions</value></data>
+  <data name="users.inactive" xml:space="preserve"><value>Inactive</value></data>
+  <data name="users.mustChange" xml:space="preserve"><value>Must change password</value></data>
+  <data name="users.saved" xml:space="preserve"><value>{name} saved</value></data>
+  <data name="users.usernameHint" xml:space="preserve"><value>Used to sign in. Cannot be changed later.</value></data>
+  <data name="users.resetNamed" xml:space="preserve"><value>Reset password for {name}</value></data>
+  <data name="users.resetConfirm" xml:space="preserve"><value>Reset the password for {name}? All of their sessions end and they must choose a new password at the next sign-in.</value></data>
+  <data name="users.lastManager" xml:space="preserve"><value>{name} is the last active manager and must stay an active manager.</value></data>
+  <data name="users.sessionsRevoked" xml:space="preserve"><value>Changing the role or disabling the user ends all of their sessions.</value></data>
+  <data name="users.temporaryFor" xml:space="preserve"><value>Temporary password for {name}:</value></data>
+  <data name="users.temporaryOnce" xml:space="preserve"><value>This password is shown only once. Pass it on to {name} securely; it must be changed at the first sign-in.</value></data>
+  <data name="users.copy" xml:space="preserve"><value>Copy</value></data>
+  <data name="users.copied" xml:space="preserve"><value>Copied</value></data>
+  <data name="users.done" xml:space="preserve"><value>Done</value></data>
+  <data name="assignments.title" xml:space="preserve"><value>Account assignments</value></data>
+  <data name="assignments.membersLoading" xml:space="preserve"><value>Loading Members...</value></data>
+  <data name="assignments.listFailed" xml:space="preserve"><value>Members could not be loaded. Please try again.</value></data>
+  <data name="assignments.noMembers" xml:space="preserve"><value>No Members yet</value></data>
+  <data name="assignments.createMember" xml:space="preserve"><value>Create a Member in Users</value></data>
+  <data name="assignments.assigned" xml:space="preserve"><value>Assigned accounts</value></data>
+  <data name="assignments.noAccounts" xml:space="preserve"><value>No accounts</value></data>
+  <data name="assignments.named" xml:space="preserve"><value>Assigned accounts for {name}</value></data>
+  <data name="assignments.loading" xml:space="preserve"><value>Loading assigned accounts...</value></data>
+  <data name="assignments.noActiveAccounts" xml:space="preserve"><value>No active accounts available.</value></data>
+  <data name="assignments.reload" xml:space="preserve"><value>Reload</value></data>
+  <data name="assignments.loadFailed" xml:space="preserve"><value>Assigned accounts could not be loaded. Please try again.</value></data>
+  <data name="assignments.saveUnconfirmed" xml:space="preserve"><value>The save could not be confirmed. Reload the current assignments before deciding whether to save again.</value></data>
+  <data name="assignments.unavailable" xml:space="preserve"><value>An account is no longer available for assignment. Reload the account list and check your selection.</value></data>
+  <data name="assignments.notMember" xml:space="preserve"><value>Accounts can only be assigned to Members. Reload the user list.</value></data>
+  <data name="assignments.saving" xml:space="preserve"><value>Saving...</value></data>
+  <data name="assignments.saved" xml:space="preserve"><value>Assigned accounts saved.</value></data>
+  <data name="accounts.title" xml:space="preserve"><value>Accounts</value></data>
+  <data name="accounts.deleteAccount" xml:space="preserve"><value>Delete account</value></data>
+  <data name="accounts.deleteExplanation" xml:space="preserve"><value>Delete {name}? Accounts without deposits, withdrawals, or credited allowances are deleted immediately. Otherwise, deletion is scheduled in 30 days.</value></data>
+  <data name="accounts.scheduledForDeletion" xml:space="preserve"><value>Scheduled for deletion on {date}</value></data>
+  <data name="accounts.deletionDate" xml:space="preserve"><value>Deletion date</value></data>
+  <data name="accounts.scheduledDeletions" xml:space="preserve"><value>Scheduled for deletion</value></data>
+  <data name="accounts.reactivate" xml:space="preserve"><value>Reactivate</value></data>
+  <data name="accounts.reactivateExplanation" xml:space="preserve"><value>Reactivate {name}? Allowance settings remain unchanged.</value></data>
+  <data name="accounts.reactivated" xml:space="preserve"><value>Account reactivated.</value></data>
+  <data name="accounts.missedAllowance" xml:space="preserve"><value>Outstanding allowance</value></data>
+  <data name="accounts.creditMissed" xml:space="preserve"><value>Credit outstanding</value></data>
+  <data name="accounts.dropMissed" xml:space="preserve"><value>Drop permanently</value></data>
+  <data name="accounts.monthlyAllowance" xml:space="preserve"><value>Monthly allowance</value></data>
+  <data name="accounts.allowanceLoading" xml:space="preserve"><value>Loading allowance...</value></data>
+  <data name="accounts.noAllowance" xml:space="preserve"><value>No monthly allowance</value></data>
+  <data name="accounts.setAllowance" xml:space="preserve"><value>Set allowance</value></data>
+  <data name="accounts.allowanceAmount" xml:space="preserve"><value>Amount per month ({currency})</value></data>
+  <data name="accounts.allowancePerMonth" xml:space="preserve"><value>{amount} per month</value></data>
+  <data name="accounts.allowanceActive" xml:space="preserve"><value>Automatic monthly allowance active</value></data>
+  <data name="accounts.allowancePaused" xml:space="preserve"><value>Automatic monthly allowance paused</value></data>
+  <data name="accounts.allowancePausedReason" xml:space="preserve"><value>No automatic allowance credits are posted while this account is scheduled for deletion.</value></data>
+  <data name="accounts.allowanceSavedFrom" xml:space="preserve"><value>Saved allowance setting from {month}.</value></data>
+  <data name="accounts.allowanceScheduledTitle" xml:space="preserve"><value>Automatic monthly allowance scheduled</value></data>
+  <data name="accounts.allowanceScheduledMonthly" xml:space="preserve"><value>{amount} monthly from {month}</value></data>
+  <data name="accounts.allowanceScheduledStop" xml:space="preserve"><value>Automatic allowance disabled from {month}</value></data>
+  <data name="accounts.allowanceStarts" xml:space="preserve"><value>Credits are posted automatically from {month}.</value></data>
+  <data name="accounts.allowanceStops" xml:space="preserve"><value>Automatic allowance will be disabled from {month}.</value></data>
+  <data name="accounts.allowanceCurrent" xml:space="preserve"><value>This month's allowance is {amount}.</value></data>
+  <data name="accounts.allowanceNoneThisMonth" xml:space="preserve"><value>No allowance this month yet.</value></data>
+  <data name="accounts.allowanceDisabled" xml:space="preserve"><value>Automatic allowance disabled.</value></data>
+  <data name="accounts.allowanceScheduled" xml:space="preserve"><value>From {month}: {amount} per month</value></data>
+  <data name="accounts.allowanceRetained" xml:space="preserve"><value>Retained amount: {amount}</value></data>
+  <data name="accounts.allowanceSaved" xml:space="preserve"><value>Allowance configuration saved. No money was posted.</value></data>
+  <data name="accounts.allowanceEffective" xml:space="preserve"><value>Changes apply from {month}. Monthly credits are due on the first day in the business timezone. Saving does not post money.</value></data>
+  <data name="accounts.allowanceNeedsOpening" xml:space="preserve"><value>Post an opening balance before enabling an allowance.</value></data>
+  <data name="accounts.creditRuns" xml:space="preserve"><value>Credit runs</value></data>
+  <data name="accounts.creditRunCredited" xml:space="preserve"><value>{amount} credited on {date}</value></data>
+  <data name="accounts.creditRunPending" xml:space="preserve"><value>{amount} for {month} pending.</value></data>
+  <data name="accounts.creditRunFailed" xml:space="preserve"><value>{amount} for {month} failed. Automatic retry pending.</value></data>
+  <data name="accounts.creditRunFailedBadge" xml:space="preserve"><value>Credit run failed</value></data>
+  <data name="accounts.creditRunPendingPaused" xml:space="preserve"><value>{amount} for {month} pending. Automatic retry is paused.</value></data>
+  <data name="accounts.creditRunFailedPaused" xml:space="preserve"><value>{amount} for {month} failed. Automatic retry is paused.</value></data>
+  <data name="accounts.lastCredit" xml:space="preserve"><value>Last credit: {date}</value></data>
+  <data name="accounts.nextCredit" xml:space="preserve"><value>Next scheduled credit: {month}</value></data>
+  <data name="accounts.creditForMonth" xml:space="preserve"><value>(for {month})</value></data>
+  <data name="accounts.noCredits" xml:space="preserve"><value>No credits yet</value></data>
+  <data name="accounts.creditPending" xml:space="preserve"><value>Credit for {month} is pending. Automatic retry pending.</value></data>
+  <data name="accounts.creditFailed" xml:space="preserve"><value>Credit for {month} failed. Automatic retry pending.</value></data>
+  <data name="accounts.creditAttempt" xml:space="preserve"><value>Last attempt: {date}. Attempts: {attempts}.</value></data>
+  <data name="accounts.creditRangeFailure" xml:space="preserve"><value>The credit could not be posted within the supported money range. No money was posted.</value></data>
+  <data name="accounts.creditStorageFailed" xml:space="preserve"><value>The credit could not be saved. Automatic retry pending.</value></data>
+  <data name="accounts.creditStoragePaused" xml:space="preserve"><value>The credit could not be saved. Automatic retry is paused.</value></data>
+  <data name="accounts.automatic" xml:space="preserve"><value>Automatic</value></data>
+  <data name="accounts.allowancePeriod" xml:space="preserve"><value>Monthly allowance for {month}</value></data>
+  <data name="accounts.receives" xml:space="preserve"><value>Receives</value></data>
+  <data name="accounts.monthly" xml:space="preserve"><value>monthly</value></data>
+  <data name="accounts.name" xml:space="preserve"><value>Account name</value></data>
+  <data name="accounts.nameHint" xml:space="preserve"><value>1-40 characters, unique</value></data>
+  <data name="accounts.create" xml:space="preserve"><value>Create account</value></data>
+  <data name="accounts.edit" xml:space="preserve"><value>Edit account</value></data>
+  <data name="accounts.editNamed" xml:space="preserve"><value>Edit {name}</value></data>
+  <data name="accounts.save" xml:space="preserve"><value>Save</value></data>
+  <data name="accounts.savedNamed" xml:space="preserve"><value>{name} saved</value></data>
+  <data name="accounts.cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="accounts.open" xml:space="preserve"><value>Open {name}</value></data>
+  <data name="accounts.status" xml:space="preserve"><value>Status</value></data>
+  <data name="accounts.actions" xml:space="preserve"><value>Actions</value></data>
+  <data name="accounts.active" xml:space="preserve"><value>Active</value></data>
+  <data name="accounts.members" xml:space="preserve"><value>Members</value></data>
+  <data name="accounts.memberAssignmentInfo" xml:space="preserve"><value>Assigned Members can view this account's balance, allowance and transactions while both the account and Member are active. Members cannot make changes.</value></data>
+  <data name="accounts.assignMemberNamed" xml:space="preserve"><value>Assign {name} to this account</value></data>
+  <data name="accounts.memberFilter" xml:space="preserve"><value>Filter by Member</value></data>
+  <data name="accounts.allMembers" xml:space="preserve"><value>All Members</value></data>
+  <data name="accounts.membersLoading" xml:space="preserve"><value>Loading assigned Members...</value></data>
+  <data name="accounts.membersUnavailable" xml:space="preserve"><value>Assigned Members could not be loaded.</value></data>
+  <data name="accounts.membersLoadFailed" xml:space="preserve"><value>Members could not be loaded. Please try again.</value></data>
+  <data name="accounts.noAssignedMembers" xml:space="preserve"><value>No Members assigned</value></data>
+  <data name="accounts.noMemberAccounts" xml:space="preserve"><value>No accounts are assigned to this Member.</value></data>
+  <data name="accounts.assignMember" xml:space="preserve"><value>Assign member</value></data>
+  <data name="accounts.assignMembersNamed" xml:space="preserve"><value>Assign Members to {name}</value></data>
+  <data name="accounts.selectMembers" xml:space="preserve"><value>Select Members</value></data>
+  <data name="accounts.noMembersAvailable" xml:space="preserve"><value>No Members available.</value></data>
+  <data name="accounts.memberInactive" xml:space="preserve"><value>Inactive</value></data>
+  <data name="accounts.membersSaved" xml:space="preserve"><value>Members saved for {name}.</value></data>
+  <data name="accounts.memberRemoved" xml:space="preserve"><value>{name} removed from {account}.</value></data>
+  <data name="accounts.removeMember" xml:space="preserve"><value>Remove</value></data>
+  <data name="accounts.removeMemberNamed" xml:space="preserve"><value>Remove {name} from this account</value></data>
+  <data name="accounts.removeMemberConfirm" xml:space="preserve"><value>Remove {name} from {account}? They will lose access immediately.</value></data>
+  <data name="accounts.assignmentUnavailable" xml:space="preserve"><value>This account is no longer available for assignment. Reload and check its status.</value></data>
+  <data name="accounts.managersOnly" xml:space="preserve"><value>Only managers can manage accounts.</value></data>
+  <data name="accounts.toOverview" xml:space="preserve"><value>Go to overview</value></data>
+  <data name="accounts.refresh" xml:space="preserve"><value>Refresh accounts</value></data>
+  <data name="accounts.loading" xml:space="preserve"><value>Loading accounts...</value></data>
+  <data name="accounts.empty" xml:space="preserve"><value>No accounts yet</value></data>
+  <data name="accounts.balance" xml:space="preserve"><value>Balance</value></data>
+  <data name="accounts.accountDetails" xml:space="preserve"><value>Account details</value></data>
+  <data name="accounts.bookings" xml:space="preserve"><value>Bookings</value></data>
+  <data name="accounts.creditWarning" xml:space="preserve"><value>An allowance credit failed.</value></data>
+  <data name="accounts.viewBookings" xml:space="preserve"><value>View bookings</value></data>
+  <data name="accounts.uninitialized" xml:space="preserve"><value>Not initialized</value></data>
+  <data name="accounts.uninitializedHint" xml:space="preserve"><value>Set the opening balance to initialize this account first.</value></data>
+  <data name="accounts.openingTitle" xml:space="preserve"><value>Opening balance</value></data>
+  <data name="accounts.openingIntro" xml:space="preserve"><value>This account has no opening balance yet. Post it once to start the ledger.</value></data>
+  <data name="accounts.openingHint" xml:space="preserve"><value>Can be negative. At most two decimal places.</value></data>
+  <data name="accounts.openingAmount" xml:space="preserve"><value>Opening amount ({currency})</value></data>
+  <data name="accounts.postOpening" xml:space="preserve"><value>Post opening balance</value></data>
+  <data name="accounts.openingSaved" xml:space="preserve"><value>Opening balance posted</value></data>
+  <data name="accounts.confirmOpeningTitle" xml:space="preserve"><value>Post opening balance?</value></data>
+  <data name="accounts.confirmOpening" xml:space="preserve"><value>Post {amount} as the opening balance of {name}? It cannot be changed afterwards.</value></data>
+  <data name="accounts.noOpeningMember" xml:space="preserve"><value>This account has no opening balance yet. A manager must post it first.</value></data>
+  <data name="accounts.recordTransaction" xml:space="preserve"><value>Record transaction</value></data>
+  <data name="accounts.type" xml:space="preserve"><value>Type</value></data>
+  <data name="accounts.amount" xml:space="preserve"><value>Amount</value></data>
+  <data name="accounts.amountHint" xml:space="preserve"><value>Positive amount, at most two decimal places</value></data>
+  <data name="accounts.recordDeposit" xml:space="preserve"><value>Record deposit</value></data>
+  <data name="accounts.recordWithdrawal" xml:space="preserve"><value>Record withdrawal</value></data>
+  <data name="accounts.depositSaved" xml:space="preserve"><value>Deposit recorded</value></data>
+  <data name="accounts.withdrawalSaved" xml:space="preserve"><value>Withdrawal recorded</value></data>
+  <data name="accounts.comment" xml:space="preserve"><value>Comment (optional)</value></data>
+  <data name="accounts.commentHeader" xml:space="preserve"><value>Comment</value></data>
+  <data name="accounts.postedBy" xml:space="preserve"><value>Recorded by</value></data>
+  <data name="accounts.changeImage" xml:space="preserve"><value>Change image of {name}</value></data>
+  <data name="accounts.accountImage" xml:space="preserve"><value>Account image</value></data>
+  <data name="accounts.cropArea" xml:space="preserve"><value>Crop area</value></data>
+  <data name="accounts.zoom" xml:space="preserve"><value>Zoom</value></data>
+  <data name="accounts.zoomIn" xml:space="preserve"><value>Zoom in</value></data>
+  <data name="accounts.zoomOut" xml:space="preserve"><value>Zoom out</value></data>
+  <data name="accounts.cropHint" xml:space="preserve"><value>Drag the image to position it and use the slider to zoom. Use arrow keys to move and plus or minus to zoom. The circle shows the visible area.</value></data>
+  <data name="accounts.applyCrop" xml:space="preserve"><value>Apply crop</value></data>
+  <data name="accounts.discardCrop" xml:space="preserve"><value>Discard</value></data>
+  <data name="accounts.uploadImage" xml:space="preserve"><value>Upload image</value></data>
+  <data name="accounts.removeImage" xml:space="preserve"><value>Remove image</value></data>
+  <data name="accounts.imageHint" xml:space="preserve"><value>PNG, JPEG or WebP. Maximum 20 MiB; larger images are scaled down automatically. Without an image, the first letter of the name is shown.</value></data>
+  <data name="accounts.imageLoading" xml:space="preserve"><value>Preparing image...</value></data>
+  <data name="accounts.imageSaved" xml:space="preserve"><value>Account image saved</value></data>
+  <data name="accounts.postedAt" xml:space="preserve"><value>Date</value></data>
+  <data name="accounts.deposit" xml:space="preserve"><value>Deposit</value></data>
+  <data name="accounts.withdrawal" xml:space="preserve"><value>Withdrawal</value></data>
+  <data name="accounts.transactionAmount" xml:space="preserve"><value>Amount ({currency})</value></data>
+  <data name="accounts.history" xml:space="preserve"><value>Transaction history</value></data>
+  <data name="accounts.allowanceOnly" xml:space="preserve"><value>Allowance credits only</value></data>
+  <data name="accounts.noAllowanceTransactions" xml:space="preserve"><value>No retained allowance credits.</value></data>
+  <data name="accounts.historyLoading" xml:space="preserve"><value>Loading history...</value></data>
+  <data name="accounts.historyEmpty" xml:space="preserve"><value>No entries</value></data>
+  <data name="accounts.loadMore" xml:space="preserve"><value>Load more…</value></data>
+  <data name="accounts.historyLoaded" xml:space="preserve"><value>{count} of {total} loaded</value></data>
+  <data name="accounts.page" xml:space="preserve"><value>Page {page}</value></data>
+  <data name="accounts.sources.opening" xml:space="preserve"><value>Opening</value></data>
+  <data name="accounts.sources.deposit" xml:space="preserve"><value>Deposit</value></data>
+  <data name="accounts.sources.withdrawal" xml:space="preserve"><value>Withdrawal</value></data>
+  <data name="accounts.sources.allowance" xml:space="preserve"><value>Allowance</value></data>
+  <data name="accounts.errors.invalid_allowance_amount" xml:space="preserve"><value>Enter a positive allowance with at most two decimal places within the supported money range.</value></data>
+  <data name="accounts.errors.allowance_conflict" xml:space="preserve"><value>Another change was saved. Cancel, refresh the account, and review the latest allowance before saving again.</value></data>
+  <data name="accounts.errors.invalid_image" xml:space="preserve"><value>Choose a valid, non-animated PNG, JPEG or WebP image.</value></data>
+  <data name="accounts.errors.image_too_large" xml:space="preserve"><value>The image must not exceed 20 MiB (20,971,520 bytes).</value></data>
+  <data name="accounts.errors.image_dimensions" xml:space="preserve"><value>The image must not exceed 16,384 pixels in width or height or 64 megapixels.</value></data>
+  <data name="accounts.errors.image_processing_failed" xml:space="preserve"><value>The crop could not be prepared. Try again.</value></data>
+  <data name="accounts.errors.image_unavailable" xml:space="preserve"><value>The image could not be saved. The previous image is unchanged. Try again.</value></data>
+  <data name="accounts.errors.invalid_opening_amount" xml:space="preserve"><value>Enter an amount with at most two decimal places within the supported signed range.</value></data>
+  <data name="accounts.errors.invalid_transaction_amount" xml:space="preserve"><value>Enter a positive amount with at most two decimal places within the supported range.</value></data>
+  <data name="accounts.errors.invalid_transaction_source" xml:space="preserve"><value>Choose deposit or withdrawal.</value></data>
+  <data name="accounts.errors.not_initialized" xml:space="preserve"><value>Post an opening balance before making transactions.</value></data>
+  <data name="accounts.errors.balance_overflow" xml:space="preserve"><value>This transaction would exceed the supported balance range. No money was posted.</value></data>
+  <data name="accounts.errors.invalid_page_size" xml:space="preserve"><value>The requested history page size is invalid.</value></data>
+  <data name="accounts.errors.invalid_history_source" xml:space="preserve"><value>The requested history filter is invalid.</value></data>
+  <data name="accounts.errors.invalid_history_cursor" xml:space="preserve"><value>The history page is invalid. Refresh the account.</value></data>
+  <data name="accounts.errors.invalid_comment" xml:space="preserve"><value>The comment must not exceed 500 characters.</value></data>
+  <data name="accounts.errors.invalid_idempotency_key" xml:space="preserve"><value>Reload the account and try again.</value></data>
+  <data name="accounts.errors.already_initialized" xml:space="preserve"><value>This account already has an opening entry. Reload to see its balance.</value></data>
+  <data name="accounts.errors.idempotency_conflict" xml:space="preserve"><value>This request was already used for a different posting. Reload the account before trying again.</value></data>
+  <data name="accounts.errors.invalid_account_name" xml:space="preserve"><value>Enter an account name of 1-40 characters.</value></data>
+  <data name="accounts.errors.account_name_taken" xml:space="preserve"><value>An account with this name already exists.</value></data>
+  <data name="accounts.errors.account_retired" xml:space="preserve"><value>This account is scheduled for deletion and cannot be changed. Refresh the account.</value></data>
+  <data name="accounts.errors.account_deletion_expired" xml:space="preserve"><value>The deletion deadline has passed. This account can no longer be reactivated.</value></data>
+  <data name="accounts.errors.missed_allowance_policy_required" xml:space="preserve"><value>Choose what to do with outstanding allowance.</value></data>
+  <data name="accounts.errors.invalid_missed_allowance_policy" xml:space="preserve"><value>Choose whether to credit outstanding allowance or drop it permanently.</value></data>
+  <data name="accounts.errors.not_found" xml:space="preserve"><value>This account does not exist.</value></data>
+  <data name="accounts.errors.csrf_invalid" xml:space="preserve"><value>Your session changed. Reload and try again.</value></data>
+  <data name="accounts.errors.unauthorized" xml:space="preserve"><value>Your session expired. Sign in again.</value></data>
+  <data name="accounts.errors.forbidden" xml:space="preserve"><value>You do not have permission for this action.</value></data>
+  <data name="accounts.errors.unavailable" xml:space="preserve"><value>Accounts could not be loaded or saved. Try again.</value></data>
+  <data name="auth.setup.title" xml:space="preserve"><value>Create the first Manager</value></data>
+  <data name="auth.setup.intro" xml:space="preserve"><value>Set up the first Manager for this instance.</value></data>
+  <data name="auth.setup.loading" xml:space="preserve"><value>Checking whether setup is available…</value></data>
+  <data name="auth.setup.statusError" xml:space="preserve"><value>Setup availability could not be checked. Please try again.</value></data>
+  <data name="auth.setup.invalidUsername" xml:space="preserve"><value>Enter a username of up to 100 characters using only letters, numbers, and . _ @ + or -.</value></data>
+  <data name="auth.setup.invalidDisplayName" xml:space="preserve"><value>Enter a display name of up to 100 characters.</value></data>
+  <data name="auth.setup.invalidPassword" xml:space="preserve"><value>Use 12 to 32 characters with an uppercase letter, a lowercase letter and a number.</value></data>
+  <data name="auth.setup.create" xml:space="preserve"><value>Create Manager</value></data>
+  <data name="auth.setup.creating" xml:space="preserve"><value>Creating Manager…</value></data>
+  <data name="auth.setup.created" xml:space="preserve"><value>Manager created. Please sign in.</value></data>
+  <data name="auth.setup.taken" xml:space="preserve"><value>Setup has already been completed. Please sign in.</value></data>
+  <data name="auth.setup.saveFailed" xml:space="preserve"><value>Manager creation could not be confirmed. Please try again.</value></data>
+  <data name="auth.login" xml:space="preserve"><value>Sign in</value></data>
+  <data name="auth.logout" xml:space="preserve"><value>Sign out</value></data>
+  <data name="auth.username" xml:space="preserve"><value>Username</value></data>
+  <data name="auth.password" xml:space="preserve"><value>Password</value></data>
+  <data name="auth.currentPassword" xml:space="preserve"><value>Current password</value></data>
+  <data name="auth.newPassword" xml:space="preserve"><value>New password</value></data>
+  <data name="auth.confirmPassword" xml:space="preserve"><value>Confirm new password</value></data>
+  <data name="auth.passwordConfirmationRequired" xml:space="preserve"><value>Confirm your new password.</value></data>
+  <data name="auth.passwordMismatch" xml:space="preserve"><value>The passwords do not match.</value></data>
+  <data name="auth.changePassword" xml:space="preserve"><value>Change password</value></data>
+  <data name="auth.passwordChanged" xml:space="preserve"><value>Password changed. Sign in again.</value></data>
+  <data name="auth.passwordHint" xml:space="preserve"><value>12 to 32 characters with uppercase and lowercase letters and a digit</value></data>
+  <data name="auth.passwordTooShort" xml:space="preserve"><value>The new password needs at least 12 characters.</value></data>
+  <data name="auth.passwordTooLong" xml:space="preserve"><value>Use no more than 32 characters.</value></data>
+  <data name="auth.sessionExpired" xml:space="preserve"><value>Your session expired. Sign in again.</value></data>
+  <data name="auth.changeTitle" xml:space="preserve"><value>Choose a new password</value></data>
+  <data name="auth.mustChange" xml:space="preserve"><value>You signed in with a temporary password. Choose your own password to continue.</value></data>
+  <data name="auth.forgot" xml:space="preserve"><value>Forgot your password? Ask a manager to reset it.</value></data>
+  <data name="auth.users" xml:space="preserve"><value>Users</value></data>
+  <data name="auth.displayName" xml:space="preserve"><value>Display name</value></data>
+  <data name="auth.role" xml:space="preserve"><value>Role</value></data>
+  <data name="auth.Manager" xml:space="preserve"><value>Manager</value></data>
+  <data name="auth.Member" xml:space="preserve"><value>Member</value></data>
+  <data name="auth.active" xml:space="preserve"><value>Active</value></data>
+  <data name="auth.disabled" xml:space="preserve"><value>Disabled</value></data>
+  <data name="auth.createUser" xml:space="preserve"><value>Create user</value></data>
+  <data name="auth.editUser" xml:space="preserve"><value>Edit {name}</value></data>
+  <data name="auth.temporaryPassword" xml:space="preserve"><value>Temporary password</value></data>
+  <data name="auth.resetPassword" xml:space="preserve"><value>Reset password</value></data>
+  <data name="auth.save" xml:space="preserve"><value>Save</value></data>
+  <data name="auth.errors.invalid_credentials" xml:space="preserve"><value>Username or password is incorrect.</value></data>
+  <data name="auth.errors.invalid_user" xml:space="preserve"><value>Check the username and display name. Both need 1-100 characters and the username must be unused.</value></data>
+  <data name="auth.errors.invalid_theme" xml:space="preserve"><value>Choose a supported appearance.</value></data>
+  <data name="auth.errors.not_found" xml:space="preserve"><value>This user no longer exists. Reload the list.</value></data>
+  <data name="auth.errors.invalid_password" xml:space="preserve"><value>Check the current password. The new password needs 12 to 32 characters, uppercase and lowercase letters, and a digit.</value></data>
+  <data name="auth.errors.last_manager" xml:space="preserve"><value>The last active manager cannot be disabled or demoted.</value></data>
+  <data name="auth.errors.csrf_invalid" xml:space="preserve"><value>Your session changed. Reload and try again.</value></data>
+  <data name="auth.errors.invalid_language" xml:space="preserve"><value>Choose a supported language.</value></data>
+  <data name="auth.errors.unauthorized" xml:space="preserve"><value>Sign-in failed or the session expired. Check your credentials and sign in again.</value></data>
+  <data name="auth.errors.forbidden" xml:space="preserve"><value>You do not have permission for this action.</value></data>
+  <data name="auth.errors.throttled" xml:space="preserve"><value>Too many attempts. Try again later.</value></data>
+  <data name="auth.errors.unavailable" xml:space="preserve"><value>Connection failed. Try again.</value></data>
+</root>

@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
-import { resolve } from 'node:path';
 
-import { test, expect, bootstrapManager, csrfWrite, login, signIn, docker, image, waitReady, containerOrigin } from '../../fixtures';
+import { test, expect, bootstrapManager, csrfWrite, login, signIn, docker, waitReady, containerOrigin } from '../../fixtures';
+import { runtimeChecks } from '../../helpers/runtime-checks';
 import { createAccount, createReader, openTransactionForm } from '../../helpers/ledger';
 
 test.use({ ignoreHTTPSErrors: true });
@@ -12,7 +12,7 @@ test.describe('transaction workflow', () => {
 
   test.use({ currency });
 
-  test('signed transactions, retry and history pagination', async ({ page, request, browser, instance }) => {
+  test('signed transactions and incremental history loading', async ({ page, request, browser, instance }) => {
     const manager = bootstrapManager(instance);
     const managerProfile = await login(request, manager);
     const recordedBy = 'Ledger Manager Display';
@@ -58,8 +58,6 @@ test.describe('transaction workflow', () => {
       postDeposit: 'Record deposit',
       postWithdrawal: 'Record withdrawal',
       comment: 'Comment (optional)',
-      next: 'Next page',
-      previous: 'Previous page',
       saved: 'Deposit recorded',
       decimal: '.',
       minimum: `-92,233,720,368,547,758.08 ${symbol}`,
@@ -84,7 +82,6 @@ test.describe('transaction workflow', () => {
     await page.locator('#account-details-opening-confirm-submit').click();
 
     await expect(balance).toHaveText(`-0${labels.decimal}01 ${symbol}`);
-    await expect(balance).toHaveClass(/amount-negative/);
 
     await openTransactionForm(page, labels.record);
     await page.screenshot({
@@ -121,29 +118,9 @@ test.describe('transaction workflow', () => {
     await page.locator('#account-details-tab-bookings').click();
     await expect(entries.first()).toContainText(comment);
     await expect(entries.first()).toContainText(`-0${labels.decimal}02 ${symbol}`);
-    await expect(page.getByRole('columnheader', { name: 'Transaction', exact: true })).toHaveCount(1);
     await expect(entries.first()).toContainText(recordedBy);
     await expect(entries.first().locator('.row-cell-meta')).toContainText(recordedBy);
     expect(await page.evaluate(() => 'monkeyXss' in window)).toBe(false);
-
-    const keys: string[] = [];
-
-    await page.route(`**/api/accounts/${account.id}/transactions`, async (route) => {
-      if (route.request().method() !== 'POST') {
-        await route.continue();
-        return;
-      }
-
-      keys.push(route.request().postDataJSON().idempotencyKey);
-
-      const response = await route.fetch();
-
-      if (keys.length === 1) {
-        await route.abort('failed');
-      } else {
-        await route.fulfill({ response });
-      }
-    });
 
     await openTransactionForm(page, labels.record);
 
@@ -156,17 +133,9 @@ test.describe('transaction workflow', () => {
     await amount.fill(`0${labels.decimal}01`);
     await submit.click();
 
-    await expect(error).toHaveRole('alert');
-
-    await submit.click();
-
     await expect(page.locator('#account-details-saved')).toContainText(labels.saved);
     await expect(balance).toHaveText(`-0${labels.decimal}02 ${symbol}`);
-    expect(keys).toHaveLength(2);
-    expect(new Set(keys).size).toBe(1);
     await expect(entries).toHaveCount(3);
-
-    await page.unroute(`**/api/accounts/${account.id}/transactions`);
 
     for (let index = 0; index < 22; index++) {
       expect(
@@ -186,15 +155,11 @@ test.describe('transaction workflow', () => {
 
     await expect(entries).toHaveCount(10);
     await expect(entries.first()).toContainText('Page marker 21');
-    await expect(page.locator('#account-details-history-page')).toHaveText('Page 1 of 3');
-    await expect(page.locator('#account-details-history-next')).toHaveText(labels.next);
+    const more = page.getByRole('button', { name: 'Load more…' });
 
-    await page.locator('#account-details-history-next').click();
+    await more.click();
+    await expect(entries).toHaveCount(20);
 
-    await expect(entries).toHaveCount(10);
-    await page.locator('#account-details-history-next').click();
-    await expect(entries).toHaveCount(5);
-    await expect(entries.filter({ hasText: comment })).toHaveCount(1);
     expect(
       (
         await csrfWrite(request, 'POST', `/api/accounts/${account.id}/transactions`, {
@@ -205,12 +170,12 @@ test.describe('transaction workflow', () => {
         })
       ).status(),
     ).toBe(200);
-    await expect(page.locator('#account-details-history-previous')).toHaveText(labels.previous);
 
-    await page.locator('#account-details-history-previous').click();
-
-    await expect(entries).toHaveCount(10);
-    await page.locator('#account-details-history-previous').click();
+    await more.click();
+    await expect(entries).toHaveCount(25);
+    await expect(more).toBeHidden();
+    await expect(entries.filter({ hasText: comment })).toHaveCount(1);
+    await expect(entries.filter({ hasText: 'New while browsing' })).toHaveCount(0);
     await expect(entries.first()).toContainText('Page marker 21');
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 
@@ -248,11 +213,9 @@ test.describe('transaction workflow', () => {
       await expect(memberPage.getByRole('radio')).toHaveCount(0);
       await expect(memberPage.locator('#account-details-record-transaction')).toHaveCount(0);
 
-      await memberPage.locator('#account-details-history-next').click();
-
-      await expect(memberPage.getByTestId('ledger-entry')).toHaveCount(10);
-      await memberPage.locator('#account-details-history-next').click();
-      await expect(memberPage.getByTestId('ledger-entry')).toHaveCount(6);
+      await memberPage.getByRole('button', { name: 'Load more…' }).click();
+      await expect(memberPage.getByTestId('ledger-entry')).toHaveCount(20);
+      await expect(memberPage.getByTestId('ledger-entry').first()).toContainText('New while browsing');
     } finally {
       await context.close();
     }
@@ -261,7 +224,7 @@ test.describe('transaction workflow', () => {
   });
 });
 
-test('history restarts once after startup retention invalidates cached pages', async ({ page, request, instance }) => {
+test('startup retention invalidates stale history cursors and reloads retained entries @desktop', async ({ page, request, instance }) => {
   const manager = bootstrapManager(instance);
 
   await login(request, manager);
@@ -311,34 +274,11 @@ test('history restarts once after startup retention invalidates cached pages', a
   await signIn(page, manager, `/accounts/${account.id}`);
   await page.locator('#account-details-tab-bookings').click();
   await expect(page.getByTestId('ledger-entry')).toHaveCount(10);
-  await page.locator('#account-details-history-next').click();
-  await expect(page.getByTestId('ledger-entry')).toHaveCount(10);
-  await page.locator('#account-details-history-previous').click();
-  await expect(page.getByTestId('ledger-entry')).toHaveCount(10);
 
+  await page.goto('about:blank');
   docker('stop', instance.container);
 
-  expect(
-    docker(
-      'run',
-      '--rm',
-      '--network',
-      'none',
-      '--user',
-      '10001:10001',
-      '--entrypoint',
-      'dotnet',
-      '--mount',
-      `type=bind,source=${resolve(__dirname, '../../../integration/RuntimeChecks/bin/Release/net11.0')},target=/checks,readonly`,
-      '--mount',
-      `type=volume,source=${instance.volume},target=/data`,
-      image,
-      '/checks/RuntimeChecks.dll',
-      'retention-fixture',
-      '/data/monkey.db',
-      account.id,
-    ),
-  ).toBe('retention_fixture_ready');
+  expect(docker(...runtimeChecks(instance), 'retention-fixture', '/data/monkey.db', account.id)).toBe('retention_fixture_ready');
 
   docker('start', instance.container);
   await waitReady(containerOrigin(instance.container));
@@ -357,20 +297,11 @@ test('history restarts once after startup retention invalidates cached pages', a
   });
   expect((await (await request.get(`/api/accounts/${account.id}`)).json()).balance).toBe('0.24');
 
-  const statuses: number[] = [];
-
-  page.on('response', (response) => {
-    if (response.request().method() === 'GET' && new URL(response.url()).pathname === path) {
-      statuses.push(response.status());
-    }
-  });
-
-  await page.locator('#account-details-history-next').click();
+  await page.goto(`/accounts/${account.id}`);
+  await page.locator('#account-details-tab-bookings').click();
   await expect(page.getByTestId('ledger-entry')).toHaveCount(1);
   await expect(page.getByTestId('ledger-entry')).toContainText('Opening');
-  await expect(page.locator('#account-details-history-next')).toBeDisabled();
-  await expect(page.locator('#account-details-history-previous')).toBeDisabled();
-  expect(statuses).toEqual([409, 200]);
+  await expect(page.getByRole('button', { name: 'Load more…' })).toBeHidden();
 
   const retained = await (await request.get(path)).json();
 

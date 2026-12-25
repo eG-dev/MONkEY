@@ -21,20 +21,26 @@ function fixture(t) {
   localGit('config', 'commit.gpgsign', 'false');
   localGit('config', 'core.autocrlf', 'false');
   localGit('remote', 'add', 'origin', remote);
-  fs.mkdirSync(path.join(root, 'app/web/scripts'), { recursive: true });
+  fs.mkdirSync(path.join(root, 'scripts'), { recursive: true });
   fs.mkdirSync(path.join(root, 'notices'));
   const write = (name, content) => fs.writeFileSync(path.join(root, name), content);
-  write('app/web/package.json', '{"name":"fixture","version":"1.0.0-beta.1","private":true}');
-  write('app/web/package-lock.json', '{"name":"fixture","version":"1.0.0-beta.1","lockfileVersion":3,"packages":{"":{"name":"fixture","version":"1.0.0-beta.1"}}}');
+  write('package.json', '{"name":"fixture","version":"1.0.0-beta.1","private":true}');
+  write(
+    'package-lock.json',
+    '{"name":"fixture","version":"1.0.0-beta.1","lockfileVersion":3,"packages":{"":{"name":"fixture","version":"1.0.0-beta.1"}}}',
+  );
   write('notices/dependency-graph.spdx.json', '{"valid":false}');
   write('THIRD-PARTY-NOTICES.txt', 'fixture');
-  write('app/web/scripts/dependency-overview.mjs', `
+  write(
+    'scripts/dependency-overview.mjs',
+    `
 import { readFileSync } from 'node:fs';
 export function dependencyOverview(inputRoot) {
   const sbom = JSON.parse(readFileSync(inputRoot + '/notices/dependency-graph.spdx.json', 'utf8'));
   if (!sbom.valid) throw new Error('Invalid SBOM.');
 }
-`);
+`,
+  );
   localGit('add', '.');
   localGit('commit', '--quiet', '-m', 'Fixture');
   localGit('push', '--quiet', '-u', 'origin', 'main');
@@ -47,22 +53,40 @@ export function dependencyOverview(inputRoot) {
       if (args.join(' ') === 'remote get-url origin') return 'https://github.com/eG-dev/MONkEY.git';
       return localGit(...args);
     },
-    request: async uri => {
+    request: async (uri) => {
       const revision = localGit('rev-parse', 'HEAD');
       assert(uri.includes(`head_sha=${revision}`));
-      return { ok: true, json: async () => ({ workflow_runs: [{
-        head_sha: revision, head_branch: 'main', event: 'push', run_number: 1,
-        status: 'completed', conclusion, html_url: 'https://example.test/ci',
-      }] }) };
+      return {
+        ok: true,
+        json: async () => ({
+          workflow_runs: [
+            {
+              head_sha: revision,
+              head_branch: 'main',
+              event: 'push',
+              run_number: 1,
+              status: 'completed',
+              conclusion,
+              html_url: 'https://example.test/ci',
+            },
+          ],
+        }),
+      };
     },
-    prompt: async () => typeof answer === 'function' ? answer() : answer,
+    prompt: async () => (typeof answer === 'function' ? answer() : answer),
     output: () => {},
   };
   return {
-    root, write, git: localGit,
+    root,
+    write,
+    git: localGit,
     run: (action, version, overrides = {}) => invokePrerelease({ ...options, action, version, ...overrides }),
-    answer: value => { answer = value; },
-    conclusion: value => { conclusion = value; },
+    answer: (value) => {
+      answer = value;
+    },
+    conclusion: (value) => {
+      conclusion = value;
+    },
     completeSnapshot: () => {
       write('notices/dependency-graph.spdx.json', '{"valid":true}');
       localGit('add', 'notices/dependency-graph.spdx.json');
@@ -72,15 +96,15 @@ export function dependencyOverview(inputRoot) {
   };
 }
 
-test('preparation validates versions and confirmation, then pushes only the version branch', async t => {
+test('preparation validates versions and confirmation, then pushes only the version branch', async (t) => {
   const f = fixture(t);
   await assert.rejects(f.run('Prepare', '1.2.3-beta.01'), /leading zeroes/);
   await assert.rejects(f.run('Prepare', '1.2.3-beta.1'), /Cancelled/);
   assert.equal(f.git('branch', '--show-current'), 'main');
   f.answer('prepare-1.2.3-beta.1');
   await f.run('Prepare', '1.2.3-beta.1');
-  const manifest = JSON.parse(fs.readFileSync(path.join(f.root, 'app/web/package.json')));
-  const lock = JSON.parse(fs.readFileSync(path.join(f.root, 'app/web/package-lock.json')));
+  const manifest = JSON.parse(fs.readFileSync(path.join(f.root, 'package.json')));
+  const lock = JSON.parse(fs.readFileSync(path.join(f.root, 'package-lock.json')));
   assert.equal(manifest.version, '1.2.3-beta.1');
   assert.equal(lock.version, manifest.version);
   assert.equal(lock.packages[''].version, manifest.version);
@@ -88,7 +112,7 @@ test('preparation validates versions and confirmation, then pushes only the vers
   assert.equal(f.git('tag', '--list'), '');
 });
 
-test('tagging refuses a dirty, divergent, or non-main checkout and mismatched versions', async t => {
+test('tagging refuses a dirty, divergent, or non-main checkout and mismatched versions', async (t) => {
   const f = fixture(t);
   f.write('untracked.txt', 'fixture');
   await assert.rejects(f.run('Tag'), /worktree must be clean/);
@@ -99,17 +123,17 @@ test('tagging refuses a dirty, divergent, or non-main checkout and mismatched ve
   f.git('commit', '--quiet', '--allow-empty', '-m', 'Ahead');
   await assert.rejects(f.run('Tag'), /Local main must exactly match/);
   f.git('push', '--quiet', 'origin', 'main');
-  const lock = JSON.parse(fs.readFileSync(path.join(f.root, 'app/web/package-lock.json')));
+  const lock = JSON.parse(fs.readFileSync(path.join(f.root, 'package-lock.json')));
   lock.version = '1.2.3-beta.1';
-  f.write('app/web/package-lock.json', JSON.stringify(lock));
-  f.git('add', 'app/web/package-lock.json');
+  f.write('package-lock.json', JSON.stringify(lock));
+  f.git('add', 'package-lock.json');
   f.git('commit', '--quiet', '-m', 'Mismatch');
   f.git('push', '--quiet', 'origin', 'main');
   await assert.rejects(f.run('Tag'), /Manifest and lockfile versions disagree/);
   assert.equal(f.git('tag', '--list'), '');
 });
 
-test('tagging requires successful latest CI, valid notice inputs and confirmation; tags cannot be reused', async t => {
+test('tagging requires successful latest CI, valid notice inputs and confirmation; tags cannot be reused', async (t) => {
   const f = fixture(t);
   await assert.rejects(f.run('Tag'), /Release notice validation failed/);
   f.completeSnapshot();
@@ -125,7 +149,7 @@ test('tagging requires successful latest CI, valid notice inputs and confirmatio
   await assert.rejects(f.run('Tag'), /already exists/);
 });
 
-test('preparation rechecks the remote branch after confirmation', async t => {
+test('preparation rechecks the remote branch after confirmation', async (t) => {
   const f = fixture(t);
   f.answer(() => {
     f.git('push', '--quiet', 'origin', 'main:refs/heads/prepare-1.2.3-beta.1');
@@ -136,7 +160,7 @@ test('preparation rechecks the remote branch after confirmation', async t => {
   assert.equal(f.git('tag', '--list'), '');
 });
 
-test('tagging rechecks the worktree and tag after confirmation', async t => {
+test('tagging rechecks the worktree and tag after confirmation', async (t) => {
   const f = fixture(t);
   f.completeSnapshot();
   f.answer(() => {
@@ -153,36 +177,44 @@ test('tagging rechecks the worktree and tag after confirmation', async t => {
   assert.equal(f.git('ls-remote', '--tags', 'origin', 'refs/tags/v1.0.0-beta.1'), '');
 });
 
-test('tagging rejects an untrusted origin and unavailable or superseded CI results', async t => {
+test('tagging rejects an untrusted origin and unavailable or superseded CI results', async (t) => {
   const f = fixture(t);
   await assert.rejects(f.run('Tag', undefined, { git: undefined }), /origin must point/);
   await assert.rejects(f.run('Tag', undefined, { request: async () => ({ ok: false, status: 503 }) }), /HTTP 503/);
   const revision = f.git('rev-parse', 'HEAD');
-  const request = async () => ({ ok: true, json: async () => ({ workflow_runs: [
-    { head_sha: revision, head_branch: 'main', event: 'push', run_number: 1, status: 'completed', conclusion: 'success' },
-    { head_sha: revision, head_branch: 'main', event: 'push', run_number: 2, status: 'completed', conclusion: 'failure' },
-  ] }) });
+  const request = async () => ({
+    ok: true,
+    json: async () => ({
+      workflow_runs: [
+        { head_sha: revision, head_branch: 'main', event: 'push', run_number: 1, status: 'completed', conclusion: 'success' },
+        { head_sha: revision, head_branch: 'main', event: 'push', run_number: 2, status: 'completed', conclusion: 'failure' },
+      ],
+    }),
+  });
   await assert.rejects(f.run('Tag', undefined, { request }), /No successful latest main CI run/);
   assert.equal(f.git('tag', '--list'), '');
 });
 
-test('local preparation accepts stable versions', async t => {
+test('local preparation accepts stable versions', async (t) => {
   const f = fixture(t);
   f.answer('prepare-1.2.3');
   await f.run('Prepare', '1.2.3');
-  const manifest = JSON.parse(fs.readFileSync(path.join(f.root, 'app/web/package.json')));
-  const lock = JSON.parse(fs.readFileSync(path.join(f.root, 'app/web/package-lock.json')));
+  const manifest = JSON.parse(fs.readFileSync(path.join(f.root, 'package.json')));
+  const lock = JSON.parse(fs.readFileSync(path.join(f.root, 'package-lock.json')));
   assert.equal(manifest.version, '1.2.3');
   assert.equal(lock.version, manifest.version);
   assert.equal(lock.packages[''].version, manifest.version);
   assert(f.git('ls-remote', '--heads', 'origin', 'refs/heads/prepare-1.2.3'));
 });
 
-test('local tagging of a stable version requires the same CI and notice checks', async t => {
+test('local tagging of a stable version requires the same CI and notice checks', async (t) => {
   const f = fixture(t);
-  f.write('app/web/package.json', '{"name":"fixture","version":"1.0.0","private":true}');
-  f.write('app/web/package-lock.json', '{"name":"fixture","version":"1.0.0","lockfileVersion":3,"packages":{"":{"name":"fixture","version":"1.0.0"}}}');
-  f.git('add', 'app/web/package.json', 'app/web/package-lock.json');
+  f.write('package.json', '{"name":"fixture","version":"1.0.0","private":true}');
+  f.write(
+    'package-lock.json',
+    '{"name":"fixture","version":"1.0.0","lockfileVersion":3,"packages":{"":{"name":"fixture","version":"1.0.0"}}}',
+  );
+  f.git('add', 'package.json', 'package-lock.json');
   f.git('commit', '--quiet', '-m', 'Stable version');
   f.git('push', '--quiet', 'origin', 'main');
   f.answer('v1.0.0');

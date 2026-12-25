@@ -11,7 +11,7 @@ Records describe agreed product decisions; unresolved proposals stay in the plan
 | Record                                                          | Decision                                                                                                |
 | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
 | [ADR-0001](ADR-0001-architecture-decision-records.md)           | Authoritative topic records, explicit change approval, and concise history                              |
-| [ADR-0002](ADR-0002-application-boundaries.md)                  | Angular/Web-BFF and .NET ownership boundaries                                                           |
+| [ADR-0002](ADR-0002-application-boundaries.md)                  | Blazor and ASP.NET Core application boundaries                                                           |
 | [ADR-0003](ADR-0003-shared-instance-access.md)                  | Shared instance, Manager administration and assigned-active-account Member reads                          |
 | [ADR-0004](ADR-0004-language-and-timezone.md)                   | Extensible German/English UI and separate business timezone                                             |
 | [ADR-0005](ADR-0005-e2e-first-verification.md)                  | E2E-first application verification                                                                      |

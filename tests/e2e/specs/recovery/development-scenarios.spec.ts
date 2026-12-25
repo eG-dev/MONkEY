@@ -25,35 +25,52 @@ test('guided development scenarios replace only the selected stopped Compose vol
   }
 
   cpSync(resolve('../fixtures/financial-snapshots'), fixtures, { recursive: true });
-  writeFileSync(compose, JSON.stringify({
-    services: {
-      app: {
-        image,
-        environment: {
-          MONKEY_PUBLIC_URL: 'https://localhost',
-          TZ: 'UTC',
-          MONKEY_CURRENCY: 'EUR',
-          MONKEY_TRANSACTION_RETENTION_MONTHS: '24',
+  writeFileSync(
+    compose,
+    JSON.stringify({
+      services: {
+        app: {
+          image,
+          environment: {
+            MONKEY_PUBLIC_URL: 'https://localhost',
+            TZ: 'UTC',
+            MONKEY_CURRENCY: 'EUR',
+            MONKEY_TRANSACTION_RETENTION_MONTHS: '24',
+          },
+          ports: ['127.0.0.1::8080'],
+          volumes: [`${volume}:/data`],
         },
-        ports: ['127.0.0.1::8080'],
-        volumes: [`${volume}:/data`],
       },
-    },
-    volumes: { [volume]: { name: volume } },
-  }));
+      volumes: { [volume]: { name: volume } },
+    }),
+  );
   const composeArgs = ['compose', '-p', project, '-f', compose];
 
   function databaseDigest() {
     return docker(
-      'run', '--rm', '--network', 'none', '--entrypoint', 'node',
-      '--mount', `type=volume,source=${volume},target=/data,readonly`,
-      image, '-e', "console.log(require('node:crypto').createHash('sha256').update(require('node:fs').readFileSync('/data/monkey.db')).digest('hex'))",
+      'run',
+      '--rm',
+      '--network',
+      'none',
+      '--entrypoint',
+      'sha256sum',
+      '--mount',
+      `type=volume,source=${volume},target=/data,readonly`,
+      image,
+      '/data/monkey.db',
     );
   }
 
-  async function wizard(scenario: number, options: {
-    designate?: boolean; retry?: boolean; password?: string; confirmation?: string; cancel?: boolean;
-  } = {}) {
+  async function wizard(
+    scenario: number,
+    options: {
+      designate?: boolean;
+      retry?: boolean;
+      password?: string;
+      confirmation?: string;
+      cancel?: boolean;
+    } = {},
+  ) {
     const child = spawn(process.execPath, [resolve(scripts, 'financial-scenarios.mjs')], { stdio: 'pipe' });
     const suppliedPassword = options.password ?? password;
     const prompts: { text: string; answer: (output: string) => string }[] = [
@@ -68,11 +85,13 @@ test('guided development scenarios replace only the selected stopped Compose vol
       ...(options.designate ? [{ text: 'Type DESIGNATE to continue: ', answer: () => 'DESIGNATE' }] : []),
       ...(options.retry ? [{ text: 'Type RETRY to stage a fresh replacement: ', answer: () => 'RETRY' }] : []),
       { text: 'Scenario number: ', answer: () => String(scenario) },
-      { text: `Type RESET ${volume} to continue: `, answer: () => options.cancel ? 'cancel' : `RESET ${volume}` },
-      ...(options.cancel ? [] : [
-        { text: 'New manager password: ', answer: () => suppliedPassword },
-        { text: 'Confirm manager password: ', answer: () => options.confirmation ?? suppliedPassword },
-      ]),
+      { text: `Type RESET ${volume} to continue: `, answer: () => (options.cancel ? 'cancel' : `RESET ${volume}`) },
+      ...(options.cancel
+        ? []
+        : [
+            { text: 'New manager password: ', answer: () => suppliedPassword },
+            { text: 'Confirm manager password: ', answer: () => options.confirmation ?? suppliedPassword },
+          ]),
     ];
     let output = '';
     let error = '';
@@ -85,7 +104,9 @@ test('guided development scenarios replace only the selected stopped Compose vol
         next += 1;
       }
     });
-    child.stderr.on('data', (chunk: Buffer) => { error += chunk.toString(); });
+    child.stderr.on('data', (chunk: Buffer) => {
+      error += chunk.toString();
+    });
     const status = await new Promise<number | null>((resolveExit, reject) => {
       child.on('error', reject);
       child.on('exit', resolveExit);
@@ -110,7 +131,9 @@ test('guided development scenarios replace only the selected stopped Compose vol
     await login(original, oldManager);
     const account = await (await csrfWrite(original, 'POST', '/api/accounts', { name: 'Before reset' })).json();
     const member = await createUser(original, 'old-member', 'Old Member', 'Member');
-    expect((await csrfWrite(original, 'PUT', `/api/users/${member.profile.id}/account-assignments`, { accountIds: [account.id] })).status()).toBe(200);
+    expect(
+      (await csrfWrite(original, 'PUT', `/api/users/${member.profile.id}/account-assignments`, { accountIds: [account.id] })).status(),
+    ).toBe(200);
     expect((await upload(original, `/api/accounts/${account.id}/image`, await picture(page, 4, 4))).status()).toBe(204);
     const oldState = await original.storageState();
 
@@ -163,7 +186,7 @@ test('guided development scenarios replace only the selected stopped Compose vol
     const accounts = await (await current.get('/api/accounts')).json();
     expect(accounts.map((account: { name: string }) => account.name).sort()).toEqual(['Negative', 'Positive', 'Zero']);
     expect(await (await current.get('/api/users')).json()).toHaveLength(1);
-    expect(docker('exec', container, 'node', '-e', "console.log(require('node:fs').readdirSync('/data/images').length)")).toBe('0');
+    expect(docker('exec', container, 'ls', '-A', '/data/images')).toBe('');
     const oldSession = await playwright.request.newContext({ baseURL: proxy.origin, ignoreHTTPSErrors: true, storageState: oldState });
     expect((await oldSession.get('/api/accounts')).status()).toBe(401);
     await oldSession.dispose();
@@ -178,7 +201,10 @@ test('guided development scenarios replace only the selected stopped Compose vol
 
     const transfer = resolve(scripts, 'scenario-volume-transfer.mjs');
     const originalTransfer = readFileSync(transfer, 'utf8');
-    writeFileSync(transfer, `if (process.argv[2] === 'replace') { (await import('node:fs')).unlinkSync('/target/monkey.db'); throw new Error('injected interruption'); }\n${originalTransfer}`);
+    writeFileSync(
+      transfer,
+      `if (process.argv[2] === 'replace') { (await import('node:fs')).unlinkSync('/target/monkey.db'); throw new Error('injected interruption'); }\n${originalTransfer}`,
+    );
     const interrupted = await wizard(5);
     expect(interrupted.status).not.toBe(0);
     expect(interrupted.error).toContain('Reset incomplete');
