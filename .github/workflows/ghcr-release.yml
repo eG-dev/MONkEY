@@ -182,7 +182,7 @@ jobs:
           digest=$(sha256sum "$RUNNER_TEMP/release-bundle.tar" | awk '{print $1}')
           printf 'digest=%s\nattempt=%s\n' "$digest" "$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
       - name: Attest the complete verified bundle
-        uses: actions/attest-build-provenance@e4d4f7c39adfa4c260fb5c147f0622000aa14b99 # v4.0.0
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: ${{ runner.temp }}/release-bundle.tar
       - name: Retain the attested bundle
