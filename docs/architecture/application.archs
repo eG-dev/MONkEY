@@ -1,0 +1,25 @@
+project PocketMonkey
+
+element frontend "Browser" as browser
+
+boundary "PocketMonkey.Host" {
+  element frontend "Blazor Interactive Server" as ui
+  element service "HTTP endpoints" as api
+  element service "Background workers" as jobs
+  element service "Application services" as services
+}
+
+boundary "Data" {
+  element database "monkey.db" as db {
+    tech "SQLite"
+  }
+  element storage "Account images" as images
+}
+
+relation browser -> ui : SignalR
+relation browser -> api : HTTPS
+relation ui -> services : UI operations
+relation api -> services : API requests
+relation jobs -> services : Scheduled work
+relation services -> db : EF Core
+relation services -> images : File I/O

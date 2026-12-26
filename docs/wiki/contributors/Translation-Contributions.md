@@ -35,11 +35,13 @@ not translation catalogs.
 ## Validate and Review
 
 ```sh
-npm run check:catalogs
+dotnet run --file scripts/CheckCatalogs.cs
 dotnet build PocketMonkey.slnx
 ```
 
-The catalog checker verifies structure, key completeness, non-empty messages,
+Run the checker from the repository root with the .NET SDK. The existing
+`npm run check:catalogs` command runs the same check.
+It verifies structure, key completeness, non-empty messages,
 XML syntax and placeholder compatibility. It does not verify wording or layout.
 
 Run the affected workflow in German and English. Check mobile and desktop,

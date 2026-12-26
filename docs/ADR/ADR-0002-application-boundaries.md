@@ -19,14 +19,9 @@ microservice architecture.
 - Keep domain/application behavior independent of hosting and storage SDKs. Choose concrete persistence and process-hosting mechanisms through separate decisions when evaluated.
 - Use exact monetary arithmetic, atomic ledger/balance writes, and idempotency for retried mutations/jobs; agree on precision and business policies before implementing financial behavior.
 
-```mermaid
-flowchart LR
-    Browser["Browser"] --> Web["Blazor Interactive Server"]
-    Browser -->|HTTP| Backend
-    Web --> Backend["ASP.NET Core application services"]
-    Backend --> State["Persistent data and media"]
-    Backend --> Jobs["Background jobs"]
-```
+The [application architecture](../architecture/README.md) shows how the browser,
+server components, HTTP endpoints and workers share one host. The
+[data model](../architecture/data-model.md) describes the persisted relationships.
 
 ## Change History
 

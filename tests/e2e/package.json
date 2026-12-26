@@ -15,8 +15,6 @@
     "@playwright/test": "1.63.0",
     "@types/node": "26.6.12",
     "github-slugger": "2.0.0",
-    "jsdom": "26.1.0",
-    "mermaid": "12.4.1",
     "remark": "15.0.1",
     "remark-gfm": "4.0.1",
     "selfsigned": "5.5.0",

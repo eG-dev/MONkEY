@@ -135,6 +135,8 @@ keeping responsibility for the project's direction and decisions.
 
 ## Development
 
+Explore the [application architecture](docs/architecture/README.md) and [data model](docs/architecture/data-model.md).
+
 Builds and local development: [Development and Testing](docs/wiki/contributors/Development-and-Testing.md).
 Operations: [operator guides](docs/wiki/Home.md#for-operators).
 This is a spare-time hobby project, and I do not depend on outside code

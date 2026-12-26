@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -45,6 +45,7 @@ function addMarkdown(directory) {
   }
 }
 addMarkdown('docs/wiki');
+addMarkdown('docs/architecture');
 addMarkdown('docs/design');
 addMarkdown('.github/skills/ui-design');
 const slug = value => value.replace(/<[^>]+>/g, '').replace(/[`*_~]/g, '').toLowerCase()
@@ -73,17 +74,4 @@ for (const relative of markdown) {
     links++;
   }
 }
-const { JSDOM } = require('jsdom');
-const dom = new JSDOM('<!doctype html><html><body></body></html>');
-globalThis.window = dom.window;
-globalThis.document = dom.window.document;
-const { default: mermaid } = await import(pathToFileURL(require.resolve('mermaid')).href);
-mermaid.initialize({ startOnLoad: false });
-let diagrams = 0;
-for (const relative of markdown) {
-  for (const match of fs.readFileSync(path.join(root, relative), 'utf8').matchAll(/```mermaid\s*\n([\s\S]*?)```/g)) {
-    await mermaid.parse(match[1]);
-    diagrams++;
-  }
-}
-console.log(`PASS: instruction metadata, ${links} local links/anchors and ${diagrams} Mermaid diagrams`);
+console.log(`PASS: instruction metadata and ${links} local links/anchors`);
