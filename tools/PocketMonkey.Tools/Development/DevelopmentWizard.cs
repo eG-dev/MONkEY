@@ -1,8 +1,9 @@
 using System.Text;
 using System.Text.Json;
-using static PocketMonkey.Tools.ScenarioStorage;
+using Spectre.Console;
+using static PocketMonkey.Tools.Development.ScenarioStorage;
 
-namespace PocketMonkey.Tools;
+namespace PocketMonkey.Tools.Development;
 
 internal static class DevelopmentWizard
 {
@@ -71,6 +72,17 @@ internal static class DevelopmentWizard
 
     private static string Prompt(string message, bool secret = false)
     {
+        if (!Console.IsInputRedirected && !Console.IsOutputRedirected)
+        {
+            var prompt = new TextPrompt<string>(Markup.Escape(message.TrimEnd())).AllowEmpty();
+            if (secret)
+            {
+                prompt.Secret();
+            }
+
+            return AnsiConsole.Prompt(prompt);
+        }
+
         Console.Write(message);
 
         if (!secret || Console.IsInputRedirected)
@@ -103,6 +115,16 @@ internal static class DevelopmentWizard
 
     private static T Select<T>(string label, T[] items, Func<T, string> display)
     {
+        if (!Console.IsInputRedirected && !Console.IsOutputRedirected)
+        {
+            var selected = AnsiConsole.Prompt(new SelectionPrompt<int>()
+                .Title(Markup.Escape(label))
+                .UseConverter(index => Markup.Escape(display(items[index])))
+                .AddChoices(Enumerable.Range(0, items.Length)));
+
+            return items[selected];
+        }
+
         for (var index = 0; index < items.Length; index++)
         {
             Console.WriteLine($"{index + 1}: {display(items[index])}");

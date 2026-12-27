@@ -4,9 +4,9 @@ using Markdig.Extensions.AutoIdentifiers;
 using Markdig.Renderers.Html;
 using Markdig.Syntax;
 using Markdig.Syntax.Inlines;
-using static PocketMonkey.Tools.RepositoryChecks;
+using static PocketMonkey.Tools.Repository.RepositoryChecks;
 
-namespace PocketMonkey.Tools;
+namespace PocketMonkey.Tools.Repository;
 
 internal static class Documentation
 {

@@ -1,9 +1,11 @@
 using System.Diagnostics;
 using System.Text.Json.Nodes;
-using static PocketMonkey.Tools.RepositoryChecks;
-using static PocketMonkey.Tools.WorkflowChecks;
+using PocketMonkey.Tools.Commands;
+using PocketMonkey.Tools.Wiki;
+using static PocketMonkey.Tools.Repository.RepositoryChecks;
+using static PocketMonkey.Tools.Repository.WorkflowChecks;
 
-namespace PocketMonkey.Tools;
+namespace PocketMonkey.Tools.Repository;
 
 internal static class WorkflowFixtures
 {

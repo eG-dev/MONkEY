@@ -29,7 +29,10 @@ public abstract class BrowserTest
     {
         await instance.InitializeAsync(Currency, RetentionMonths, Locale);
         Playwright = await Microsoft.Playwright.Playwright.CreateAsync();
-        Browser = await Playwright.Chromium.LaunchAsync();
+        var browserEndpoint = Environment.GetEnvironmentVariable("MONKEY_BROWSER_ENDPOINT");
+        Browser = string.IsNullOrWhiteSpace(browserEndpoint)
+            ? await Playwright.Chromium.LaunchAsync()
+            : await Playwright.Chromium.ConnectAsync(browserEndpoint, new() { ExposeNetwork = "<loopback>" });
         SetDefaultExpectTimeout(10000);
 
         Request = await Playwright.APIRequest.NewContextAsync(new()

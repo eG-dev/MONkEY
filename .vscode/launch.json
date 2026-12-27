@@ -21,6 +21,15 @@
         "action": "openExternally",
         "pattern": "Now listening on: (http://127\\.0\\.0\\.1:4180)"
       }
+    },
+    {
+      "name": "POCKET MONkEY Tools",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "Build POCKET MONkEY Tools",
+      "program": "${workspaceFolder}/tools/PocketMonkey.Tools/bin/Debug/net11.0/PocketMonkey.Tools.dll",
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal"
     }
   ]
 }

@@ -1,8 +1,9 @@
 using System.Text.Json;
 using System.Text.RegularExpressions;
-using static PocketMonkey.Tools.ScenarioStorage;
+using PocketMonkey.Tools.Commands;
+using static PocketMonkey.Tools.Development.ScenarioStorage;
 
-namespace PocketMonkey.Tools;
+namespace PocketMonkey.Tools.Development;
 
 internal sealed class ScenarioCommand : ICommand
 {

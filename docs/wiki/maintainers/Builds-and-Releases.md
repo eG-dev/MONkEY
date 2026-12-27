@@ -50,7 +50,7 @@ Before tagging, confirm:
    and operational review are complete. Source, image, logs and artifacts must
    contain no private data or secrets.
 
-Use the [local release helper](../../../tools/PocketMonkey.Tools/Prerelease.cs) for both
+Use the [local release helper](../../../tools/PocketMonkey.Tools/Build/Prerelease.cs) for both
 stable and prerelease versions. It requires a clean `main` checkout matching
 `origin/main` and Git credentials authorized to push the version branch and
 create protected tags.

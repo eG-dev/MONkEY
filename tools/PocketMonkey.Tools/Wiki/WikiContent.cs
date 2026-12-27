@@ -5,9 +5,10 @@ using System.Text.RegularExpressions;
 using Markdig;
 using Markdig.Syntax;
 using Markdig.Syntax.Inlines;
-using static PocketMonkey.Tools.RepositoryChecks;
+using PocketMonkey.Tools.Repository;
+using static PocketMonkey.Tools.Repository.RepositoryChecks;
 
-namespace PocketMonkey.Tools;
+namespace PocketMonkey.Tools.Wiki;
 
 internal sealed class WikiContent
 {

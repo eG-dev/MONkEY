@@ -1,9 +1,11 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
+using PocketMonkey.Tools.Commands;
+using PocketMonkey.Tools.Wiki;
 using YamlDotNet.Serialization;
 
-namespace PocketMonkey.Tools;
+namespace PocketMonkey.Tools.Repository;
 
 internal sealed class RepositoryChecks : ICommand
 {
@@ -42,6 +44,7 @@ internal sealed class RepositoryChecks : ICommand
             case "deployment-json":
                 var deployment = ReadYaml(File.ReadAllText("deploy/compose.yaml"));
                 Require(deployment["services"]!["app"]!.AsObject().Remove("build"), "Compose build section is missing.");
+                Directory.CreateDirectory(".local/rehearsal");
                 File.WriteAllText(".local/rehearsal/deployment.json", deployment.ToJsonString(new JsonSerializerOptions { WriteIndented = true }) + "\n");
                 break;
 

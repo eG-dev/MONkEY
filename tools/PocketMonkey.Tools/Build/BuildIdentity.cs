@@ -1,7 +1,8 @@
 using System.ComponentModel;
 using System.Text.RegularExpressions;
+using PocketMonkey.Tools.Commands;
 
-namespace PocketMonkey.Tools;
+namespace PocketMonkey.Tools.Build;
 
 internal sealed record BuildIdentity
 {

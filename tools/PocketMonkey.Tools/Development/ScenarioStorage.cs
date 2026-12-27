@@ -3,7 +3,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 
-namespace PocketMonkey.Tools;
+namespace PocketMonkey.Tools.Development;
 
 internal static class ScenarioStorage
 {

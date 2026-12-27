@@ -1,8 +1,9 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using PocketMonkey.Tools.Commands;
 
-namespace PocketMonkey.Tools;
+namespace PocketMonkey.Tools.Build;
 
 internal sealed class BuildChecks : ICommand
 {

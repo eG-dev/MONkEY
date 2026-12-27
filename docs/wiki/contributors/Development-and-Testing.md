@@ -61,6 +61,23 @@ instead. It resets the password and requires a change at login.
 
 ## Start Source Development
 
+The repository tools include an interactive Spectre.Console menu. Open it from
+the repository root without command arguments.
+
+```powershell
+dotnet run --project tools/PocketMonkey.Tools
+```
+
+Select development, build/release, repository/Wiki or test operations with the
+arrow keys. The menu prompts for the relevant options and uses the same command
+handlers as the CLI. Existing commands remain available for CI and automation.
+Use `-- --help` to list them. Wiki publication runs through its guarded CI workflow.
+In VS Code, select **POCKET MONkEY Tools** as the launch configuration.
+
+The tools project groups the code by responsibility in `Build`, `Development`,
+`Repository`, `Wiki`, `Testing`, `Commands` and `ConsoleApplication`, with
+matching namespaces.
+
 In VS Code, open the repository root with the C# extension installed. Press F5
 to build and start POCKET MONkEY. This uses the same local database and port
 as the watch command below. Run one at a time.
@@ -219,7 +236,7 @@ core services. Use stable IDs for unique controls and scoped `data-testid`
 selectors for repeated items, while keeping accessibility assertions. Wait for
 enabled controls and completed navigation rather than assuming hydration is done.
 
-Playwright for .NET supplies its browser driver and installs Chromium through its PowerShell installer. Linux runners also install browser system dependencies.
+Playwright for .NET supplies its browser driver and installs Chromium through its PowerShell installer. CI runs Chromium in a version-matched, digest-pinned Playwright container. Its browser server uses the driver from the restored NuGet package, and the test client connects through `MONKEY_BROWSER_ENDPOINT` with loopback access. This keeps Chromium isolated from the host network changes caused by restarting application containers during tests.
 
 The [synthetic financial scenario catalog](../../../tests/fixtures/financial-snapshots/README.md)
 describes isolated test instances and the explicitly confirmed destructive

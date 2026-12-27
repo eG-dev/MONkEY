@@ -1,4 +1,4 @@
-namespace PocketMonkey.Tools;
+namespace PocketMonkey.Tools.Commands;
 
 internal interface ICommand
 {

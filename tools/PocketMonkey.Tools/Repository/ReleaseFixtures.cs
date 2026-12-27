@@ -1,8 +1,8 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using static PocketMonkey.Tools.WorkflowChecks;
+using static PocketMonkey.Tools.Repository.WorkflowChecks;
 
-namespace PocketMonkey.Tools;
+namespace PocketMonkey.Tools.Repository;
 
 internal static class ReleaseFixtures
 {

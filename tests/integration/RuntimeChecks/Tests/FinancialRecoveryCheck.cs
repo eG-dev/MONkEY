@@ -54,7 +54,23 @@ internal static class FinancialRecoveryCheck
             store.Prepare();
             var oldPath = Path.Combine(exports, "pocket-monkey-20260101T0000000000000Z-00000000000000000000000000000001.json");
             const string versionTwoExport = "{\"formatVersion\":2}";
-            await File.WriteAllTextAsync(oldPath, versionTwoExport);
+            var fileOptions = new FileStreamOptions
+            {
+                Mode = FileMode.CreateNew,
+                Access = FileAccess.Write,
+                Share = FileShare.None
+            };
+
+            if (!OperatingSystem.IsWindows())
+            {
+                fileOptions.UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite;
+            }
+
+            await using (var stream = new FileStream(oldPath, fileOptions))
+            await using (var writer = new StreamWriter(stream))
+            {
+                await writer.WriteAsync(versionTwoExport);
+            }
             var now = new DateTimeOffset(2026, 10, 28, 12, 0, 0, TimeSpan.Zero);
             var snapshot = EmptySnapshot() with { CapturedAtUtc = now };
             var retired = snapshot with

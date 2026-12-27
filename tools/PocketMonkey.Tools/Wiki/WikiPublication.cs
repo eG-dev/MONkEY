@@ -1,10 +1,11 @@
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
-using static PocketMonkey.Tools.RepositoryChecks;
-using static PocketMonkey.Tools.WikiContent;
+using PocketMonkey.Tools.Commands;
+using static PocketMonkey.Tools.Repository.RepositoryChecks;
+using static PocketMonkey.Tools.Wiki.WikiContent;
 
-namespace PocketMonkey.Tools;
+namespace PocketMonkey.Tools.Wiki;
 
 internal static class WikiPublication
 {
@@ -39,7 +40,7 @@ internal static class WikiPublication
 
         if (previous != null)
         {
-            Require(previous.SchemaVersion == 1 && previous.Repository == Repository &&
+            Require(previous.SchemaVersion == 1 && previous.Repository == WikiContent.Repository &&
                 Regex.IsMatch(previous.SourceRevision ?? "", @"\A[a-f0-9]{40}\z") && previous.Files != null, "Invalid Wiki ownership manifest.");
 
             foreach (var (name, expected) in previous.Files!)
@@ -97,11 +98,11 @@ internal static class WikiPublication
         if (publish)
         {
             Require(Environment.GetEnvironmentVariable("GITHUB_REF") == "refs/heads/main" &&
-                Environment.GetEnvironmentVariable("GITHUB_REPOSITORY") == Repository &&
+                Environment.GetEnvironmentVariable("GITHUB_REPOSITORY") == WikiContent.Repository &&
                 Environment.GetEnvironmentVariable("GITHUB_SHA") == revision &&
                 CommandLine.Git(root, "status", "--porcelain").Length == 0, "Only a clean, trusted main checkout may publish.");
             Require(!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("WIKI_PUBLISH_TOKEN")), "Missing Wiki credentials.");
-            Publish(root, new WikiContent(root, revision), $"https://github.com/{Repository}.wiki.git");
+            Publish(root, new WikiContent(root, revision), $"https://github.com/{WikiContent.Repository}.wiki.git");
             return;
         }
 

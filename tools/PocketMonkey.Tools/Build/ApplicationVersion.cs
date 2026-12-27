@@ -1,7 +1,7 @@
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
 
-namespace PocketMonkey.Tools;
+namespace PocketMonkey.Tools.Build;
 
 internal static class ApplicationVersion
 {

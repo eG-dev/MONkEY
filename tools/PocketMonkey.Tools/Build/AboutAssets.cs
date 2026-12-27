@@ -2,7 +2,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 
-namespace PocketMonkey.Tools;
+namespace PocketMonkey.Tools.Build;
 
 internal static class AboutAssets
 {

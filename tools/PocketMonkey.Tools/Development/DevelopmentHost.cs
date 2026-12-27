@@ -1,10 +1,11 @@
 using System.Globalization;
 using System.Net;
 using System.Net.Sockets;
+using PocketMonkey.Tools.Commands;
 
-namespace PocketMonkey.Tools;
+namespace PocketMonkey.Tools.Development;
 
-internal static class Development
+internal static class DevelopmentHost
 {
     public static Dictionary<string, string> EnvironmentVariables(string root, int webPort)
     {

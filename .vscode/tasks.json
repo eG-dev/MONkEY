@@ -7,6 +7,13 @@
       "command": "dotnet",
       "args": ["run", "--project", "tools/PocketMonkey.Tools", "--", "build-debug"],
       "problemMatcher": "$msCompile"
+    },
+    {
+      "label": "Build POCKET MONkEY Tools",
+      "type": "process",
+      "command": "dotnet",
+      "args": ["build", "tools/PocketMonkey.Tools", "-c", "Debug", "-p:RestoreLockedMode=true"],
+      "problemMatcher": "$msCompile"
     }
   ]
 }

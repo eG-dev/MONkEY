@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 
-namespace PocketMonkey.Tools;
+namespace PocketMonkey.Tools.Build;
 
 internal sealed class DependencyOverview
 {

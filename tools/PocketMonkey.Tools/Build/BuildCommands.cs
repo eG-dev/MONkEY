@@ -1,8 +1,11 @@
-namespace PocketMonkey.Tools;
+using PocketMonkey.Tools.Commands;
+using PocketMonkey.Tools.Development;
+
+namespace PocketMonkey.Tools.Build;
 
 internal sealed class BuildCommands : ICommand
 {
-    public IEnumerable<string> Names => ["prepare-about", "build-image", "build-debug", "dev", "version"];
+    public IEnumerable<string> Names => ["prepare-about", "build-image", "build-debug", "build-release", "dev", "version"];
 
     public int Run(string command, string[] args)
     {
@@ -19,13 +22,19 @@ internal sealed class BuildCommands : ICommand
             case "dev":
                 AboutAssets.Prepare(root);
 
-                return Development.Watch(root, args);
+                return DevelopmentHost.Watch(root, args);
 
             case "build-debug":
                 CommandLine.Options(args);
                 AboutAssets.Prepare(root);
 
                 return CommandLine.Run("dotnet", ["build", "app/PocketMonkey.Host", "-c", "Debug", "-p:RestoreLockedMode=true"]);
+
+            case "build-release":
+                CommandLine.Options(args);
+                AboutAssets.Prepare(root);
+
+                return CommandLine.Run("dotnet", ["build", "PocketMonkey.slnx", "-c", "Release", "-p:RestoreLockedMode=true"]);
 
             case "build-image":
                 return BuildImage(root, args);

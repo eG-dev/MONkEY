@@ -67,7 +67,7 @@ and remove that exact volume if needed; never remove other volumes.
 
 ## Separate Disposable Instance
 
-Build the image and run the shared [scenario loader](../../../tools/PocketMonkey.Tools/ScenarioCommand.cs)
+Build the image and run the shared [scenario loader](../../../tools/PocketMonkey.Tools/Development/ScenarioCommand.cs)
 from the repository root:
 
 ```text

@@ -1,8 +1,8 @@
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
-using static PocketMonkey.Tools.RepositoryChecks;
+using static PocketMonkey.Tools.Repository.RepositoryChecks;
 
-namespace PocketMonkey.Tools;
+namespace PocketMonkey.Tools.Repository;
 
 internal static class WorkflowChecks
 {
@@ -190,7 +190,8 @@ internal static class WorkflowChecks
         Equal(jobs, "e2e.needs", "candidate");
         Equal(jobs, "e2e.strategy.matrix.shard", "${{ fromJSON(needs.candidate.outputs.shards) }}");
         Ordered(Steps(jobs, "e2e"), "actions/setup-dotnet@", "dotnet build PocketMonkey.slnx -c Release -p:RestoreLockedMode=true",
-            "playwright.ps1 install", "actions/download-artifact@", "sha256sum --check", "docker load", "-- test --shard \"$SHARD\"");
+            "/driver/package/cli.js run-server", "actions/download-artifact@", "sha256sum --check", "docker load", "-- test --shard \"$SHARD\"");
+        Equal(jobs, "e2e.steps.verify-production.env.MONKEY_BROWSER_ENDPOINT", "ws://127.0.0.1:3000/");
         Exact(jobs, "image.needs", "candidate", "e2e");
         Equal(jobs, "image.if", "${{ always() }}");
         Require(At(jobs, "image.steps").AsArray().Count == 3 && At(jobs, "image.steps.0")["if"] == null, "Image gate must run first.");

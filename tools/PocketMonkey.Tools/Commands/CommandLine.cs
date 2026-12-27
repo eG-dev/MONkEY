@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 
-namespace PocketMonkey.Tools;
+namespace PocketMonkey.Tools.Commands;
 
 internal static class CommandLine
 {

@@ -1,26 +1,11 @@
-using System.Reflection;
-using PocketMonkey.Tools;
+using PocketMonkey.Tools.Commands;
+using PocketMonkey.Tools.ConsoleApplication;
 
-var commands = Assembly.GetExecutingAssembly().GetTypes()
-    .Where(type => !type.IsAbstract && type.IsAssignableTo(typeof(ICommand)))
-    .Select(type => (ICommand)Activator.CreateInstance(type)!)
-    .SelectMany(handler => handler.Names.Select(name => (name, handler)))
-    .ToDictionary(pair => pair.name, pair => pair.handler, StringComparer.Ordinal);
+var dispatcher = new CommandDispatcher();
 
-if (args.Length == 0 || !commands.TryGetValue(args[0], out var command))
+if (args.Length == 0 && !Console.IsInputRedirected && !Console.IsOutputRedirected)
 {
-    Console.Error.WriteLine($"Choose a command from {string.Join(", ", commands.Keys.Order(StringComparer.Ordinal))}.");
-
-    return 2;
+    return new InteractiveMenu(dispatcher).Run();
 }
 
-try
-{
-    return command.Run(args[0], args[1..]);
-}
-catch (Exception error)
-{
-    Console.Error.WriteLine($"{args[0]} failed. {error.Message}");
-
-    return 1;
-}
+return dispatcher.Run(args);

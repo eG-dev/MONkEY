@@ -1,11 +1,11 @@
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using static PocketMonkey.Tools.RepositoryChecks;
-using static PocketMonkey.Tools.WikiContent;
-using static PocketMonkey.Tools.WikiPublication;
+using static PocketMonkey.Tools.Repository.RepositoryChecks;
+using static PocketMonkey.Tools.Wiki.WikiContent;
+using static PocketMonkey.Tools.Wiki.WikiPublication;
 
-namespace PocketMonkey.Tools;
+namespace PocketMonkey.Tools.Wiki;
 
 internal static class WikiChecks
 {
@@ -50,7 +50,7 @@ internal static class WikiChecks
             var data = new JsonObject
             {
                 ["schemaVersion"] = 1,
-                ["repository"] = Repository,
+                ["repository"] = WikiContent.Repository,
                 ["pages"] = new JsonArray
                 {
                     new JsonObject { ["slug"] = "Home", ["title"] = "Home", ["group"] = "Start" },
@@ -67,7 +67,7 @@ internal static class WikiChecks
             foreach (var expected in new[]
             {
                 "/wiki/Guide#section", "/wiki/Guide#section-1", "/wiki/Home#home", "/wiki/Guide)",
-                $"/blob/{first.Revision}/README.md#help", $"https://raw.githubusercontent.com/wiki/{Repository}/assets/test.png",
+                $"/blob/{first.Revision}/README.md#help", $"https://raw.githubusercontent.com/wiki/{WikiContent.Repository}/assets/test.png",
                 "[Example](missing-example.md)", "| Item"
             })
             {

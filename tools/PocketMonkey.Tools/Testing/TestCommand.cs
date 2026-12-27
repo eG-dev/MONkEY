@@ -1,11 +1,31 @@
-namespace PocketMonkey.Tools;
+using PocketMonkey.Tools.Commands;
+
+namespace PocketMonkey.Tools.Testing;
 
 internal sealed class TestCommand : ICommand
 {
-    public IEnumerable<string> Names => ["test"];
+    public IEnumerable<string> Names => ["test", "install-browser"];
 
     public int Run(string command, string[] args)
     {
+        if (command == "install-browser")
+        {
+            CommandLine.Options(args);
+            var installer = Path.GetFullPath("tests/PocketMonkey.E2E/bin/Release/net11.0/playwright.ps1");
+            if (!File.Exists(installer))
+            {
+                throw new InvalidOperationException("Build the solution in Release before installing Chromium.");
+            }
+
+            var installerArguments = new List<string> { "-NoProfile", "-File", installer, "install", "chromium", "--only-shell" };
+            if (OperatingSystem.IsLinux())
+            {
+                installerArguments.Add("--with-deps");
+            }
+
+            return CommandLine.Run("pwsh", installerArguments);
+        }
+
         var options = CommandLine.Options(args, "--shard");
         var shard = options.GetValueOrDefault("--shard", "all");
         var desktop = shard switch
