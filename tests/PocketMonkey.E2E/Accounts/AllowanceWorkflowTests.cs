@@ -32,6 +32,10 @@ public sealed class AllowanceWorkflowTests : WorkflowTest
         await refresh.ClickAsync();
         await Expect(Page.Locator("#account-details-error")).ToHaveRoleAsync(AriaRole.Alert);
         await Expect(summary).ToHaveCountAsync(0);
+        var alert = (await Page.Locator("#account-details-error").BoundingBoxAsync())!;
+        var retry = (await Page.Locator("#account-details-retry").BoundingBoxAsync())!;
+        Assert.IsTrue(retry.Y > alert.Y + alert.Height);
+        await CaptureAsync("account-retry.png");
 
         Assert.AreEqual(200, (await WriteAsync("PUT", path, new { accountIds = new[] { IdOf(account) } })).Status);
         await Page.Locator("#account-details-retry").ClickAsync();
@@ -113,7 +117,9 @@ public sealed class AllowanceWorkflowTests : WorkflowTest
         await Expect(Page.Locator("#account-details-allowance-saved")).ToContainTextAsync("No money was posted.");
 
         var state = await GetJsonAsync($"/api/accounts/{IdOf(account)}/allowance");
-        var month = MonthName(state.GetProperty("nextEffectiveMonth").GetString()!);
+        var effectiveMonth = state.GetProperty("nextEffectiveMonth").GetString()!;
+        var month = MonthName(effectiveMonth);
+        var shortMonth = MonthName(effectiveMonth, includeYear: false);
 
         await Expect(edit).ToHaveAccessibleNameAsync("Edit allowance");
         await Expect(Page.GetByRole(AriaRole.Tab)).ToHaveCountAsync(0);
@@ -141,15 +147,15 @@ public sealed class AllowanceWorkflowTests : WorkflowTest
         await Expect(Page.Locator("#account-details-allowance-current")).ToHaveCountAsync(0);
         await Expect(Page.Locator("#account-details-balance")).ToHaveTextAsync("0 €");
         await Page.Locator("#account-details-members-toggle").ClickAsync();
-        await Expect(Page.Locator("#account-details-members-title")).ToBeVisibleAsync();
+        await Expect(Page.Locator("#account-details-members-dialog-title")).ToBeVisibleAsync();
 
         await Page.GotoAsync("/accounts");
 
-        await Expect(Page.GetByTestId("account-row-link")).ToContainTextAsync("No monthly allowance");
+        await Expect(Page.GetByTestId("account-row-allowance")).ToHaveTextAsync($"+12.34 € from {shortMonth}");
         var overview = await Page.GotoAsync("/");
 
-        Assert.Contains($"monthly from {month}", await overview!.TextAsync());
-        await Expect(Page.GetByTestId("card-allowance")).ToHaveTextAsync($"+12.34 € monthly from {month}");
+        Assert.Contains($"per month from {shortMonth}", await overview!.TextAsync());
+        await Expect(Page.GetByTestId("card-allowance")).ToHaveTextAsync($"+12.34 € per month from {shortMonth}");
         await Expect(Page.GetByTestId("card-allowance-execution")).ToHaveCountAsync(0);
 
         await Page.GotoAsync($"/accounts/{IdOf(account)}");

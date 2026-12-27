@@ -51,6 +51,12 @@ public sealed class AboutTests : WorkflowTest
         await Expect(dialog).ToHaveAccessibleNameAsync("About");
         await Expect(Page.Locator("#about-version")).ToHaveTextAsync($"Version {metadata.GetProperty("version")}");
 
+        await Expect(Page.Locator("#about-dialog-close")).ToBeFocusedAsync();
+        Assert.IsTrue(await dialog.EvaluateAsync<bool>("el => el.offsetWidth <= 560 && el.offsetHeight < innerHeight * 0.9"));
+        await CaptureAsync("about-overview.png");
+        await Page.Locator("#about-dialog summary").ClickAsync();
+        await Expect(Page.Locator("#about-revision")).ToBeVisibleAsync();
+        await Page.Locator("#about-dialog-close").FocusAsync();
         if (metadata.GetProperty("revision").ValueKind == JsonValueKind.String)
         {
             await Expect(Page.Locator("#about-revision")).ToContainTextAsync(metadata.GetProperty("revision").GetString()!);
@@ -67,21 +73,17 @@ public sealed class AboutTests : WorkflowTest
             await Expect(Page.Locator("#about-revision")).ToHaveTextAsync("Source revision unavailable in this build.");
         }
         await Expect(Page.Locator("#about-dialog-close")).ToBeFocusedAsync();
-        await Expect(Page.Locator("#about-tab-overview")).ToHaveAccessibleNameAsync("Overview");
-        await Expect(Page.Locator("#about-tab-license")).ToHaveAccessibleNameAsync("Project license");
-        await Expect(Page.Locator("#about-tab-notices")).ToHaveAccessibleNameAsync("Third-party notices");
-        await Expect(Page.Locator("#about-tab-legal")).ToHaveAccessibleNameAsync("Legal information");
-        await Expect(Page.Locator("#about-tab-overview")).ToHaveAttributeAsync("aria-selected", "true");
-        foreach (var (selector, key) in new[] { ("#about-github", "repositoryUrl"), ("#about-source", "sourceUrl") })
+        await Expect(dialog.GetByRole(AriaRole.Tablist)).ToHaveCountAsync(0);
+        var repository = metadata.GetProperty("repositoryUrl").GetString() ?? "https://github.com/eG-dev/MONkEY";
+        await Expect(Page.Locator("#about-github")).ToHaveAttributeAsync("href", repository);
+        var source = Page.Locator("#about-source");
+        if (metadata.GetProperty("sourceUrl").GetString() is string link)
         {
-            if (metadata.GetProperty(key).GetString() is string link)
-            {
-                await Expect(Page.Locator(selector)).ToHaveAttributeAsync("href", link);
-            }
-            else
-            {
-                await Expect(Page.Locator(selector)).ToHaveAttributeAsync("aria-disabled", "true");
-            }
+            await Expect(source).ToHaveAttributeAsync("href", link);
+        }
+        else
+        {
+            await Expect(source).ToBeVisibleAsync();
         }
         Assert.IsTrue(await dialog.EvaluateAsync<bool>("(element) => element.scrollWidth <= element.clientWidth"));
         Assert.IsTrue(await Page.Locator("#about-product-title").EvaluateAsync<bool>("""
@@ -97,14 +99,13 @@ public sealed class AboutTests : WorkflowTest
         await Expect(Page.Locator("#about-dialog-close")).ToBeFocusedAsync();
         Assert.IsTrue(await dialog.EvaluateAsync<bool>("(element) => element.matches(':modal')"));
 
-        await Page.Locator("#about-tab-overview").FocusAsync();
-        await Page.Keyboard.PressAsync("End");
-
-        await Expect(Page.Locator("#about-tab-legal")).ToBeFocusedAsync();
-        await Expect(Page.Locator("#about-panel-legal")).ToBeVisibleAsync();
-        await Expect(Page.Locator("#about-operator-title")).ToHaveTextAsync("Operator responsibilities");
-        await Expect(Page.Locator("#about-warranty-title")).ToHaveTextAsync("Warranty and liability");
-        await Expect(Page.Locator("#about-privacy-title")).ToHaveTextAsync("Privacy information");
+        await Expect(Page.Locator("#about-license-file")).ToHaveAttributeAsync("href", "/licenses/AGPL-3.0-only.txt");
+        await Expect(Page.Locator("#about-license-file")).ToHaveAttributeAsync("target", "_blank");
+        var legal = await Context.RunAndWaitForPageAsync(() => Page.Locator("#about-legal").ClickAsync());
+        await Expect(legal.GetByRole(AriaRole.Main)).ToBeVisibleAsync();
+        await Expect(legal.Locator("#about-operator-title")).ToHaveTextAsync("Operator responsibilities");
+        await Expect(legal.Locator("#about-warranty-title")).ToHaveTextAsync("Warranty and liability");
+        await Expect(legal.Locator("#about-privacy-title")).ToHaveTextAsync("Privacy information");
 
         var legalDocument = await File.ReadAllTextAsync(Path.Combine(Containers.Root, "docs/terms/self_hosted_legal_information.md"));
         var english = Regex.Match(legalDocument, @"## English\r?\n([\s\S]*?)\r?\n## Deutsch");
@@ -120,75 +121,50 @@ public sealed class AboutTests : WorkflowTest
                 .Skip(1)
                 .Select(paragraph => Regex.Replace(paragraph.Replace("`", ""), @"\s+", " ").Trim())
                 .ToArray();
-            var paragraphs = Page.Locator($"#about-{sectionId}-section p");
+            var paragraphs = legal.Locator($"#about-{sectionId}-section p");
 
             await Expect(paragraphs).ToHaveTextAsync(expectedParagraphs);
         }
 
-        await Expect(Page.Locator("#about-legal-review")).ToHaveTextAsync("This general software description is not a complete privacy notice for every deployment.");
+        await Expect(legal.Locator("#about-legal-review")).ToHaveTextAsync("This general software description is not a complete privacy notice for every deployment.");
 
-        await Page.Locator("#about-privacy-section p").Last.ScrollIntoViewIfNeededAsync();
+        await legal.Locator("#about-privacy-section p").Last.ScrollIntoViewIfNeededAsync();
 
-        await Expect(dialog.GetByRole(AriaRole.Tablist)).ToBeInViewportAsync();
-        Assert.IsTrue(await dialog.EvaluateAsync<bool>("(element) => element.scrollWidth <= element.clientWidth"));
+        Assert.IsTrue(await legal.EvaluateAsync<bool>("() => document.documentElement.scrollWidth <= innerWidth"));
+        await legal.CloseAsync();
 
-        await Page.Keyboard.PressAsync("ArrowRight");
-
-        await Expect(Page.Locator("#about-tab-overview")).ToBeFocusedAsync();
-
-        await Page.Keyboard.PressAsync("ArrowRight");
-
-        await Expect(Page.Locator("#about-tab-license")).ToBeFocusedAsync();
-        await Expect(Page.Locator("#about-panel-license")).ToBeVisibleAsync();
-        await Expect(Page.Locator("#about-license-text")).ToBeVisibleAsync();
-        await Expect(Page.Locator("#about-project-license-toggle")).ToHaveCountAsync(0);
-
-        await Page.Keyboard.PressAsync("ArrowRight");
-
-        await Expect(Page.Locator("#about-tab-notices")).ToBeFocusedAsync();
-        await Expect(Page.Locator("#about-panel-notices")).ToBeVisibleAsync();
+        var inventory = await Context.RunAndWaitForPageAsync(() => Page.Locator("#about-notices").ClickAsync());
+        await Expect(inventory.GetByRole(AriaRole.Main)).ToBeVisibleAsync();
         var noticesResponse = await Page.APIRequest.GetAsync("/about/third-party.json");
 
         Assert.AreEqual(200, noticesResponse.Status);
 
         var notices = await ReadJsonAsync(noticesResponse);
-        await Expect(Page.Locator("#about-snapshot-created")).ToHaveTextAsync($"Updated: {notices.GetProperty("created").GetDateTimeOffset().UtcDateTime:MM\\/dd\\/yyyy}");
-        await Expect(Page.Locator("#about-inventory-review")).ToHaveCountAsync(0);
-        await Expect(Page.Locator("#about-notices-file")).ToHaveAttributeAsync("href", "/licenses/THIRD-PARTY-NOTICES.txt");
-
+        var updated = notices.GetProperty("created").GetDateTimeOffset().UtcDateTime.ToString("d", System.Globalization.CultureInfo.GetCultureInfo("en-US"));
+        await Expect(inventory.Locator("#about-snapshot-created")).ToHaveTextAsync($"Updated: {updated}");
+        await Expect(inventory.Locator("#about-notices-file")).ToHaveAttributeAsync("href", "/licenses/THIRD-PARTY-NOTICES.txt");
         var entries = notices.GetProperty("entries").EnumerateArray();
         var known = entries.First(entry => entry.GetProperty("version").GetString() != null && entry.GetProperty("licenseExpression").GetString() != null);
         var unknown = entries.First(entry => entry.GetProperty("licenseExpression").GetString() == null);
+        var search = inventory.Locator("#about-search");
+        var filter = inventory.Locator("#about-license-filter");
+        await Expect(inventory.Locator(".notice-list li")).ToHaveCountAsync(entries.Count());
+        await Expect(search).ToBeEditableAsync();
+        Assert.IsTrue(await inventory.EvaluateAsync<bool>("() => document.documentElement.scrollWidth <= innerWidth"));
+        await inventory.ScreenshotAsync(new() { Path = Path.Combine(AppContext.BaseDirectory, IsMobile ? "notices-mobile.png" : "notices-desktop.png") });
+        await search.FillAsync(known.GetProperty("name").GetString()!.ToUpperInvariant());
+        var match = inventory.GetByTestId($"about-component-{IdOf(known)}");
+        await Expect(match).ToContainTextAsync(known.GetProperty("version").GetString()!);
+        await Expect(match).ToContainTextAsync(known.GetProperty("licenseExpression").GetString()!);
+        await filter.SelectOptionAsync("Unknown license");
+        await Expect(match).ToHaveCountAsync(0);
+        await search.FillAsync(unknown.GetProperty("name").GetString()!);
+        await Expect(inventory.GetByTestId($"about-component-{IdOf(unknown)}")).ToContainTextAsync("Unknown license");
+        await search.FillAsync("no-such-component");
+        await Expect(inventory.Locator("#about-no-results")).ToHaveTextAsync("No matching components.");
+        await inventory.CloseAsync();
 
-        await Page.Locator("#about-search").FillAsync(known.GetProperty("name").GetString()!.ToUpperInvariant());
-        await Expect(Page.GetByTestId($"about-component-{IdOf(known)}")).ToContainTextAsync($"{known.GetProperty("version")} · {known.GetProperty("licenseExpression")}");
-        await Page.Locator("#about-search").FillAsync(unknown.GetProperty("name").GetString()!);
-        await Expect(Page.GetByTestId($"about-component-{IdOf(unknown)}")).ToContainTextAsync("Unknown license");
-        await Page.Locator("#about-tab-license").ClickAsync();
-        await Page.Locator("#about-tab-notices").ClickAsync();
-        await Expect(Page.Locator("#about-search")).ToHaveValueAsync(unknown.GetProperty("name").GetString()!);
-        await Page.Locator("#about-search").FillAsync("no-such-component");
-        await Expect(Page.Locator("#about-no-results")).ToHaveTextAsync("No matching components.");
-
-        await Page.Locator("#about-tab-notices").FocusAsync();
-        await Page.Keyboard.PressAsync("Home");
-        await Page.Keyboard.PressAsync("ArrowRight");
-
-        await Expect(Page.Locator("#about-tab-license")).ToBeFocusedAsync();
-        await Expect(Page.Locator("#about-panel-license")).ToBeVisibleAsync();
-        await Expect(Page.Locator("#about-license-text")).ToBeVisibleAsync();
-
-        var license = await File.ReadAllTextAsync(Path.Combine(Containers.Root, "LICENSE"));
-
-        Assert.AreEqual(license, await Page.Locator("#about-license-text").TextContentAsync());
-
-        await Expect(Page.Locator("#about-license-file")).ToHaveAccessibleNameAsync("Open full license file");
-
-        await Page.Locator("#about-license-text").FocusAsync();
-        await Page.Keyboard.PressAsync("Control+End");
-        await Expect(Page.Locator("#about-dialog-close")).ToBeInViewportAsync();
-        await Expect(dialog.GetByRole(AriaRole.Tablist)).ToBeInViewportAsync();
-
+        await Page.BringToFrontAsync();
         await Page.Keyboard.PressAsync("Escape");
 
         await Expect(dialog).Not.ToBeVisibleAsync();
@@ -198,12 +174,7 @@ public sealed class AboutTests : WorkflowTest
 
         await Page.Locator("#login-about").ClickAsync();
 
-        await Expect(Page.Locator("#about-tab-overview")).ToHaveAttributeAsync("aria-selected", "true");
-        await Page.Locator("#about-tab-notices").ClickAsync();
-        await Expect(Page.Locator("#about-search")).ToHaveValueAsync("");
-
-        await Expect(Page.GetByTestId($"about-component-{IdOf(known)}")).ToBeVisibleAsync();
-
+        await Expect(Page.Locator("#about-revision")).ToBeHiddenAsync();
         await Page.Locator("#about-dialog-close").ClickAsync();
 
         await Expect(dialog).Not.ToBeVisibleAsync();

@@ -4,7 +4,7 @@ namespace PocketMonkey.E2E.Accounts;
 public sealed class AssignmentsWorkflowTests : WorkflowTest
 {
     [TestMethod]
-    public async Task HideMemberTabWhenNoMembersExist()
+    public async Task HideAssignmentButtonWhenNoMembersExist()
     {
         var manager = BootstrapManager();
         await LoginAsync(manager);
@@ -36,10 +36,11 @@ public sealed class AssignmentsWorkflowTests : WorkflowTest
         Page.PageError += (_, error) => errors.Add(error);
         await SignInAsync(manager, $"/accounts/{IdOf(account)}");
         await Page.Locator("#account-details-members-toggle").ClickAsync();
+        await Expect(Page.Locator("#account-details-members-dialog")).ToHaveAccessibleNameAsync("Assigned members");
         await Expect(Page.Locator("#account-details-members-info")).ToContainTextAsync("Members cannot make changes");
 
         var inactiveRow = Page.Locator("[data-testid=\"account-detail-member\"][data-username=\"reader-disabled\"]");
-        var inactiveSwitch = inactiveRow.GetByTestId("account-detail-member-switch");
+        var inactiveSwitch = inactiveRow.GetByRole(AriaRole.Switch);
         await Expect(inactiveRow).ToContainTextAsync("Reader (reader-disabled)");
         await Expect(inactiveRow).ToContainTextAsync("Inactive");
         await Expect(inactiveSwitch).ToHaveAttributeAsync("aria-checked", "false");
@@ -59,9 +60,13 @@ public sealed class AssignmentsWorkflowTests : WorkflowTest
         await inactiveSwitch.ClickAsync();
         await Expect(inactiveSwitch).ToHaveAttributeAsync("aria-checked", "false");
 
-        var activeSwitch = Page.Locator("[data-testid=\"account-detail-member\"][data-username=\"reader\"]").GetByTestId("account-detail-member-switch");
+        var activeSwitch = Page.Locator("[data-testid=\"account-detail-member\"][data-username=\"reader\"]").GetByRole(AriaRole.Switch);
         await activeSwitch.ClickAsync();
         await Expect(activeSwitch).ToHaveAttributeAsync("aria-checked", "true");
+
+        await CaptureAsync("assigned-members.png");
+        await Page.Keyboard.PressAsync("Escape");
+        await Expect(Page.Locator("#account-details-members-toggle")).ToBeFocusedAsync();
 
         var memberPage = await NewPageAsync();
         memberPage.PageError += (_, error) => errors.Add(error);
@@ -85,7 +90,7 @@ public sealed class AssignmentsWorkflowTests : WorkflowTest
         await SignInAsync(manager, $"/accounts/{IdOf(account)}");
         await Page.Locator("#account-details-members-toggle").ClickAsync();
 
-        var memberSwitch = Page.Locator("[data-testid=\"account-detail-member\"][data-username=\"reader-role-change\"]").GetByTestId("account-detail-member-switch");
+        var memberSwitch = Page.Locator("[data-testid=\"account-detail-member\"][data-username=\"reader-role-change\"]").GetByRole(AriaRole.Switch);
         await Expect(memberSwitch).ToBeVisibleAsync();
 
         Assert.AreEqual(204, (await WriteAsync("PUT", $"/api/users/{IdOf(member.Profile)}", new

@@ -55,7 +55,9 @@ public sealed class AllowanceExecutionTests : WorkflowTest
         await SignInAsync(manager, $"/accounts/{IdOf(account)}");
 
         await Expect(Page.Locator("#account-details-balance")).ToHaveTextAsync("+13.75 €");
+        await Expect(Page.Locator("#account-details-allowance-edit")).ToBeEnabledAsync();
         var balanceColor = await Page.Locator("#account-details-balance").EvaluateAsync<string>("el => getComputedStyle(el).color");
+        Assert.IsFalse(string.IsNullOrEmpty(balanceColor));
         await Expect(Page.Locator("#account-details-allowance-amount-display")).ToHaveCSSAsync("color", balanceColor);
         await Expect(Page.GetByTestId("ledger-entry").First.Locator(".amount-positive")).ToHaveCSSAsync("color", balanceColor);
 
@@ -69,15 +71,13 @@ public sealed class AllowanceExecutionTests : WorkflowTest
 
         await CaptureAsync("allowance-credited.png");
 
-        var creditDate = CreditTime(state, "MMM d, yyyy");
-
         await Page.GotoAsync("/");
-        await Expect(Page.GetByTestId("card-allowance")).ToContainTextAsync("+1.25 € per month");
-        await Expect(Page.GetByTestId("card-allowance-execution")).ToHaveTextAsync($"Last credit: {creditDate}");
+        await Expect(Page.GetByTestId("card-allowance")).ToHaveTextAsync("+1.25 € per month");
+        await Expect(Page.GetByTestId("card-allowance-execution")).ToHaveCountAsync(0);
 
         await Page.GotoAsync("/accounts");
 
-        await Expect(Page.GetByTestId("account-row-link")).ToContainTextAsync("Receives +1.25 € monthly");
+        await Expect(Page.GetByTestId("account-row-allowance")).ToHaveTextAsync("+1.25 €");
 
         await Page.GotoAsync($"/accounts/{IdOf(account)}");
 
@@ -89,7 +89,9 @@ public sealed class AllowanceExecutionTests : WorkflowTest
         await Page.Locator("#account-details-allowance-amount").FillAsync("2.50");
         await Page.Locator("#account-details-allowance-save").ClickAsync();
 
-        var nextMonth = MonthName(state.GetProperty("nextEffectiveMonth").GetString()!);
+        var effectiveMonth = state.GetProperty("nextEffectiveMonth").GetString()!;
+        var nextMonth = MonthName(effectiveMonth);
+        var shortMonth = MonthName(effectiveMonth, includeYear: false);
 
         await Expect(Page.Locator("#account-details-allowance-scheduled")).ToBeVisibleAsync();
         await Expect(Page.Locator("#account-details-allowance-amount-display.amount-positive")).ToHaveTextAsync("+2.50 €");
@@ -98,8 +100,9 @@ public sealed class AllowanceExecutionTests : WorkflowTest
 
         await Page.GotoAsync("/");
 
-        await Expect(Page.GetByTestId("card-allowance-scheduled")).ToHaveTextAsync($"From {nextMonth}: +2.50 € per month");
-        await Expect(Page.GetByTestId("card-allowance-execution")).ToHaveTextAsync($"Last credit: {creditDate}");
+        await CaptureAsync("overview-allowance-change.png");
+        await Expect(Page.GetByTestId("card-allowance")).ToHaveTextAsync($"+2.50 € per month from {shortMonth}");
+        await Expect(Page.GetByTestId("card-allowance-execution")).ToHaveCountAsync(0);
         await Page.GotoAsync($"/accounts/{IdOf(account)}");
         await Expect(edit).ToBeEnabledAsync();
         await edit.ClickAsync();
@@ -128,8 +131,8 @@ public sealed class AllowanceExecutionTests : WorkflowTest
         Assert.IsTrue(await memberPage.EvaluateAsync<bool>("() => document.documentElement.scrollWidth <= innerWidth"));
         await memberPage.GotoAsync("/");
 
-        await Expect(memberPage.GetByTestId("card-allowance-scheduled")).ToHaveTextAsync($"Automatic allowance disabled from {nextMonth}");
-        await Expect(memberPage.GetByTestId("card-allowance-execution")).ToHaveTextAsync($"Last credit: {creditDate}");
+        await Expect(memberPage.GetByTestId("card-allowance")).ToHaveTextAsync($"No allowance from {shortMonth}");
+        await Expect(memberPage.GetByTestId("card-allowance-execution")).ToHaveCountAsync(0);
 
         Docker("kill", "--signal", "KILL", Container);
         await StartAsync();

@@ -59,6 +59,7 @@ public sealed class AmountDisplayTests : WorkflowTest
             Assert.IsTrue(initial.EnumerateArray().Any(card =>
                 card.GetProperty("name").GetString() == $"Open {sample.name}" &&
                 card.GetProperty("amount").GetString() == sample.expected));
+            await Expect(card).ToHaveAccessibleDescriptionAsync($"Balance {sample.expected}");
             var tone = sample.expected[0] switch
             {
                 '+' => "amount-positive",
@@ -77,6 +78,25 @@ public sealed class AmountDisplayTests : WorkflowTest
                 var cards = Page.GetByTestId("account-card");
                 var firstRow = await cards.EvaluateAllAsync<int>("cards => cards.filter(c => c.offsetTop === cards[0].offsetTop).length");
                 Assert.AreEqual(columns, firstRow);
+                Assert.IsTrue(await cards.EvaluateAllAsync<bool>("""
+                    cards => cards.every(card => {
+                      const avatar = card.querySelector('.avatar').getBoundingClientRect();
+                      const bounds = card.getBoundingClientRect();
+                      return avatar.width >= 80 && avatar.width <= 96 && avatar.width === avatar.height &&
+                        avatar.left > bounds.left && avatar.top > bounds.top &&
+                        Math.abs((avatar.top - bounds.top) - (bounds.bottom - avatar.bottom)) < 1;
+                    })
+                    """), $"Avatars should be inset and vertically centered at {width}px.");
+                Assert.IsTrue(await cards.EvaluateAllAsync<bool>("""
+                    cards => cards.every(card => {
+                      const left = card.querySelector('.card-name').getBoundingClientRect().left;
+                      return [...card.querySelectorAll('.card-balance, .card-allowance > span')].every(element => {
+                        const range = document.createRange();
+                        range.selectNodeContents(element);
+                        return Math.abs(range.getBoundingClientRect().left - left) < 1;
+                      });
+                    })
+                    """), $"Names, balances and allowances should share a left edge at {width}px.");
                 Assert.IsTrue(await Page.EvaluateAsync<bool>("() => document.documentElement.scrollWidth <= innerWidth"));
                 await CaptureAsync($"overview-{width}.png");
             }
@@ -86,6 +106,8 @@ public sealed class AmountDisplayTests : WorkflowTest
 
         await Page.GotoAsync("/accounts");
 
+        await Expect(Page.Locator("#accounts-create")).ToBeEnabledAsync();
+        await CaptureAsync("accounts-amounts.png");
         var largest = cases[^1];
         var row = Page.GetByTestId("account-row").Filter(new() { HasText = largest.name });
 

@@ -47,27 +47,30 @@ window.monkey = {
     }
 };
 monkey.theme(document.documentElement.dataset.themePreference);
+let activeLayout;
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
     if (document.documentElement.dataset.themePreference === 'system') {
-        monkey.theme('system');
+        const dark = monkey.theme('system');
+        activeLayout?.invokeMethodAsync('SystemThemeChanged', dark);
     }
 });
 
 const desktop = matchMedia('(min-width: 1440px)');
 
-monkey.observeWidth = layout => {
+monkey.observeLayout = layout => {
+    activeLayout = layout;
     desktop.onchange = event => layout.invokeMethodAsync('SetWide', event.matches);
     return desktop.matches;
 };
 
-monkey.stopObservingWidth = () => {
+monkey.stopObservingLayout = () => {
+    activeLayout = null;
     desktop.onchange = null;
 };
 
 monkey.focus = id => document.getElementById(id)?.focus();
 monkey.closeMenus = () => document.querySelector('.user-actions:popover-open')?.hidePopover();
 matchMedia('(min-width: 600px)').addEventListener('change', monkey.closeMenus);
-monkey.isDark = () => document.documentElement.dataset.theme === 'dark';
 
 document.addEventListener('keydown', event => {
     const tab = event.target.closest('[role="tab"]');

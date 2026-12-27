@@ -1,5 +1,5 @@
 <div class="switch-row">
-  <label id="@Id-label" for="@Id">@Label</label>
+  <label id="@Id-label" for="@Id">@Label @ChildContent</label>
   <button
     type="button"
     class="switch"
@@ -15,6 +15,7 @@
 @code {
     [Parameter, EditorRequired] public string Id { get; set; } = "";
     [Parameter, EditorRequired] public string Label { get; set; } = "";
+    [Parameter] public RenderFragment? ChildContent { get; set; }
     [Parameter] public bool Value { get; set; }
     [Parameter] public EventCallback<bool> ValueChanged { get; set; }
     [Parameter] public bool Disabled { get; set; }

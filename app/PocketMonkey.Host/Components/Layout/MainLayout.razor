@@ -119,7 +119,10 @@ else
           </div>
         </nav>
         <div class="application-info">
-          <span class="application-name">POCKET MONkEY</span>
+          <a class="application-name" href="@BuildInformation.ProjectUrl" target="_blank" rel="noopener noreferrer">
+            POCKET MONkEY
+            <span class="icon icon-github" aria-hidden="true"></span>
+          </a>
           <span
             class="application-version"
             id="shell-version"
@@ -130,7 +133,9 @@ else
       </aside>
       <main class="workspace" id="shell-main" inert="@(!wide && visible)">
         <div class="content">
-          @Body
+          <CascadingValue Value="this">
+            @Body
+          </CascadingValue>
         </div>
       </main>
     </div>
@@ -150,6 +155,8 @@ else
     private bool wide;
     private bool visible;
     private bool dark;
+    private string? preference;
+    public string ThemePreference => preference ?? Access.User!.Theme;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -159,8 +166,8 @@ else
         }
 
         reference = DotNetObjectReference.Create(this);
-        dark = await Browser.InvokeAsync<bool>("theme", Access.User!.Theme);
-        SetWide(await Browser.InvokeAsync<bool>("observeWidth", reference));
+        dark = await Browser.InvokeAsync<bool>("theme", ThemePreference);
+        SetWide(await Browser.InvokeAsync<bool>("observeLayout", reference));
     }
 
     [JSInvokable]
@@ -196,18 +203,30 @@ else
     {
         if (reference != null)
         {
-            await Browser.InvokeAsync<object?>("stopObservingWidth");
+            await Browser.InvokeAsync<object?>("stopObservingLayout");
             reference.Dispose();
         }
     }
 
-    private async Task ToggleDarkAsync()
+    [JSInvokable]
+    public void SystemThemeChanged(bool isDark)
     {
-        var theme = dark ? "light" : "dark";
+        if (ThemePreference == "system")
+        {
+            dark = isDark;
+            StateHasChanged();
+        }
+    }
 
+    private Task ToggleDarkAsync() => SetThemeAsync(dark ? "light" : "dark");
+
+    public async Task SetThemeAsync(string theme)
+    {
         if (await Browser.SendAsync("/api/auth/theme", new { theme }, "PUT") != null)
         {
+            preference = theme;
             dark = await Browser.InvokeAsync<bool>("theme", theme);
+            StateHasChanged();
         }
     }
 

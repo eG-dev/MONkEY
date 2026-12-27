@@ -9,6 +9,9 @@ namespace PocketMonkey.Integration;
 public sealed class PersistenceTests
 {
     [TestMethod]
+    public Task LocalDevelopmentScenarios() => LocalScenarioCheck.RunAsync();
+
+    [TestMethod]
     public Task FirstManagerSetup() => FirstManagerSetupCheck.RunAsync();
 
     [TestMethod]

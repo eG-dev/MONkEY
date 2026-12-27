@@ -1,0 +1,73 @@
+@page "/about/notices"
+@layout AboutLayout
+
+@{
+    var query = search.Trim();
+    var results = packages.Where(package =>
+        (license.Length == 0 || package.License == license) &&
+        (package.Name.Contains(query, StringComparison.OrdinalIgnoreCase) ||
+         package.Version.Contains(query, StringComparison.OrdinalIgnoreCase) ||
+         package.License.Contains(query, StringComparison.OrdinalIgnoreCase))).ToList();
+}
+
+<h1>@Text.Get("about.notices")</h1>
+<div class="notice-meta">
+  <span id="about-snapshot-created">@Text.Get("about.snapshotCreated", ("created", Build.Created?.UtcDateTime.ToString("d", Text.Culture)))</span>
+  <a id="about-notices-file" href="/licenses/THIRD-PARTY-NOTICES.txt" target="_blank" rel="noopener noreferrer">@Text.Get("about.openNotices")</a>
+</div>
+
+<div class="notice-filters">
+  <label class="field">
+    @Text.Get("about.search")
+    <input id="about-search" class="input" type="search" @bind="search" @bind:event="oninput" />
+  </label>
+  <label class="field">
+    @Text.Get("about.license")
+    <select class="input" id="about-license-filter" @bind="license">
+      <option value="">@Text.Get("about.allLicenses")</option>
+      @foreach (var value in licenses)
+      {
+        <option value="@value">@value</option>
+      }
+    </select>
+  </label>
+</div>
+
+<p id="about-search-status" role="status">@Text.Get("about.count", ("count", results.Count))</p>
+@if (results.Count == 0)
+{
+  <p id="about-no-results">@Text.Get("about.noResults")</p>
+}
+else
+{
+  <ul class="notice-list">
+    @foreach (var package in results)
+    {
+      <li @key="package.Id" data-testid="about-component-@package.Id">
+        <strong>@package.Name</strong>
+        <span>@package.Version</span>
+        <span>@package.License</span>
+      </li>
+    }
+  </ul>
+}
+
+@code {
+    private sealed record Package(string Id, string Name, string Version, string License);
+
+    private Package[] packages = [];
+    private string[] licenses = [];
+    private string search = "";
+    private string license = "";
+
+    protected override void OnInitialized()
+    {
+        packages = Build.Entries.Select(entry => new Package(
+            entry.GetProperty("id").GetString()!,
+            entry.GetProperty("name").GetString()!,
+            entry.GetProperty("version").GetString() ?? Text.Get("about.versionPending"),
+            entry.GetProperty("licenseExpression").GetString() ?? Text.Get("about.licensePending")))
+            .ToArray();
+        licenses = packages.Select(package => package.License).Distinct().Order(StringComparer.OrdinalIgnoreCase).ToArray();
+    }
+}

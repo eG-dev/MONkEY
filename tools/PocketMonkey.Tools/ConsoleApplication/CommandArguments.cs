@@ -15,6 +15,7 @@ internal static class CommandArguments
             "dev" => DevelopmentArguments(),
             "prepare-about" or "build-image" => BuildArguments(command),
             "prerelease" => ReleaseArguments(),
+            "local-scenario" => LocalScenarioArguments(),
             "scenario" => ScenarioArguments(),
             "wiki" => WikiArguments(),
             "test" => TestArguments(),
@@ -71,6 +72,12 @@ internal static class CommandArguments
             "Tag" => ["--action", action],
             _ => null
         };
+    }
+
+    private static string[]? LocalScenarioArguments()
+    {
+        var scenario = Choose("Local Dev sample data", ["demo-household", .. ScenarioStorage.Names, Back]);
+        return scenario == Back ? null : [scenario];
     }
 
     private static string[]? ScenarioArguments()

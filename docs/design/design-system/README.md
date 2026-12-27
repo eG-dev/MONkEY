@@ -88,7 +88,7 @@ separate, verified change.
 | Destructive actions | Red `--action-danger` (<code style="background-color:#C62828;color:#ffffff;padding:0 0.8em;border:1px solid #888;border-radius:3px;white-space:nowrap">#C62828</code>), always labeled and confirmed |
 | Typography | Roboto; body 14px/1.5 Regular; labels and buttons Medium; headings Bold; Light only for large figures |
 | Spacing | 2, 4, 8, 12, 16, 20, 24, 32, 40, 48px |
-| Radii | 2px checkboxes, 4px controls, 6px panels, 8px dialogs; pill only for badges |
+| Radii | 4px controls, 6px panels, 8px dialogs. Use pill shapes for badges and switches |
 | Controls | 36px default, 32px compact, 44px touch targets on small screens |
 | Elevation | Tones and spacing first; shadows for menus, dialogs, toasts and the temporary drawer, with subtle account-card hover elevation only |
 | Motion | Functional 100-240ms transitions; respect reduced-motion preferences |

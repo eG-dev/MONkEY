@@ -9,10 +9,22 @@ internal sealed class ScenarioCommand : ICommand
 {
     private const string Label = "org.pocketmonkey.scenario-owner";
 
-    public IEnumerable<string> Names => ["scenario", "development-scenarios"];
+    public IEnumerable<string> Names => ["scenario", "development-scenarios", "local-scenario"];
 
     public int Run(string command, string[] args)
     {
+        if (command == "local-scenario")
+        {
+            Require(args.Length == 1 && (args[0] == "demo-household" || ScenarioStorage.Names.Contains(args[0])),
+                $"Choose demo-household or {string.Join(", ", ScenarioStorage.Names)}.");
+            var root = Directory.GetCurrentDirectory();
+            Require(File.Exists(Path.Combine(root, "PocketMonkey.slnx")), "Run from the repository root.");
+            var environment = DevelopmentHost.EnvironmentVariables(root, 4180);
+            return CommandLine.Run("dotnet",
+                ["run", "--project", "tests/integration/RuntimeChecks", "--no-launch-profile", "--", "local-scenario", args[0]],
+                environment);
+        }
+
         if (args.Length == 0)
         {
             DevelopmentWizard.Run();
@@ -56,6 +68,12 @@ internal sealed class ScenarioCommand : ICommand
         }
 
         Require(reset || (app is null && data is null), "Scenario storage exists. Use --reset to discard only this owned test instance.");
+
+        if (image == "pocket-monkey:local")
+        {
+            Require(Inspect("image", image, true) != null,
+                "Build pocket-monkey:local with build-image first. For Local Dev use local-scenario instead.");
+        }
 
         if (app is not null)
         {

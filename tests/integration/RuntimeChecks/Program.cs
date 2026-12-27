@@ -1,5 +1,20 @@
 using RuntimeChecks.Tests;
 
+if (args is ["local-scenario", var scenario])
+{
+    try
+    {
+        await LocalScenario.RunAsync(scenario);
+    }
+    catch (Exception error)
+    {
+        Console.Error.WriteLine($"Local scenario failed. {error.Message}");
+        Environment.ExitCode = 1;
+    }
+
+    return;
+}
+
 if (args is ["setup-state"])
 {
     await SetupDatabaseFixture.PrintStateAsync();

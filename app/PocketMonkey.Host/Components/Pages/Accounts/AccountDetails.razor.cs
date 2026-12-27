@@ -13,7 +13,6 @@ public partial class AccountDetails
     private AccountResponse? account;
     private AllowanceResponse? allowance;
     private string dialog = "";
-    private bool showMembers;
     private string name = "";
     private string amount = "";
     private string comment = "";
@@ -68,7 +67,6 @@ public partial class AccountDetails
     protected override Task OnParametersSetAsync()
     {
         dialog = openingAmount = openingComment = "";
-        showMembers = false;
         allowance = null;
         hasMembers = false;
         saved = null;
@@ -107,7 +105,10 @@ public partial class AccountDetails
 
         refreshVersion++;
 
-        showMembers &= Editable && hasMembers;
+        if (dialog == "members" && (!Editable || !hasMembers))
+        {
+            dialog = "";
+        }
     }
 
     private void Open(string action)

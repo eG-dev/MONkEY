@@ -50,9 +50,9 @@ public sealed class DisplayText
         return sign + value.ToString(format, Culture) + "\u00a0" + symbol;
     }
 
-    public string Month(string? month) =>
+    public string Month(string? month, bool includeYear = true) =>
         DateTime.TryParseExact(month, "yyyy-MM", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date)
-            ? date.ToString("MMMM yyyy", Culture)
+            ? date.ToString(includeYear ? "MMMM yyyy" : "MMMM", Culture)
             : month ?? "";
 
     public string FirstOfMonth(string month) =>

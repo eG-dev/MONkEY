@@ -40,6 +40,11 @@ public sealed class AboutTests : WorkflowTest
         await Expect(Page.Locator("#shell-version")).ToHaveTextAsync($"Version {metadata.GetProperty("version")}");
         await Expect(Page.Locator("#shell-navigation-about")).ToHaveAccessibleNameAsync("About");
 
+        var project = Page.Locator(".application-name");
+        await Expect(project).ToHaveAttributeAsync("href", "https://github.com/eG-dev/MONkEY");
+        await Expect(project).ToHaveAttributeAsync("target", "_blank");
+        await Expect(project).ToHaveAccessibleNameAsync("POCKET MONkEY");
+
         var originalUrl = Page.Url;
 
         await Page.Locator("#shell-navigation-about").ClickAsync();

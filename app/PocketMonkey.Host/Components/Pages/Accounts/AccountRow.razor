@@ -13,14 +13,7 @@
         <span class="row-cell-title">
           <span>@Account.Name</span>
 
-          @if (!retired && Account.Balance == null)
-          {
-            <span class="badge badge-neutral">
-              <span class="icon icon-info" aria-hidden="true"></span>
-              @Text.Get("accounts.uninitialized")
-            </span>
-          }
-          else if (!retired && Allowance is { Current.Enabled: true, OutstandingExecution.Status: "failed" })
+          @if (!retired && Allowance is { Current.Enabled: true, OutstandingExecution.Status: "failed" })
           {
             <span class="badge badge-danger">
               <span class="icon icon-circle-alert" aria-hidden="true"></span>
@@ -28,33 +21,6 @@
             </span>
           }
         </span>
-
-        @if (!retired)
-        {
-          <span class="row-cell-meta">
-            @if (Account.Balance == null)
-            {
-              <span>@Text.Get("accounts.uninitializedHint")</span>
-            }
-            else
-            {
-              <MoneyAmount Amount="@Account.Balance" Currency="@Account.Currency" />
-
-              @if (Allowance?.Current is { Enabled: true, Amount: { } amount })
-              {
-                <span>
-                  @Text.Get("accounts.receives")
-                  <MoneyAmount Amount="@amount" Currency="@Account.Currency" />
-                  @Text.Get("accounts.monthly")
-                </span>
-              }
-              else
-              {
-                <span>@Text.Get("accounts.noAllowance")</span>
-              }
-            }
-          </span>
-        }
       </span>
     </a>
   </td>
@@ -63,29 +29,48 @@
   {
     <td>@Text.Get("accounts.scheduledForDeletion", ("date", deletionDate.ToString("d", Text.Culture)))</td>
   }
-  else if (MemberNames != null)
+  else
   {
-    <td class="members">
-      @if (MemberNames.Length == 0)
+    @if (MemberNames != null)
+    {
+      <td class="members">
+        <button type="button" class="edit-members" disabled="@(!RendererInfo.IsInteractive)"
+                aria-label="@Text.Get("accounts.membersFor", ("name", Account.Name))" @onclick="EditMembers">
+          @if (MemberNames.Length == 0)
+          {
+            <span class="muted">—</span>
+          }
+          else
+          {
+            <span>@MemberNames</span>
+          }
+          <span class="icon icon-pencil" aria-hidden="true"></span>
+        </button>
+      </td>
+    }
+    <td class="numeric allowance" data-testid="account-row-allowance">
+      <AllowanceSummary State="@(Account.Balance == null ? null : Allowance)" Compact />
+    </td>
+    <td class="numeric balance">
+      @if (Account.Balance == null)
       {
-        <span class="muted">@Text.Get("accounts.noAssignedMembers")</span>
+        <span class="badge badge-neutral">@Text.Get("accounts.openingMissing")</span>
       }
       else
       {
-        @MemberNames
+        <MoneyAmount Amount="@Account.Balance" Currency="@Account.Currency" />
       }
     </td>
   }
 
-  <td class="row-actions actions-cell">
-    <a href="/accounts/@Account.Id" data-testid="@prefix-open" aria-label="@openLabel" title="@openLabel">
-      <span class="icon icon-chevron-right" aria-hidden="true"></span>
-    </a>
+  <td class="row-actions" aria-hidden="true">
+    <span class="icon icon-chevron-right"></span>
   </td>
 </tr>
 
 @code {
     [Parameter, EditorRequired] public AccountResponse Account { get; set; } = default!;
     [Parameter] public AllowanceResponse? Allowance { get; set; }
+    [Parameter] public EventCallback EditMembers { get; set; }
     [Parameter] public string? MemberNames { get; set; }
 }

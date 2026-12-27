@@ -1,0 +1,16 @@
+@page "/about/legal"
+@layout AboutLayout
+
+<h1>@Text.Get("about.legal")</h1>
+<p class="muted" id="about-legal-review">@Text.Get("about.legalContext")</p>
+
+@foreach (var topic in new[] { "operator", "warranty", "privacy" })
+{
+  <section id="about-@topic-section">
+    <h2 id="about-@topic-title">@Text.Get("about." + topic)</h2>
+    @foreach (var paragraph in Text.Get("about." + topic + "Text").ReplaceLineEndings("\n").Split("\n\n"))
+    {
+      <p>@paragraph</p>
+    }
+  </section>
+}

@@ -62,7 +62,7 @@
             </div>
             @if (!string.IsNullOrWhiteSpace(note))
             {
-              <div class="history-note muted">@note</div>
+              <div class="history-note @(entry.AllowanceMonth == null ? "muted" : null)">@note</div>
             }
           </div>
           <MoneyAmount Amount="@entry.Amount" Currency="@entry.Currency" Class="history-amount" />

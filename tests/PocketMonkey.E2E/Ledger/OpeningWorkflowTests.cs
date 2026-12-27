@@ -29,7 +29,8 @@ public sealed class OpeningWorkflowTests : WorkflowTest
 
         var accountCard = Page.GetByTestId("account-card");
         await Expect(accountCard).ToContainTextAsync("Uninitialized pocket");
-        await Expect(accountCard.GetByTestId("account-card-status")).ToHaveTextAsync("Not initialized");
+        await Expect(accountCard.GetByTestId("account-card-status")).ToHaveTextAsync("Opening balance missing");
+        await Expect(accountCard.GetByTestId("card-uninitialized-hint")).ToHaveCountAsync(0);
         await Expect(accountCard.GetByTestId("card-balance-label")).ToHaveCountAsync(0);
         await Expect(accountCard.GetByTestId("card-balance")).ToHaveCountAsync(0);
         await Expect(accountCard.GetByTestId("card-allowance")).ToHaveCountAsync(0);

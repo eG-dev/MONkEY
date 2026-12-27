@@ -4,14 +4,14 @@ namespace PocketMonkey.E2E.Shell;
 public sealed class AboutLoadingTests : WorkflowTest
 {
     [TestMethod]
-    public async Task LicenseAvailableWithoutStandaloneFile()
+    public async Task LicenseOpensSeparatelyWithoutChangingLogin()
     {
         BootstrapManager();
 
         var license = await Page.APIRequest.GetAsync("/licenses/AGPL-3.0-only.txt");
 
         Assert.AreEqual(200, license.Status);
-        await Page.RouteAsync("**/licenses/AGPL-3.0-only.txt", route => route.AbortAsync("failed"));
+        Assert.AreEqual(await File.ReadAllTextAsync(Path.Combine(Containers.Root, "LICENSE")), await license.TextAsync());
 
         var response = await Page.GotoAsync("/");
 
@@ -25,9 +25,9 @@ public sealed class AboutLoadingTests : WorkflowTest
             await Expect(Page.Locator("#about-dialog")).ToBeVisibleAsync();
             await Expect(Page.Locator("#about-license-text")).ToHaveCountAsync(0);
 
-            await Page.Locator("#about-tab-license").ClickAsync();
-            await Expect(Page.Locator("#about-license-text")).ToBeVisibleAsync();
-            Assert.AreEqual(await license.TextAsync(), await Page.Locator("#about-license-text").TextContentAsync());
+            var file = await Context.RunAndWaitForPageAsync(() => Page.Locator("#about-license-file").ClickAsync());
+            await Expect(file.Locator("body")).ToContainTextAsync("GNU AFFERO GENERAL PUBLIC LICENSE");
+            await file.CloseAsync();
 
             await Page.Locator("#about-dialog-close").ClickAsync();
             await Expect(Page.Locator("#login-about")).ToBeFocusedAsync();

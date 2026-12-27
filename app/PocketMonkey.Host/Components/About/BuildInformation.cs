@@ -4,6 +4,8 @@ namespace PocketMonkey.Host.Components.About;
 
 public sealed class BuildInformation
 {
+    public const string ProjectUrl = "https://github.com/eG-dev/MONkEY";
+
     private readonly string directory = Path.Combine(AppContext.BaseDirectory, "wwwroot", "about");
 
     public BuildInformation()
@@ -41,11 +43,4 @@ public sealed class BuildInformation
     public string RevisionKey { get; } = "about.revisionUnavailable";
     public DateTimeOffset? Created { get; }
     public IReadOnlyList<JsonElement> Entries { get; } = [];
-
-    public string ReadLicense()
-    {
-        var file = Path.Combine(directory, "AGPL-3.0-only.txt");
-
-        return File.Exists(file) ? File.ReadAllText(file) : string.Empty;
-    }
 }

@@ -72,10 +72,10 @@ public abstract class WorkflowTest : BrowserTest
         return permanent;
     }
 
-    protected static string MonthName(string month)
+    protected static string MonthName(string month, bool includeYear = true)
     {
         return DateTime.ParseExact(month, "yyyy-MM", CultureInfo.InvariantCulture)
-            .ToString("MMMM yyyy", CultureInfo.GetCultureInfo("en-US"));
+            .ToString(includeYear ? "MMMM yyyy" : "MMMM", CultureInfo.GetCultureInfo("en-US"));
     }
 
     protected static async Task EventuallyAsync<T>(Func<Task<T>> read, T expected)

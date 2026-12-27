@@ -127,7 +127,7 @@ public sealed class WorkflowTests : WorkflowTest
         await Expect(Page.GetByTestId("account-row")).ToHaveCountAsync(1);
         await Expect(Page.GetByTestId("account-row-link")).ToHaveAccessibleNameAsync($"Open {new string('N', 40)}");
         await Expect(Page.GetByTestId("account-row-link")).ToBeVisibleAsync();
-        await Expect(Page.GetByTestId("account-row")).ToContainTextAsync("Set the opening balance to initialize this account first.");
+        await Expect(Page.GetByTestId("account-row")).ToContainTextAsync("Opening balance missing");
 
         await Page.ReloadAsync();
 
@@ -225,14 +225,17 @@ public sealed class WorkflowTests : WorkflowTest
     }
 
     [TestMethod]
-    public async Task FilterAccountsByMember()
+    [TestCategory("Responsive")]
+    public async Task AssignMembersFromAccountList()
     {
         var manager = BootstrapManager();
         await LoginAsync(manager);
 
-        var assigned = await CreateAccountAsync("Assigned account");
-        await WriteAsync("POST", "/api/accounts", new { name = "Unassigned account" });
-        var member = await CreateUserAsync("filter-member", "Filter member", "Member");
+        var assigned = await CreateAccountAsync("Amelie");
+        await PostOpeningAsync(assigned, "188.62");
+        var secondAccount = await CreateAccountAsync("Ben");
+        await PostOpeningAsync(secondAccount, "-12.50");
+        var member = await CreateUserAsync("list-member", "Anna", "Member");
 
         var assignment = await WriteAsync("PUT", $"/api/users/{IdOf(member.Profile)}/account-assignments", new
         {
@@ -242,18 +245,31 @@ public sealed class WorkflowTests : WorkflowTest
 
         await SignInAsync(manager, "/accounts");
 
-        var filter = Page.Locator("#accounts-member-filter");
-        await Expect(Page.GetByTestId("account-row")).ToHaveCountAsync(2);
-        await Expect(Page.GetByTestId("account-row").Filter(new() { HasText = "Unassigned account" })).ToContainTextAsync("No Members assigned");
-        await Expect(filter.Locator("option")).ToHaveCountAsync(2);
-        await filter.SelectOptionAsync(IdOf(member.Profile));
-
-        await Expect(Page.GetByTestId("account-row")).ToHaveCountAsync(1);
-        await Expect(Page.GetByTestId("account-row")).ToContainTextAsync("Assigned account");
-        await Expect(Page.GetByTestId("account-row")).Not.ToContainTextAsync("Unassigned account");
-        await Expect(Page.GetByTestId("account-row")).ToContainTextAsync("Filter member");
-
-        await filter.SelectOptionAsync("");
-        await Expect(Page.GetByTestId("account-row")).ToHaveCountAsync(2);
+        await Expect(Page.Locator("#accounts-member-filter")).ToHaveCountAsync(0);
+        var rows = Page.GetByTestId("account-row");
+        await Expect(rows).ToHaveCountAsync(2);
+        var first = rows.Filter(new() { HasText = "Amelie" });
+        var second = rows.Filter(new() { HasText = "Ben" });
+        await Expect(first.GetByRole(AriaRole.Button)).ToHaveTextAsync("Anna");
+        var edit = second.GetByRole(AriaRole.Button);
+        await Expect(edit).ToHaveTextAsync("—");
+        await edit.ClickAsync();
+        var dialog = Page.Locator("#accounts-members-dialog");
+        await Expect(dialog).ToHaveAccessibleNameAsync("Assigned members for Ben");
+        var toggle = dialog.GetByRole(AriaRole.Switch);
+        await Expect(toggle).Not.ToBeCheckedAsync();
+        await toggle.ClickAsync();
+        await Expect(toggle).ToBeCheckedAsync();
+        await Page.Locator("#accounts-members-dialog-close").ClickAsync();
+        await Expect(edit).ToHaveTextAsync("Anna");
+        await Page.ReloadAsync();
+        await Expect(first.GetByRole(AriaRole.Button)).ToHaveTextAsync("Anna");
+        await Expect(edit).ToHaveTextAsync("Anna");
+        await Expect(edit).ToBeEnabledAsync();
+        await CaptureAsync("accounts-members.png");
+        var balance = await first.Locator(".balance").BoundingBoxAsync();
+        Assert.IsNotNull(balance);
+        await Page.Mouse.ClickAsync(balance.X + balance.Width / 2, balance.Y + balance.Height / 2);
+        await Expect(Page.Locator("#account-details-title")).ToHaveTextAsync("Amelie");
     }
 }

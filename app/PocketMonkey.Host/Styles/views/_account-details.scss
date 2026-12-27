@@ -5,6 +5,10 @@
     margin-bottom: var(--space-7);
   }
 
+  > .message-danger {
+    margin-bottom: var(--space-5);
+  }
+
   .details-head {
     display: flex;
     flex-wrap: wrap;
@@ -31,10 +35,10 @@
     gap: var(--space-3);
     max-width: 100%;
   }
-  .view-actions > button:first-child {
+  .view-actions > .icon-action {
     flex-shrink: 0;
   }
-  .view-actions > button:last-child {
+  .view-actions > .action {
     white-space: normal;
   }
 
@@ -236,10 +240,6 @@
     margin: 0;
   }
 
-  .account-members-view {
-    margin-bottom: var(--space-7);
-  }
-
   .history {
     margin: 0;
     padding: 0;
@@ -268,7 +268,7 @@
   }
 
   .history-meta {
-    font: var(--type-body-lg);
+    font: var(--type-body);
     color: var(--text-primary);
 
     strong {

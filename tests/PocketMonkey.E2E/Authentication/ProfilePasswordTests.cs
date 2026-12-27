@@ -52,6 +52,19 @@ public sealed class ProfilePasswordTests : WorkflowTest
         await Expect(confirmation).ToHaveAttributeAsync("autocomplete", "new-password");
         await Expect(confirmation).ToHaveAttributeAsync("type", "password");
         await Expect(confirmation).ToHaveAttributeAsync("required", "");
+        // Keep the focus acknowledgement pending while the user corrects the empty field.
+        await Page.EvaluateAsync("""
+            () => {
+                const focus = window.monkey.focus;
+                let pending = true;
+                window.monkey.focus = id => {
+                    focus(id);
+                    if (!pending || id !== "profile-confirm-password") return;
+                    pending = false;
+                    return new Promise(resolve => { window.finishPasswordFocus = resolve; });
+                };
+            }
+            """);
         await current.FillAsync(account.Password);
         await next.FillAsync("short");
         await submit.ClickAsync();
@@ -73,6 +86,7 @@ public sealed class ProfilePasswordTests : WorkflowTest
         await Expect(confirmation).ToBeFocusedAsync();
         await confirmation.FillAsync($"{changed.Password} ");
         await confirmation.PressAsync("Enter");
+        await Page.EvaluateAsync("() => { window.finishPasswordFocus(); delete window.finishPasswordFocus; }");
 
         await Expect(confirmationError).ToHaveTextAsync("The passwords do not match.");
         await ExpectFeedbackAlignedAsync(confirmationError);

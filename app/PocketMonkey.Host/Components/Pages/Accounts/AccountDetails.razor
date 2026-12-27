@@ -56,10 +56,10 @@
             class="action secondary"
             id="account-details-members-toggle"
             disabled="@(!RendererInfo.IsInteractive || Status.Busy)"
-            aria-expanded="@showMembers.ToString().ToLowerInvariant()"
-            @onclick="() => showMembers = !showMembers"
+            aria-haspopup="dialog"
+            @onclick='() => Open("members")'
           >
-            @Text.Get("accounts.members")
+            @Text.Get("accounts.assignedMembers")
           </button>
         }
 
@@ -123,11 +123,6 @@
           @Text.Get("accounts.reactivate")
         </button>
       </div>
-    }
-
-    @if (showMembers && Editable && hasMembers)
-    {
-      <AccountMembers AccountId="@AccountId" Reload="Refresh" @key="refreshVersion" />
     }
 
     @if (item.Balance != null)
@@ -235,6 +230,12 @@
     {
       <AccountImageEditor Account="item" Close="Close" Saved="ImageSaved" />
     }
+    else if (dialog == "members")
+    {
+      <ModalDialog Id="account-details-members-dialog" Title="@Text.Get("accounts.assignedMembers")" Close="Close">
+        <AccountMembers AccountId="@AccountId" Reload="Refresh" @key="refreshVersion" />
+      </ModalDialog>
+    }
     else if (dialog != "")
     {
       var prefix = "account-details-" + dialog;
@@ -278,16 +279,12 @@
             }
             break;
             case "allowance":
-            <label id="account-details-allowance-enabled-label">
-              <input
-                id="account-details-allowance-enabled"
-                type="checkbox"
-                role="switch"
-                aria-checked="@enabled.ToString().ToLowerInvariant()"
-                @bind="enabled"
-              />
-              @Text.Get("accounts.monthlyAllowance")
-            </label>
+            <SwitchField
+              Id="account-details-allowance-enabled"
+              Label="@Text.Get("accounts.monthlyAllowance")"
+              Disabled="@Status.Busy"
+              @bind-Value="enabled"
+            />
 
             @if (enabled)
             {

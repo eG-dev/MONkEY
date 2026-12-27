@@ -459,6 +459,11 @@ textarea.input {
   min-height: var(--control-lg);
 }
 
+.switch-row label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .switch {
   position: relative;
   flex-shrink: 0;

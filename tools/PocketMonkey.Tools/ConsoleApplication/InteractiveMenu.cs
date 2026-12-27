@@ -16,7 +16,8 @@ internal sealed class InteractiveMenu
         {
             ["Start development server"] = "dev",
             ["Build application (Debug)"] = "build-debug",
-            ["Create a disposable financial scenario"] = "scenario",
+            ["Load sample data into local development"] = "local-scenario",
+            ["Create a disposable financial scenario (Docker)"] = "scenario",
             ["Reset a designated development Compose volume"] = "development-scenarios"
         },
         ["Build and release"] = new()

@@ -7,7 +7,11 @@
   <data name="about.loading" xml:space="preserve"><value>Loading About...</value></data>
   <data name="about.loadFailed" xml:space="preserve"><value>About could not be loaded. Close this dialog to keep working, or reload the page to try again. Reloading clears unsaved form input.</value></data>
   <data name="about.reload" xml:space="preserve"><value>Reload page</value></data>
-  <data name="about.overview" xml:space="preserve"><value>Overview</value></data>
+  <data name="about.description" xml:space="preserve"><value>Manage pocket money for your family and keep track of balances and transactions together.</value></data>
+  <data name="about.buildDetails" xml:space="preserve"><value>Build details</value></data>
+  <data name="about.view" xml:space="preserve"><value>View</value></data>
+  <data name="about.license" xml:space="preserve"><value>License</value></data>
+  <data name="about.allLicenses" xml:space="preserve"><value>All licenses</value></data>
   <data name="about.notices" xml:space="preserve"><value>Third-party notices</value></data>
   <data name="about.legal" xml:space="preserve"><value>Legal information</value></data>
   <data name="about.revisionUnavailable" xml:space="preserve"><value>Source revision unavailable in this build.</value></data>
@@ -66,13 +70,10 @@ Transaction-detail retention defaults to 6 UTC calendar months and can be config
   <data name="overview.createFirst" xml:space="preserve"><value>Create the first account</value></data>
   <data name="overview.noAssignedAccounts" xml:space="preserve"><value>No accounts to show</value></data>
   <data name="overview.askManager" xml:space="preserve"><value>No active accounts are assigned to you. Ask a Manager if you need access to an account.</value></data>
-  <data name="profile.languageDescription" xml:space="preserve"><value>Used across the application</value></data>
   <data name="profile.appearance" xml:space="preserve"><value>Appearance</value></data>
-  <data name="profile.appearanceDescription" xml:space="preserve"><value>Light or dark display</value></data>
   <data name="profile.light" xml:space="preserve"><value>Light</value></data>
+  <data name="profile.system" xml:space="preserve"><value>System</value></data>
   <data name="profile.dark" xml:space="preserve"><value>Dark</value></data>
-  <data name="profile.password" xml:space="preserve"><value>Password</value></data>
-  <data name="profile.passwordDescription" xml:space="preserve"><value>Change your sign-in password</value></data>
   <data name="profile.sessionsEnd" xml:space="preserve"><value>After the change, all sessions end and you sign in again with the new password.</value></data>
   <data name="users.managersOnly" xml:space="preserve"><value>Only managers can manage users.</value></data>
   <data name="users.loading" xml:space="preserve"><value>Loading users...</value></data>
@@ -130,13 +131,12 @@ Transaction-detail retention defaults to 6 UTC calendar months and can be config
   <data name="accounts.allowancePerMonth" xml:space="preserve"><value>{amount} per month</value></data>
   <data name="accounts.allowancePausedReason" xml:space="preserve"><value>Paused while this account is scheduled for deletion.</value></data>
   <data name="accounts.allowanceSavedFrom" xml:space="preserve"><value>Saved from {month}</value></data>
-  <data name="accounts.allowanceScheduledMonthly" xml:space="preserve"><value>{amount} monthly from {month}</value></data>
-  <data name="accounts.allowanceScheduledStop" xml:space="preserve"><value>Automatic allowance disabled from {month}</value></data>
+  <data name="accounts.allowanceScheduledStop" xml:space="preserve"><value>No allowance from {month}</value></data>
   <data name="accounts.allowanceStarts" xml:space="preserve"><value>Automatically from {month}</value></data>
   <data name="accounts.allowanceStops" xml:space="preserve"><value>Stops in {month}</value></data>
   <data name="accounts.allowanceCurrent" xml:space="preserve"><value>This month {amount}</value></data>
   <data name="accounts.allowanceDisabled" xml:space="preserve"><value>No allowance set</value></data>
-  <data name="accounts.allowanceScheduled" xml:space="preserve"><value>From {month}: {amount} per month</value></data>
+  <data name="accounts.allowanceScheduled" xml:space="preserve"><value>{amount} per month from {month}</value></data>
   <data name="accounts.allowanceRetained" xml:space="preserve"><value>Retained amount: {amount}</value></data>
   <data name="accounts.allowanceSaved" xml:space="preserve"><value>Allowance configuration saved. No money was posted.</value></data>
   <data name="accounts.allowanceEffective" xml:space="preserve"><value>Changes apply from {month}. Monthly credits are due on the first day in the business timezone. Saving does not post money.</value></data>
@@ -148,8 +148,6 @@ Transaction-detail retention defaults to 6 UTC calendar months and can be config
   <data name="accounts.creditRunFailedBadge" xml:space="preserve"><value>Credit run failed</value></data>
   <data name="accounts.creditRunPendingPaused" xml:space="preserve"><value>{amount} for {month} pending. Automatic retry is paused.</value></data>
   <data name="accounts.creditRunFailedPaused" xml:space="preserve"><value>{amount} for {month} failed. Automatic retry is paused.</value></data>
-  <data name="accounts.lastCredit" xml:space="preserve"><value>Last credit: {date}</value></data>
-  <data name="accounts.nextCredit" xml:space="preserve"><value>Next scheduled credit: {month}</value></data>
   <data name="accounts.nextCreditDate" xml:space="preserve"><value>Next credit on {date}</value></data>
   <data name="accounts.creditForMonth" xml:space="preserve"><value>(for {month})</value></data>
   <data name="accounts.noCredits" xml:space="preserve"><value>No credits yet</value></data>
@@ -160,8 +158,6 @@ Transaction-detail retention defaults to 6 UTC calendar months and can be config
   <data name="accounts.creditStorageFailed" xml:space="preserve"><value>The credit could not be saved. Automatic retry pending.</value></data>
   <data name="accounts.creditStoragePaused" xml:space="preserve"><value>The credit could not be saved. Automatic retry is paused.</value></data>
   <data name="accounts.automatic" xml:space="preserve"><value>Automatic</value></data>
-  <data name="accounts.receives" xml:space="preserve"><value>Receives</value></data>
-  <data name="accounts.monthly" xml:space="preserve"><value>monthly</value></data>
   <data name="accounts.name" xml:space="preserve"><value>Account name</value></data>
   <data name="accounts.nameHint" xml:space="preserve"><value>1-40 characters, unique</value></data>
   <data name="accounts.create" xml:space="preserve"><value>Create account</value></data>
@@ -176,15 +172,15 @@ Transaction-detail retention defaults to 6 UTC calendar months and can be config
   <data name="accounts.moreActions" xml:space="preserve"><value>More account actions</value></data>
   <data name="accounts.active" xml:space="preserve"><value>Active</value></data>
   <data name="accounts.members" xml:space="preserve"><value>Members</value></data>
+  <data name="accounts.membersFor" xml:space="preserve"><value>Assigned members for {name}</value></data>
+  <data name="accounts.allowanceScheduledShort" xml:space="preserve"><value>{amount} from {month}</value></data>
+  <data name="accounts.assignedMembers" xml:space="preserve"><value>Assigned members</value></data>
   <data name="accounts.memberAssignmentInfo" xml:space="preserve"><value>Assigned Members can view this account's balance, allowance and transactions while both the account and Member are active. Members cannot make changes.</value></data>
   <data name="accounts.assignMemberNamed" xml:space="preserve"><value>Assign {name} to this account</value></data>
-  <data name="accounts.memberFilter" xml:space="preserve"><value>Filter by Member</value></data>
-  <data name="accounts.allMembers" xml:space="preserve"><value>All Members</value></data>
   <data name="accounts.membersLoading" xml:space="preserve"><value>Loading assigned Members...</value></data>
   <data name="accounts.membersUnavailable" xml:space="preserve"><value>Assigned Members could not be loaded.</value></data>
   <data name="accounts.membersLoadFailed" xml:space="preserve"><value>Members could not be loaded. Please try again.</value></data>
   <data name="accounts.noAssignedMembers" xml:space="preserve"><value>No Members assigned</value></data>
-  <data name="accounts.noMemberAccounts" xml:space="preserve"><value>No accounts are assigned to this Member.</value></data>
   <data name="accounts.assignMember" xml:space="preserve"><value>Assign member</value></data>
   <data name="accounts.assignMembersNamed" xml:space="preserve"><value>Assign Members to {name}</value></data>
   <data name="accounts.selectMembers" xml:space="preserve"><value>Select Members</value></data>
@@ -205,7 +201,7 @@ Transaction-detail retention defaults to 6 UTC calendar months and can be config
   <data name="accounts.accountDetails" xml:space="preserve"><value>Account details</value></data>
   <data name="accounts.bookings" xml:space="preserve"><value>Bookings</value></data>
   <data name="accounts.uninitialized" xml:space="preserve"><value>Not initialized</value></data>
-  <data name="accounts.uninitializedHint" xml:space="preserve"><value>Set the opening balance to initialize this account first.</value></data>
+  <data name="accounts.openingMissing" xml:space="preserve"><value>Opening balance missing</value></data>
   <data name="accounts.openingTitle" xml:space="preserve"><value>Opening balance</value></data>
   <data name="accounts.openingIntro" xml:space="preserve"><value>This account has no opening balance yet. Post it once to start the ledger.</value></data>
   <data name="accounts.openingHint" xml:space="preserve"><value>Can be negative. At most two decimal places.</value></data>

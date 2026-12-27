@@ -55,13 +55,17 @@ public sealed class WorkflowTests : WorkflowTest
 
         await Expect(Page.Locator("#administration-title")).ToHaveTextAsync("Administration");
         await Expect(Page.Locator(".profile-identity-title .badge")).ToHaveTextAsync("Manager");
-        await Expect(Page.Locator("#profile-theme-light")).ToBeCheckedAsync();
+        await Expect(Page.Locator("#profile-theme-system")).ToBeCheckedAsync();
         await Expect(Page.GetByRole(AriaRole.Radio, new() { Name = "Light" })).ToBeVisibleAsync();
 
-        foreach (var name in new[] { "Language", "Appearance", "Password" })
+        foreach (var name in new[] { "Language", "Appearance" })
         {
             await Expect(Page.GetByRole(AriaRole.Region, new() { Name = name, Exact = true })).ToBeVisibleAsync();
         }
+
+        await Expect(Page.Locator("#profile-change-password")).ToBeVisibleAsync();
+        await Expect(Page.Locator("#shell-navigation-toggle")).ToBeEnabledAsync();
+        await CaptureAsync("profile-system.png");
 
         var themeSaved = Page.WaitForResponseAsync(response => new Uri(response.Url).AbsolutePath == "/api/auth/theme" && response.Request.Method == "PUT");
 
@@ -79,6 +83,25 @@ public sealed class WorkflowTests : WorkflowTest
         Assert.IsTrue(await Page.EvaluateAsync<bool>("() => document.documentElement.scrollWidth <= innerWidth"));
 
         await CaptureAsync("authenticated.png");
+
+        var root = Page.Locator("html");
+        await Page.EmulateMediaAsync(new() { ColorScheme = ColorScheme.Light });
+        await Page.Locator("#profile-theme-system + span").ClickAsync();
+        await Expect(root).ToHaveAttributeAsync("data-theme-preference", "system");
+        await Expect(root).ToHaveAttributeAsync("data-theme", "light");
+        await Page.ReloadAsync();
+        await Expect(Page.Locator("#shell-navigation-toggle")).ToBeEnabledAsync();
+        await Expect(Page.Locator("#profile-theme-system")).ToBeCheckedAsync();
+        await Page.EmulateMediaAsync(new() { ColorScheme = ColorScheme.Dark });
+        await Expect(root).ToHaveAttributeAsync("data-theme", "dark");
+        await Expect(Page.Locator("#profile-theme-system")).ToBeCheckedAsync();
+        await Page.Locator("#shell-user-toggle").ClickAsync();
+        var darkMode = Page.Locator("#shell-user-menu-dark-mode");
+        await Expect(darkMode).ToHaveAttributeAsync("aria-checked", "true");
+        await darkMode.ClickAsync();
+        await Expect(Page.Locator("#profile-theme-light")).ToBeCheckedAsync();
+        await Expect(root).ToHaveAttributeAsync("data-theme-preference", "light");
+        await Page.Keyboard.PressAsync("Escape");
 
         await Page.Locator("#shell-user-toggle").ClickAsync();
 

@@ -105,6 +105,39 @@ The launcher defaults to German, EUR and Europe/Berlin unless their supported
 environment settings override them. Browser language does not change currency or
 business periods. This is development mode, not production cookie/TLS validation.
 
+## Load Sample Data into Local Development
+
+Stop F5 and `dotnet watch`. In the tools menu choose **Development → Load
+sample data into local development** and select a scenario. For a household
+with eight accounts, mixed balances, monthly allowances and a longer booking
+history, you can also run the following command from the repository root.
+
+```powershell
+dotnet run --project tools/PocketMonkey.Tools -- local-scenario demo-household
+```
+
+Check the target and type `LOAD` to replace the accounts, their image
+associations, member assignments and financial history in `.local/dev`.
+Any other input cancels. Existing users and passwords are preserved. Start F5
+or `dev` again and sign in as a Manager. On a fresh database complete first
+Manager setup. Assign members to the new accounts as needed.
+
+The loader uses the local currency, timezone and retention settings. The
+other choices are `uninitialized`, `signed-balances`, `retained-history` and
+`allowance-recovery`. They keep their fixed historical dates, so retention
+and catch-up can change what you see after startup. Use `demo-household`
+for dates relative to the current month.
+
+Before replacing an existing database, the loader backs up the SQLite
+database, images and keys under `.local/dev-backups/`. Keep these backups
+private. To restore one, stop the host, rename the current `.local/dev`
+directory and copy the chosen backup directory to `.local/dev`. Restart the
+host. Always restore the whole directory to avoid mixing SQLite sidecar files.
+
+This workflow runs locally without Docker. The separate disposable Docker
+scenario uses its own storage and requires a local image built with
+`dotnet run --project tools/PocketMonkey.Tools -- build-image` by default.
+
 ## Build and Run Focused Checks
 
 Stop a running backend before rebuilding its Release output on Windows, where

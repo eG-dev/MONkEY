@@ -29,6 +29,7 @@
               data-testid="account-card"
               href="/accounts/@account.Id"
               aria-label="@Text.Get("accounts.open", ("name", account.Name))"
+              aria-describedby="@(account.Balance == null ? null : $"balance-{account.Id}")"
             >
               <AccountAvatar Name="@account.Name" Url="@account.ImageUrl" />
               <span class="card-identity">
@@ -40,7 +41,7 @@
                     class="badge badge-neutral"
                     data-testid="account-card-status"
                   >
-                    @Text.Get("accounts.uninitialized")
+                    @Text.Get("accounts.openingMissing")
                   </span>
                 }
                 else if (allowances.GetValueOrDefault(account.Id) is { Current.Enabled: true, OutstandingExecution.Status: "failed" })
@@ -53,26 +54,12 @@
 
               @if (account.Balance != null)
               {
-                <span class="card-balance-group">
-                  <span
-                    class="label"
-                    data-testid="card-balance-label"
-                  >
-                    @Text.Get("accounts.balance")
-                  </span>
+                <span class="card-balance-group" id="balance-@account.Id">
+                  <span class="visually-hidden" data-testid="card-balance-label">@Text.Get("accounts.balance")</span>
                   <MoneyAmount Amount="@account.Balance" Currency="@account.Currency" Class="card-balance" TestId="card-balance" />
                 </span>
                 <span class="card-allowance" data-testid="card-allowance">
                   <AllowanceSummary State="allowances.GetValueOrDefault(account.Id)" />
-                </span>
-              }
-              else
-              {
-                <span
-                  class="card-allowance muted"
-                  data-testid="card-uninitialized-hint"
-                >
-                  @Text.Get("accounts.uninitializedHint")
                 </span>
               }
             </a>
@@ -114,36 +101,15 @@ else
   <section class="accounts-view">
     <div class="page-header">
       <h1 class="page-title" id="accounts-title">@Text.Get("accounts.title")</h1>
-      <div class="page-actions">
-
-        @if (members.Count > 0)
-        {
-          <select
-            class="input member-filter"
-            id="accounts-member-filter"
-            disabled="@(!RendererInfo.IsInteractive)"
-            aria-label="@Text.Get("accounts.memberFilter")"
-            @bind="filter"
-          >
-            <option value="">@Text.Get("accounts.allMembers")</option>
-
-            @foreach (var member in members)
-            {
-              <option value="@member.Id">@member.DisplayName</option>
-            }
-          </select>
-        }
-
-        <button class="action" id="accounts-create" disabled="@(!RendererInfo.IsInteractive)" @onclick="Open">
-          <span class="icon icon-plus" aria-hidden="true"></span>
-          @Text.Get("accounts.create")
-        </button>
-      </div>
+      <button class="action" id="accounts-create" disabled="@(!RendererInfo.IsInteractive)" @onclick="Open">
+        <span class="icon icon-plus" aria-hidden="true"></span>
+        @Text.Get("accounts.create")
+      </button>
     </div>
 
     @foreach (var retired in new[] { false, true })
     {
-      var list = retired ? archived : accounts.Where(x => filter == "" || assigned[filter].Contains(x.Id)).ToList();
+      var list = retired ? archived : accounts;
       var showMembers = !retired && members.Count > 0;
 
       @if (retired && list.Count > 0)
@@ -158,26 +124,23 @@ else
             class="table stack-table"
             id="@(retired ? "accounts-archived-table" : "accounts-table")"
           >
-            <colgroup>
-              <col class="account-column" />
-
-              @if (retired || showMembers)
-              {
-                <col class="member-column" />
-              }
-
-              <col class="actions-column" />
-            </colgroup>
-            <thead class="visually-hidden">
+            <thead>
               <tr>
                 <th scope="col">@Text.Get("accounts.name")</th>
-
-                @if (retired || showMembers)
+                @if (retired)
                 {
-                  <th scope="col">@Text.Get(retired ? "accounts.deletionDate" : "accounts.members")</th>
+                  <th scope="col">@Text.Get("accounts.deletionDate")</th>
                 }
-
-                <th scope="col">@Text.Get("accounts.actions")</th>
+                else
+                {
+                  @if (showMembers)
+                  {
+                    <th scope="col">@Text.Get("accounts.assignedMembers")</th>
+                  }
+                  <th scope="col" class="numeric">@Text.Get("accounts.monthlyAllowance")</th>
+                  <th scope="col" class="numeric">@Text.Get("accounts.balance")</th>
+                }
+                <th scope="col" class="actions-column"><span class="visually-hidden">@Text.Get("accounts.actions")</span></th>
               </tr>
             </thead>
             <tbody>
@@ -192,6 +155,7 @@ else
                   Account="@account"
                   Allowance="@allowances.GetValueOrDefault(account.Id)"
                   MemberNames="@memberNames"
+                  EditMembers="() => editingMembers = account"
                 />
               }
             </tbody>
@@ -200,12 +164,7 @@ else
       }
       else if (!retired)
       {
-        <p
-          class="empty"
-          id="@(filter == "" ? "accounts-empty" : "accounts-filter-empty")"
-        >
-          @Text.Get(filter == "" ? "accounts.empty" : "accounts.noMemberAccounts")
-        </p>
+        <p class="empty" id="accounts-empty">@Text.Get("accounts.empty")</p>
       }
     }
   </section>
@@ -240,6 +199,12 @@ else
     </form>
   </ModalDialog>
 }
+else if (editingMembers is { } selected && Access.Manager)
+{
+  <ModalDialog Id="accounts-members-dialog" Title="@Text.Get("accounts.membersFor", ("name", selected.Name))" Close="CloseMembers">
+    <AccountMembers AccountId="@selected.Id" Reload="() => membersVersion++" @key="membersVersion" />
+  </ModalDialog>
+}
 else
 {
   <ErrorMessage Message="@Status.Error" Id="@(Overview ? "overview-error" : "accounts-error")" />
@@ -253,17 +218,16 @@ else
     private List<SessionResponse> members = [];
     private Dictionary<string, IReadOnlyList<string>> assigned = [];
     private Dictionary<string, AllowanceResponse?> allowances = [];
-    private string filter = "";
+    private AccountResponse? editingMembers;
+    private int membersVersion;
     private string name = "";
     private bool creating;
     private string FormIdPrefix => Overview ? "overview-create" : "accounts-create";
 
     protected override Task OnParametersSetAsync() => Access.ExecuteAsync(async (services, user) =>
     {
-        members.Clear();
-        assigned.Clear();
         allowances.Clear();
-        filter = "";
+        editingMembers = null;
         creating = false;
 
         var admin = services.GetRequiredService<AccountAdministration>();
@@ -283,19 +247,32 @@ else
         if (!Overview && Access.Manager)
         {
             archived = await admin.ListRetiredAsync(default);
-            var directory = await services
-                .GetRequiredService<UserAdministration>()
-                .ListAsync(default);
-            var assignments = services.GetRequiredService<MemberAccountAssignments>();
-
-            foreach (var member in directory.Where(row => row.User.Role == UserRole.Member).OrderBy(row => row.User.DisplayName))
-            {
-                var result = await assignments.GetAsync(member.User.Id, default);
-                members.Add(member.User);
-                assigned[member.User.Id] = result.Response?.AccountIds ?? [];
-            }
+            await LoadMembers(services);
         }
     }, false);
+
+    private Task CloseMembers() => Access.ExecuteAsync(async (services, _) =>
+    {
+        editingMembers = null;
+        await LoadMembers(services);
+    });
+
+    private async Task LoadMembers(IServiceProvider services)
+    {
+        members.Clear();
+        assigned.Clear();
+        var directory = await services
+            .GetRequiredService<UserAdministration>()
+            .ListAsync(default);
+        var assignments = services.GetRequiredService<MemberAccountAssignments>();
+
+        foreach (var member in directory.Where(row => row.User.Role == UserRole.Member).OrderBy(row => row.User.DisplayName))
+        {
+            var result = await assignments.GetAsync(member.User.Id, default);
+            members.Add(member.User);
+            assigned[member.User.Id] = result.Response?.AccountIds ?? [];
+        }
+    }
 
     private void Open()
     {

@@ -12,12 +12,12 @@ interaction requirements. Each prototype records its own stage under the
 | Pattern | POCKET MONkEY choice |
 | --- | --- |
 | Actions | Primary for the main action, secondary for alternatives, ghost for low emphasis, danger for destructive consequences. While submitting, prevent duplicate submission without implying success. |
-| Switch or checkbox | A switch applies a setting immediately; a checkbox is committed with a form. |
+| Switch | Use `SwitchField` for binary settings throughout the app, including forms. Standalone switches apply immediately. In a form, Save commits the change. |
 | Panels | Borderless titled groups on `--surface-panel`, separated by spacing; optional header actions and footer. Place pane-level actions at the upper-right of the pane header; keep actions for individual rows/items beside their target. Do not nest decorative panel frames. |
 | Account cards | Borderless `--surface-card` fill, `--surface-card-hover` on hover and at most `--shadow-1` hover elevation. Keep amount signs, colour and keyboard focus visible. |
 | Feedback | Show errors near their source and success only after confirmation. Inline messages use `--status-*-bg`, primary text and a `--status-*-fg` icon without a surrounding outline. A toast is supplementary. |
 | Count badges | `--count-bg`/`--count-fg` pill, or `--count-danger-bg` with white text when action is needed. |
-| Theme-aware neutrals | Navigation text uses `--text-nav`, icons `--icon-default`, checkbox and radio outlines `--control-border`. Do not use grey literals. |
+| Theme-aware neutrals | Navigation text uses `--text-nav`, icons `--icon-default`, switch and radio outlines `--control-border`. Do not use grey literals. |
 | Inputs | `--surface-input`, `--text-primary` values, `--text-placeholder` placeholders; never a white literal. |
 
 ## Surface Hierarchy
@@ -31,7 +31,7 @@ interaction requirements. Each prototype records its own stage under the
 - Secondary buttons use a transparent background with a matching label and
   outline in the theme's action color. Hover and press add a subtle tint.
 - Keep borders where they convey interaction or state: input boundaries,
-  checkbox/radio outlines, selected navigation/tab indicators and error inputs.
+  switch and radio outlines, selected navigation/tab indicators and error inputs.
   Always retain visible keyboard focus. Do not remove boundaries in forced
   colours or other accessibility adaptations merely to match the flat style.
 - Retain the established layout, brand colours, amount semantics and radii.
@@ -45,9 +45,10 @@ their individual version and license metadata; missing information is identified
 as unknown. A separate link opens the local third-party notices bundle; the
 snapshot does not assign the bundle's documents to individual packages.
 
-Wrap long package names and metadata on phones. Keep a single dialog content
-scroller and preserve the search while switching tabs. The
-[prototype notes](../prototypes/README.md#about) describe the dialog.
+The compact About dialog links to the project license, legal information and
+third-party inventory in separate browser tabs. The inventory supports a
+combined text search and license filter. Wrap long package names and metadata
+on phones. All three documents are available before sign-in.
 
 ## View Headers
 
@@ -124,21 +125,17 @@ Use one shared cell pattern for table rows that identify an item
 
 ## Account Management Rows
 
-- The Accounts header places the Member filter (240px desktop) directly left of
-  Create account, not full width.
-- Each row uses a multi-line cell: avatar, name with status badges, and a meta
-  line with the balance, then the allowance as a sentence: "+38.26 € · Receives
-  +5 € monthly" ("Erhält +5 € monatlich"). Uninitialized accounts omit the
-  balance (the badge explains it); the allowance reads "No monthly allowance"
-  when none is configured. A Members column on the right lists the assigned Members or
-  "No Members assigned" in secondary text. A bounded trailing column holds the
-  chevron.
-- Scheduled-for-deletion rows use the same name cell (avatar and name) and the
-  same column widths, with the deletion date in the Members column position.
-- Below 600px, both tables become two-column rows: identity left, Members (caption
-  size) or deletion date right; the chevron is hidden. Long names wrap, amounts are never
-  truncated and the page has no horizontal overflow.
-- The Blazor table uses per-view column widths for this layout.
+- The header offers Create account. Show the account avatar and name, assigned
+  members (when members exist), monthly allowance and balance in separate columns.
+  Align both amounts to the end and emphasize the balance. Show the latest
+  scheduled allowance with its starting month when applicable.
+- Use a dash for empty assignments and allowances. The opening balance missing
+  badge replaces an unset balance. Keep failed credit badges beside the name.
+- The row links to account details. The member button opens the assignment
+  dialog for that account. Reveal its pencil on hover, keyboard focus and touch.
+- Scheduled deletions show the account and deletion date without edit controls.
+- Below 600px, pair the name and balance above members and allowance. Keep
+  the chevron visible and allow long names and large amounts to wrap.
 
 ## Overview Allowance Execution
 

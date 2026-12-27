@@ -7,7 +7,11 @@
   <data name="about.loading" xml:space="preserve"><value>Info wird geladen...</value></data>
   <data name="about.loadFailed" xml:space="preserve"><value>Info konnte nicht geladen werden. Diesen Dialog schließen, um weiterzuarbeiten, oder die Seite neu laden, um es erneut zu versuchen. Beim Neuladen gehen ungespeicherte Formulareingaben verloren.</value></data>
   <data name="about.reload" xml:space="preserve"><value>Seite neu laden</value></data>
-  <data name="about.overview" xml:space="preserve"><value>Übersicht</value></data>
+  <data name="about.description" xml:space="preserve"><value>Taschengeld für die Familie verwalten und gemeinsam den Überblick über Kontostände und Buchungen behalten.</value></data>
+  <data name="about.buildDetails" xml:space="preserve"><value>Build-Details</value></data>
+  <data name="about.view" xml:space="preserve"><value>Anzeigen</value></data>
+  <data name="about.license" xml:space="preserve"><value>Lizenz</value></data>
+  <data name="about.allLicenses" xml:space="preserve"><value>Alle Lizenzen</value></data>
   <data name="about.notices" xml:space="preserve"><value>Drittanbieterhinweise</value></data>
   <data name="about.legal" xml:space="preserve"><value>Rechtliche Hinweise</value></data>
   <data name="about.revisionUnavailable" xml:space="preserve"><value>Quellcode-Revision in diesem Build nicht verfügbar.</value></data>
@@ -66,13 +70,10 @@ Die Aufbewahrung von Transaktionsdetails beträgt standardmäßig 6 UTC-Kalender
   <data name="overview.createFirst" xml:space="preserve"><value>Erstes Konto anlegen</value></data>
   <data name="overview.noAssignedAccounts" xml:space="preserve"><value>Keine Konten anzuzeigen</value></data>
   <data name="overview.askManager" xml:space="preserve"><value>Dir sind keine aktiven Konten zugewiesen. Bitte einen Manager, wenn du Zugriff auf ein Konto brauchst.</value></data>
-  <data name="profile.languageDescription" xml:space="preserve"><value>Gilt für die gesamte Anwendung</value></data>
   <data name="profile.appearance" xml:space="preserve"><value>Darstellung</value></data>
-  <data name="profile.appearanceDescription" xml:space="preserve"><value>Helle oder dunkle Anzeige</value></data>
   <data name="profile.light" xml:space="preserve"><value>Hell</value></data>
+  <data name="profile.system" xml:space="preserve"><value>System</value></data>
   <data name="profile.dark" xml:space="preserve"><value>Dunkel</value></data>
-  <data name="profile.password" xml:space="preserve"><value>Passwort</value></data>
-  <data name="profile.passwordDescription" xml:space="preserve"><value>Ändere dein Anmeldepasswort</value></data>
   <data name="profile.sessionsEnd" xml:space="preserve"><value>Nach der Änderung enden alle Sitzungen; anschließend mit dem neuen Passwort erneut anmelden.</value></data>
   <data name="users.managersOnly" xml:space="preserve"><value>Nur Manager können Benutzer verwalten.</value></data>
   <data name="users.loading" xml:space="preserve"><value>Benutzer werden geladen…</value></data>
@@ -130,13 +131,12 @@ Die Aufbewahrung von Transaktionsdetails beträgt standardmäßig 6 UTC-Kalender
   <data name="accounts.allowancePerMonth" xml:space="preserve"><value>{amount} pro Monat</value></data>
   <data name="accounts.allowancePausedReason" xml:space="preserve"><value>Pausiert, solange das Konto zur Löschung vorgemerkt ist.</value></data>
   <data name="accounts.allowanceSavedFrom" xml:space="preserve"><value>Gespeichert ab {month}</value></data>
-  <data name="accounts.allowanceScheduledMonthly" xml:space="preserve"><value>{amount} monatlich ab {month}</value></data>
-  <data name="accounts.allowanceScheduledStop" xml:space="preserve"><value>Automatisches Taschengeld deaktiviert ab {month}</value></data>
+  <data name="accounts.allowanceScheduledStop" xml:space="preserve"><value>Kein Taschengeld ab {month}</value></data>
   <data name="accounts.allowanceStarts" xml:space="preserve"><value>Automatisch ab {month}</value></data>
   <data name="accounts.allowanceStops" xml:space="preserve"><value>Ab {month} deaktiviert</value></data>
   <data name="accounts.allowanceCurrent" xml:space="preserve"><value>Diesen Monat {amount}</value></data>
   <data name="accounts.allowanceDisabled" xml:space="preserve"><value>Kein Taschengeld festgelegt</value></data>
-  <data name="accounts.allowanceScheduled" xml:space="preserve"><value>Ab {month}: {amount} pro Monat</value></data>
+  <data name="accounts.allowanceScheduled" xml:space="preserve"><value>{amount} pro Monat ab {month}</value></data>
   <data name="accounts.allowanceRetained" xml:space="preserve"><value>Gespeicherter Betrag: {amount}</value></data>
   <data name="accounts.allowanceSaved" xml:space="preserve"><value>Taschengeldkonfiguration gespeichert. Es wurde kein Geld gebucht.</value></data>
   <data name="accounts.allowanceEffective" xml:space="preserve"><value>Änderungen gelten ab {month}. Monatliche Gutschriften sind am ersten Tag in der Geschäftszeitzone fällig. Das Speichern bucht kein Geld.</value></data>
@@ -148,8 +148,6 @@ Die Aufbewahrung von Transaktionsdetails beträgt standardmäßig 6 UTC-Kalender
   <data name="accounts.creditRunFailedBadge" xml:space="preserve"><value>Taschengeldgutschrift fehlgeschlagen</value></data>
   <data name="accounts.creditRunPendingPaused" xml:space="preserve"><value>{amount} für {month} ausstehend. Automatischer Wiederholungsversuch pausiert.</value></data>
   <data name="accounts.creditRunFailedPaused" xml:space="preserve"><value>{amount} für {month} fehlgeschlagen. Automatischer Wiederholungsversuch pausiert.</value></data>
-  <data name="accounts.lastCredit" xml:space="preserve"><value>Letzte Gutschrift: {date}</value></data>
-  <data name="accounts.nextCredit" xml:space="preserve"><value>Nächste geplante Gutschrift: {month}</value></data>
   <data name="accounts.nextCreditDate" xml:space="preserve"><value>Nächste Gutschrift am {date}</value></data>
   <data name="accounts.creditForMonth" xml:space="preserve"><value>(für {month})</value></data>
   <data name="accounts.noCredits" xml:space="preserve"><value>Noch keine Gutschriften</value></data>
@@ -160,8 +158,6 @@ Die Aufbewahrung von Transaktionsdetails beträgt standardmäßig 6 UTC-Kalender
   <data name="accounts.creditStorageFailed" xml:space="preserve"><value>Die Gutschrift konnte nicht gespeichert werden. Automatischer Wiederholungsversuch ausstehend.</value></data>
   <data name="accounts.creditStoragePaused" xml:space="preserve"><value>Die Gutschrift konnte nicht gespeichert werden. Automatischer Wiederholungsversuch pausiert.</value></data>
   <data name="accounts.automatic" xml:space="preserve"><value>Automatisch</value></data>
-  <data name="accounts.receives" xml:space="preserve"><value>Erhält</value></data>
-  <data name="accounts.monthly" xml:space="preserve"><value>monatlich</value></data>
   <data name="accounts.name" xml:space="preserve"><value>Kontoname</value></data>
   <data name="accounts.nameHint" xml:space="preserve"><value>1–40 Zeichen, eindeutig</value></data>
   <data name="accounts.create" xml:space="preserve"><value>Konto anlegen</value></data>
@@ -176,15 +172,15 @@ Die Aufbewahrung von Transaktionsdetails beträgt standardmäßig 6 UTC-Kalender
   <data name="accounts.moreActions" xml:space="preserve"><value>Weitere Kontoaktionen</value></data>
   <data name="accounts.active" xml:space="preserve"><value>Aktiv</value></data>
   <data name="accounts.members" xml:space="preserve"><value>Mitglieder</value></data>
+  <data name="accounts.membersFor" xml:space="preserve"><value>Zugewiesene Mitglieder für {name}</value></data>
+  <data name="accounts.allowanceScheduledShort" xml:space="preserve"><value>{amount} ab {month}</value></data>
+  <data name="accounts.assignedMembers" xml:space="preserve"><value>Zugewiesene Mitglieder</value></data>
   <data name="accounts.memberAssignmentInfo" xml:space="preserve"><value>Zugewiesene Mitglieder können Kontostand, Taschengeld und Buchungen dieses Kontos einsehen, solange sowohl das Konto als auch das Mitglied aktiv sind. Mitglieder können keine Änderungen vornehmen.</value></data>
   <data name="accounts.assignMemberNamed" xml:space="preserve"><value>{name} diesem Konto zuweisen</value></data>
-  <data name="accounts.memberFilter" xml:space="preserve"><value>Nach Mitglied filtern</value></data>
-  <data name="accounts.allMembers" xml:space="preserve"><value>Alle Mitglieder</value></data>
   <data name="accounts.membersLoading" xml:space="preserve"><value>Zugewiesene Mitglieder werden geladen…</value></data>
   <data name="accounts.membersUnavailable" xml:space="preserve"><value>Zugewiesene Mitglieder konnten nicht geladen werden.</value></data>
   <data name="accounts.membersLoadFailed" xml:space="preserve"><value>Die Mitglieder konnten nicht geladen werden. Bitte versuche es erneut.</value></data>
   <data name="accounts.noAssignedMembers" xml:space="preserve"><value>Keine Mitglieder zugewiesen</value></data>
-  <data name="accounts.noMemberAccounts" xml:space="preserve"><value>Diesem Mitglied sind keine Konten zugewiesen.</value></data>
   <data name="accounts.assignMember" xml:space="preserve"><value>Mitglied zuweisen</value></data>
   <data name="accounts.assignMembersNamed" xml:space="preserve"><value>Mitglieder für {name} zuweisen</value></data>
   <data name="accounts.selectMembers" xml:space="preserve"><value>Mitglieder auswählen</value></data>
@@ -205,7 +201,7 @@ Die Aufbewahrung von Transaktionsdetails beträgt standardmäßig 6 UTC-Kalender
   <data name="accounts.accountDetails" xml:space="preserve"><value>Kontodetails</value></data>
   <data name="accounts.bookings" xml:space="preserve"><value>Buchungen</value></data>
   <data name="accounts.uninitialized" xml:space="preserve"><value>Nicht initialisiert</value></data>
-  <data name="accounts.uninitializedHint" xml:space="preserve"><value>Lege zuerst den Anfangsbestand fest, um dieses Konto zu initialisieren.</value></data>
+  <data name="accounts.openingMissing" xml:space="preserve"><value>Anfangsbestand fehlt</value></data>
   <data name="accounts.openingTitle" xml:space="preserve"><value>Eröffnungsbetrag</value></data>
   <data name="accounts.openingIntro" xml:space="preserve"><value>Dieses Konto hat noch keinen Eröffnungsbetrag. Einmalig buchen, um das Konto zu starten.</value></data>
   <data name="accounts.openingHint" xml:space="preserve"><value>Darf negativ sein. Höchstens zwei Nachkommastellen.</value></data>

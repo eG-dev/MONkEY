@@ -1,48 +1,47 @@
 @if (State is { } state)
 {
-  @if (state.Current is { Enabled: true, Amount: { } amount })
+  @if (state.Scheduled is { } scheduled && (scheduled.Enabled || state.Current?.Enabled == true))
   {
-    <MoneyAmount Amount="@amount" Currency="@state.Currency" Template='@Text.Get("accounts.allowancePerMonth")' />
-    <span class="allowance-execution" data-testid="card-allowance-execution">
-
-      @if (state.OutstandingExecution is { } run)
+    var month = Text.Month(scheduled.EffectiveMonth, includeYear: false);
+    <span data-testid="card-allowance-scheduled">
+      @if (scheduled.Enabled)
       {
-        @Text.Get(run.Status == "failed" ? "accounts.creditFailed" : "accounts.creditPending", ("month", run.BusinessMonth))
-      }
-      else if (state.LatestExecution?.CreditedAtUtc is { } date)
-      {
-        @Text.Get("accounts.lastCredit", ("date", Text.Date(date, state.Timezone)))
+        <MoneyAmount Amount="@scheduled.Amount" Currency="@state.Currency" Template='@Text.Get(Compact ? "accounts.allowanceScheduledShort" : "accounts.allowanceScheduled", ("month", month))' />
       }
       else
       {
-        @Text.Get("accounts.nextCredit", ("month", state.NextEffectiveMonth))
+        @Text.Get("accounts.allowanceScheduledStop", ("month", month))
       }
     </span>
   }
-  else if (state.Scheduled?.Enabled != true)
+  else if (state.Current is { Enabled: true, Amount: { } amount })
+  {
+    <span>
+      <MoneyAmount Amount="@amount" Currency="@state.Currency" Template='@(Compact ? null : Text.Get("accounts.allowancePerMonth"))' />
+    </span>
+  }
+  else if (Compact)
+  {
+    <span class="muted">—</span>
+  }
+  else
   {
     <span>@Text.Get("accounts.noAllowance")</span>
   }
 
-  @if (state.Scheduled is { } scheduled && (scheduled.Enabled || state.Current?.Enabled == true))
+  @if (!Compact && state.Current?.Enabled == true && state.OutstandingExecution is { } run)
   {
-    <span
-      class="allowance-execution"
-      data-testid="card-allowance-scheduled"
-    >
-      @if (scheduled.Enabled)
-      {
-        var key = state.Current?.Enabled == true ? "accounts.allowanceScheduled" : "accounts.allowanceScheduledMonthly";
-        <MoneyAmount Amount="@scheduled.Amount" Currency="@state.Currency" Template='@Text.Get(key, ("month", Text.Month(scheduled.EffectiveMonth)))' />
-      }
-      else
-      {
-        @Text.Get("accounts.allowanceScheduledStop", ("month", Text.Month(scheduled.EffectiveMonth)))
-      }
+    <span class="allowance-execution" data-testid="card-allowance-execution">
+      @Text.Get(run.Status == "failed" ? "accounts.creditFailed" : "accounts.creditPending", ("month", run.BusinessMonth))
     </span>
   }
 }
+else if (Compact)
+{
+  <span class="muted">—</span>
+}
 
 @code {
+    [Parameter] public bool Compact { get; set; }
     [Parameter] public AllowanceResponse? State { get; set; }
 }
