@@ -22,7 +22,7 @@ compatibility and process/storage failures must be verified against the real ima
 - Use the documented `TZ`, public-origin, data-path, language, logging, and proxy settings. Production requires an HTTPS public origin supplied by the host deployment; never infer financial periods from browser language.
 - Use .NET resources with English fallback, German instance default and locally bundled assets. Resolve anonymous language from an explicit supported-language cookie, then supported Accept-Language negotiation, then the instance default; authenticated preferences take priority when available.
 - Keep SSR language/data request-scoped, disable automatic HTTP transfer caching, and transfer only explicitly reviewed browser-safe data. Bundle Lucide fonts and retain their license locally.
-- Use Playwright against isolated real production-image instances/volumes for browser acceptance and lifecycle checks. Use test-only mounted probes for runtime contracts; do not ship test tooling or expose production test endpoints. No routine unit-test suite is required.
+- Use Playwright for .NET and MSTest against isolated real production-image instances and volumes for browser acceptance and lifecycle checks. Use test-only mounted probes for runtime contracts. Repository and build tooling runs on .NET without a separately installed Node.js or npm. Playwright supplies its own browser driver.
 
 This implements the boundaries in [ADR-0002](ADR-0002-application-boundaries.md),
 language/timezone separation in [ADR-0004](ADR-0004-language-and-timezone.md), and

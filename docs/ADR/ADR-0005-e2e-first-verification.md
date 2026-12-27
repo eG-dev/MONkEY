@@ -29,7 +29,7 @@ and release artifacts still receive complete verification.
 - Unit tests are optional exceptions and may be absent entirely. Do not require unit-coverage quotas or duplicate E2E scenarios with routine mock/unit suites.
 - Isolate fixtures and session state, use deterministic clocks where necessary, and keep test controls out of production HTTP interfaces.
 - Preserve actionable failure diagnostics and repair flaky behavior rather than hiding it. Verify the production artifact used for release.
-- Choose the concrete E2E/integration runners and runnable commands when the toolchain is established.
+- Use MSTest for browser and integration tests. Use Playwright for .NET for browser workflows and HttpClient for API checks. Keep the executable database probes for fixture operations within disposable containers.
 
 ### Browser selectors
 

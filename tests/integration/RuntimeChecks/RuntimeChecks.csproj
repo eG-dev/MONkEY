@@ -9,6 +9,7 @@
   </PropertyGroup>
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <InternalsVisibleTo Include="PocketMonkey.Integration" />
     <ProjectReference Include="../../../app/PocketMonkey.Host/PocketMonkey.Host.csproj" />
     <ProjectReference Include="../../../app/PocketMonkey.Storage/PocketMonkey.Storage.csproj" />
   </ItemGroup>

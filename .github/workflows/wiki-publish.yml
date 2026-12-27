@@ -6,12 +6,9 @@ on:
     paths:
       - docs/wiki/**
       - docs/design/assets/images/monkey_face.png
-      - scripts/wiki.mjs
-      - scripts/check-wiki.mjs
-      - scripts/check-docs.mjs
-      - scripts/verify-workflows.mjs
-      - tests/e2e/package.json
-      - tests/e2e/package-lock.json
+      - tools/PocketMonkey.Tools/**
+      - global.json
+      - Directory.Build.props
       - .github/workflows/wiki-publish.yml
   workflow_dispatch:
 
@@ -33,17 +30,17 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
-          node-version: "26.15.0"
-      - name: Restore locked documentation tooling without scripts
-        run: npm --prefix tests/e2e ci --ignore-scripts
+          global-json-file: global.json
+      - name: Build locked repository tools
+        run: dotnet build tools/PocketMonkey.Tools -c Release -p:RestoreLockedMode=true
       - name: Validate sources and publication safeguards without credentials
         run: |
-          node scripts/check-wiki.mjs
-          node scripts/check-docs.mjs
-          node scripts/verify-workflows.mjs
-          node scripts/wiki.mjs
+          dotnet run --project tools/PocketMonkey.Tools -c Release --no-build -- check-wiki
+          dotnet run --project tools/PocketMonkey.Tools -c Release --no-build -- check-docs
+          dotnet run --project tools/PocketMonkey.Tools -c Release --no-build -- verify-workflows
+          dotnet run --project tools/PocketMonkey.Tools -c Release --no-build -- wiki
       - name: Publish managed Wiki files
         env:
           WIKI_PUBLISH_TOKEN: ${{ secrets.WIKI_PUBLISH_TOKEN }}
@@ -56,4 +53,4 @@ jobs:
             exit 0
           fi
 
-          node scripts/wiki.mjs --publish
+          dotnet tools/PocketMonkey.Tools/bin/Release/net11.0/PocketMonkey.Tools.dll wiki --publish

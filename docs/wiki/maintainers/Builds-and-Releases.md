@@ -18,11 +18,12 @@ Routine local builds and tests do not replace the artifact produced and retained
 by release verification.
 
 The application version comes from
-[package.json](../../../package.json); both version fields in its
-lockfile must match. Use the maintained wrapper for local image checks:
+[Directory.Build.props](../../../Directory.Build.props). `VersionPrefix` holds
+the numeric version and the optional `VersionSuffix` identifies a prerelease.
+From the repository root, build a local image with the repository tools.
 
 ```sh
-npm run build:image
+dotnet run --project tools/PocketMonkey.Tools -- build-image
 ```
 
 The wrapper prepares build metadata and local notices, builds
@@ -49,14 +50,14 @@ Before tagging, confirm:
    and operational review are complete. Source, image, logs and artifacts must
    contain no private data or secrets.
 
-Use the [local release helper](../../../scripts/invoke-prerelease.mjs) for both
+Use the [local release helper](../../../tools/PocketMonkey.Tools/Prerelease.cs) for both
 stable and prerelease versions. It requires a clean `main` checkout matching
 `origin/main` and Git credentials authorized to push the version branch and
 create protected tags.
 
 ```sh
-node scripts/invoke-prerelease.mjs --action Prepare --version 1.1.0
-node scripts/invoke-prerelease.mjs --action Tag
+dotnet run --project tools/PocketMonkey.Tools -- prerelease --action Prepare --version 1.1.0
+dotnet run --project tools/PocketMonkey.Tools -- prerelease --action Tag
 ```
 
 1. Run **Prepare** with the exact version, without `v` or build metadata. Confirm
@@ -77,10 +78,12 @@ restrict and audit its use. A rejected push can leave the annotated tag locally;
 after resolving authorization, verify that it still points to the reviewed commit
 and push that same tag rather than recreating it.
 
-For a manual equivalent, update only the application version:
+For a manual equivalent, update only `VersionPrefix` and the optional
+`VersionSuffix` in `Directory.Build.props`. Remove the suffix for stable releases.
+Verify the version before committing it.
 
 ```sh
-npm version 1.1.0 --no-git-tag-version --ignore-scripts
+dotnet run --project tools/PocketMonkey.Tools -- version
 ```
 
 Review and merge the version change. Confirm the same successful `main` CI,
@@ -227,10 +230,10 @@ successful publish and anonymous pull still do not establish production readines
 authoritative in this repository. Preview and validate them with:
 
 ```sh
-node scripts/check-wiki.mjs
-node scripts/check-docs.mjs
-node scripts/wiki.mjs
-node scripts/wiki.mjs --check-directory .local/wiki-remote
+dotnet run --project tools/PocketMonkey.Tools -- check-wiki
+dotnet run --project tools/PocketMonkey.Tools -- check-docs
+dotnet run --project tools/PocketMonkey.Tools -- wiki
+dotnet run --project tools/PocketMonkey.Tools -- wiki --check-directory .local/wiki-remote
 ```
 
 The final command compares an existing local Wiki clone:

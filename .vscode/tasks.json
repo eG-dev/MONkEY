@@ -3,8 +3,9 @@
   "tasks": [
     {
       "label": "Build POCKET MONkEY",
-      "type": "npm",
-      "script": "build:debug",
+      "type": "process",
+      "command": "dotnet",
+      "args": ["run", "--project", "tools/PocketMonkey.Tools", "--", "build-debug"],
       "problemMatcher": "$msCompile"
     }
   ]

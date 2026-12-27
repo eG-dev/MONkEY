@@ -2,4 +2,8 @@
   <Project Path="app/PocketMonkey.Host/PocketMonkey.Host.csproj" />
   <Project Path="app/PocketMonkey.Storage/PocketMonkey.Storage.csproj" />
   <Project Path="tests/integration/RuntimeChecks/RuntimeChecks.csproj" />
+  <Project Path="tests/PocketMonkey.Testing/PocketMonkey.Testing.csproj" />
+  <Project Path="tests/PocketMonkey.E2E/PocketMonkey.E2E.csproj" />
+  <Project Path="tests/PocketMonkey.Integration/PocketMonkey.Integration.csproj" />
+  <Project Path="tools/PocketMonkey.Tools/PocketMonkey.Tools.csproj" />
 </Solution>

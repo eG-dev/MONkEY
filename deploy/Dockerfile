@@ -1,11 +1,15 @@
-FROM node:26.15.0-bookworm-slim@sha256:4a5807762790d6e489c993634938788d597859e636be4c5219f4f3690119ba2f AS metadata-build
+FROM mcr.microsoft.com/dotnet/sdk:11.0.101-resolute@sha256:2a660309f71c98a08ed4f643fa97af262918c1ceb692121c05b08ad9b5e36e01 AS sdk
 WORKDIR /build
+COPY global.json Directory.Build.props Directory.Packages.props NuGet.Config ./
 
-COPY package.json package-lock.json ./
-RUN npm ci --ignore-scripts
+FROM sdk AS metadata-build
+COPY tools/PocketMonkey.Tools/PocketMonkey.Tools.csproj tools/PocketMonkey.Tools/packages.lock.json ./tools/PocketMonkey.Tools/
+RUN dotnet restore tools/PocketMonkey.Tools --locked-mode
 
-COPY scripts/ ./scripts/
-COPY .build/about/ /build/.build/about/
+COPY tools/PocketMonkey.Tools/ ./tools/PocketMonkey.Tools/
+RUN dotnet build tools/PocketMonkey.Tools -c Release --no-restore
+COPY .build/about/build-info.json .build/about/LICENSE .build/about/THIRD-PARTY-NOTICES.txt ./.build/about/
+COPY .build/about/inputs/notices/dependency-graph.spdx.json ./.build/about/inputs/notices/
 
 ARG BUILD_VERSION
 ARG BUILD_REVISION
@@ -18,12 +22,9 @@ RUN MONKEY_PACKAGED_BUILD=1 \
     MONKEY_BUILD_REVISION="${BUILD_REVISION}" \
     MONKEY_BUILD_KIND="${BUILD_KIND}" \
     MONKEY_BUILD_DIRTY="${BUILD_DIRTY}" \
-    MONKEY_BUILD_REPOSITORY="${BUILD_REPOSITORY}" npm run build
+    MONKEY_BUILD_REPOSITORY="${BUILD_REPOSITORY}" dotnet run --project tools/PocketMonkey.Tools -c Release --no-build -- prepare-about
 
-FROM mcr.microsoft.com/dotnet/sdk:11.0.101-resolute@sha256:2a660309f71c98a08ed4f643fa97af262918c1ceb692121c05b08ad9b5e36e01 AS host-build
-WORKDIR /build
-
-COPY global.json Directory.Build.props Directory.Packages.props NuGet.Config ./
+FROM sdk AS host-build
 COPY app/PocketMonkey.Host/PocketMonkey.Host.csproj app/PocketMonkey.Host/packages.lock.json ./app/PocketMonkey.Host/
 COPY app/PocketMonkey.Storage/PocketMonkey.Storage.csproj app/PocketMonkey.Storage/packages.lock.json ./app/PocketMonkey.Storage/
 COPY app/PocketMonkey.Host/Components/App.razor ./app/PocketMonkey.Host/Components/

@@ -113,7 +113,7 @@ storage failures. Keep the existing immutable-file and audit workflow.
   Review applicable third-party notices and update the
   [account-image guide](../wiki/users/Accounts-and-Transactions.md).
 - Extend the existing real-stack checks in
-  [images-api.spec.ts](../../tests/e2e/specs/accounts/images-api.spec.ts) for
+  [ImagesWorkflowTests.cs](../../tests/PocketMonkey.E2E/Accounts/ImagesWorkflowTests.cs) for
   dimension boundaries, format and content-type rejection, malformed and
   oversized chunk lengths, animated PNGs, metadata removal, transparency,
   previously stored images, and unchanged authorization and transport errors.

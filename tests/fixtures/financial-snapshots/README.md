@@ -29,7 +29,7 @@ separately configured named-volume development instance or the disposable
 instance below. From the repository root, run:
 
 ```text
-node scripts/financial-scenarios.mjs
+dotnet run --project tools/PocketMonkey.Tools -- scenario
 ```
 
 Select the Compose project and service, designate it for development if
@@ -67,12 +67,12 @@ and remove that exact volume if needed; never remove other volumes.
 
 ## Separate Disposable Instance
 
-Build the image and run the shared [scenario loader](../../../scripts/financial-scenarios.mjs)
+Build the image and run the shared [scenario loader](../../../tools/PocketMonkey.Tools/ScenarioCommand.cs)
 from the repository root:
 
 ```text
-npm run build:image
-node scripts/financial-scenarios.mjs signed-balances
+dotnet run --project tools/PocketMonkey.Tools -- build-image
+dotnet run --project tools/PocketMonkey.Tools -- scenario signed-balances
 ```
 
 The loader prints its dynamically assigned loopback URL and the path to private,
@@ -85,7 +85,7 @@ the existing isolated HTTPS fixture automatically.
 Switch scenarios explicitly:
 
 ```text
-node scripts/financial-scenarios.mjs retained-history --reset
+dotnet run --project tools/PocketMonkey.Tools -- scenario retained-history --reset
 ```
 
 `--reset` stops and discards only the loader-owned disposable instance, including
@@ -112,10 +112,11 @@ The first command validates the actual committed files through production
 validation/import and real SQLite. The second mechanically regenerates the
 synthetic exports from `FinancialScenarioFixtures`; review JSON changes and
 update this catalog together. E2E imports `signed-balances` and verifies browser
-reads, Manager posting, Member denial and explicit reset on desktop/mobile:
+reads, Manager posting, Member denial and explicit reset on desktop:
 
 ```text
-npm --prefix tests/e2e test -- specs/recovery/ --workers=1
+dotnet test tests/PocketMonkey.Integration --filter FullyQualifiedName~Recovery
+dotnet test tests/PocketMonkey.E2E --filter FullyQualifiedName~Recovery
 ```
 
 Malformed fixtures stay in negative test code, not this usable scenario catalog.

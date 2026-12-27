@@ -1,7 +1,7 @@
 # ADR-0006 GitHub Delivery
 
 _Creation date_: 2026-10-04
-_Updated_: 2026-12-20
+_Updated_: 2026-12-27
 
 ## Context
 
@@ -16,6 +16,10 @@ only when an older version needs fixes independently of ongoing development.
 ## Decision
 
 - Build and verify the project through GitHub Actions, without developer-machine or Azure credentials.
+- Use the repository's .NET SDK and locked NuGet dependencies for build and
+  verification tools. Audit direct and transitive dependencies before packaging
+  the candidate. Keep attestation and publication independent of repository
+  builds so privileged jobs can verify the exact artifact without running it.
 - Treat public source development separately from public image/release distribution. The repository may become public before ORT setup, comprehensive dependency/asset review and About integration, subject to rights, required notices and a private-data/credential review for the material and history being published. Public repository visibility does not authorize image publication or waive the release gates under [ADR-0020](ADR-0020-shipped-component-inventory.md).
 - Publish versioned GitHub Releases, with Docker as the primary runtime distribution and accompanying deployment/upgrade information.
 - Use GitHub Container Registry (GHCR) as the primary public Docker image registry. Explicitly configure public package visibility and verify anonymous pulls before advertising a release; public repository visibility alone does not establish package visibility.
@@ -104,6 +108,8 @@ only when an older version needs fixes independently of ongoing development.
 
 ## Change History
 
+- 2026-12-27: Consolidate repository tooling on .NET and retain the independent
+  release checks in the trusted workflow.
 - 2026-12-20: Use normal free-text environment approvals instead of requiring
   an exact artifact-identifying comment; retain manual bundle review and provenance.
 - 2026-12-19: Bind release approval and publication to an attested, verified

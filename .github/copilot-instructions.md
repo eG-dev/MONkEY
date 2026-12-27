@@ -30,7 +30,7 @@
 
 ## Repository Layout
 
-- Application paths are `app`, `scripts`, `tests/e2e`, `tests/integration`, and `deploy`; the solution and shared build configuration live at the root. Use [Development and Testing](../docs/wiki/contributors/Development-and-Testing.md) for commands.
+- Application paths are `app`, `tools`, `scripts`, `tests`, and `deploy`; the solution and shared build configuration live at the root. Use [Development and Testing](../docs/wiki/contributors/Development-and-Testing.md) for commands.
 - Maintain concise current guides in `docs/wiki`; do not add timestamped implementation or verification logs to documentation. Use Git history for delivery history and ADRs for enduring decisions.
 - Repository cleanup does not authorize deleting deployed Azure resources, rewriting Git history, changing visibility, or publishing releases.
 

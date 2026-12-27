@@ -1,0 +1,91 @@
+namespace PocketMonkey.E2E.Ledger;
+
+[TestClass]
+public sealed class AmountDisplayTests : WorkflowTest
+{
+    [TestMethod]
+    [TestCategory("Responsive")]
+    public async Task DisplayWholeFractionalAndLargeAmounts()
+    {
+        var manager = BootstrapManager();
+        var cases = new[]
+        {
+            new { name = "Zero balance", value = "0.00", expected = "0 €" },
+            new { name = "Whole positive", value = "10.00", expected = "+10 €" },
+            new { name = "Whole negative", value = "-10.00", expected = "-10 €" },
+            new { name = "Fraction tenths", value = "10.10", expected = "+10.10 €" },
+            new { name = "Fraction penny", value = "10.01", expected = "+10.01 €" },
+            new { name = "Subunit positive", value = "0.01", expected = "+0.01 €" },
+            new { name = "Subunit negative", value = "-0.01", expected = "-0.01 €" },
+            new { name = "Whole maximum", value = "92233720368547758.00", expected = "+92,233,720,368,547,758 €" }
+        };
+        var errors = new List<string>();
+
+        Page.PageError += (_, error) => errors.Add(error);
+        await LoginAsync(manager);
+
+        foreach (var sample in cases)
+        {
+            var account = await CreateAccountAsync(sample.name);
+            var posted = await WriteAsync("POST", $"/api/accounts/{IdOf(account)}/opening", new
+            {
+                amount = sample.value,
+                idempotencyKey = Guid.NewGuid().ToString()
+            });
+
+            Assert.AreEqual(200, posted.Status);
+        }
+
+        var draft = await CreateAccountAsync("Opening preview");
+
+        await SignInAsync(manager);
+
+        var response = await Page.ReloadAsync();
+        var initial = await Page.EvaluateAsync<JsonElement>("""
+            (source) => {
+              const document = new DOMParser().parseFromString(source, 'text/html');
+
+              return [...document.querySelectorAll('[data-testid="account-card"]')].map((card) => ({
+                name: card.getAttribute('aria-label'),
+                amount: card.querySelector('[data-testid="card-balance"]')?.textContent?.replace(/\s+/g, ' ').trim(),
+              }));
+            }
+            """, await response!.TextAsync());
+
+        foreach (var sample in cases)
+        {
+            var card = Page.GetByTestId("account-card").Filter(new() { Has = Page.GetByText(sample.name, new() { Exact = true }) });
+
+            Assert.IsTrue(initial.EnumerateArray().Any(card =>
+                card.GetProperty("name").GetString() == $"Open {sample.name}" &&
+                card.GetProperty("amount").GetString() == sample.expected));
+            await Expect(card.GetByTestId("card-balance")).ToHaveTextAsync(sample.expected);
+        }
+
+        Assert.IsTrue(await Page.EvaluateAsync<bool>("() => document.documentElement.scrollWidth <= innerWidth"));
+        await Page.GotoAsync("/accounts");
+
+        var largest = cases[^1];
+        var row = Page.GetByTestId("account-row").Filter(new() { HasText = largest.name });
+
+        await Expect(row.GetByText(largest.expected, new() { Exact = true })).ToBeVisibleAsync();
+        Assert.IsTrue(await Page.EvaluateAsync<bool>("() => document.documentElement.scrollWidth <= innerWidth"));
+
+        await Page.GotoAsync($"/accounts/{IdOf(draft)}");
+
+        foreach (var (value, expected) in new[] { ("10.00", "+10 €"), ("10.10", "+10.10 €") })
+        {
+            await Page.Locator("#account-details-opening-amount").FillAsync(value);
+            await Page.Locator("#account-details-opening-submit").ClickAsync();
+
+            await Expect(Page.Locator("#account-details-opening-confirm-summary")).ToContainTextAsync(expected);
+            await Page.Locator("#account-details-opening-confirm-cancel").ClickAsync();
+
+            await Expect(Page.Locator("#account-details-opening-confirm-summary")).ToBeHiddenAsync();
+            await Expect(Page.Locator("#account-details-opening-amount")).ToHaveValueAsync(value);
+        }
+
+        Assert.IsNull((await GetJsonAsync($"/api/accounts/{IdOf(draft)}")).GetProperty("balance").GetString());
+        Assert.IsEmpty(errors);
+    }
+}

@@ -64,7 +64,9 @@ jobs:
           test "$GITHUB_REF_TYPE" = tag
           test "$GITHUB_REF_PROTECTED" = true
 
-          version=$(node --print "require('./package.json').version")
+          prefix=$(sed -n 's|^ *<VersionPrefix>\([^<]*\)</VersionPrefix> *$|\1|p' Directory.Build.props)
+          suffix=$(sed -n 's|^ *<VersionSuffix>\([^<]*\)</VersionSuffix> *$|\1|p' Directory.Build.props)
+          version="$prefix${suffix:+-$suffix}"
           [[ "$version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z][0-9A-Za-z.-]*)?$ ]]
           prerelease=false
           if [[ "$version" = *-* ]]; then prerelease=true; fi
@@ -136,45 +138,19 @@ jobs:
       - name: Validate and package the candidate
         id: identity
         run: |
-          node - "$RUNNER_TEMP/release-candidate" <<'NODE'
-          const fs = require('node:fs');
-          const path = require('node:path');
-          const { createHash } = require('node:crypto');
-
-          const source = process.argv[2];
-          const files = new Set([
-            'verified-image.tar.gz', 'image.json', 'compose.yaml', 'compose.exports.yaml',
-            'build-info.json', 'deployment.json', 'DEPLOYMENT.md',
-          ]);
-
-          async function validate() {
-            const entries = fs.readdirSync(source, { withFileTypes: true });
-            if (entries.length !== files.size + 1 ||
-                entries.some(entry => !entry.isFile() || (!files.has(entry.name) && entry.name !== 'SHA256SUMS')))
-              throw new Error('Unexpected candidate files');
-
-            const lines = fs.readFileSync(path.join(source, 'SHA256SUMS'), 'utf8').split('\n');
-            if (lines.pop() !== '') throw new Error('Invalid candidate checksums');
-            const checksums = new Map();
-
-            for (const line of lines) {
-              const match = /^([0-9a-f]{64}) [ *](.+)$/.exec(line);
-              if (!match || !files.has(match[2]) || checksums.has(match[2]))
-                throw new Error('Invalid candidate checksum entry');
-              checksums.set(match[2], match[1]);
-            }
-
-            if (checksums.size !== files.size) throw new Error('Incomplete candidate checksums');
-
-            for (const [name, expected] of checksums) {
-              const hash = createHash('sha256');
-              for await (const chunk of fs.createReadStream(path.join(source, name))) hash.update(chunk);
-              if (hash.digest('hex') !== expected) throw new Error(`Candidate checksum mismatch: ${name}`);
-            }
-          }
-
-          validate().catch(error => { console.error(error); process.exitCode = 1; });
-          NODE
+          (
+            cd "$RUNNER_TEMP/release-candidate"
+            files=(verified-image.tar.gz image.json compose.yaml compose.exports.yaml build-info.json deployment.json DEPLOYMENT.md)
+            test "$(find . -mindepth 1 -maxdepth 1 -printf . | wc -c)" = 8
+            for file in "${files[@]}" SHA256SUMS; do
+              [[ -f "$file" && ! -L "$file" ]]
+            done
+            test "$(wc -l < SHA256SUMS)" = 7
+            test -z "$(tail -c 1 SHA256SUMS)"
+            test "$(grep -Ec '^[0-9a-f]{64} [ *][A-Za-z0-9.-]+$' SHA256SUMS)" = 7
+            diff -u <(printf '%s\n' "${files[@]}" | sort) <(cut -c67- SHA256SUMS | sort)
+            sha256sum --strict --check SHA256SUMS
+          )
 
           tar --create --file "$RUNNER_TEMP/release-bundle.tar" --directory "$RUNNER_TEMP/release-candidate" \
             verified-image.tar.gz image.json compose.yaml compose.exports.yaml build-info.json \
@@ -237,31 +213,25 @@ jobs:
       - name: Summarize manual candidate image review
         id: candidate_review
         run: |
-          node <<'NODE'
-          const fs = require('node:fs');
-          const { GH_REPO, VERSION, REVISION, GITHUB_RUN_ID, GITHUB_RUN_ATTEMPT, GITHUB_STEP_SUMMARY,
-            ARTIFACT_ID, BUNDLE_DIGEST, BUNDLE_ATTEMPT } = process.env;
+          [[ "$ARTIFACT_ID" =~ ^[0-9]+$ && "$BUNDLE_DIGEST" =~ ^[0-9a-f]{64}$ ]]
+          test "$BUNDLE_ATTEMPT" = "$GITHUB_RUN_ATTEMPT"
 
-          if (!/^[0-9]+$/.test(ARTIFACT_ID) || !/^[0-9a-f]{64}$/.test(BUNDLE_DIGEST) ||
-              BUNDLE_ATTEMPT !== GITHUB_RUN_ATTEMPT) throw new Error('Invalid release bundle identity');
-
-          fs.appendFileSync(GITHUB_STEP_SUMMARY, [
-            '## Candidate Image Review',
-            '',
-            `Version: ${VERSION}`,
-            '',
-            `Run: [${GITHUB_RUN_ID}](https://github.com/${GH_REPO}/actions/runs/${GITHUB_RUN_ID}) (attempt ${GITHUB_RUN_ATTEMPT})`,
-            '',
-            `Source: \`${REVISION}\``,
-            '',
-            `Review [artifact ${ARTIFACT_ID}](https://github.com/${GH_REPO}/actions/runs/${GITHUB_RUN_ID}/artifacts/${ARTIFACT_ID}) (SHA-256 \`${BUNDLE_DIGEST}\`) using the [candidate review guidance](https://github.com/${GH_REPO}/blob/${REVISION}/docs/wiki/maintainers/Builds-and-Releases.md#review-before-approval).`,
-            '',
-            'After reviewing this bundle and the draft release, approve the release environment.',
-            '',
-            'A rerun or changed artifact requires fresh review.',
-            '',
-          ].join('\n'));
-          NODE
+          repo="https://github.com/$GH_REPO"
+          run="$repo/actions/runs/$GITHUB_RUN_ID"
+          {
+            echo '## Candidate Image Review'
+            echo
+            echo "Version: $VERSION"
+            echo
+            echo "Run: [$GITHUB_RUN_ID]($run) (attempt $GITHUB_RUN_ATTEMPT)"
+            echo
+            printf 'Source: `%s`\n\n' "$REVISION"
+            printf 'Review [artifact %s](%s/artifacts/%s) (SHA-256 `%s`) using the [candidate review guidance](%s/blob/%s/docs/wiki/maintainers/Builds-and-Releases.md#review-before-approval).\n\n' \
+              "$ARTIFACT_ID" "$run" "$ARTIFACT_ID" "$BUNDLE_DIGEST" "$repo" "$REVISION"
+            echo 'After reviewing this bundle and the draft release, approve the release environment.'
+            echo
+            echo 'A rerun or changed artifact requires fresh review.'
+          } >> "$GITHUB_STEP_SUMMARY"
 
   publish:
     name: Publish verified release
@@ -334,15 +304,16 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           archive="$RUNNER_TEMP/release-download/release-bundle.tar"
-          test -f "$archive" && test ! -L "$archive"
+          [[ -f "$archive" && ! -L "$archive" ]]
           test "$(find "$RUNNER_TEMP/release-download" -mindepth 1 -maxdepth 1 | wc -l)" = 1
           printf '%s  %s\n' "$BUNDLE_DIGEST" "$archive" | sha256sum --check
 
-          node -e '
-            const match = /^gh version ([0-9]+)\.([0-9]+)\.([0-9]+)(?:\s|$)/.exec(process.argv[1]);
-            if (!match || Number(match[1]) < 2 || (Number(match[1]) === 2 && Number(match[2]) < 102))
-              throw new Error("GitHub CLI 2.102.0 or later is required");
-          ' "$(gh --version | head -n 1)"
+          cli=$(gh --version | head -n 1)
+          [[ "$cli" =~ ^gh\ version\ ([0-9]+)\.([0-9]+)\.([0-9]+)([[:space:]]|$) ]]
+          (( BASH_REMATCH[1] > 2 || (BASH_REMATCH[1] == 2 && BASH_REMATCH[2] >= 102) )) || {
+            echo 'GitHub CLI 2.102.0 or later is required' >&2
+            exit 1
+          }
 
           gh attestation verify "$archive" --repo "$GH_REPO" \
             --cert-identity "https://github.com/$GH_REPO/.github/workflows/ghcr-release.yml@refs/tags/$RELEASE_TAG" \
@@ -495,22 +466,15 @@ jobs:
                   "https://ghcr.io/v2/$package/blobs/$config_digest" > alias-config.json
                 existing_version=$(jq -er '.config.Labels["org.opencontainers.image.version"]' alias-config.json)
 
-                relation=$(node -e '
-                  const [current, next, alias] = process.argv.slice(1);
-                  const parse = value => {
-                    if (!/^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/.test(value)) throw new Error("Invalid stable alias version");
-                    return value.split(".").map(BigInt);
-                  };
-                  const a = parse(current), b = parse(next);
-                  if (alias !== "latest" && !current.startsWith(alias + ".")) throw new Error("Alias has unexpected version");
-                  console.log(a.reduce((result, value, i) => result || (value > b[i] ? 1 : value < b[i] ? -1 : 0), 0));
-                ' "$existing_version" "$VERSION" "$alias")
-
-                if [[ "$relation" = 1 ]]; then
+                stable='^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$'
+                [[ "$existing_version" =~ $stable && "$VERSION" =~ $stable ]]
+                [[ "$alias" == latest || "$existing_version" == "$alias".* ]]
+                newest=$(printf '%s\n' "$existing_version" "$VERSION" | sort -V | tail -n 1)
+                if [[ "$newest" != "$VERSION" ]]; then
                   echo "Keeping $alias at newer version $existing_version."
                   continue
                 fi
-                if [[ "$relation" = 0 ]]; then
+                if [[ "$existing_version" == "$VERSION" ]]; then
                   test "$existing_digest" = "$DIGEST"
                   continue
                 fi

@@ -5,6 +5,7 @@
 **/.vscode
 **/playwright-report
 **/test-results
+**/TestResults
 **/.local
 deploy/storage
 .git

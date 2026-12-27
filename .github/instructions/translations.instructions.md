@@ -7,7 +7,7 @@ applyTo: "app/PocketMonkey.Host/Components/Localization/*.resx"
 - Follow [language and timezone](../../docs/ADR/ADR-0004-language-and-timezone.md) and the [translation guide](../../docs/wiki/contributors/Translation-Contributions.md). German and English must cover all shipped UI.
 - Keep DisplayText.resx and DisplayText.de.resx in the Components/Localization directory.
 - Use stable semantic keys, not source-language sentences. Do not concatenate translated sentence fragments or translate user-entered names/comments.
-- Preserve named placeholders. Run `npm run check:catalogs` to validate both resources.
+- Preserve named placeholders. Run `dotnet run --file scripts/CheckCatalogs.cs` to validate both resources.
 - Treat catalog values as text, not unrestricted HTML. Include validation messages, page titles, tooltips, and accessibility labels.
 - Add languages through the central DisplayText service and documented contributor workflow; document incomplete-language fallback and verify text direction/layout before advertising RTL support.
 - Do not change currency, persisted amounts, timestamps, or business periods through translation changes. Preview affected UI and rerun relevant language E2E scenarios.

@@ -1,0 +1,279 @@
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+
+namespace PocketMonkey.Tools;
+
+internal sealed class BuildChecks : ICommand
+{
+    private const string Repository = "https://github.com/example/project";
+    private const string Notices = "THIRD-PARTY-NOTICES.txt";
+    private const string Sample = """
+        {
+          "spdxVersion": "SPDX-2.3",
+          "creationInfo": { "creators": ["Tool: GitHub.com-Dependency-Graph"], "created": "2026-12-05T11:21:39Z" },
+          "packages": [
+            {"SPDXID":"root","name":"fixture"},
+            {"SPDXID":"pkg","name":"package","versionInfo":"1.0","licenseConcluded":"MIT"},
+            {"SPDXID":"unknown","name":"unknown","licenseConcluded":"NOASSERTION"},
+            {"SPDXID":"declared","name":"declared","licenseDeclared":"Apache-2.0"}
+          ],
+          "relationships": [
+            {"spdxElementId":"SPDXRef-DOCUMENT","relationshipType":"DESCRIBES","relatedSpdxElement":"root"}
+          ]
+        }
+        """;
+
+    public IEnumerable<string> Names => ["check-about", "check-prerelease"];
+
+    public int Run(string command, string[] args)
+    {
+        CommandLine.Options(args);
+        var temporary = Directory.CreateTempSubdirectory("monkey-build-");
+
+        try
+        {
+            var root = temporary.CreateSubdirectory("repository").FullName;
+            CreateFixture(root);
+
+            if (command == "check-about")
+            {
+                CheckAbout(root);
+            }
+            else
+            {
+                CheckRelease(root, Path.Combine(temporary.FullName, "remote.git"));
+            }
+
+            Console.WriteLine($"{command} passed using an isolated Git fixture.");
+
+            return 0;
+        }
+        finally
+        {
+            foreach (var file in temporary.EnumerateFiles("*", SearchOption.AllDirectories))
+            {
+                file.IsReadOnly = false;
+            }
+
+            temporary.Delete(true);
+        }
+    }
+
+    private static void CreateFixture(string root)
+    {
+        Directory.CreateDirectory(Path.Combine(root, "notices"));
+        File.WriteAllText(Path.Combine(root, DependencyOverview.FileName), Sample);
+        File.WriteAllText(Path.Combine(root, Notices), "Test notices\r\n");
+        File.WriteAllText(Path.Combine(root, "LICENSE"), "Test license\r\n");
+        File.WriteAllText(Path.Combine(root, ".gitignore"), ".build/\n");
+        File.WriteAllText(Path.Combine(root, ApplicationVersion.FileName),
+            "<Project><PropertyGroup><VersionPrefix>1.2.3</VersionPrefix></PropertyGroup></Project>");
+
+        CommandLine.Git(root, "init", "--quiet", "-b", "main");
+        CommandLine.Git(root, "config", "user.name", "Build fixture");
+        CommandLine.Git(root, "config", "user.email", "fixture@example.invalid");
+        CommandLine.Git(root, "config", "commit.gpgsign", "false");
+        CommandLine.Git(root, "config", "tag.gpgsign", "false");
+        CommandLine.Git(root, "config", "core.autocrlf", "false");
+        CommandLine.Git(root, "add", ".");
+        CommandLine.Git(root, "commit", "-qm", "Fixture");
+    }
+
+    private static void CheckAbout(string root)
+    {
+        var generated = Path.Combine(root, ".build", "generated", "about");
+        var snapshot = Path.Combine(root, ".build", "about");
+        var revision = CommandLine.Git(root, "rev-parse", "HEAD");
+        var info = AboutAssets.Prepare(root, repository: Repository);
+
+        Require(info.Kind == "development" && info.Revision == revision && info.Dirty == false &&
+            info.SourceUrl == $"{Repository}/tree/{revision}", "development provenance");
+        AboutAssets.Prepare(root, repository: Repository, check: true);
+
+        foreach (var ending in new[] { "\r\n", "\n" })
+        {
+            foreach (var name in new[] { "LICENSE", Notices })
+            {
+                var text = name + ending;
+                var bytes = Encoding.UTF8.GetBytes(text);
+                File.WriteAllBytes(Path.Combine(root, name), bytes);
+                var build = AboutAssets.Prepare(root, repository: Repository);
+                var download = name == Notices ? Notices : "AGPL-3.0-only.txt";
+                Require(build.Dirty == true && build.SourceUrl is null, "dirty checkout");
+                Require(File.ReadAllBytes(Path.Combine(generated, download)).SequenceEqual(bytes), "download bytes");
+                Require(File.ReadAllBytes(Path.Combine(snapshot, name)).SequenceEqual(bytes), "packaged bytes");
+
+                if (name == "LICENSE")
+                {
+                    using var license = JsonDocument.Parse(File.ReadAllText(Path.Combine(generated, "project-license.json")));
+                    Require(license.RootElement.GetProperty("text").GetString() == text, "inline license");
+                    Require(build.LicenseSha256 == Convert.ToHexStringLower(SHA256.HashData(bytes)), "license hash");
+                }
+
+                File.WriteAllText(Path.Combine(generated, download), "stale");
+                Reject(() => AboutAssets.Prepare(root, repository: Repository, check: true), "stale asset");
+                File.WriteAllText(Path.Combine(root, name), "");
+                Reject(() => AboutAssets.Prepare(root), "empty input");
+                CommandLine.Git(root, "restore", "--", name);
+            }
+        }
+
+        foreach (var url in new[] { "http://github.com/a/b", "https://token@github.com/a/b", "https://github.com/a/b?q=1" })
+        {
+            Reject(() => AboutAssets.Prepare(root, repository: url), "unsafe URL");
+        }
+
+        const string tag = "v1.2.3";
+        Reject(() => AboutAssets.Prepare(root, tag, Repository), "missing tag");
+        CommandLine.Git(root, "tag", tag);
+        Reject(() => AboutAssets.Prepare(root, "v1.2.4", Repository), "wrong tag");
+        Reject(() => AboutAssets.Prepare(root, tag), "missing repository");
+        var release = AboutAssets.Prepare(root, tag, Repository);
+        var labels = release.Labels().ToDictionary(pair => "MONKEY_" + pair.Key, pair => pair.Value);
+        BuildIdentity Packaged() => AboutAssets.Prepare(root, packagedInputs: name => labels[name]);
+
+        Require(release == Packaged() && release.ReleaseTag == tag, "packaged identity");
+        File.WriteAllText(Path.Combine(root, DependencyOverview.FileName), "{}");
+        Require(Packaged() == release, "packaging from captured inputs");
+        Reject(() => AboutAssets.Prepare(root, tag, Repository, check: true), "SBOM drift");
+        CommandLine.Git(root, "restore", "--", DependencyOverview.FileName);
+        labels["MONKEY_BUILD_VERSION"] = "9.0.0";
+        Reject(() => Packaged(), "incorrect Docker labels");
+        labels["MONKEY_BUILD_VERSION"] = release.Version;
+        File.WriteAllText(Path.Combine(snapshot, "LICENSE"), "tampered");
+        Reject(() => Packaged(), "tampered license");
+        AboutAssets.Prepare(root, tag, Repository);
+        File.WriteAllText(Path.Combine(snapshot, "inputs", DependencyOverview.FileName), Sample.Replace("SPDX-2.3", "SPDX-1"));
+        Reject(() => Packaged(), "bad packaged SBOM");
+
+        var entries = DependencyOverview.Parse(Encoding.UTF8.GetBytes(Sample)).Entries;
+        Require(entries.Length == 3 && entries[0].LicenseExpression == "Apache-2.0" &&
+            entries[1].LicenseExpression == "MIT" && entries[2].LicenseExpression is null, "SBOM sorting and licenses");
+
+        foreach (var invalid in new[] { Sample.Replace("\"pkg\"", "\"root\""), Sample.Replace("DESCRIBES", "UNKNOWN"),
+            Sample.Replace("2026-", "invalid-"), Sample.Replace("GitHub.com", "unknown") })
+        {
+            Reject(() => DependencyOverview.Parse(Encoding.UTF8.GetBytes(invalid)), "invalid SBOM");
+        }
+
+        var nested = Directory.CreateDirectory(Path.Combine(root, "nested")).FullName;
+        Directory.CreateDirectory(Path.Combine(nested, "notices"));
+
+        foreach (var file in new[] { ApplicationVersion.FileName, "LICENSE", Notices, DependencyOverview.FileName })
+        {
+            File.Copy(Path.Combine(root, file), Path.Combine(nested, file));
+        }
+
+        Require(AboutAssets.Prepare(nested).Revision is null, "nested archive provenance");
+        Reject(() => AboutAssets.Prepare(root, tag, Repository), "dirty release");
+        CommandLine.Git(root, "add", "nested");
+        CommandLine.Git(root, "commit", "-qm", "Next fixture revision");
+        Reject(() => AboutAssets.Prepare(root, tag, Repository), "tag no longer at HEAD");
+    }
+
+    private static void CheckRelease(string root, string remote)
+    {
+        string Git(params string[] args) => CommandLine.Git(root, args);
+        Git("init", "--bare", "--quiet", remote);
+        Git("remote", "add", "origin", remote);
+        Git("push", "-u", "origin", "main");
+
+        var trusted = true;
+        var successful = true;
+
+        string LocalGit(string[] args) => trusted && args is ["remote", "get-url", ..]
+            ? "https://github.com/eG-dev/MONkEY.git"
+            : Git(args);
+
+        JsonElement Runs(string revision)
+        {
+            object Run(int number, string conclusion) => new
+            {
+                head_sha = revision,
+                head_branch = "main",
+                @event = "push",
+                run_number = number,
+                status = "completed",
+                conclusion,
+                html_url = "https://example.test/ci"
+            };
+
+            return JsonSerializer.SerializeToElement(new
+            {
+                workflow_runs = new[] { Run(1, "success"), Run(2, successful ? "success" : "failure") }
+            });
+        }
+
+        void Execute(string? version = null, Func<string, string?>? answer = null) =>
+            Prerelease.Execute(root, version is null ? "Tag" : "Prepare", version, LocalGit, Runs, answer ?? (name => name));
+
+        foreach (var version in new[] { "v1.0.0", "1.0", "1.0.0-rc.01", "1.0.0+a", "01.2.3", "1.2.3\n" })
+        {
+            Reject(() => ApplicationVersion.Validate(version), "invalid SemVer");
+        }
+
+        trusted = false;
+        Reject(() => Execute(), "untrusted origin");
+        trusted = true;
+        successful = false;
+        Reject(() => Execute(), "superseded CI success");
+        successful = true;
+        Reject(() => Execute(answer: _ => ""), "cancelled tag");
+        Reject(() => Execute("1.2.4", _ => ""), "cancelled preparation");
+        Reject(() => Execute("1.2.5", name =>
+        {
+            Git("push", "origin", $"main:refs/heads/{name}");
+            return name;
+        }), "competing preparation");
+        Reject(() => Execute(answer: name =>
+        {
+            File.WriteAllText(Path.Combine(root, "dirty"), "changed");
+            return name;
+        }), "dirty confirmation");
+        File.Delete(Path.Combine(root, "dirty"));
+
+        Require(Git("tag", "--list") == "" && Git("branch", "--show-current") == "main", "cancelled actions");
+        Execute();
+        Require(Git("cat-file", "-t", "v1.2.3") == "tag" && Git("rev-parse", "v1.2.3^{}") == Git("rev-parse", "HEAD"),
+            "annotated stable tag");
+        Require(Git("ls-remote", "--tags", "origin", "refs/tags/v1.2.3").Length > 0, "stable tag push");
+        Reject(() => Execute(), "duplicate tag");
+
+        foreach (var version in new[] { "1.3.0-beta.1", "1.3.0" })
+        {
+            Execute(version);
+            Require(ApplicationVersion.Read(root) == version, "version preparation");
+            Require(Git("ls-remote", "--heads", "origin", $"refs/heads/prepare-{version}").Length > 0, "branch push");
+            Reject(() => Execute(), "non-main checkout");
+            Git("switch", "main");
+            Git("merge", "--ff-only", $"prepare-{version}");
+            Reject(() => Execute(), "unpublished commit");
+            Git("push", "origin", "main");
+            Execute();
+            Require(Git("ls-remote", "--tags", "origin", $"refs/tags/v{version}").Length > 0, "release tag push");
+        }
+    }
+
+    private static void Reject(Action action, string reason)
+    {
+        try
+        {
+            action();
+        }
+        catch (Exception error) when (error is InvalidDataException or InvalidOperationException or ArgumentException or KeyNotFoundException)
+        {
+            return;
+        }
+
+        throw new InvalidOperationException($"Expected rejection for {reason}.");
+    }
+
+    private static void Require(bool condition, string reason)
+    {
+        if (!condition)
+        {
+            throw new InvalidOperationException($"Verification failed for {reason}.");
+        }
+    }
+}

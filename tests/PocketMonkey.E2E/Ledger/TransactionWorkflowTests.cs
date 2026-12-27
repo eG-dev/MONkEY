@@ -1,0 +1,251 @@
+namespace PocketMonkey.E2E.Ledger;
+
+[TestClass]
+public sealed class TransactionWorkflowTests : WorkflowTest
+{
+    private async Task OpenTransactionFormAsync(string record)
+    {
+        var trigger = Page.Locator("#account-details-record-transaction");
+
+        await Expect(Page.Locator("#account-details-transaction-form")).ToHaveCountAsync(0);
+        await Expect(trigger).ToHaveTextAsync(record);
+        Assert.IsTrue(await trigger.EvaluateAsync<bool>("""
+            element => !!(document.getElementById('account-details-refresh')
+                .compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING)
+            """));
+
+        await trigger.ClickAsync();
+
+        await Expect(Page.Locator("#account-details-transaction-dialog")).ToHaveAccessibleNameAsync(record);
+        await Expect(Page.Locator("#account-details-transaction-form")).ToBeVisibleAsync();
+    }
+
+    [TestMethod]
+    [TestCategory("Responsive")]
+    [TestCategory("Smoke")]
+    public async Task RecordSignedTransactionsAndLoadMore()
+    {
+        var manager = BootstrapManager();
+        var managerProfile = await LoginAsync(manager);
+        var recordedBy = "Ledger Manager Display";
+
+        Assert.AreEqual(204, (await WriteAsync("PUT", $"/api/users/{IdOf(managerProfile)}", new
+        {
+            displayName = recordedBy,
+            role = "Manager",
+            isActive = true
+        })).Status);
+
+        await LoginAsync(manager);
+
+        var account = await CreateAccountAsync("Manual ledger");
+        var minimum = await CreateAccountAsync("Minimum ledger");
+
+        await PostOpeningAsync(minimum, "-92233720368547758.08");
+
+        var reader = await CreateReaderAsync();
+
+        await LoginAsync(manager);
+
+        var errors = new List<string>();
+
+        Page.PageError += (_, error) => errors.Add(error);
+        await SignInAsync(manager, $"/accounts/{IdOf(account)}");
+
+        var balance = Page.Locator("#account-details-balance");
+        var amount = Page.Locator("#account-details-transaction-amount");
+        var submit = Page.Locator("#account-details-transaction-submit");
+        var deposit = Page.Locator("#account-details-transaction-deposit");
+        var withdrawal = Page.Locator("#account-details-transaction-withdrawal");
+        var error = Page.Locator("#account-details-transaction-error");
+        var entries = Page.GetByTestId("ledger-entry");
+
+        await Expect(Page.Locator("#account-details-opening-amount")).ToHaveAccessibleNameAsync($"Opening amount ({Currency})");
+
+        await Page.Locator("#account-details-opening-amount").FillAsync("-0.01");
+        await Page.Locator("#account-details-opening-submit").ClickAsync();
+        await Page.Locator("#account-details-opening-confirm-submit").ClickAsync();
+
+        await Expect(balance).ToHaveTextAsync("-0.01 €");
+
+        await OpenTransactionFormAsync("Record transaction");
+        await CaptureAsync("transaction-dialog.png");
+
+        await Expect(withdrawal).ToHaveAccessibleNameAsync("Withdrawal");
+
+        await withdrawal.CheckAsync();
+
+        await Expect(Page.Locator("#account-details-transaction-form")).ToHaveAttributeAsync("data-mode", "withdrawal");
+        await Expect(amount).ToHaveAccessibleNameAsync($"Amount ({Currency})");
+        await Expect(submit).ToHaveTextAsync("Record withdrawal");
+
+        foreach (var value in new[] { "0", "-1", "1.001" })
+        {
+            await amount.FillAsync(value);
+            await submit.ClickAsync();
+
+            await Expect(error).ToHaveRoleAsync(AriaRole.Alert);
+        }
+
+        var comment = "<img src=x onerror=\"window.monkeyXss=true\">";
+
+        await amount.FillAsync("0.02");
+
+        await Expect(Page.Locator("#account-details-transaction-comment")).ToHaveAccessibleNameAsync("Comment (optional)");
+
+        await Page.Locator("#account-details-transaction-comment").FillAsync(comment);
+        await submit.ClickAsync();
+
+        await Expect(balance).ToHaveTextAsync("-0.03 €");
+        await Expect(Page.Locator("#account-details-transaction-dialog")).Not.ToBeVisibleAsync();
+        await Page.Locator("#account-details-tab-bookings").ClickAsync();
+        await Expect(entries.First).ToContainTextAsync(comment);
+        await Expect(entries.First).ToContainTextAsync("-0.02 €");
+        await Expect(entries.First).ToContainTextAsync(recordedBy);
+        await Expect(entries.First.Locator(".row-cell-meta")).ToContainTextAsync(recordedBy);
+        Assert.IsFalse(await Page.EvaluateAsync<bool>("() => 'monkeyXss' in window"));
+
+        await OpenTransactionFormAsync("Record transaction");
+
+        await Expect(deposit).ToHaveAccessibleNameAsync("Deposit");
+
+        await deposit.CheckAsync();
+
+        await Expect(submit).ToHaveTextAsync("Record deposit");
+
+        await amount.FillAsync("0.01");
+        await submit.ClickAsync();
+
+        await Expect(Page.Locator("#account-details-saved")).ToContainTextAsync("Deposit recorded");
+        await Expect(balance).ToHaveTextAsync("-0.02 €");
+        await Expect(entries).ToHaveCountAsync(3);
+
+        for (var index = 0; index < 22; index++)
+        {
+            var response = await WriteAsync("POST", $"/api/accounts/{IdOf(account)}/transactions", new
+            {
+                amount = "0.01",
+                source = "deposit",
+                idempotencyKey = Guid.NewGuid().ToString(),
+                comment = $"Page marker {index}"
+            });
+
+            Assert.AreEqual(200, response.Status);
+        }
+
+        await Page.ReloadAsync();
+        await Page.Locator("#account-details-tab-bookings").ClickAsync();
+
+        await Expect(entries).ToHaveCountAsync(10);
+        await Expect(entries.First).ToContainTextAsync("Page marker 21");
+        var more = Page.GetByRole(AriaRole.Button, new() { Name = "Load more…" });
+
+        await more.ClickAsync();
+        await Expect(entries).ToHaveCountAsync(20);
+
+        Assert.AreEqual(200, (await WriteAsync("POST", $"/api/accounts/{IdOf(account)}/transactions", new
+        {
+            amount = "0.01",
+            source = "deposit",
+            idempotencyKey = Guid.NewGuid().ToString(),
+            comment = "New while browsing"
+        })).Status);
+
+        await more.ClickAsync();
+        await Expect(entries).ToHaveCountAsync(25);
+        await Expect(more).ToBeHiddenAsync();
+        await Expect(entries.Filter(new() { HasText = comment })).ToHaveCountAsync(1);
+        await Expect(entries.Filter(new() { HasText = "New while browsing" })).ToHaveCountAsync(0);
+        await Expect(entries.First).ToContainTextAsync("Page marker 21");
+        Assert.IsTrue(await Page.EvaluateAsync<bool>("() => document.documentElement.scrollWidth <= innerWidth"));
+
+        await CaptureAsync("transaction-history.png");
+
+        await Page.GotoAsync($"/accounts/{IdOf(minimum)}");
+
+        await Expect(balance).ToHaveTextAsync("-92,233,720,368,547,758.08 €");
+        await Page.Locator("#account-details-tab-bookings").ClickAsync();
+        await Expect(entries.First).ToContainTextAsync("-92,233,720,368,547,758.08 €");
+        Assert.IsTrue(await Page.EvaluateAsync<bool>("() => document.documentElement.scrollWidth <= innerWidth"));
+
+        await CaptureAsync("minimum-balance.png");
+
+        var memberPage = await NewPageAsync();
+
+        memberPage.PageError += (_, error) => errors.Add(error);
+        await SignInAsync(reader, $"/accounts/{IdOf(account)}", page: memberPage);
+
+        await memberPage.Locator("#account-details-tab-bookings").ClickAsync();
+        await Expect(memberPage.GetByTestId("ledger-entry")).ToHaveCountAsync(10);
+        await Expect(memberPage.GetByRole(AriaRole.Radio)).ToHaveCountAsync(0);
+        await Expect(memberPage.Locator("#account-details-record-transaction")).ToHaveCountAsync(0);
+
+        await memberPage.GetByRole(AriaRole.Button, new() { Name = "Load more…" }).ClickAsync();
+        await Expect(memberPage.GetByTestId("ledger-entry")).ToHaveCountAsync(20);
+        await Expect(memberPage.GetByTestId("ledger-entry").First).ToContainTextAsync("New while browsing");
+
+        Assert.IsEmpty(errors);
+    }
+
+    [TestMethod]
+    [TestCategory("Smoke")]
+    public async Task RetentionInvalidatesHistoryCursors()
+    {
+        var manager = BootstrapManager();
+
+        await LoginAsync(manager);
+
+        var account = await CreateAccountAsync("Retention history");
+        var reader = await CreateReaderAsync();
+
+        await LoginAsync(manager);
+
+        await PostOpeningAsync(account, "-0.01");
+
+        var path = $"/api/accounts/{IdOf(account)}/transactions";
+        var expired = new { amount = "0.01", source = "deposit", idempotencyKey = Guid.NewGuid().ToString(), comment = "Expired detail" };
+
+        for (var index = 0; index < 25; index++)
+        {
+            Assert.AreEqual(200, (await WriteAsync("POST", path, index == 0 ? expired : expired with { idempotencyKey = Guid.NewGuid().ToString() })).Status);
+        }
+
+        var before = await GetJsonAsync($"{path}?pageSize=20");
+
+        await SignInAsync(manager, $"/accounts/{IdOf(account)}");
+        await Page.Locator("#account-details-tab-bookings").ClickAsync();
+        await Expect(Page.GetByTestId("ledger-entry")).ToHaveCountAsync(10);
+
+        await Page.GotoAsync("about:blank");
+        Docker("stop", Container);
+
+        Assert.AreEqual("retention_fixture_ready", Probe("retention-fixture", "/data/monkey.db", IdOf(account)));
+
+        await StartAsync();
+        await EventuallyAsync(async () => (await GetJsonAsync(path)).GetProperty("entries").GetArrayLength(), 1);
+
+        var conflicts = await Request.GetAsync($"{path}?cursor={Uri.EscapeDataString(before.GetProperty("nextCursor").GetString()!)}");
+
+        Assert.AreEqual(409, conflicts.Status);
+        Assert.AreEqual("history_retention_changed", (await ReadJsonAsync(conflicts)).GetProperty("code").GetString());
+        Assert.AreEqual("transaction_history_expired", (await ReadJsonAsync(await WriteAsync("POST", path, expired))).GetProperty("code").GetString());
+        var expiredOpening = await WriteAsync("POST", $"/api/accounts/{IdOf(account)}/opening", expired);
+
+        Assert.AreEqual(409, expiredOpening.Status);
+        Assert.AreEqual("transaction_history_expired", (await ReadJsonAsync(expiredOpening)).GetProperty("code").GetString());
+        Assert.AreEqual("0.24", (await GetJsonAsync($"/api/accounts/{IdOf(account)}")).GetProperty("balance").GetString());
+
+        await Page.GotoAsync($"/accounts/{IdOf(account)}");
+        await Page.Locator("#account-details-tab-bookings").ClickAsync();
+        await Expect(Page.GetByTestId("ledger-entry")).ToHaveCountAsync(1);
+        await Expect(Page.GetByTestId("ledger-entry")).ToContainTextAsync("Opening");
+        await Expect(Page.GetByRole(AriaRole.Button, new() { Name = "Load more…" })).ToBeHiddenAsync();
+
+        var retained = await GetJsonAsync(path);
+
+        await LoginAsync(reader);
+
+        Assert.IsTrue(JsonElement.DeepEquals(retained, await GetJsonAsync(path)));
+        Assert.AreEqual(403, (await WriteAsync("POST", path, expired with { idempotencyKey = Guid.NewGuid().ToString() })).Status);
+    }
+}

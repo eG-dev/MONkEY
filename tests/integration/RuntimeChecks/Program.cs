@@ -21,44 +21,9 @@ if (args is ["write-failure", var operation])
     return;
 }
 
-if (args is ["first-manager-setup"])
-{
-    await FirstManagerSetupCheck.RunAsync();
-
-    return;
-}
-
-if (args is ["member-account-assignments"])
-{
-    await MemberAccountAssignmentsCheck.RunAsync();
-
-    return;
-}
-
-if (args is ["account-lifecycle"])
-{
-    await AccountPersistenceCheck.RunLifecycleAsync();
-
-    return;
-}
-
-if (args is ["snapshot-version"])
-{
-    await FinancialRecoveryCheck.CheckSnapshotVersionsAsync();
-
-    return;
-}
-
 if (args is ["financial-fixtures", var fixtureDirectory])
 {
     await FinancialScenarioFixtures.WriteAsync(fixtureDirectory);
-
-    return;
-}
-
-if (args is ["financial-recovery"])
-{
-    await FinancialRecoveryCheck.RunAsync();
 
     return;
 }
@@ -84,55 +49,6 @@ if (args is ["allowance-fixture", var path, var accountId, var mode])
     return;
 }
 
-if (args is ["allowance-execution"])
-{
-    await AllowanceExecutionCheck.RunAsync();
-
-    return;
-}
-
-if (args is ["allowance-persistence"])
-{
-    await AllowancePersistenceCheck.RunAsync();
-
-    return;
-}
-
-if (args is ["image-persistence"])
-{
-    await ImagePersistenceCheck.RunAsync();
-
-    return;
-}
-
-if (args is ["ledger-persistence"])
-{
-    await LedgerPersistenceCheck.RunAsync();
-
-    return;
-}
-
-if (args is ["account-persistence"])
-{
-    await AccountPersistenceCheck.RunAsync();
-
-    return;
-}
-
-if (args is ["identity-upgrade"])
-{
-    await IdentityUpgradeCheck.RunAsync();
-
-    return;
-}
-
-if (args is ["audit-trail-upgrade"])
-{
-    await AuditTrailRemovalUpgradeCheck.RunAsync();
-
-    return;
-}
-
 if (args is ["expired-session"])
 {
     SessionExpiryCheck.Run();
@@ -140,4 +56,11 @@ if (args is ["expired-session"])
     return;
 }
 
-GlobalizationCheck.Run();
+if (args is ["globalization"])
+{
+    GlobalizationCheck.Run();
+
+    return;
+}
+
+throw new ArgumentException("Unknown test fixture command.");

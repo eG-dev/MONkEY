@@ -47,37 +47,22 @@ jobs:
       - uses: actions/setup-dotnet@v6.1.0
         with:
           global-json-file: global.json
-      - uses: actions/setup-node@v7.2.0
-        with:
-          node-version: "26.15.0"
-          cache: npm
-          cache-dependency-path: |
-            package-lock.json
-            tests/e2e/package-lock.json
-      - name: Restore locked build dependencies
-        run: npm ci --ignore-scripts
-      - name: Restore locked test tooling
-        run: npm --prefix tests/e2e ci --ignore-scripts
-      - name: Verify About build-input generation and release validation
-        run: npm run check:about
+      - name: Build locked repository tools
+        run: dotnet build tools/PocketMonkey.Tools -c Release -p:RestoreLockedMode=true
+      - name: Verify About build inputs and release safeguards
+        run: |
+          dotnet run --project tools/PocketMonkey.Tools -c Release --no-build -- check-about
+          dotnet run --project tools/PocketMonkey.Tools -c Release --no-build -- check-prerelease
       - name: Verify workflow safety and EF artifacts
         run: |
-          node scripts/verify-workflows.mjs
-          node scripts/test-migration-layout.mjs
-      - name: Run script safety tests
-        run: node --test tests/scripts/migration-layout.test.mjs tests/scripts/prerelease.test.mjs
+          dotnet run --project tools/PocketMonkey.Tools -c Release --no-build -- verify-workflows
+          dotnet run --project tools/PocketMonkey.Tools -c Release --no-build -- test-migration-layout
       - name: Verify Wiki rendering and guarded publication with local fixtures
-        run: node scripts/check-wiki.mjs
-      - name: Check changed documentation
-        env:
-          DOCS_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
-        run: node scripts/check-docs.mjs --base "$DOCS_BASE"
+        run: dotnet run --project tools/PocketMonkey.Tools -c Release --no-build -- check-wiki
+      - name: Check documentation
+        run: dotnet run --project tools/PocketMonkey.Tools -c Release --no-build -- check-docs
       - name: Verify translation catalogs
-        run: npm run check:catalogs
-      - name: Audit build dependencies
-        run: npm audit --audit-level=high
-      - name: Audit test tooling
-        run: npm --prefix tests/e2e audit --audit-level=high
+        run: dotnet run --file scripts/CheckCatalogs.cs
 
   builds:
     name: Application builds
@@ -87,26 +72,15 @@ jobs:
       - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v7.2.0
-        with:
-          node-version: "26.15.0"
-          cache: npm
-          cache-dependency-path: |
-            package-lock.json
-            tests/e2e/package-lock.json
       - uses: actions/setup-dotnet@v6.1.0
         with:
           global-json-file: global.json
-      - name: Restore locked build dependencies
-        run: npm ci --ignore-scripts
-      - name: Restore locked test tooling
-        run: npm --prefix tests/e2e ci --ignore-scripts
+      - name: Restore locked dependencies and audit transitive packages
+        run: dotnet restore PocketMonkey.slnx --locked-mode -p:NuGetAuditMode=all -warnaserror:NU1900,NU1903,NU1904
       - name: Prepare local About assets
-        run: npm run build
-      - name: Build ASP.NET Core and Blazor
-        run: dotnet build PocketMonkey.slnx --configuration Release -p:RestoreLockedMode=true
-      - name: Typecheck E2E fixtures
-        run: npm --prefix tests/e2e run check
+        run: dotnet run --project tools/PocketMonkey.Tools -c Release --no-restore -- prepare-about
+      - name: Build application, tools and tests
+        run: dotnet build PocketMonkey.slnx -c Release --no-restore
 
   candidate:
     name: Build production image
@@ -121,17 +95,11 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-      - uses: actions/setup-node@v7.2.0
+      - uses: actions/setup-dotnet@v6.1.0
         with:
-          node-version: "26.15.0"
-          cache: npm
-          cache-dependency-path: |
-            package-lock.json
-            tests/e2e/package-lock.json
-      - name: Restore locked build dependencies
-        run: npm ci --ignore-scripts
-      - name: Restore locked test tooling
-        run: npm --prefix tests/e2e ci --ignore-scripts
+          global-json-file: global.json
+      - name: Build locked repository tools
+        run: dotnet build tools/PocketMonkey.Tools -c Release -p:RestoreLockedMode=true
       - name: Build production image
         env:
           RELEASE_TAG: ${{ inputs.release_tag }}
@@ -146,7 +114,7 @@ jobs:
             args+=(--release-tag "$RELEASE_TAG" --repository-url "$REPOSITORY_URL")
           fi
 
-          npm run build:image -- "${args[@]}"
+          dotnet run --project tools/PocketMonkey.Tools -c Release --no-build -- build-image "${args[@]}"
       - name: Select E2E shards
         id: suite
         env:
@@ -170,14 +138,7 @@ jobs:
           cp docs/wiki/operators/Release-Deployment.md .local/rehearsal/DEPLOYMENT.md
           cp .build/about/build-info.json .local/rehearsal/
 
-          node <<'NODE'
-          const fs = require('node:fs');
-          const YAML = require('./tests/e2e/node_modules/yaml');
-
-          const compose = YAML.parse(fs.readFileSync('deploy/compose.yaml', 'utf8'));
-          delete compose.services.app.build;
-          fs.writeFileSync('.local/rehearsal/deployment.json', JSON.stringify(compose, null, 2) + '\n');
-          NODE
+          dotnet run --project tools/PocketMonkey.Tools -c Release --no-build -- deployment-json
 
           cd .local/rehearsal
           sha256sum verified-image.tar.gz image.json compose.yaml compose.exports.yaml build-info.json deployment.json DEPLOYMENT.md > SHA256SUMS
@@ -206,25 +167,17 @@ jobs:
       - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v7.2.0
-        with:
-          node-version: "26.15.0"
-          cache: npm
-          cache-dependency-path: tests/e2e/package-lock.json
       - uses: actions/setup-dotnet@v6.1.0
         with:
           global-json-file: global.json
-      - name: Restore locked test tooling
-        run: npm --prefix tests/e2e ci --ignore-scripts
-      - name: Build runtime checks for image tests
-        run: dotnet build tests/integration/RuntimeChecks/RuntimeChecks.csproj --configuration Release -p:RestoreLockedMode=true
-      # The browser runs in its own network namespace so fixture container veth churn cannot cause ERR_NETWORK_CHANGED.
-      - name: Start isolated Playwright browser server
-        run: |
-          docker run --detach --rm --init --name playwright-browser \
-            --publish 127.0.0.1:3000:3000 --workdir /home/pwuser --user pwuser \
-            mcr.microsoft.com/playwright:v1.63.0-noble@sha256:eff16c30e6f3f4af0a03fa4b706120d5e9b0891c344a27d64559aff5900a4a27 \
-            /bin/sh -c "npx -y playwright@1.63.0 run-server --port 3000 --host 0.0.0.0"
+      - name: Build locked repository tools
+        run: dotnet build tools/PocketMonkey.Tools -c Release -p:RestoreLockedMode=true
+      - name: Prepare local About assets
+        run: dotnet run --project tools/PocketMonkey.Tools -c Release --no-build -- prepare-about
+      - name: Build image tests and runtime fixtures
+        run: dotnet build PocketMonkey.slnx -c Release -p:RestoreLockedMode=true
+      - name: Install Chromium and its system dependencies
+        run: pwsh tests/PocketMonkey.E2E/bin/Release/net11.0/playwright.ps1 install --with-deps chromium --only-shell
       - uses: actions/download-artifact@v8.0.0
         with:
           artifact-ids: ${{ needs.candidate.outputs.artifact_id }}
@@ -236,27 +189,16 @@ jobs:
           sha256sum --check SHA256SUMS
           docker load --input verified-image.tar.gz
           test "$(docker image inspect --format '{{.Id}}' "$MONKEY_TEST_IMAGE")" = "$(jq -r '.[0].Id' image.json)"
-      - name: Wait for Playwright browser server
-        run: timeout 120 sh -c 'until docker logs playwright-browser 2>&1 | grep -q "Listening on"; do sleep 1; done' || { docker logs playwright-browser; exit 1; }
       - name: Verify the production image
         env:
-          PW_TEST_CONNECT_WS_ENDPOINT: ws://127.0.0.1:3000/
-          PW_TEST_CONNECT_EXPOSE_NETWORK: "<loopback>"
           SHARD: ${{ matrix.shard }}
-        run: |
-          if [[ "$SHARD" == smoke ]]; then
-            npm --prefix tests/e2e run test:smoke
-          else
-            npm --prefix tests/e2e test -- --shard="$SHARD"
-          fi
+        run: dotnet run --project tools/PocketMonkey.Tools -c Release --no-build -- test --shard "$SHARD"
       - name: Upload diagnostics
         if: always()
         uses: actions/upload-artifact@v7.0.2
         with:
           name: test-results-${{ strategy.job-index }}-attempt-${{ github.run_attempt }}
-          path: |
-            tests/e2e/playwright-report
-            tests/e2e/test-results
+          path: tests/TestResults/
           if-no-files-found: ignore
           retention-days: 7
 

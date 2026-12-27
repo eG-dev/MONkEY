@@ -17,16 +17,13 @@ and keep development, automated-test and image-review storage separate.
 ## Prerequisites and Locked Restore
 
 Install Git for Windows, PowerShell 7, the .NET SDK selected by [global.json](../../../global.json),
-and the Node/npm versions pinned in [CI](../../../.github/workflows/ci.yml) and
-[package.json](../../../package.json). Open a new PowerShell terminal after
+and Docker for container testing. Open a new PowerShell terminal after
 installation, clone the repository, and change to its root. Check the tools:
 
 ```powershell
 git --version
 pwsh --version
 dotnet --version
-node --version
-npm --version
 ```
 
 For container builds and E2E, use a running Linux amd64 Docker engine, such as
@@ -39,8 +36,6 @@ absolute executable path in PowerShell before running that checker, for example
 `$env:JQ_EXECUTABLE = 'C:\tools\jq\jq.exe'` using your actual path.
 
 ```powershell
-npm ci --ignore-scripts
-npm --prefix tests/e2e ci --ignore-scripts
 dotnet tool restore --configfile NuGet.Config
 dotnet restore PocketMonkey.slnx --locked-mode --configfile NuGet.Config
 ```
@@ -71,7 +66,7 @@ to build and start POCKET MONkEY. This uses the same local database and port
 as the watch command below. Run one at a time.
 
 ```powershell
-npm run dev
+dotnet run --project tools/PocketMonkey.Tools -- dev
 ```
 
 Edit Blazor styles in [Styles](../../../app/PocketMonkey.Host/Styles) using SCSS.
@@ -86,7 +81,7 @@ Occupied ports fail startup without terminating another process. Choose unused
 ports if needed:
 
 ```powershell
-npm run dev -- --web-port 4182
+dotnet run --project tools/PocketMonkey.Tools -- dev --web-port 4182
 ```
 
 The launcher defaults to German, EUR and Europe/Berlin unless their supported
@@ -99,21 +94,20 @@ Stop a running backend before rebuilding its Release output on Windows, where
 an executable can remain locked. After restoring dependencies:
 
 ```powershell
+dotnet run --project tools/PocketMonkey.Tools -- prepare-about
 dotnet build PocketMonkey.slnx --configuration Release -p:RestoreLockedMode=true
-npm run check:catalogs
-npm run check:about
-npm run build
-npm --prefix tests/e2e run check
+dotnet run --file scripts/CheckCatalogs.cs
+dotnet run --project tools/PocketMonkey.Tools -- check-about
 ```
 
 Use the relevant repository checks for documentation, migrations or delivery:
 
 ```powershell
-node scripts/check-docs.mjs
-node scripts/check-wiki.mjs
-node scripts/test-migration-layout.mjs
-node scripts/verify-workflows.mjs
-node --test tests/scripts/migration-layout.test.mjs tests/scripts/prerelease.test.mjs
+dotnet run --project tools/PocketMonkey.Tools -- check-docs
+dotnet run --project tools/PocketMonkey.Tools -- check-wiki
+dotnet run --project tools/PocketMonkey.Tools -- test-migration-layout
+dotnet run --project tools/PocketMonkey.Tools -- verify-workflows
+dotnet run --project tools/PocketMonkey.Tools -- check-prerelease
 ```
 
 The script tests use disposable local Git repositories and a simulated GitHub
@@ -129,7 +123,7 @@ global Git configuration:
 $env:GIT_CONFIG_COUNT = '1'
 $env:GIT_CONFIG_KEY_0 = 'safe.bareRepository'
 $env:GIT_CONFIG_VALUE_0 = 'all'
-node scripts/check-wiki.mjs
+dotnet run --project tools/PocketMonkey.Tools -- check-wiki
 ```
 
 The solution build includes the test-only RuntimeChecks executable used by
@@ -143,7 +137,7 @@ then generate the migration using the pinned tool:
 ```powershell
 dotnet tool restore
 dotnet ef migrations add <Name> --project app/PocketMonkey.Storage --startup-project app/PocketMonkey.Host --context PocketMonkeyDbContext --output-dir Migrations --namespace PocketMonkey.Storage.Migrations
-node scripts/test-migration-layout.mjs
+dotnet run --project tools/PocketMonkey.Tools -- test-migration-layout
 ```
 
 Keep migration artifacts and the single snapshot directly in the Storage
@@ -156,9 +150,9 @@ Build through the repository wrapper so build identity and local notice assets
 are prepared consistently:
 
 ```powershell
-npm run build:image
-npm --prefix tests/e2e exec -- playwright install chromium
-npm --prefix tests/e2e run test:smoke
+dotnet run --project tools/PocketMonkey.Tools -- build-image
+pwsh tests/PocketMonkey.E2E/bin/Release/net11.0/playwright.ps1 install chromium --only-shell
+dotnet run --project tools/PocketMonkey.Tools -c Release -- test --shard smoke
 ```
 
 On Linux, Playwright also needs its browser system dependencies. Do not treat a
@@ -173,10 +167,14 @@ certificate exception is not production deployment guidance.
 For a focused file, category or full regression run:
 
 ```powershell
-npm --prefix tests/e2e test -- ledger/opening-workflows.spec.ts
-npm --prefix tests/e2e test -- accounts/
-npm --prefix tests/e2e test
+dotnet test tests/PocketMonkey.E2E -c Release --filter FullyQualifiedName~OpeningWorkflowTests
+dotnet test tests/PocketMonkey.E2E -c Release --filter FullyQualifiedName~.Accounts.
+dotnet run --project tools/PocketMonkey.Tools -c Release -- test
 ```
+
+The test command runs the integration suite and the desktop and responsive
+browser suites. For a targeted mobile run, set `MONKEY_MOBILE=1` and select
+the desired responsive tests with `dotnet test --filter`.
 
 Choose checks for the changed behavior and report what actually ran. The smoke
 suite is a bounded desktop subset, not equivalent to the full suite. Runtime or
@@ -195,12 +193,12 @@ SSR/hydration check and separate USD verification, not duplicate business suites
 for each language or currency. Catalog checks and focused localization/layout
 review remain necessary.
 
-PRs run the bounded smoke suite plus builds, audits, type checks and catalog
+PRs run the bounded smoke suite plus builds, NuGet audits and catalog
 validation. Repository checks, including script tests on Linux, and application builds
 run in parallel; production image verification follows only when both succeed.
 Windows-specific helper behavior is not covered by CI. The `full-e2e` PR label
 requests full coverage. Pushes to `main`, manual verification, release verification
-and image-export runs split the full suite across three parallel Playwright shards.
+and image-export runs split the full suite across three parallel test shards.
 Each runner loads the same candidate image built once for the run. The release
 artifact is exported from that candidate only after all shards pass. See the
 [E2E-first decision](../../ADR/ADR-0005-e2e-first-verification.md).
@@ -213,9 +211,7 @@ if its prerequisites fail or are skipped.
 
 ## Investigate Failures
 
-Reports are under `tests/e2e/playwright-report/`; screenshots, retained failure
-traces and fixture diagnostics are under `tests/e2e/test-results/`. These paths
-are ignored by Git. CI uploads diagnostics per runner as `test-results-<job-index>-attempt-<attempt>` with seven-day
+TRX results, screenshots and retained Playwright traces are stored under tests/TestResults/ by the test command. CI uploads diagnostics per runner as `test-results-<job-index>-attempt-<attempt>` with seven-day
 retention. Review them before rerunning or changing the test.
 
 Retries are zero. Do not hide a failure with retries, arbitrary delays or mocked
@@ -223,25 +219,7 @@ core services. Use stable IDs for unique controls and scoped `data-testid`
 selectors for repeated items, while keeping accessibility assertions. Wait for
 enabled controls and completed navigation rather than assuming hydration is done.
 
-On native Linux, concurrent fixture networking can cause a host browser's
-`ERR_NETWORK_CHANGED`. CI isolates Chromium in a pinned Playwright browser-server
-container and connects through `PW_TEST_CONNECT_WS_ENDPOINT` with
-`PW_TEST_CONNECT_EXPOSE_NETWORK=<loopback>`. To reproduce in PowerShell, use the
-same Playwright version as the locked dependency and CI image:
-
-```powershell
-docker run --detach --rm --init --name playwright-browser --publish 127.0.0.1:3000:3000 --workdir /home/pwuser --user pwuser mcr.microsoft.com/playwright:v1.63.0-noble /bin/sh -c "npx -y playwright@1.63.0 run-server --port 3000 --host 0.0.0.0"
-```
-
-Wait for the server to report `Listening on` in its Docker logs before running
-the tests. Then connect and stop only the browser container you started:
-
-```powershell
-$env:PW_TEST_CONNECT_WS_ENDPOINT = 'ws://127.0.0.1:3000/'
-$env:PW_TEST_CONNECT_EXPOSE_NETWORK = '<loopback>'
-npm --prefix tests/e2e test
-docker stop playwright-browser
-```
+Playwright for .NET supplies its browser driver and installs Chromium through its PowerShell installer. Linux runners also install browser system dependencies.
 
 The [synthetic financial scenario catalog](../../../tests/fixtures/financial-snapshots/README.md)
 describes isolated test instances and the explicitly confirmed destructive
