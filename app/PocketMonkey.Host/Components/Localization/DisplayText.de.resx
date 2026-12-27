@@ -125,20 +125,17 @@ Die Aufbewahrung von Transaktionsdetails beträgt standardmäßig 6 UTC-Kalender
   <data name="accounts.allowanceLoading" xml:space="preserve"><value>Taschengeld wird geladen...</value></data>
   <data name="accounts.noAllowance" xml:space="preserve"><value>Kein monatliches Taschengeld</value></data>
   <data name="accounts.setAllowance" xml:space="preserve"><value>Taschengeld festlegen</value></data>
+  <data name="accounts.editAllowance" xml:space="preserve"><value>Taschengeld ändern</value></data>
   <data name="accounts.allowanceAmount" xml:space="preserve"><value>Betrag pro Monat ({currency})</value></data>
   <data name="accounts.allowancePerMonth" xml:space="preserve"><value>{amount} pro Monat</value></data>
-  <data name="accounts.allowanceActive" xml:space="preserve"><value>Automatisches monatliches Taschengeld aktiv</value></data>
-  <data name="accounts.allowancePaused" xml:space="preserve"><value>Automatisches monatliches Taschengeld pausiert</value></data>
-  <data name="accounts.allowancePausedReason" xml:space="preserve"><value>Solange dieses Konto zur Löschung vorgemerkt ist, erfolgen keine automatischen Taschengeldgutschriften.</value></data>
-  <data name="accounts.allowanceSavedFrom" xml:space="preserve"><value>Gespeicherte Taschengeldeinstellung ab {month}.</value></data>
-  <data name="accounts.allowanceScheduledTitle" xml:space="preserve"><value>Automatisches monatliches Taschengeld geplant</value></data>
+  <data name="accounts.allowancePausedReason" xml:space="preserve"><value>Pausiert, solange das Konto zur Löschung vorgemerkt ist.</value></data>
+  <data name="accounts.allowanceSavedFrom" xml:space="preserve"><value>Gespeichert ab {month}</value></data>
   <data name="accounts.allowanceScheduledMonthly" xml:space="preserve"><value>{amount} monatlich ab {month}</value></data>
   <data name="accounts.allowanceScheduledStop" xml:space="preserve"><value>Automatisches Taschengeld deaktiviert ab {month}</value></data>
-  <data name="accounts.allowanceStarts" xml:space="preserve"><value>Die Gutschriften erfolgen automatisch ab {month}.</value></data>
-  <data name="accounts.allowanceStops" xml:space="preserve"><value>Ab {month} ist das automatische Taschengeld deaktiviert.</value></data>
-  <data name="accounts.allowanceCurrent" xml:space="preserve"><value>Für diesen Monat beträgt das Taschengeld {amount}.</value></data>
-  <data name="accounts.allowanceNoneThisMonth" xml:space="preserve"><value>Diesen Monat gibt es noch kein Taschengeld.</value></data>
-  <data name="accounts.allowanceDisabled" xml:space="preserve"><value>Automatisches Taschengeld deaktiviert.</value></data>
+  <data name="accounts.allowanceStarts" xml:space="preserve"><value>Automatisch ab {month}</value></data>
+  <data name="accounts.allowanceStops" xml:space="preserve"><value>Ab {month} deaktiviert</value></data>
+  <data name="accounts.allowanceCurrent" xml:space="preserve"><value>Diesen Monat {amount}</value></data>
+  <data name="accounts.allowanceDisabled" xml:space="preserve"><value>Kein Taschengeld festgelegt</value></data>
   <data name="accounts.allowanceScheduled" xml:space="preserve"><value>Ab {month}: {amount} pro Monat</value></data>
   <data name="accounts.allowanceRetained" xml:space="preserve"><value>Gespeicherter Betrag: {amount}</value></data>
   <data name="accounts.allowanceSaved" xml:space="preserve"><value>Taschengeldkonfiguration gespeichert. Es wurde kein Geld gebucht.</value></data>
@@ -153,6 +150,7 @@ Die Aufbewahrung von Transaktionsdetails beträgt standardmäßig 6 UTC-Kalender
   <data name="accounts.creditRunFailedPaused" xml:space="preserve"><value>{amount} für {month} fehlgeschlagen. Automatischer Wiederholungsversuch pausiert.</value></data>
   <data name="accounts.lastCredit" xml:space="preserve"><value>Letzte Gutschrift: {date}</value></data>
   <data name="accounts.nextCredit" xml:space="preserve"><value>Nächste geplante Gutschrift: {month}</value></data>
+  <data name="accounts.nextCreditDate" xml:space="preserve"><value>Nächste Gutschrift am {date}</value></data>
   <data name="accounts.creditForMonth" xml:space="preserve"><value>(für {month})</value></data>
   <data name="accounts.noCredits" xml:space="preserve"><value>Noch keine Gutschriften</value></data>
   <data name="accounts.creditPending" xml:space="preserve"><value>Gutschrift für {month} ausstehend. Automatischer Wiederholungsversuch ausstehend.</value></data>
@@ -162,7 +160,6 @@ Die Aufbewahrung von Transaktionsdetails beträgt standardmäßig 6 UTC-Kalender
   <data name="accounts.creditStorageFailed" xml:space="preserve"><value>Die Gutschrift konnte nicht gespeichert werden. Automatischer Wiederholungsversuch ausstehend.</value></data>
   <data name="accounts.creditStoragePaused" xml:space="preserve"><value>Die Gutschrift konnte nicht gespeichert werden. Automatischer Wiederholungsversuch pausiert.</value></data>
   <data name="accounts.automatic" xml:space="preserve"><value>Automatisch</value></data>
-  <data name="accounts.allowancePeriod" xml:space="preserve"><value>Taschengeld für {month}</value></data>
   <data name="accounts.receives" xml:space="preserve"><value>Erhält</value></data>
   <data name="accounts.monthly" xml:space="preserve"><value>monatlich</value></data>
   <data name="accounts.name" xml:space="preserve"><value>Kontoname</value></data>
@@ -176,6 +173,7 @@ Die Aufbewahrung von Transaktionsdetails beträgt standardmäßig 6 UTC-Kalender
   <data name="accounts.open" xml:space="preserve"><value>{name} öffnen</value></data>
   <data name="accounts.status" xml:space="preserve"><value>Status</value></data>
   <data name="accounts.actions" xml:space="preserve"><value>Aktionen</value></data>
+  <data name="accounts.moreActions" xml:space="preserve"><value>Weitere Kontoaktionen</value></data>
   <data name="accounts.active" xml:space="preserve"><value>Aktiv</value></data>
   <data name="accounts.members" xml:space="preserve"><value>Mitglieder</value></data>
   <data name="accounts.memberAssignmentInfo" xml:space="preserve"><value>Zugewiesene Mitglieder können Kontostand, Taschengeld und Buchungen dieses Kontos einsehen, solange sowohl das Konto als auch das Mitglied aktiv sind. Mitglieder können keine Änderungen vornehmen.</value></data>
@@ -206,8 +204,6 @@ Die Aufbewahrung von Transaktionsdetails beträgt standardmäßig 6 UTC-Kalender
   <data name="accounts.balance" xml:space="preserve"><value>Kontostand</value></data>
   <data name="accounts.accountDetails" xml:space="preserve"><value>Kontodetails</value></data>
   <data name="accounts.bookings" xml:space="preserve"><value>Buchungen</value></data>
-  <data name="accounts.creditWarning" xml:space="preserve"><value>Eine Taschengeldgutschrift ist fehlgeschlagen.</value></data>
-  <data name="accounts.viewBookings" xml:space="preserve"><value>Buchungen ansehen</value></data>
   <data name="accounts.uninitialized" xml:space="preserve"><value>Nicht initialisiert</value></data>
   <data name="accounts.uninitializedHint" xml:space="preserve"><value>Lege zuerst den Anfangsbestand fest, um dieses Konto zu initialisieren.</value></data>
   <data name="accounts.openingTitle" xml:space="preserve"><value>Eröffnungsbetrag</value></data>
@@ -248,7 +244,6 @@ Die Aufbewahrung von Transaktionsdetails beträgt standardmäßig 6 UTC-Kalender
   <data name="accounts.deposit" xml:space="preserve"><value>Einzahlung</value></data>
   <data name="accounts.withdrawal" xml:space="preserve"><value>Abhebung</value></data>
   <data name="accounts.transactionAmount" xml:space="preserve"><value>Betrag ({currency})</value></data>
-  <data name="accounts.history" xml:space="preserve"><value>Buchungsverlauf</value></data>
   <data name="accounts.allowanceOnly" xml:space="preserve"><value>Nur Taschengeldgutschriften</value></data>
   <data name="accounts.noAllowanceTransactions" xml:space="preserve"><value>Keine gespeicherten Taschengeldgutschriften.</value></data>
   <data name="accounts.historyLoading" xml:space="preserve"><value>Buchungen werden geladen...</value></data>

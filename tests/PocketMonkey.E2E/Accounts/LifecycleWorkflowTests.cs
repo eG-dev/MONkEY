@@ -19,9 +19,22 @@ public sealed class LifecycleWorkflowTests : WorkflowTest
 
         await SignInAsync(manager, $"/accounts/{IdOf(account)}");
 
+        var actions = Page.Locator("#account-details-actions");
         var remove = Page.Locator("#account-details-delete");
         var confirm = Page.Locator("#account-details-lifecycle-confirm");
 
+        await Expect(actions).ToHaveAccessibleNameAsync("More account actions");
+        await Expect(remove).ToBeHiddenAsync();
+        await actions.ClickAsync();
+        await Expect(remove).ToBeVisibleAsync();
+        await Page.Keyboard.PressAsync("Escape");
+        await Expect(remove).ToBeHiddenAsync();
+        await actions.ClickAsync();
+        await CaptureAsync("account-actions.png");
+        var trigger = (await actions.BoundingBoxAsync())!;
+        var menu = (await Page.Locator("#account-details-actions-menu").BoundingBoxAsync())!;
+        Assert.IsTrue(menu.Y >= trigger.Y + trigger.Height);
+        Assert.AreEqual(trigger.X + trigger.Width, menu.X + menu.Width, 1f);
         await Expect(remove).ToHaveAccessibleNameAsync("Delete account");
         await remove.ClickAsync();
 
@@ -29,9 +42,11 @@ public sealed class LifecycleWorkflowTests : WorkflowTest
         await Expect(Page.Locator("#account-details-lifecycle-form")).ToContainTextAsync("Accounts without deposits, withdrawals, or credited allowances");
         await Page.Locator("#account-details-lifecycle-cancel").ClickAsync();
 
-        await Expect(remove).ToBeFocusedAsync();
+        await Expect(actions).ToBeFocusedAsync();
+        await Expect(remove).ToBeHiddenAsync();
         Assert.AreEqual(200, (await Request.GetAsync(path)).Status);
 
+        await actions.ClickAsync();
         await remove.ClickAsync();
         await WithWriteFailureAsync("delete", async () =>
         {
@@ -73,6 +88,7 @@ public sealed class LifecycleWorkflowTests : WorkflowTest
 
         await LoginAsync(manager);
         await SignInAsync(manager, $"/accounts/{IdOf(account)}");
+        await Page.Locator("#account-details-actions").ClickAsync();
         await Page.Locator("#account-details-delete").ClickAsync();
         await Page.Locator("#account-details-lifecycle-confirm").ClickAsync();
 
@@ -85,12 +101,12 @@ public sealed class LifecycleWorkflowTests : WorkflowTest
         await Expect(Page.Locator("#account-details-retired")).ToHaveRoleAsync(AriaRole.Status);
         await Expect(Page.Locator("#account-details-retired")).ToContainTextAsync("Scheduled for deletion on");
         await Expect(Page.Locator("#account-details-reactivate")).ToHaveAccessibleNameAsync("Reactivate");
-        await Expect(Page.Locator("#account-details-delete")).ToHaveCountAsync(0);
+        await Expect(Page.Locator("#account-details-actions")).ToHaveCountAsync(0);
         await Expect(Page.Locator("#account-details-rename")).ToHaveCountAsync(0);
         await Expect(Page.Locator("#account-details-image-edit")).ToHaveCountAsync(0);
         await Expect(Page.Locator("#account-details-record-transaction")).ToHaveCountAsync(0);
         await Expect(Page.Locator("#account-details-allowance-edit")).ToHaveCountAsync(0);
-        await Expect(Page.Locator("#account-details-allowance-status")).ToHaveTextAsync("Automatic monthly allowance paused");
+        await Expect(Page.Locator("#account-details-allowance-paused-reason")).ToBeVisibleAsync();
         await Expect(Page.Locator("#account-details-balance")).ToHaveTextAsync("+11 €");
         Assert.IsTrue(await Page.EvaluateAsync<bool>("() => document.documentElement.scrollWidth <= innerWidth"));
 
@@ -119,9 +135,9 @@ public sealed class LifecycleWorkflowTests : WorkflowTest
         await Page.Locator("#account-details-lifecycle-confirm").ClickAsync();
 
         await Expect(Page.Locator("#account-details-retired")).ToHaveCountAsync(0);
-        await Expect(Page.Locator("#account-details-delete")).ToBeEnabledAsync();
+        await Expect(Page.Locator("#account-details-actions")).ToBeEnabledAsync();
         await Expect(Page.Locator("#account-details-record-transaction")).ToBeEnabledAsync();
-        await Expect(Page.Locator("#account-details-allowance-status")).ToHaveTextAsync("Automatic monthly allowance scheduled");
+        await Expect(Page.Locator("#account-details-allowance-scheduled")).ToBeVisibleAsync();
         Assert.IsTrue(JsonElement.DeepEquals(configuration, await GetJsonAsync($"{path}/allowance")));
 
         await Page.GotoAsync("/accounts");

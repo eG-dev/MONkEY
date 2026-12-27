@@ -26,7 +26,6 @@ public sealed class HistoryFilterTests : WorkflowTest
         Assert.AreEqual(0, empty.GetProperty("totalCount").GetInt32());
         Assert.IsNull(empty.GetProperty("nextCursor").GetString());
         await SignInAsync(manager, $"/accounts/{IdOf(account)}");
-        await Page.Locator("#account-details-tab-bookings").ClickAsync();
         await filter.ClickAsync();
         await Expect(Page.Locator("#account-details-history-empty")).ToBeVisibleAsync();
         await Expect(more).ToBeHiddenAsync();
@@ -88,11 +87,7 @@ public sealed class HistoryFilterTests : WorkflowTest
         Assert.AreEqual(404, (await Request.GetAsync($"/api/accounts/{IdOf(other)}/transactions?source=allowance")).Status);
 
         await Page.GotoAsync($"/accounts/{IdOf(account)}");
-        await Expect(Page.Locator("#account-details-tab-overview")).ToBeEnabledAsync();
-        await Page.Locator("#account-details-tab-overview").FocusAsync();
-        await Page.Keyboard.PressAsync("ArrowRight");
-        await Expect(Page.Locator("#account-details-tab-bookings")).ToBeFocusedAsync();
-        await Expect(Page.Locator("#account-details-tab-bookings")).ToHaveAttributeAsync("aria-selected", "true");
+        await Expect(Page.Locator("#account-details-history-title")).ToBeVisibleAsync();
         await Expect(Page.GetByTestId("ledger-entry")).ToHaveCountAsync(10);
         await filter.ClickAsync();
         await Expect(filter).ToHaveAttributeAsync("aria-checked", "true");
@@ -102,8 +97,6 @@ public sealed class HistoryFilterTests : WorkflowTest
         await more.ClickAsync();
         await Expect(Page.GetByTestId("ledger-entry")).ToHaveCountAsync(12);
         await Expect(more).ToBeHiddenAsync();
-        await Page.Locator("#account-details-tab-overview").ClickAsync();
-        await Page.Locator("#account-details-tab-bookings").ClickAsync();
         await Expect(filter).ToHaveAttributeAsync("aria-checked", "true");
         await Expect(Page.GetByTestId("ledger-entry")).ToHaveCountAsync(12);
         await filter.ClickAsync();
@@ -123,7 +116,6 @@ public sealed class HistoryFilterTests : WorkflowTest
         Assert.AreEqual(409, conflict.Status);
         Assert.AreEqual("history_retention_changed", (await ReadJsonAsync(conflict)).GetProperty("code").GetString());
         await Page.GotoAsync($"/accounts/{IdOf(account)}");
-        await Page.Locator("#account-details-tab-bookings").ClickAsync();
         await filter.ClickAsync();
         await Expect(Page.Locator("#account-details-history-empty")).ToBeVisibleAsync();
         await Expect(filter).ToHaveAttributeAsync("aria-checked", "true");

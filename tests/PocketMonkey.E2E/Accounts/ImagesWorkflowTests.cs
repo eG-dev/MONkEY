@@ -114,7 +114,20 @@ public sealed class ImagesWorkflowTests : WorkflowTest
         await Expect(avatar).ToHaveTextAsync("I");
         await Expect(edit).ToHaveAccessibleNameAsync("Change image of Image account");
 
-        await Expect(Page.Locator("#account-details-image-edit-badge")).ToBeVisibleAsync();
+        var pencil = Page.Locator("#account-details-image-edit-badge");
+        await Expect(pencil).ToBeHiddenAsync();
+        if (!IsMobile)
+        {
+            await edit.HoverAsync();
+            await Expect(pencil).ToBeVisibleAsync();
+            await CaptureAsync("avatar-hover.png");
+            await Page.Locator("#account-details-title").HoverAsync();
+            await Expect(pencil).ToBeHiddenAsync();
+            await Page.Locator("#account-details-back").FocusAsync();
+            await Page.Keyboard.PressAsync("Tab");
+            await Expect(pencil).ToBeVisibleAsync();
+        }
+
         await edit.ClickAsync();
 
         await Expect(dialog).ToHaveAccessibleNameAsync("Account image");

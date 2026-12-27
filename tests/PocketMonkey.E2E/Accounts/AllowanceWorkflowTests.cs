@@ -71,7 +71,7 @@ public sealed class AllowanceWorkflowTests : WorkflowTest
         await Page.ReloadAsync();
 
         await Expect(edit).ToBeEnabledAsync();
-        await Expect(Page.Locator("#account-details-allowance-disabled")).ToHaveTextAsync("Automatic allowance disabled.");
+        await Expect(Page.Locator("#account-details-allowance-disabled")).ToHaveTextAsync("No allowance set");
 
         await edit.ClickAsync();
 
@@ -115,12 +115,32 @@ public sealed class AllowanceWorkflowTests : WorkflowTest
         var state = await GetJsonAsync($"/api/accounts/{IdOf(account)}/allowance");
         var month = MonthName(state.GetProperty("nextEffectiveMonth").GetString()!);
 
-        await Expect(Page.Locator("#account-details-allowance-status")).ToHaveTextAsync("Automatic monthly allowance scheduled");
-        await Expect(Page.Locator("#account-details-allowance-amount-display")).ToHaveTextAsync("+12.34 € per month");
-        await Expect(Page.Locator("#account-details-allowance-scheduled")).ToHaveTextAsync($"Credits are posted automatically from {month}.");
-        await Expect(Page.Locator("#account-details-allowance-current")).ToHaveTextAsync("No allowance this month yet.");
+        await Expect(edit).ToHaveAccessibleNameAsync("Edit allowance");
+        await Expect(Page.GetByRole(AriaRole.Tab)).ToHaveCountAsync(0);
+        await Expect(Page.Locator("#account-details-history-title")).ToBeVisibleAsync();
+        Assert.IsTrue(await Page.EvaluateAsync<bool>("""
+            () => {
+                const [balance, allowance] = [...document.querySelectorAll('.account-summary > section')]
+                    .map(panel => panel.getBoundingClientRect());
+                const history = document.querySelector('#account-details-history-title').closest('section').getBoundingClientRect();
+                const record = document.querySelector('#account-details-record-transaction').getBoundingClientRect();
+                const edit = document.querySelector('#account-details-allowance-edit').getBoundingClientRect();
+                const inset = parseFloat(getComputedStyle(document.querySelector('.account-summary > section')).paddingRight);
+                return history.top >= allowance.bottom && history.left === balance.left && history.right === allowance.right
+                    && Math.abs(balance.right - record.right - inset) < 1
+                    && Math.abs(allowance.right - edit.right - inset) < 1
+                    && (innerWidth <= 899
+                        ? allowance.top >= balance.bottom && balance.width === allowance.width
+                        : balance.right < allowance.left && balance.top === allowance.top
+                            && balance.height === allowance.height && record.top === edit.top);
+            }
+            """));
+
+        await Expect(Page.Locator("#account-details-allowance-amount-display.amount-positive")).ToHaveTextAsync("+12.34 €");
+        await Expect(Page.Locator("#account-details-allowance-scheduled")).ToContainTextAsync($"Automatically from {month}");
+        await Expect(Page.Locator("#account-details-allowance-current")).ToHaveCountAsync(0);
         await Expect(Page.Locator("#account-details-balance")).ToHaveTextAsync("0 €");
-        await Page.Locator("#account-details-tab-members").ClickAsync();
+        await Page.Locator("#account-details-members-toggle").ClickAsync();
         await Expect(Page.Locator("#account-details-members-title")).ToBeVisibleAsync();
 
         await Page.GotoAsync("/accounts");
@@ -135,13 +155,13 @@ public sealed class AllowanceWorkflowTests : WorkflowTest
         await Page.GotoAsync($"/accounts/{IdOf(account)}");
         await Page.ReloadAsync();
 
-        await Expect(Page.Locator("#account-details-allowance-amount-display")).ToContainTextAsync("+12.34 €");
+        await Expect(Page.Locator("#account-details-allowance-amount-display.amount-positive")).ToContainTextAsync("+12.34 €");
 
         await edit.ClickAsync();
         await amount.FillAsync("15.00");
         await save.ClickAsync();
 
-        await Expect(Page.Locator("#account-details-allowance-amount-display")).ToContainTextAsync("+15 €");
+        await Expect(Page.Locator("#account-details-allowance-amount-display.amount-positive")).ToContainTextAsync("+15 €");
 
         await edit.ClickAsync();
         await enabled.ClickAsync();
@@ -157,7 +177,7 @@ public sealed class AllowanceWorkflowTests : WorkflowTest
 
         await save.ClickAsync();
 
-        await Expect(Page.Locator("#account-details-allowance-disabled")).ToHaveTextAsync("Automatic allowance disabled.");
+        await Expect(Page.Locator("#account-details-allowance-disabled")).ToHaveTextAsync("No allowance set");
         await Expect(Page.Locator("#account-details-allowance-amount-display")).ToHaveCountAsync(0);
         await Expect(Page.Locator("#account-details-allowance-current")).ToHaveCountAsync(0);
         await Expect(Page.Locator("#account-details-allowance-scheduled")).ToHaveCountAsync(0);
@@ -173,7 +193,7 @@ public sealed class AllowanceWorkflowTests : WorkflowTest
 
         await SignInAsync(reader, $"/accounts/{IdOf(account)}", page: memberPage);
 
-        await Expect(memberPage.Locator("#account-details-allowance-disabled")).ToHaveTextAsync("Automatic allowance disabled.");
+        await Expect(memberPage.Locator("#account-details-allowance-disabled")).ToHaveTextAsync("No allowance set");
         await Expect(memberPage.Locator("#account-details-allowance-retained")).ToHaveCountAsync(0);
         await Expect(memberPage.Locator("#account-details-allowance-edit")).ToHaveCountAsync(0);
 
@@ -205,7 +225,7 @@ public sealed class AllowanceWorkflowTests : WorkflowTest
 
         var configuration = await GetJsonAsync($"{path}/allowance");
         var month = MonthName(configuration.GetProperty("scheduled").GetProperty("effectiveMonth").GetString()!);
-        var reason = "No automatic allowance credits are posted while this account is scheduled for deletion.";
+        var reason = "Paused while this account is scheduled for deletion.";
         var reader = await CreateReaderAsync();
 
         await LoginAsync(manager);
@@ -214,14 +234,13 @@ public sealed class AllowanceWorkflowTests : WorkflowTest
 
         await SignInAsync(manager, $"/accounts/{IdOf(account)}");
 
-        await Expect(Page.Locator("#account-details-allowance-status")).ToHaveTextAsync("Automatic monthly allowance paused");
+        await Expect(Page.Locator("#account-details-allowance-paused-reason")).ToBeVisibleAsync();
         await Expect(Page.Locator("#account-details-allowance-paused-reason")).ToHaveTextAsync(reason);
         await Expect(Page.Locator("#account-details-allowance-paused-reason")).ToHaveRoleAsync(AriaRole.Status);
-        await Expect(Page.Locator("#account-details-allowance-scheduled")).ToHaveTextAsync($"Saved allowance setting from {month}.");
-        await Expect(Page.Locator("#account-details-allowance-amount-display")).ToHaveTextAsync("+12.34 € per month");
+        await Expect(Page.Locator("#account-details-allowance-scheduled")).ToHaveTextAsync($"Saved from {month}");
+        await Expect(Page.Locator("#account-details-allowance-amount-display.amount-positive")).ToHaveTextAsync("+12.34 €");
         await Expect(Page.Locator("#account-details-allowance-edit")).ToHaveCountAsync(0);
 
-        await Page.Locator("#account-details-tab-bookings").ClickAsync();
         await Expect(Page.Locator("#account-details-credit-outstanding")).ToHaveCountAsync(0);
         Assert.IsTrue(await Page.EvaluateAsync<bool>("() => document.documentElement.scrollWidth <= innerWidth"));
 
@@ -230,7 +249,7 @@ public sealed class AllowanceWorkflowTests : WorkflowTest
         await SignInAsync(reader, $"/accounts/{IdOf(account)}", page: memberPage);
 
         await Expect(memberPage.Locator("#account-details-error")).ToContainTextAsync("This account does not exist.");
-        await Expect(memberPage.Locator("#account-details-allowance-status")).ToHaveCountAsync(0);
+        await Expect(memberPage.Locator("#account-details-allowance-amount-display")).ToHaveCountAsync(0);
         await Expect(memberPage.Locator("#account-details-allowance-edit")).ToHaveCountAsync(0);
 
         Assert.IsTrue(JsonElement.DeepEquals(configuration, await GetJsonAsync($"{path}/allowance")));
@@ -238,8 +257,8 @@ public sealed class AllowanceWorkflowTests : WorkflowTest
 
         await Page.ReloadAsync();
 
-        await Expect(Page.Locator("#account-details-allowance-status")).ToHaveTextAsync("Automatic monthly allowance scheduled");
-        await Expect(Page.Locator("#account-details-allowance-scheduled")).ToHaveTextAsync($"Credits are posted automatically from {month}.");
+        await Expect(Page.Locator("#account-details-allowance-scheduled")).ToBeVisibleAsync();
+        await Expect(Page.Locator("#account-details-allowance-scheduled")).ToContainTextAsync($"Automatically from {month}");
         await Expect(Page.Locator("#account-details-allowance-paused-reason")).ToHaveCountAsync(0);
         await Expect(Page.Locator("#account-details-allowance-edit")).ToBeEnabledAsync();
         Assert.IsTrue(JsonElement.DeepEquals(configuration, await GetJsonAsync($"{path}/allowance")));
@@ -278,7 +297,7 @@ public sealed class AllowanceWorkflowTests : WorkflowTest
 
         await save.ClickAsync();
 
-        await Expect(Page.Locator("#account-details-allowance-amount-display")).ToContainTextAsync("+10 €");
+        await Expect(Page.Locator("#account-details-allowance-amount-display.amount-positive")).ToContainTextAsync("+10 €");
 
         var original = await GetJsonAsync(path);
 
@@ -300,7 +319,7 @@ public sealed class AllowanceWorkflowTests : WorkflowTest
         await Page.Locator("#account-details-allowance-cancel").ClickAsync();
         await Page.Locator("#account-details-refresh").ClickAsync();
 
-        await Expect(Page.Locator("#account-details-allowance-amount-display")).ToContainTextAsync("+20 €");
+        await Expect(Page.Locator("#account-details-allowance-amount-display.amount-positive")).ToContainTextAsync("+20 €");
         await Expect(edit).ToBeEnabledAsync();
 
         await edit.ClickAsync();

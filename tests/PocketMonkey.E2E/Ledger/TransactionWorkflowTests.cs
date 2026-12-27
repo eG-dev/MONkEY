@@ -98,11 +98,20 @@ public sealed class TransactionWorkflowTests : WorkflowTest
 
         await Expect(balance).ToHaveTextAsync("-0.03 €");
         await Expect(Page.Locator("#account-details-transaction-dialog")).Not.ToBeVisibleAsync();
-        await Page.Locator("#account-details-tab-bookings").ClickAsync();
-        await Expect(entries.First).ToContainTextAsync(comment);
+        await Expect(entries.First.Locator(".history-note")).ToHaveTextAsync(comment);
+        await Expect(entries.First.Locator(".history-amount")).ToHaveCSSAsync("font-size", "24px");
+        Assert.IsTrue(await entries.First.EvaluateAsync<bool>("""
+            row => {
+                const right = row.getBoundingClientRect().right - parseFloat(getComputedStyle(row).paddingRight);
+                const amount = row.querySelector('.history-amount').getBoundingClientRect();
+                const meta = row.querySelector('.history-meta').getBoundingClientRect();
+                const note = row.querySelector('.history-note').getBoundingClientRect();
+                return Math.abs(amount.right - right) < 1 && amount.left >= meta.right && note.top >= meta.bottom;
+            }
+            """));
         await Expect(entries.First).ToContainTextAsync("-0.02 €");
         await Expect(entries.First).ToContainTextAsync(recordedBy);
-        await Expect(entries.First.Locator(".row-cell-meta")).ToContainTextAsync(recordedBy);
+        await Expect(entries.First.Locator(".history-meta")).ToContainTextAsync(recordedBy);
         Assert.IsFalse(await Page.EvaluateAsync<bool>("() => 'monkeyXss' in window"));
 
         await OpenTransactionFormAsync("Record transaction");
@@ -119,6 +128,8 @@ public sealed class TransactionWorkflowTests : WorkflowTest
         await Expect(Page.Locator("#account-details-saved")).ToContainTextAsync("Deposit recorded");
         await Expect(balance).ToHaveTextAsync("-0.02 €");
         await Expect(entries).ToHaveCountAsync(3);
+        await Expect(entries.First.Locator(".history-note")).ToHaveCountAsync(0);
+        await CaptureAsync("booking-rows.png");
 
         for (var index = 0; index < 22; index++)
         {
@@ -134,7 +145,6 @@ public sealed class TransactionWorkflowTests : WorkflowTest
         }
 
         await Page.ReloadAsync();
-        await Page.Locator("#account-details-tab-bookings").ClickAsync();
 
         await Expect(entries).ToHaveCountAsync(10);
         await Expect(entries.First).ToContainTextAsync("Page marker 21");
@@ -164,7 +174,6 @@ public sealed class TransactionWorkflowTests : WorkflowTest
         await Page.GotoAsync($"/accounts/{IdOf(minimum)}");
 
         await Expect(balance).ToHaveTextAsync("-92,233,720,368,547,758.08 €");
-        await Page.Locator("#account-details-tab-bookings").ClickAsync();
         await Expect(entries.First).ToContainTextAsync("-92,233,720,368,547,758.08 €");
         Assert.IsTrue(await Page.EvaluateAsync<bool>("() => document.documentElement.scrollWidth <= innerWidth"));
 
@@ -175,7 +184,6 @@ public sealed class TransactionWorkflowTests : WorkflowTest
         memberPage.PageError += (_, error) => errors.Add(error);
         await SignInAsync(reader, $"/accounts/{IdOf(account)}", page: memberPage);
 
-        await memberPage.Locator("#account-details-tab-bookings").ClickAsync();
         await Expect(memberPage.GetByTestId("ledger-entry")).ToHaveCountAsync(10);
         await Expect(memberPage.GetByRole(AriaRole.Radio)).ToHaveCountAsync(0);
         await Expect(memberPage.Locator("#account-details-record-transaction")).ToHaveCountAsync(0);
@@ -213,7 +221,6 @@ public sealed class TransactionWorkflowTests : WorkflowTest
         var before = await GetJsonAsync($"{path}?pageSize=20");
 
         await SignInAsync(manager, $"/accounts/{IdOf(account)}");
-        await Page.Locator("#account-details-tab-bookings").ClickAsync();
         await Expect(Page.GetByTestId("ledger-entry")).ToHaveCountAsync(10);
 
         await Page.GotoAsync("about:blank");
@@ -236,7 +243,6 @@ public sealed class TransactionWorkflowTests : WorkflowTest
         Assert.AreEqual("0.24", (await GetJsonAsync($"/api/accounts/{IdOf(account)}")).GetProperty("balance").GetString());
 
         await Page.GotoAsync($"/accounts/{IdOf(account)}");
-        await Page.Locator("#account-details-tab-bookings").ClickAsync();
         await Expect(Page.GetByTestId("ledger-entry")).ToHaveCountAsync(1);
         await Expect(Page.GetByTestId("ledger-entry")).ToContainTextAsync("Opening");
         await Expect(Page.GetByRole(AriaRole.Button, new() { Name = "Load more…" })).ToBeHiddenAsync();

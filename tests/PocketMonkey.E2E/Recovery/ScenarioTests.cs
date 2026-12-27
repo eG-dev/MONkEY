@@ -73,7 +73,6 @@ public sealed class ScenarioTests : WorkflowTest
                 Assert.AreEqual(200, posted.Status);
                 await page.GotoAsync($"/accounts/{id}");
                 await Expect(page.Locator("#account-details-balance")).ToHaveTextAsync("+13.75 €");
-                await page.Locator("#account-details-tab-bookings").ClickAsync();
                 await Expect(page.GetByTestId("ledger-entry").First).ToContainTextAsync("After recovery");
                 await CaptureAsync("recovered-account.png", page);
 

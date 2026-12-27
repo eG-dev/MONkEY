@@ -38,13 +38,13 @@
             }
             else
             {
-              <AccountBalance Account="@Account" />
+              <MoneyAmount Amount="@Account.Balance" Currency="@Account.Currency" />
 
               @if (Allowance?.Current is { Enabled: true, Amount: { } amount })
               {
                 <span>
                   @Text.Get("accounts.receives")
-                  <span class="amount-positive">@Text.Money(amount, Account.Currency, true)</span>
+                  <MoneyAmount Amount="@amount" Currency="@Account.Currency" />
                   @Text.Get("accounts.monthly")
                 </span>
               }

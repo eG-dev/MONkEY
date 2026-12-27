@@ -1,0 +1,47 @@
+@{
+  var scheduled = State.Scheduled;
+  var current = State.Current;
+  var amount = scheduled is { Enabled: true } ? scheduled.Amount
+      : current is { Enabled: true } ? current.Amount : null;
+}
+
+@if (amount == null)
+{
+  <span class="balance muted" aria-hidden="true">–</span>
+  <span class="muted" id="account-details-allowance-disabled">@Text.Get("accounts.allowanceDisabled")</span>
+}
+else
+{
+  <MoneyAmount Amount="@amount" Currency="@State.Currency" Class="balance" Id="account-details-allowance-amount-display" />
+
+  @if (scheduled != null)
+  {
+    var key = !scheduled.Enabled ? "accounts.allowanceStops"
+        : Paused ? "accounts.allowanceSavedFrom" : "accounts.allowanceStarts";
+    <span class="muted" id="account-details-allowance-scheduled">
+      @Text.Get(key, ("month", Text.Month(scheduled.EffectiveMonth)))
+      @if (scheduled.Enabled && current is { Enabled: true, Amount: { } previous })
+      {
+        <span id="account-details-allowance-current">
+          <text>· </text><MoneyAmount Amount="@previous" Currency="@State.Currency" Template='@Text.Get("accounts.allowanceCurrent")' />
+        </span>
+      }
+    </span>
+  }
+  else if (!Paused && State.OutstandingExecution == null)
+  {
+    <span class="muted" id="account-details-allowance-next">
+      @Text.Get("accounts.nextCreditDate", ("date", Text.FirstOfMonth(State.NextEffectiveMonth)))
+    </span>
+  }
+
+  @if (Paused)
+  {
+    <span id="account-details-allowance-paused-reason" role="status">@Text.Get("accounts.allowancePausedReason")</span>
+  }
+}
+
+@code {
+    [Parameter, EditorRequired] public AllowanceResponse State { get; set; } = null!;
+    [Parameter] public bool Paused { get; set; }
+}

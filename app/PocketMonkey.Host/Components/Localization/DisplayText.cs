@@ -41,16 +41,11 @@ public sealed class DisplayText
         }
     }
 
-    public string Money(string? amount, string currency, bool signed = false)
+    public string Money(decimal value, string currency)
     {
-        if (!decimal.TryParse(amount, NumberStyles.Number, CultureInfo.InvariantCulture, out var value))
-        {
-            return "—";
-        }
-
         var symbol = currency == "EUR" ? "€" : "$";
         var format = decimal.Truncate(value) == value ? "N0" : "N2";
-        var sign = signed && value > 0 ? "+" : "";
+        var sign = value > 0 ? "+" : "";
 
         return sign + value.ToString(format, Culture) + "\u00a0" + symbol;
     }
@@ -59,6 +54,14 @@ public sealed class DisplayText
         DateTime.TryParseExact(month, "yyyy-MM", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date)
             ? date.ToString("MMMM yyyy", Culture)
             : month ?? "";
+
+    public string FirstOfMonth(string month) =>
+        DateTime.ParseExact(month, "yyyy-MM", CultureInfo.InvariantCulture)
+            .ToString(Language == "de" ? "dd.MM.yyyy" : "MMM d, yyyy", Culture);
+
+    public string TransactionTime(DateTimeOffset date, string timezone) =>
+        TimeZoneInfo.ConvertTime(date, TimeZoneInfo.FindSystemTimeZoneById(timezone))
+            .ToString(Language == "de" ? "dd.MM.yyyy, HH:mm" : "MMM d, yyyy, h:mm tt", Culture);
 
     public string Timestamp(DateTimeOffset date, string timezone) =>
         TimeZoneInfo.ConvertTime(date, TimeZoneInfo.FindSystemTimeZoneById(timezone))

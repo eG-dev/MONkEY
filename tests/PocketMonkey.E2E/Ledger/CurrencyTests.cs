@@ -44,7 +44,6 @@ public sealed class CurrencyTests : BrowserTest
 
             Assert.AreEqual(expected, initial);
             await Expect(Page.Locator("#account-details-balance")).ToHaveTextAsync(expected);
-            await Page.Locator("#account-details-tab-bookings").ClickAsync();
             await Expect(Page.GetByTestId("ledger-entry").First).ToContainTextAsync(expected);
         }
     }

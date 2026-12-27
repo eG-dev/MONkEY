@@ -9,9 +9,11 @@
     class="message @(failed ? "message-danger" : "message-info")"
   >
     <div class="message-body">
-      @Text.Get(Paused ? message + "Paused" : message,
-          ("amount", Text.Money(execution.Amount, Allowance.Currency, true)),
-          ("month", execution.BusinessMonth))
+      <MoneyAmount
+        Amount="@execution.Amount"
+        Currency="@Allowance.Currency"
+        Template='@Text.Get(Paused ? message + "Paused" : message, ("month", execution.BusinessMonth))'
+      />
 
       @if (Access.Manager && execution.LastAttemptAtUtc is { } attempt)
       {
@@ -34,7 +36,7 @@
 
 <section class="panel stack" aria-labelledby="account-details-history-title">
   <div class="panel-header">
-    <h2 class="panel-title" id="account-details-history-title">@Text.Get("accounts.history")</h2>
+    <h2 class="panel-title" id="account-details-history-title">@Text.Get("accounts.bookings")</h2>
 
     <SwitchField
       Id="account-details-allowance-filter"
@@ -50,26 +52,20 @@
     <ul class="history" id="account-details-history" aria-labelledby="account-details-history-title">
       @foreach (var entry in entries)
       {
-        <li @key="entry.Id" data-testid="ledger-entry" class="row-cell">
-          <div class="row-cell-content">
-            <div class="row-cell-title @(entry.Amount.StartsWith('-') ? "amount-negative" : "amount-positive")">
-              @Text.Money(entry.Amount, entry.Currency, true)
-            </div>
-            @if (!string.IsNullOrWhiteSpace(entry.Comment))
-            {
-              <div>@entry.Comment</div>
-            }
-
-            <div class="row-cell-meta">
-              @Text.Get("accounts.sources." + entry.Source.ToString().ToLowerInvariant()) ·
-              <time datetime="@entry.OccurredAtUtc.ToString("O")">@Text.Timestamp(entry.OccurredAtUtc, history.Timezone)</time> ·
+        var note = entry.AllowanceMonth == null ? entry.Comment : Text.Month(entry.AllowanceMonth);
+        <li @key="entry.Id" data-testid="ledger-entry">
+          <div class="history-details">
+            <div class="history-meta">
+              <strong>@Text.Get("accounts.sources." + entry.Source.ToString().ToLowerInvariant())</strong> ·
+              <time datetime="@entry.OccurredAtUtc.ToString("O")">@Text.TransactionTime(entry.OccurredAtUtc, history.Timezone)</time> ·
               @(entry.AllowanceMonth == null ? entry.ActorDisplayName : Text.Get("accounts.automatic"))
-              @if (entry.AllowanceMonth != null)
-              {
-                @Text.Get("accounts.allowancePeriod", ("month", entry.AllowanceMonth))
-              }
             </div>
+            @if (!string.IsNullOrWhiteSpace(note))
+            {
+              <div class="history-note muted">@note</div>
+            }
           </div>
+          <MoneyAmount Amount="@entry.Amount" Currency="@entry.Currency" Class="history-amount" />
         </li>
       }
     </ul>

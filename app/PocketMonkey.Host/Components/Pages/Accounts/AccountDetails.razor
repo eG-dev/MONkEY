@@ -6,7 +6,7 @@
     @Text.Get("shell.overview")
   </a>
 
-  @if (dialog == "" && active != "members")
+  @if (dialog == "")
   {
     <ErrorMessage Message="@Status.Error" Id="@(account?.Balance == null && account != null ? "account-details-opening-error" : "account-details-error")" />
   }
@@ -50,17 +50,16 @@
       }
 
       <div class="view-actions">
-        @if (Editable)
+        @if (Editable && hasMembers)
         {
           <button
-            class="icon-action delete-action"
-            id="account-details-delete"
+            class="action secondary"
+            id="account-details-members-toggle"
             disabled="@(!RendererInfo.IsInteractive || Status.Busy)"
-            aria-label="@Text.Get("accounts.deleteAccount")"
-            title="@Text.Get("accounts.deleteAccount")"
-            @onclick='() => Open("lifecycle")'
+            aria-expanded="@showMembers.ToString().ToLowerInvariant()"
+            @onclick="() => showMembers = !showMembers"
           >
-            <span class="icon icon-trash-2" aria-hidden="true"></span>
+            @Text.Get("accounts.members")
           </button>
         }
 
@@ -75,17 +74,34 @@
           <span class="icon icon-refresh-cw" aria-hidden="true"></span>
         </button>
 
-        @if (Editable && item.Balance != null)
+        @if (Editable)
         {
           <button
-            class="action"
-            id="account-details-record-transaction"
+            type="button"
+            class="icon-action"
+            id="account-details-actions"
+            popovertarget="account-details-actions-menu"
             disabled="@(!RendererInfo.IsInteractive || Status.Busy)"
-            @onclick='() => Open("transaction")'
+            aria-label="@Text.Get("accounts.moreActions")"
+            title="@Text.Get("accounts.moreActions")"
           >
-            <span class="icon icon-plus" aria-hidden="true"></span>
-            @Text.Get("accounts.recordTransaction")
+            <span class="icon icon-ellipsis" aria-hidden="true"></span>
           </button>
+
+          <div class="account-actions-menu" id="account-details-actions-menu" popover="auto" role="group" aria-label="@Text.Get("accounts.moreActions")">
+            <button
+              type="button"
+              class="delete-action"
+              id="account-details-delete"
+              popovertarget="account-details-actions-menu"
+              popovertargetaction="hide"
+              disabled="@(!RendererInfo.IsInteractive || Status.Busy)"
+              @onclick='() => Open("lifecycle")'
+            >
+              <span class="icon icon-trash-2" aria-hidden="true"></span>
+              @Text.Get("accounts.deleteAccount")
+            </button>
+          </div>
         }
       </div>
     </div>
@@ -109,154 +125,54 @@
       </div>
     }
 
-    <div class="details-tabs" role="tablist" aria-label="@Text.Get("accounts.accountDetails")">
+    @if (showMembers && Editable && hasMembers)
+    {
+      <AccountMembers AccountId="@AccountId" Reload="Refresh" @key="refreshVersion" />
+    }
 
-      @foreach (var tab in Tabs)
-      {
-        <button
-          disabled="@(!RendererInfo.IsInteractive)"
-          id="account-details-tab-@tab"
-          role="tab"
-          tabindex="@(active == tab ? 0 : -1)"
-          aria-controls="account-details-panel-@tab"
-          aria-selected="@((active == tab).ToString().ToLowerInvariant())"
-          @onclick="() => SelectTab(tab)"
-        >
-          @Text.Get(tab == "overview" ? "shell.overview" : "accounts." + tab)
-        </button>
-      }
-    </div>
-
-    <div
-      role="tabpanel"
-      id="account-details-panel-overview"
-      aria-labelledby="account-details-tab-overview"
-      class="side"
-      hidden="@(active != "overview")"
-    >
-
-      @if (item.Balance != null)
-      {
+    @if (item.Balance != null)
+    {
+      <div class="account-summary">
         <section class="panel" aria-labelledby="account-details-balance-label">
-          <span
-            class="label"
-            id="account-details-balance-label"
-          >
-            @Text.Get("accounts.balance")
-          </span>
-          <AccountBalance Account="@item" Class="balance" Id="account-details-balance" />
+          <h2 class="label" id="account-details-balance-label">@Text.Get("accounts.balance")</h2>
+          <MoneyAmount Amount="@item.Balance" Currency="@item.Currency" Class="balance" Id="account-details-balance" />
+          @if (Editable)
+          {
+            <button
+              class="action"
+              id="account-details-record-transaction"
+              disabled="@(!RendererInfo.IsInteractive || Status.Busy)"
+              @onclick='() => Open("transaction")'
+            >
+              <span class="icon icon-plus" aria-hidden="true"></span>
+              @Text.Get("accounts.recordTransaction")
+            </button>
+          }
         </section>
 
         @if (allowance != null)
         {
-          <section class="panel account-allowance-view">
-            <div class="panel-header">
-              <h2
-                class="panel-title"
-                id="account-details-allowance-title"
-              >
-                @Text.Get("accounts.monthlyAllowance")
-              </h2>
+          <section class="panel" aria-labelledby="account-details-allowance-title">
+            <h2 class="label" id="account-details-allowance-title">@Text.Get("accounts.monthlyAllowance")</h2>
+            <AllowanceDetails State="allowance" Paused="@(item.PurgeAtUtc != null)" />
 
-              @if (Editable)
-              {
-                <button
-                  class="action secondary allowance-action"
-                  id="account-details-allowance-edit"
-                  disabled="@(!RendererInfo.IsInteractive || Status.Busy)"
-                  @onclick='() => Open("allowance")'
-                >
-                  <span class="icon icon-calendar" aria-hidden="true"></span>
-                  @Text.Get("accounts.setAllowance")
-                </button>
-              }
-            </div>
-
-            @if (item.PurgeAtUtc != null)
+            @if (Editable)
             {
-              <p id="account-details-allowance-paused-reason" role="status" class="message message-info">
-                <span class="icon icon-info" aria-hidden="true"></span>
-                @Text.Get("accounts.allowancePausedReason")
-              </p>
-            }
-
-            <div class="allowance">
-              <AllowanceSummary State="allowance" Detail Paused="@(item.PurgeAtUtc != null)" />
-            </div>
-
-            @if (allowance.OutstandingExecution?.Status == "failed")
-            {
-              <p id="account-details-credit-warning">@Text.Get("accounts.creditWarning")</p>
               <button
-                class="action"
-                id="account-details-view-bookings"
-                @onclick='() => SelectTab("bookings")'
+                class="action secondary"
+                id="account-details-allowance-edit"
+                disabled="@(!RendererInfo.IsInteractive || Status.Busy)"
+                @onclick='() => Open("allowance")'
               >
-                @Text.Get("accounts.viewBookings")
+                <span class="icon icon-calendar" aria-hidden="true"></span>
+                @Text.Get("accounts." + AllowanceAction)
               </button>
             }
           </section>
         }
-      }
-      else if (Editable)
-      {
-        <section class="panel stack">
-          <h2
-            class="panel-title"
-            id="account-details-opening-title"
-          >
-            @Text.Get("accounts.openingTitle")
-          </h2>
-          <p id="account-details-balance">@Text.Get("accounts.uninitialized")</p>
-          <p>@Text.Get("accounts.openingIntro")</p>
-          <form
-            class="form"
-            id="account-details-opening-form"
-            @onsubmit="ConfirmOpening"
-            @onsubmit:preventDefault
-          >
-            <label class="field">@Text.Get("accounts.openingAmount", ("currency", item.Currency))
-              <input
-                class="input"
-                id="account-details-opening-amount"
-                disabled="@(!RendererInfo.IsInteractive)"
-                inputmode="decimal"
-                required
-                @bind="openingAmount"
-              />
-            </label>
-            <p
-              id="account-details-opening-hint"
-              class="hint"
-            >
-              @Text.Get("accounts.openingHint")
-            </p>
-            <label class="field">@Text.Get("accounts.comment")
-              <textarea class="input" id="account-details-opening-comment" maxlength="500" @bind="openingComment"></textarea>
-            </label>
-            <button
-              class="action"
-              id="account-details-opening-submit"
-            >
-              @Text.Get("accounts.postOpening")
-            </button>
-          </form>
-        </section>
-      }
-      else
-      {
-        <p id="account-details-no-opening">@Text.Get("accounts.noOpeningMember")</p>
-      }
-    </div>
+      </div>
 
-    @if (historyOpened && item.Balance != null)
-    {
-      <div
-        role="tabpanel"
-        id="account-details-panel-bookings"
-        aria-labelledby="account-details-tab-bookings"
-        hidden="@(active != "bookings")"
-      >
+      <div class="stack">
         <TransactionHistory
           AccountId="@AccountId"
           Allowance="allowance"
@@ -265,10 +181,54 @@
         />
       </div>
     }
-
-    @if (active == "members" && Editable)
+    else if (Editable)
     {
-      <AccountMembers AccountId="@AccountId" Reload="Refresh" @key="refreshVersion" />
+      <section class="panel stack opening-panel">
+        <h2
+          class="panel-title"
+          id="account-details-opening-title"
+        >
+          @Text.Get("accounts.openingTitle")
+        </h2>
+        <p id="account-details-balance">@Text.Get("accounts.uninitialized")</p>
+        <p>@Text.Get("accounts.openingIntro")</p>
+        <form
+          class="form"
+          id="account-details-opening-form"
+          @onsubmit="ConfirmOpening"
+          @onsubmit:preventDefault
+        >
+          <label class="field">@Text.Get("accounts.openingAmount", ("currency", item.Currency))
+            <input
+              class="input"
+              id="account-details-opening-amount"
+              disabled="@(!RendererInfo.IsInteractive)"
+              inputmode="decimal"
+              required
+              @bind="openingAmount"
+            />
+          </label>
+          <p
+            id="account-details-opening-hint"
+            class="hint"
+          >
+            @Text.Get("accounts.openingHint")
+          </p>
+          <label class="field">@Text.Get("accounts.comment")
+            <textarea class="input" id="account-details-opening-comment" maxlength="500" @bind="openingComment"></textarea>
+          </label>
+          <button
+            class="action"
+            id="account-details-opening-submit"
+          >
+            @Text.Get("accounts.postOpening")
+          </button>
+        </form>
+      </section>
+    }
+    else
+    {
+      <p id="account-details-no-opening">@Text.Get("accounts.noOpeningMember")</p>
     }
 
     @if (dialog == "image")
@@ -349,7 +309,9 @@
             }
             break;
             case "opening-confirm":
-            <p id="account-details-opening-confirm-summary">@Text.Get("accounts.confirmOpening", ("amount", Text.Money(amount, item.Currency, true)), ("name", item.Name))</p>
+            <p id="account-details-opening-confirm-summary">
+              <MoneyAmount Amount="@amount" Currency="@item.Currency" Template='@Text.Get("accounts.confirmOpening", ("name", item.Name))' />
+            </p>
             break;
             case "transaction":
             <div class="segments">

@@ -1,9 +1,11 @@
 @use '../layout';
 
 .overview-view {
+  container-type: inline-size;
+
   .cards {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-7);
     margin: 0;
     padding: 0;
@@ -160,9 +162,20 @@
     color: var(--status-error-fg);
   }
 
+  @container (min-width: 680px) {
+    .cards {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @container (min-width: 1024px) {
+    .cards {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
   @media (max-width: layout.$phone-max) {
     .cards {
-      grid-template-columns: minmax(0, 1fr);
       gap: var(--space-4);
     }
   }

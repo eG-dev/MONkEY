@@ -13,7 +13,7 @@ public partial class AccountDetails
     private AccountResponse? account;
     private AllowanceResponse? allowance;
     private string dialog = "";
-    private string active = "overview";
+    private bool showMembers;
     private string name = "";
     private string amount = "";
     private string comment = "";
@@ -27,31 +27,16 @@ public partial class AccountDetails
     private bool enabled;
     private bool hasMembers;
     private int refreshVersion;
-    private bool historyOpened;
     private bool Editable => Access.Manager && account?.PurgeAtUtc == null;
-    private IEnumerable<string> Tabs
-    {
-        get
-        {
-            yield return "overview";
-
-            if (account?.Balance != null)
-            {
-                yield return "bookings";
-            }
-
-            if (Editable && hasMembers)
-            {
-                yield return "members";
-            }
-        }
-    }
+    private string AllowanceAction => allowance?.Scheduled?.Enabled == true || allowance?.Current?.Enabled == true
+        ? "editAllowance"
+        : "setAllowance";
 
     private string Title => Text.Get("accounts." + (dialog switch
     {
         "rename" => "editNamed",
 
-        "allowance" => "setAllowance",
+        "allowance" => AllowanceAction,
 
         "transaction" => "recordTransaction",
 
@@ -83,8 +68,9 @@ public partial class AccountDetails
     protected override Task OnParametersSetAsync()
     {
         dialog = openingAmount = openingComment = "";
-        active = "overview";
-        historyOpened = false;
+        showMembers = false;
+        allowance = null;
+        hasMembers = false;
         saved = null;
         account = null;
 
@@ -121,16 +107,7 @@ public partial class AccountDetails
 
         refreshVersion++;
 
-        if (!Tabs.Contains(active))
-        {
-            active = "overview";
-        }
-    }
-
-    private void SelectTab(string tab)
-    {
-        active = tab;
-        historyOpened |= tab == "bookings";
+        showMembers &= Editable && hasMembers;
     }
 
     private void Open(string action)

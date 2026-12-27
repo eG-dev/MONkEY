@@ -125,20 +125,17 @@ Transaction-detail retention defaults to 6 UTC calendar months and can be config
   <data name="accounts.allowanceLoading" xml:space="preserve"><value>Loading allowance...</value></data>
   <data name="accounts.noAllowance" xml:space="preserve"><value>No monthly allowance</value></data>
   <data name="accounts.setAllowance" xml:space="preserve"><value>Set allowance</value></data>
+  <data name="accounts.editAllowance" xml:space="preserve"><value>Edit allowance</value></data>
   <data name="accounts.allowanceAmount" xml:space="preserve"><value>Amount per month ({currency})</value></data>
   <data name="accounts.allowancePerMonth" xml:space="preserve"><value>{amount} per month</value></data>
-  <data name="accounts.allowanceActive" xml:space="preserve"><value>Automatic monthly allowance active</value></data>
-  <data name="accounts.allowancePaused" xml:space="preserve"><value>Automatic monthly allowance paused</value></data>
-  <data name="accounts.allowancePausedReason" xml:space="preserve"><value>No automatic allowance credits are posted while this account is scheduled for deletion.</value></data>
-  <data name="accounts.allowanceSavedFrom" xml:space="preserve"><value>Saved allowance setting from {month}.</value></data>
-  <data name="accounts.allowanceScheduledTitle" xml:space="preserve"><value>Automatic monthly allowance scheduled</value></data>
+  <data name="accounts.allowancePausedReason" xml:space="preserve"><value>Paused while this account is scheduled for deletion.</value></data>
+  <data name="accounts.allowanceSavedFrom" xml:space="preserve"><value>Saved from {month}</value></data>
   <data name="accounts.allowanceScheduledMonthly" xml:space="preserve"><value>{amount} monthly from {month}</value></data>
   <data name="accounts.allowanceScheduledStop" xml:space="preserve"><value>Automatic allowance disabled from {month}</value></data>
-  <data name="accounts.allowanceStarts" xml:space="preserve"><value>Credits are posted automatically from {month}.</value></data>
-  <data name="accounts.allowanceStops" xml:space="preserve"><value>Automatic allowance will be disabled from {month}.</value></data>
-  <data name="accounts.allowanceCurrent" xml:space="preserve"><value>This month's allowance is {amount}.</value></data>
-  <data name="accounts.allowanceNoneThisMonth" xml:space="preserve"><value>No allowance this month yet.</value></data>
-  <data name="accounts.allowanceDisabled" xml:space="preserve"><value>Automatic allowance disabled.</value></data>
+  <data name="accounts.allowanceStarts" xml:space="preserve"><value>Automatically from {month}</value></data>
+  <data name="accounts.allowanceStops" xml:space="preserve"><value>Stops in {month}</value></data>
+  <data name="accounts.allowanceCurrent" xml:space="preserve"><value>This month {amount}</value></data>
+  <data name="accounts.allowanceDisabled" xml:space="preserve"><value>No allowance set</value></data>
   <data name="accounts.allowanceScheduled" xml:space="preserve"><value>From {month}: {amount} per month</value></data>
   <data name="accounts.allowanceRetained" xml:space="preserve"><value>Retained amount: {amount}</value></data>
   <data name="accounts.allowanceSaved" xml:space="preserve"><value>Allowance configuration saved. No money was posted.</value></data>
@@ -153,6 +150,7 @@ Transaction-detail retention defaults to 6 UTC calendar months and can be config
   <data name="accounts.creditRunFailedPaused" xml:space="preserve"><value>{amount} for {month} failed. Automatic retry is paused.</value></data>
   <data name="accounts.lastCredit" xml:space="preserve"><value>Last credit: {date}</value></data>
   <data name="accounts.nextCredit" xml:space="preserve"><value>Next scheduled credit: {month}</value></data>
+  <data name="accounts.nextCreditDate" xml:space="preserve"><value>Next credit on {date}</value></data>
   <data name="accounts.creditForMonth" xml:space="preserve"><value>(for {month})</value></data>
   <data name="accounts.noCredits" xml:space="preserve"><value>No credits yet</value></data>
   <data name="accounts.creditPending" xml:space="preserve"><value>Credit for {month} is pending. Automatic retry pending.</value></data>
@@ -162,7 +160,6 @@ Transaction-detail retention defaults to 6 UTC calendar months and can be config
   <data name="accounts.creditStorageFailed" xml:space="preserve"><value>The credit could not be saved. Automatic retry pending.</value></data>
   <data name="accounts.creditStoragePaused" xml:space="preserve"><value>The credit could not be saved. Automatic retry is paused.</value></data>
   <data name="accounts.automatic" xml:space="preserve"><value>Automatic</value></data>
-  <data name="accounts.allowancePeriod" xml:space="preserve"><value>Monthly allowance for {month}</value></data>
   <data name="accounts.receives" xml:space="preserve"><value>Receives</value></data>
   <data name="accounts.monthly" xml:space="preserve"><value>monthly</value></data>
   <data name="accounts.name" xml:space="preserve"><value>Account name</value></data>
@@ -176,6 +173,7 @@ Transaction-detail retention defaults to 6 UTC calendar months and can be config
   <data name="accounts.open" xml:space="preserve"><value>Open {name}</value></data>
   <data name="accounts.status" xml:space="preserve"><value>Status</value></data>
   <data name="accounts.actions" xml:space="preserve"><value>Actions</value></data>
+  <data name="accounts.moreActions" xml:space="preserve"><value>More account actions</value></data>
   <data name="accounts.active" xml:space="preserve"><value>Active</value></data>
   <data name="accounts.members" xml:space="preserve"><value>Members</value></data>
   <data name="accounts.memberAssignmentInfo" xml:space="preserve"><value>Assigned Members can view this account's balance, allowance and transactions while both the account and Member are active. Members cannot make changes.</value></data>
@@ -206,8 +204,6 @@ Transaction-detail retention defaults to 6 UTC calendar months and can be config
   <data name="accounts.balance" xml:space="preserve"><value>Balance</value></data>
   <data name="accounts.accountDetails" xml:space="preserve"><value>Account details</value></data>
   <data name="accounts.bookings" xml:space="preserve"><value>Bookings</value></data>
-  <data name="accounts.creditWarning" xml:space="preserve"><value>An allowance credit failed.</value></data>
-  <data name="accounts.viewBookings" xml:space="preserve"><value>View bookings</value></data>
   <data name="accounts.uninitialized" xml:space="preserve"><value>Not initialized</value></data>
   <data name="accounts.uninitializedHint" xml:space="preserve"><value>Set the opening balance to initialize this account first.</value></data>
   <data name="accounts.openingTitle" xml:space="preserve"><value>Opening balance</value></data>
@@ -248,7 +244,6 @@ Transaction-detail retention defaults to 6 UTC calendar months and can be config
   <data name="accounts.deposit" xml:space="preserve"><value>Deposit</value></data>
   <data name="accounts.withdrawal" xml:space="preserve"><value>Withdrawal</value></data>
   <data name="accounts.transactionAmount" xml:space="preserve"><value>Amount ({currency})</value></data>
-  <data name="accounts.history" xml:space="preserve"><value>Transaction history</value></data>
   <data name="accounts.allowanceOnly" xml:space="preserve"><value>Allowance credits only</value></data>
   <data name="accounts.noAllowanceTransactions" xml:space="preserve"><value>No retained allowance credits.</value></data>
   <data name="accounts.historyLoading" xml:space="preserve"><value>Loading history...</value></data>

@@ -60,7 +60,7 @@
                   >
                     @Text.Get("accounts.balance")
                   </span>
-                  <AccountBalance Account="@account" Class="card-balance" TestId="card-balance" />
+                  <MoneyAmount Amount="@account.Balance" Currency="@account.Currency" Class="card-balance" TestId="card-balance" />
                 </span>
                 <span class="card-allowance" data-testid="card-allowance">
                   <AllowanceSummary State="allowances.GetValueOrDefault(account.Id)" />

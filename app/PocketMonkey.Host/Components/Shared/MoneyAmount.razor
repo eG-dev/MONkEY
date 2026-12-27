@@ -1,0 +1,29 @@
+@{
+  var parts = Template?.Split("{amount}", 2, StringSplitOptions.None);
+  var valid = CurrencyAmount.TryParse(Amount, out var cents);
+  var tone = cents switch
+  {
+    > 0 => "amount-positive",
+    < 0 => "amount-negative",
+    _ => "amount-zero"
+  };
+}
+
+@if (parts is [var prefix, _])
+{
+  @prefix
+}
+<span class="@Class @tone" id="@Id" data-testid="@TestId">@(valid ? Text.Money(cents / 100m, Currency) : "—")</span>
+@if (parts is [_, var suffix])
+{
+  @suffix
+}
+
+@code {
+    [Parameter, EditorRequired] public string? Amount { get; set; }
+    [Parameter, EditorRequired] public string Currency { get; set; } = "";
+    [Parameter] public string? Template { get; set; }
+    [Parameter] public string? Class { get; set; }
+    [Parameter] public string? Id { get; set; }
+    [Parameter] public string? TestId { get; set; }
+}

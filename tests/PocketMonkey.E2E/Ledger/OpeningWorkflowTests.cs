@@ -22,7 +22,6 @@ public sealed class OpeningWorkflowTests : WorkflowTest
 
         await Expect(Page.Locator("#account-details-opening-form")).ToBeVisibleAsync();
         await Expect(Page.Locator("#account-details-allowance-title")).ToHaveCountAsync(0);
-        await Expect(Page.Locator("#account-details-tab-bookings")).ToHaveCountAsync(0);
         await Expect(Page.Locator("#account-details-history-title")).ToHaveCountAsync(0);
         await Expect(Page.Locator("#account-details-record-transaction")).ToHaveCountAsync(0);
 
@@ -43,7 +42,6 @@ public sealed class OpeningWorkflowTests : WorkflowTest
         await Expect(memberPage.Locator("#account-details-no-opening")).ToBeVisibleAsync();
         await Expect(memberPage.Locator("#account-details-opening-form")).ToHaveCountAsync(0);
         await Expect(memberPage.Locator("#account-details-allowance-title")).ToHaveCountAsync(0);
-        await Expect(memberPage.Locator("#account-details-tab-bookings")).ToHaveCountAsync(0);
         await Expect(memberPage.Locator("#account-details-history-title")).ToHaveCountAsync(0);
         await Expect(memberPage.Locator("#account-details-record-transaction")).ToHaveCountAsync(0);
         Assert.IsTrue(await memberPage.EvaluateAsync<bool>("() => document.documentElement.scrollWidth <= innerWidth"));
@@ -105,13 +103,11 @@ public sealed class OpeningWorkflowTests : WorkflowTest
         await Expect(submit).ToHaveCountAsync(0);
         await Expect(Page.Locator("#account-details-allowance-title")).ToBeVisibleAsync();
         await Expect(Page.Locator("#account-details-record-transaction")).ToBeVisibleAsync();
-        await Page.Locator("#account-details-tab-bookings").ClickAsync();
         await Expect(Page.GetByTestId("ledger-entry").First).ToContainTextAsync(comment);
 
         await Page.ReloadAsync();
 
         await Expect(balance).ToHaveTextAsync("+12.34 €");
-        await Page.Locator("#account-details-tab-bookings").ClickAsync();
         Assert.IsTrue(await Page.EvaluateAsync<bool>("() => document.documentElement.scrollWidth <= innerWidth"));
 
         await CaptureAsync("opening-entry.png");
@@ -128,7 +124,7 @@ public sealed class OpeningWorkflowTests : WorkflowTest
         var history = await GetJsonAsync($"/api/accounts/{IdOf(account)}/transactions");
         Assert.AreEqual("Europe/Berlin", history.GetProperty("timezone").GetString());
         var local = TimeZoneInfo.ConvertTime(recordedAt, TimeZoneInfo.FindSystemTimeZoneById("Europe/Berlin"));
-        var timestamp = local.ToString("MMM d, yyyy, h:mm:ss tt", CultureInfo.GetCultureInfo("en-US"));
+        var timestamp = local.ToString("MMM d, yyyy, h:mm tt", CultureInfo.GetCultureInfo("en-US"));
         var historyRow = Page.GetByTestId("ledger-entry").First;
 
         await Expect(historyRow.Locator("time")).ToHaveTextAsync(timestamp);
@@ -148,7 +144,6 @@ public sealed class OpeningWorkflowTests : WorkflowTest
         await Expect(memberPage.Locator("#account-details-balance")).ToHaveTextAsync("+12.34 €");
         await Expect(memberPage.Locator("#account-details-opening-submit")).ToHaveCountAsync(0);
         await Expect(memberPage.Locator("#account-details-allowance-title")).ToBeVisibleAsync();
-        await memberPage.Locator("#account-details-tab-bookings").ClickAsync();
         await Expect(memberPage.GetByTestId("ledger-entry").First).ToBeVisibleAsync();
         await Expect(memberPage.Locator("#account-details-record-transaction")).ToHaveCountAsync(0);
 

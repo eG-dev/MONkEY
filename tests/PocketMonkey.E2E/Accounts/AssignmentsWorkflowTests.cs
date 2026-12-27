@@ -13,7 +13,7 @@ public sealed class AssignmentsWorkflowTests : WorkflowTest
         await SignInAsync(manager, $"/accounts/{IdOf(account)}");
         await Expect(Page.Locator("#account-details-title")).ToHaveTextAsync("Solo account");
         await Expect(Page.Locator("#account-details-members-loading")).Not.ToBeVisibleAsync();
-        await Expect(Page.Locator("#account-details-tab-members")).ToHaveCountAsync(0);
+        await Expect(Page.Locator("#account-details-members-toggle")).ToHaveCountAsync(0);
     }
 
     [TestMethod]
@@ -35,7 +35,7 @@ public sealed class AssignmentsWorkflowTests : WorkflowTest
         var errors = new List<string>();
         Page.PageError += (_, error) => errors.Add(error);
         await SignInAsync(manager, $"/accounts/{IdOf(account)}");
-        await Page.Locator("#account-details-tab-members").ClickAsync();
+        await Page.Locator("#account-details-members-toggle").ClickAsync();
         await Expect(Page.Locator("#account-details-members-info")).ToContainTextAsync("Members cannot make changes");
 
         var inactiveRow = Page.Locator("[data-testid=\"account-detail-member\"][data-username=\"reader-disabled\"]");
@@ -67,7 +67,7 @@ public sealed class AssignmentsWorkflowTests : WorkflowTest
         memberPage.PageError += (_, error) => errors.Add(error);
         await SignInAsync(member, $"/accounts/{IdOf(account)}", page: memberPage);
         await Expect(memberPage.Locator("#account-details-no-opening")).ToBeVisibleAsync();
-        await Expect(memberPage.Locator("#account-details-tab-members")).ToHaveCountAsync(0);
+        await Expect(memberPage.Locator("#account-details-members-toggle")).ToHaveCountAsync(0);
         Assert.AreEqual(403, (await memberPage.APIRequest.GetAsync("/api/users")).Status);
 
         Assert.IsEmpty(errors);
@@ -83,7 +83,7 @@ public sealed class AssignmentsWorkflowTests : WorkflowTest
         await LoginAsync(manager);
 
         await SignInAsync(manager, $"/accounts/{IdOf(account)}");
-        await Page.Locator("#account-details-tab-members").ClickAsync();
+        await Page.Locator("#account-details-members-toggle").ClickAsync();
 
         var memberSwitch = Page.Locator("[data-testid=\"account-detail-member\"][data-username=\"reader-role-change\"]").GetByTestId("account-detail-member-switch");
         await Expect(memberSwitch).ToBeVisibleAsync();
@@ -98,6 +98,6 @@ public sealed class AssignmentsWorkflowTests : WorkflowTest
         await Expect(Page.Locator("#account-details-members-save-error")).ToContainTextAsync("Accounts can only be assigned to Members.");
         await Expect(memberSwitch).ToHaveAttributeAsync("aria-checked", "false");
         await Page.Locator("#account-details-members-reload").ClickAsync();
-        await Expect(Page.Locator("#account-details-tab-members")).ToHaveCountAsync(0);
+        await Expect(Page.Locator("#account-details-members-toggle")).ToHaveCountAsync(0);
     }
 }

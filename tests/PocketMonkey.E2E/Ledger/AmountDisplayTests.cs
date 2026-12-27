@@ -59,10 +59,31 @@ public sealed class AmountDisplayTests : WorkflowTest
             Assert.IsTrue(initial.EnumerateArray().Any(card =>
                 card.GetProperty("name").GetString() == $"Open {sample.name}" &&
                 card.GetProperty("amount").GetString() == sample.expected));
-            await Expect(card.GetByTestId("card-balance")).ToHaveTextAsync(sample.expected);
+            var tone = sample.expected[0] switch
+            {
+                '+' => "amount-positive",
+                '-' => "amount-negative",
+                _ => "amount-zero"
+            };
+            await Expect(card.Locator($"[data-testid='card-balance'].{tone}")).ToHaveTextAsync(sample.expected);
         }
 
         Assert.IsTrue(await Page.EvaluateAsync<bool>("() => document.documentElement.scrollWidth <= innerWidth"));
+        if (!IsMobile)
+        {
+            foreach (var (width, columns) in new[] { (1920, 3), (1024, 2), (390, 1) })
+            {
+                await Page.SetViewportSizeAsync(width, 900);
+                var cards = Page.GetByTestId("account-card");
+                var firstRow = await cards.EvaluateAllAsync<int>("cards => cards.filter(c => c.offsetTop === cards[0].offsetTop).length");
+                Assert.AreEqual(columns, firstRow);
+                Assert.IsTrue(await Page.EvaluateAsync<bool>("() => document.documentElement.scrollWidth <= innerWidth"));
+                await CaptureAsync($"overview-{width}.png");
+            }
+
+            await Page.SetViewportSizeAsync(1440, 900);
+        }
+
         await Page.GotoAsync("/accounts");
 
         var largest = cases[^1];
@@ -78,7 +99,7 @@ public sealed class AmountDisplayTests : WorkflowTest
             await Page.Locator("#account-details-opening-amount").FillAsync(value);
             await Page.Locator("#account-details-opening-submit").ClickAsync();
 
-            await Expect(Page.Locator("#account-details-opening-confirm-summary")).ToContainTextAsync(expected);
+            await Expect(Page.Locator("#account-details-opening-confirm-summary .amount-positive")).ToHaveTextAsync(expected);
             await Page.Locator("#account-details-opening-confirm-cancel").ClickAsync();
 
             await Expect(Page.Locator("#account-details-opening-confirm-summary")).ToBeHiddenAsync();
