@@ -211,8 +211,18 @@ has no independent stage.
 
 The [512 × 512 PNG portraits](../assets/images/accounts/) are rendered from
 the matching [SVG originals](../assets/images/accounts/source/). The local demo and tests can
-use the same PNGs as uploads. Mia shows the initial fallback. To see the latest
-seed in a browser with saved edits, **Reset prototype data** discards those edits.
+use the same PNGs as uploads. Mia shows the initial fallback. Saved examples
+pick up current bundled portraits without overwriting uploads or explicit removals.
+**Reset prototype data** discards saved edits; it is not a cache refresh.
+
+## Public demo
+
+The [Pages build](../../../scripts/BuildDemo.cs) packages the product views with
+a bilingual [demo bar](shared/demo.js) instead of review assets and notes.
+It starts on Overview, detects the browser language and lets visitors switch
+between active sample users. Changes stay in separate demo storage. Reset
+restores the original household and preferences after confirmation.
+See [publication and preview](../../wiki/maintainers/Builds-and-Releases.md#demo-publication).
 
 ## Verification
 
@@ -225,10 +235,16 @@ Chromium checks using local files:
 
 | Scope | Checks | Result |
 | --- | --- | --- |
+| Standalone and integrated | Load saved examples from before portraits and from the SVG version. | Bundled portraits loaded; renamed accounts, uploads and explicit removals survived. |
 | Standalone | Account portraits on Overview → Emma and the Manager account list, including retired Alex; Mia's initial on Overview. | Passed across both roles where applicable, languages, themes and widths. |
 | Integrated | Overview → Emma, including assigned-only portraits for Members and Mia's initial for Managers. | All 16 combinations loaded the expected number of 512px portraits. |
 | Standalone | Seven views plus Users, notices and legal pages; Manager/Member, English/German, light/dark, 1440×900 and 360×740. | 160 combinations; no page errors or horizontal page overflow. |
 | Integrated | Navigate Overview → Emma → Administration, plus Accounts and Users for Managers. Check incremental history, filtering, role visibility, dialogs, System theme and About. | Passed in all 16 combinations. |
 | Targeted | Assignment failure, reload, retry and updated list; About links, license and search filters. | Passed with fictional data. |
+
+The packaged demo was also served locally under `/MONkEY/` in Chromium.
+Both languages, both themes and 360px/1440px passed Manager → Member navigation,
+language switching, license links and reset cancellation/confirmation. Simulated
+stale HTML refreshed to the new revision while preserving the account and fragment.
 
 These checks cover the prototype, not application behavior or legal completeness.

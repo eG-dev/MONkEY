@@ -10,10 +10,12 @@ internal static class WorkflowChecks
     {
         var ci = Read("ci");
         var wiki = Read("wiki-publish");
+        var demo = Read("demo-pages");
         var release = Read("ghcr-release");
 
         CheckCi(ci);
         CheckWiki(wiki);
+        CheckDemo(demo);
         CheckRelease(release);
 
         CheckMutations(ci, CheckCi,
@@ -34,6 +36,12 @@ internal static class WorkflowChecks
             ("jobs.publish.steps.0.run", "${{ secrets.WIKI_PUBLISH_TOKEN }}"),
             ("jobs.publish.steps.3.continue-on-error", "true"));
 
+        CheckMutations(demo, CheckDemo,
+            ("jobs.deploy.if", "true"),
+            ("jobs.build.permissions", "write-all"),
+            ("jobs.deploy.permissions.contents", "write"),
+            ("jobs.deploy.steps.0.uses", "actions/checkout@v7"));
+
         CheckMutations(release, CheckRelease,
             ("jobs.verify.permissions.packages", "write"),
             ("jobs.publish.environment.name", "unprotected"),
@@ -51,7 +59,7 @@ internal static class WorkflowChecks
             ("jobs.identity.steps.tag_rules.run", "true"));
 
         WorkflowFixtures.Run(ci, release);
-        Console.WriteLine("Verified CI, Wiki and release gates using local fixtures.");
+        Console.WriteLine("Verified CI, Wiki, demo and release gates using local fixtures.");
     }
 
     private static void CheckMutations(JsonObject original, Action<JsonNode> check, params (string Path, string Value)[] mutations)
@@ -131,7 +139,7 @@ internal static class WorkflowChecks
         {
             var job = value!;
             Require(job["continue-on-error"] == null, $"Failures must block {name}.");
-            Require(job["if"] == null || name == "image" || names.Length == 1, $"Unexpected condition in {name}.");
+            Require(job["if"] == null || name is "image" or "deploy" || names.Length == 1, $"Unexpected condition in {name}.");
 
             if (job["permissions"] != null && (!pinned || names.Length == 1 || name is "identity" or "verify"))
             {
@@ -214,6 +222,26 @@ internal static class WorkflowChecks
         Equal(jobs, "image.steps.verified.with.name", "verified-image-${{ github.run_attempt }}");
         Equal(jobs, "image.outputs.artifact_id", "${{ steps.verified.outputs.artifact-id }}");
         Equal(ci, "on.workflow_call.outputs.artifact_id.value", "${{ jobs.image.outputs.artifact_id }}");
+    }
+
+    private static void CheckDemo(JsonNode demo)
+    {
+        var jobs = Validate(demo, true, "build", "deploy");
+        Exact(demo, "on", "push", "workflow_dispatch");
+        Exact(demo, "on.push.branches", "main");
+        Require(!demo.ToJsonString().Contains("secrets."), "The demo needs no repository secrets.");
+        Require(jobs["build"]!["permissions"] == null, "The demo build must inherit read-only permissions.");
+        Equal(jobs, "build.steps.0.with.persist-credentials", "false");
+        Ordered(Steps(jobs, "build"), "actions/checkout@", "actions/setup-dotnet@", "dotnet run --file scripts/BuildDemo.cs",
+            "actions/upload-pages-artifact@");
+        Equal(jobs, "build.steps.3.with.path", ".local/pages");
+        Equal(jobs, "deploy.if", "github.ref == 'refs/heads/main' && github.repository == 'eG-dev/MONkEY'");
+        Equal(jobs, "deploy.needs", "build");
+        Permissions(jobs["deploy"]!, "", "pages id-token");
+        Equal(jobs, "deploy.environment.name", "github-pages");
+        Require(At(jobs, "deploy.steps").AsArray().Count == 1, "Only deploy the built Pages artifact.");
+        Exact(jobs, "deploy.steps.0", "id", "uses");
+        Ordered(Value(jobs, "deploy.steps.0.uses"), "actions/deploy-pages@");
     }
 
     private static void CheckWiki(JsonNode wiki)

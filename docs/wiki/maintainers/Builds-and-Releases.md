@@ -224,6 +224,21 @@ After publication, rehearse the digest-pinned bundle on the intended HTTPS host,
 including persistent storage, restarts, jobs and complete backup/restore. A
 successful publish and anonymous pull still do not establish production readiness.
 
+## Demo Publication
+
+Select **GitHub Actions** as the source in **Settings → Pages**. The
+[demo workflow](../../../.github/workflows/demo-pages.yml) runs on relevant
+changes to main or by manual dispatch. Only the deploy job on the original
+repository's main branch gets Pages and OIDC write permissions. No application
+server, database or release image is involved.
+
+Run `dotnet run --file scripts/BuildDemo.cs` at the repository root with a
+fresh output directory (move a previous `.local/pages` aside). Open
+`.local/pages/index.html` for a local preview. To test caching, serve the
+output over HTTP. Asset URLs include the commit SHA (a fresh ID locally).
+Each demo view checks the deployed revision without using the browser cache
+and reopens stale HTML with a versioned URL, preserving query and fragment.
+
 ## Wiki Publication
 
 [Wiki sources](../Home.md) and the [navigation manifest](../navigation.json) are

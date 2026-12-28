@@ -76,13 +76,18 @@
         <a :href="licenseUrl" target="_blank" rel="noopener">
           <span x-text="text('projectLicense')"></span><span>AGPL-3.0-only</span>
         </a>
-        <template x-for="page in ['notices', 'legal']" :key="page">
+        <template x-for="page in demo ? [] : ['notices', 'legal']" :key="page">
           <a :id="'about-' + page" :href="aboutUrl + '?page=' + page" target="_blank" rel="noopener">
             <span x-text="text(page)"></span><span x-text="text('view')"></span>
           </a>
         </template>
+        <template x-for="link in demoLinks" :key="link.href">
+          <a :href="link.href" target="_blank" rel="noopener">
+            <span x-text="link.name"></span><span x-text="text('view')"></span>
+          </a>
+        </template>
       </div>
-      <details>
+      <details x-show="!demo">
         <summary x-text="text('build')"></summary>
         <p x-text="text('revision')"></p>
         <p class="hint" x-text="text('sourcePending')"></p>
@@ -93,6 +98,8 @@
 
   function createScope() {
     return {
+      demo: !!window.PocketMonkeyDemo,
+      demoLinks: window.PocketMonkeyDemo?.licenses ?? [],
       aboutUrl: new URL('../about/index.html', assetUrl).href,
       page: new URLSearchParams(location.search).get('page'),
       license: '',

@@ -3,7 +3,8 @@
 (() => {
   const runtimeUrl = document.currentScript.src;
   let aboutLoader;
-  const STORAGE_NAMESPACE = 'pocket-monkey-prototype';
+  const demo = window.PocketMonkeyDemo;
+  const STORAGE_NAMESPACE = demo ? 'pocket-monkey-demo' : 'pocket-monkey-prototype';
   const PREFS_KEY = `${STORAGE_NAMESPACE}-preferences`;
   const DATA_KEY = `${STORAGE_NAMESPACE}-data`;
   const TODAY = new Date('2026-10-10T12:00:00+02:00');
@@ -49,7 +50,7 @@
   };
   const REVIEW_NOTE = 'Fictional local-storage data with the business date fixed to 10 Oct 2026. The prototype illustrates behavior; it enforces no security.';
 
-  const defaults = { language: 'en', dark: matchMedia('(prefers-color-scheme: dark)').matches, layout: 'auto', user: 'mara', viewState: 'normal', failNext: false };
+  const defaults = { language: demo?.language ?? 'en', dark: matchMedia('(prefers-color-scheme: dark)').matches, layout: 'auto', user: 'mara', viewState: 'normal', failNext: false };
   const seed = () => {
     const value = window.PROTO_SEED();
 
@@ -61,6 +62,19 @@
   };
   const stored = JSON.parse(localStorage.getItem(DATA_KEY) || 'null');
   let pageView;
+
+  if (stored) {
+    // Older examples had no portrait or referenced the original SVGs. Null means explicitly removed.
+    const examples = seed().accounts;
+    for (const account of stored.accounts) {
+      if (account.image === undefined || account.image?.startsWith('../../assets/images/')) {
+        const example = examples.find(item => item.id === account.id);
+        if (example?.image) {
+          account.image = example.image;
+        }
+      }
+    }
+  }
 
   for (const user of stored?.users ?? []) {
     user.accountIds ??= [];
@@ -643,7 +657,9 @@
         return component;
       });
       Alpine.effect(applyDocument);
-      Alpine.effect(refreshReview);
+      if (!demo) {
+        Alpine.effect(refreshReview);
+      }
     }, { once: true });
     const script = document.createElement('script');
     script.src = new URL('vendor/alpinejs/alpine.min.js', runtimeUrl).href;
@@ -666,7 +682,14 @@
 
     applyDocument();
     startAlpine();
-    loadReview();
+    if (demo) {
+      demo.mount(() => {
+        localStorage.removeItem(DATA_KEY);
+        localStorage.removeItem(PREFS_KEY);
+      });
+    } else {
+      loadReview();
+    }
   }
 
   window.Proto = {
