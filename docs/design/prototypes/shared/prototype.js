@@ -203,7 +203,7 @@
   function allowanceSummary(item, compact = false) {
     const german = state.prefs.language === 'de';
     if (balance(item) === null) {
-      return compact ? '—' : t('openingMissing');
+      return compact ? '<span class="muted">—</span>' : t('openingMissing');
     }
 
     const status = allowanceStatus(item);
@@ -225,10 +225,11 @@
     }
 
     if (!status.configured) {
-      return compact ? '—' : t('noAllowance');
+      return compact ? '<span class="muted">—</span>' : t('noAllowance');
     }
 
-    return amountHtml(status.amount) + (compact ? '' : german ? ' pro Monat' : ' per month');
+    const frequency = german ? ' pro Monat' : ' per month';
+    return amountHtml(status.amount) + (compact ? `<span class="allowance-frequency">${frequency}</span>` : frequency);
   }
 
   function allowanceStatus(item) {
