@@ -30,13 +30,10 @@ internal static class LocalScenarioCheck
 
             Directory.CreateDirectory(settings.ImagesPath);
             File.WriteAllText(Path.Combine(settings.ImagesPath, "example.png"), "example");
-            var backup = await LocalScenario.LoadAsync(settings, "demo-household");
-            await using (var original = Open(settings with { DataPath = backup! }))
+            await LocalScenario.LoadAsync(settings, "demo-household");
+            if (Directory.Exists(Path.Combine(root.FullName, "dev-backups")))
             {
-                if (await original.Accounts.CountAsync() != 3 || !File.Exists(Path.Combine(backup!, "images", "example.png")))
-                {
-                    throw new InvalidOperationException("Backup does not contain original data.");
-                }
+                throw new InvalidOperationException("Loading sample data created a backup.");
             }
 
             await using (var db = Open(settings))

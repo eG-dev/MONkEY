@@ -27,22 +27,18 @@ internal static class LocalScenario
         Console.WriteLine($"Stop F5 and dotnet watch before continuing. Target: {target}");
         Console.WriteLine($"Replace accounts, assignments, balances, bookings and allowances with {scenario}.");
         Console.WriteLine($"Users and sign-ins stay intact. Sample values use {settings.Currency}, {settings.Timezone}, retention {settings.TransactionRetentionMonths} months.");
-        Console.Write("Type LOAD to back up and replace local financial data: ");
+        Console.Write("Type LOAD to replace local financial data without a backup: ");
         if (Console.ReadLine() != "LOAD")
         {
             Console.WriteLine("Cancelled. No changes made.");
             return;
         }
 
-        var backup = await LoadAsync(settings, scenario);
-        if (backup != null)
-        {
-            Console.WriteLine($"Previous data backed up in {backup}");
-        }
+        await LoadAsync(settings, scenario);
         Console.WriteLine("Local sample data ready. Start F5 or dev. On a fresh installation, complete Manager setup.");
     }
 
-    internal static async Task<string?> LoadAsync(InstanceSettings settings, string scenario)
+    internal static async Task LoadAsync(InstanceSettings settings, string scenario)
     {
         var fixture = scenario == "demo-household"
             ? DemoHousehold.Create(DateTimeOffset.UtcNow, settings.Timezone)
@@ -67,7 +63,7 @@ internal static class LocalScenario
         try
         {
             live.Open();
-            return await ReplaceAsync(settings, snapshot, live, existing);
+            await ReplaceAsync(settings, snapshot, live, existing);
         }
         catch (SqliteException error) when (error.SqliteErrorCode is 5 or 6)
         {
@@ -75,7 +71,7 @@ internal static class LocalScenario
         }
     }
 
-    private static async Task<string?> ReplaceAsync(InstanceSettings settings,
+    private static async Task ReplaceAsync(InstanceSettings settings,
         PocketMonkey.Host.Contracts.Recovery.FinancialSnapshot snapshot, SqliteConnection live, bool existing)
     {
         using var command = live.CreateCommand();
@@ -90,7 +86,7 @@ internal static class LocalScenario
         command.CommandText = "COMMIT";
         command.ExecuteNonQuery();
 
-        // Keep the exclusive lock while staging. The final SQLite backup commits atomically.
+        // Keep the exclusive lock while staging. SQLite copies the validated database back atomically.
         using var stage = new SqliteConnection("Data Source=:memory:;Foreign Keys=True");
         stage.Open();
         if (existing)
@@ -113,48 +109,6 @@ internal static class LocalScenario
         await service.ImportAsync(snapshot, default);
         FinancialSnapshotValidation.Validate(await service.CaptureAsync(default));
 
-        var backup = existing ? Backup(settings, live) : null;
         stage.BackupDatabase(live);
-        return backup;
-    }
-
-    private static string Backup(InstanceSettings settings, SqliteConnection live)
-    {
-        var directory = Path.Combine(Path.GetDirectoryName(settings.DataPath)!, "dev-backups",
-            $"{DateTime.UtcNow:yyyyMMdd-HHmmss}-{Guid.NewGuid():N}");
-        FinancialExportStore.RejectLinks(directory);
-        if (OperatingSystem.IsWindows())
-        {
-            Directory.CreateDirectory(directory);
-        }
-        else
-        {
-            Directory.CreateDirectory(directory, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
-        }
-
-        using var backup = new SqliteConnection(new SqliteConnectionStringBuilder
-        {
-            DataSource = Path.Combine(directory, "monkey.db"), Pooling = false
-        }.ToString());
-        backup.Open();
-        live.BackupDatabase(backup);
-
-        foreach (var source in new[] { settings.ImagesPath, settings.KeysPath })
-        {
-            FinancialExportStore.RejectLinks(source);
-            if (!Directory.Exists(source))
-            {
-                continue;
-            }
-
-            var destination = Directory.CreateDirectory(Path.Combine(directory, Path.GetFileName(source)));
-            foreach (var path in Directory.EnumerateFiles(source))
-            {
-                FinancialExportStore.RejectLinks(path);
-                File.Copy(path, Path.Combine(destination.FullName, Path.GetFileName(path)));
-            }
-        }
-
-        return directory;
     }
 }
