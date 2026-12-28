@@ -17,25 +17,25 @@ window.PROTO_SEED = () => {
   return {
     accounts: [
       {
-        id: 'alex', name: 'Alex', allowance: { enabled: true, amount: 500 },
+        id: 'alex', name: 'Alex', image: '../../assets/images/accounts/cat.png', allowance: { enabled: true, amount: 500 },
         purgeAtUtc: '2026-11-09T11:00:00+01:00', missedAllowanceMonths: [{ month: '2026-10', amount: 500 }],
         history: [entry('2026-09-01T10:00:00+02:00', 'opening', 1000), entry('2026-09-15T10:00:00+02:00', 'deposit', 500)]
       },
-      { id: 'ben', name: 'Ben', image: '../../assets/images/fox.svg', allowance: { enabled: false, amount: 0 }, history: [] },
-      { id: 'emma', name: 'Emma', image: '../../assets/images/rabbit.svg', allowance: { enabled: true, amount: 500 }, history: emma },
+      { id: 'ben', name: 'Ben', image: '../../assets/images/accounts/fox.png', allowance: { enabled: false, amount: 0 }, history: [] },
+      { id: 'emma', name: 'Emma', image: '../../assets/images/accounts/rabbit.png', allowance: { enabled: true, amount: 500 }, history: emma },
       {
-        id: 'lena', name: 'Lena', allowance: { enabled: true, amount: 1000 }, history: [
+        id: 'lena', name: 'Lena', image: '../../assets/images/accounts/unicorn.png', allowance: { enabled: true, amount: 1000 }, history: [
           entry('2026-09-15T09:00:00+02:00', 'opening', 120000, 'Savings book'), allowance('10', 1000), entry('2026-10-02T17:00:00+02:00', 'deposit', 4000, 'Babysitting')
         ]
       },
       { id: 'mia', name: 'Mia', allowance: { enabled: false, amount: 0 }, history: [entry('2026-09-01T08:00:00+02:00', 'opening', 0)] },
       {
-        id: 'noah', name: 'Noah', image: '../../assets/images/panda.svg', allowance: { enabled: true, amount: 500 }, history: [
+        id: 'noah', name: 'Noah', image: '../../assets/images/accounts/panda.png', allowance: { enabled: true, amount: 500 }, history: [
           entry('2026-08-15T09:12:00+02:00', 'opening', -5500), allowance('09', 500), entry('2026-09-24T17:05:00+02:00', 'deposit', 5000, 'Birthday gift from grandma', 'Tom Example'), allowance('10', 500), entry('2026-10-10T14:32:00+02:00', 'withdrawal', -1299, 'Book')
         ]
       },
       {
-        id: 'paul', name: 'Paul', image: '../../assets/images/bear.svg', allowance: { enabled: true, amount: 250, failedPeriod: '2026-10' }, history: [
+        id: 'paul', name: 'Paul', image: '../../assets/images/accounts/bear.png', allowance: { enabled: true, amount: 250, failedPeriod: '2026-10' }, history: [
           entry('2026-08-20T10:00:00+02:00', 'opening', 70), allowance('09', 250)
         ]
       }

@@ -1,6 +1,8 @@
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
 using PocketMonkey.Host.Configuration;
+using PocketMonkey.Host.Services;
 using PocketMonkey.Storage;
 using PocketMonkey.Storage.Entities;
 
@@ -42,6 +44,17 @@ internal static class LocalScenarioCheck
                     || !await db.AllowanceExecutions.AnyAsync() || (await db.Users.SingleAsync()).PasswordHash != "test-hash")
                 {
                     throw new InvalidOperationException("Unexpected demo data or changed identity.");
+                }
+
+                var images = new AccountImages(db, settings, NullLogger<AccountImages>.Instance);
+                foreach (var account in await db.Accounts.ToListAsync())
+                {
+                    var expected = account.Name is "Amelie" or "Ben" or "Frieda" or "Jonas" or "Noah";
+                    using var image = await images.OpenAsync(account.Id, default);
+                    if ((image is { Length: > 0 }) != expected || (account.ImageKey is not null) != expected)
+                    {
+                        throw new InvalidOperationException($"Unexpected demo image for {account.Name}.");
+                    }
                 }
             }
 

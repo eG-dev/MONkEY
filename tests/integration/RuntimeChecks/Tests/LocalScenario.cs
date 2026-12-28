@@ -63,7 +63,7 @@ internal static class LocalScenario
         try
         {
             live.Open();
-            await ReplaceAsync(settings, snapshot, live, existing);
+            await ReplaceAsync(settings, snapshot, live, existing, scenario == "demo-household");
         }
         catch (SqliteException error) when (error.SqliteErrorCode is 5 or 6)
         {
@@ -72,7 +72,7 @@ internal static class LocalScenario
     }
 
     private static async Task ReplaceAsync(InstanceSettings settings,
-        PocketMonkey.Host.Contracts.Recovery.FinancialSnapshot snapshot, SqliteConnection live, bool existing)
+        PocketMonkey.Host.Contracts.Recovery.FinancialSnapshot snapshot, SqliteConnection live, bool existing, bool addDemoImages)
     {
         using var command = live.CreateCommand();
         command.CommandText = "PRAGMA locking_mode=EXCLUSIVE";
@@ -107,6 +107,11 @@ internal static class LocalScenario
 
         var service = new FinancialSnapshotService(db, settings, TimeProvider.System);
         await service.ImportAsync(snapshot, default);
+        if (addDemoImages)
+        {
+            await DemoHousehold.AddImagesAsync(db, settings);
+        }
+
         FinancialSnapshotValidation.Validate(await service.CaptureAsync(default));
 
         stage.BackupDatabase(live);

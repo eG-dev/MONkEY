@@ -8,6 +8,7 @@
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
   </PropertyGroup>
   <ItemGroup>
+    <EmbeddedResource Include="../../../docs/design/assets/images/accounts/*.png" LogicalName="accounts/%(Filename)%(Extension)" />
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <InternalsVisibleTo Include="PocketMonkey.Integration" />
     <ProjectReference Include="../../../app/PocketMonkey.Host/PocketMonkey.Host.csproj" />

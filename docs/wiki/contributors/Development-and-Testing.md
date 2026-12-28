@@ -137,7 +137,10 @@ The loader uses the local currency, timezone and retention settings. The
 other choices are `uninitialized`, `signed-balances`, `retained-history` and
 `allowance-recovery`. They keep their fixed historical dates, so retention
 and catch-up can change what you see after startup. Use `demo-household`
-for dates relative to the current month.
+for dates relative to the current month. The local loader adds the prototype's
+[animal portraits](../../design/assets/images/accounts/) to Amelie, Ben, Frieda,
+Jonas and Noah through normal account image storage. Clara, Elias and Lina show initials.
+Financial snapshots do not contain images.
 
 This workflow runs locally without Docker. The separate disposable Docker
 scenario uses its own storage and requires a local image built with

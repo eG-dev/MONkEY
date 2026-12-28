@@ -1,10 +1,42 @@
+using Microsoft.AspNetCore.Http;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
+using PocketMonkey.Host.Configuration;
 using PocketMonkey.Host.Contracts.Recovery;
 using PocketMonkey.Host.Services;
+using PocketMonkey.Storage;
 
 namespace RuntimeChecks.Tests;
 
 internal static class DemoHousehold
 {
+    internal static async Task AddImagesAsync(PocketMonkeyDbContext db, InstanceSettings settings)
+    {
+        FinancialExportStore.RejectLinks(settings.ImagesPath);
+        Directory.CreateDirectory(settings.ImagesPath);
+        var images = new AccountImages(db, settings, NullLogger<AccountImages>.Instance);
+        var accounts = await db.Accounts.ToDictionaryAsync(account => account.Name, account => account.Id);
+        (string Name, string Animal)[] portraits =
+        [
+            ("Amelie", "unicorn"), ("Ben", "fox"), ("Frieda", "koala"), ("Jonas", "penguin"), ("Noah", "panda")
+        ];
+
+        foreach (var (name, animal) in portraits)
+        {
+            using var png = typeof(DemoHousehold).Assembly.GetManifestResourceStream($"accounts/{animal}.png")
+                ?? throw new InvalidOperationException($"Missing demo account image: {animal}.");
+            var request = new DefaultHttpContext().Request;
+            request.ContentType = "image/png";
+            request.Body = png;
+
+            var error = await images.ReplaceAsync(accounts[name], request, default);
+            if (error is not null)
+            {
+                throw new InvalidOperationException($"Could not set the demo image for {name}: {error}.");
+            }
+        }
+    }
+
     internal static FinancialSnapshot Create(DateTimeOffset now, string timezone)
     {
         var zone = TimeZoneInfo.FindSystemTimeZoneById(timezone);
