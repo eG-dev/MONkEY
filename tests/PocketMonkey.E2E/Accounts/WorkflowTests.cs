@@ -196,6 +196,11 @@ public sealed class WorkflowTests : WorkflowTest
 
         await memberPage.GotoAsync("/accounts/missing");
 
+        // Wait for Blazor hydration before revoking access, so retry triggers the redirect.
+        var retry = memberPage.Locator("#account-details-retry");
+        await Expect(retry).ToHaveTextAsync("Try again");
+        await retry.ClickAsync(new() { Trial = true });
+
         await Expect(memberPage.Locator("#account-details-error")).ToHaveRoleAsync(AriaRole.Alert);
         await Expect(memberPage.Locator("#account-details-error")).ToContainTextAsync("This account does not exist.");
 
@@ -213,9 +218,7 @@ public sealed class WorkflowTests : WorkflowTest
 
         Assert.AreEqual(204, disabled.Status);
 
-        await Expect(memberPage.Locator("#account-details-retry")).ToHaveTextAsync("Try again");
-
-        await memberPage.Locator("#account-details-retry").ClickAsync();
+        await retry.ClickAsync();
 
         await Expect(memberPage.Locator("#login-submit")).ToHaveTextAsync("Sign in");
         await Expect(memberPage.Locator("#shell-main")).ToHaveCountAsync(0);
