@@ -149,7 +149,7 @@ the standalone About host and through shell navigation in the integrated entry.
 - [about.js](shared/about.js): lazy-loaded shared About dialog.
 - The About prototype links to the root [LICENSE](../../../LICENSE) rather than
   embedding its full text.
-- [Alpine.js](shared/vendor/alpinejs/README.md): existing local 3.17.5 classic script,
+- [Alpine.js](shared/vendor/alpinejs/README.md): existing local 3.17.6 classic script,
   license and provenance. Behavior only, no build step, prototype-only.
 - [Lucide](../../../.agents/skills/ui-design/assets/icons/README.md): local 1.85.0
   bundle and full license, loaded directly from the skill for views and tooling.
