@@ -1,44 +1,30 @@
-@if (State is { } state)
+@if (State is { Scheduled: { } scheduled } state && (scheduled.Enabled || state.Current?.Enabled == true))
 {
-  @if (state.Scheduled is { } scheduled && (scheduled.Enabled || state.Current?.Enabled == true))
-  {
-    var month = Text.Month(scheduled.EffectiveMonth, includeYear: false);
-    <span data-testid="card-allowance-scheduled">
-      @if (scheduled.Enabled)
-      {
-        <MoneyAmount Amount="@scheduled.Amount" Currency="@state.Currency" Template='@Text.Get(Compact ? "accounts.allowanceScheduledShort" : "accounts.allowanceScheduled", ("month", month))' />
-      }
-      else
-      {
-        @Text.Get("accounts.allowanceScheduledStop", ("month", month))
-      }
-    </span>
-  }
-  else if (state.Current is { Enabled: true, Amount: { } amount })
-  {
-    <span>
-      <MoneyAmount Amount="@amount" Currency="@state.Currency" Template='@(Compact ? null : Text.Get("accounts.allowancePerMonth"))' />
-    </span>
-  }
-  else if (Compact)
-  {
-    <span class="muted">—</span>
-  }
-  else
-  {
-    <span>@Text.Get("accounts.noAllowance")</span>
-  }
-
-  @if (!Compact && state.Current?.Enabled == true && state.OutstandingExecution is { } run)
-  {
-    <span class="allowance-execution" data-testid="card-allowance-execution">
-      @Text.Get(run.Status == "failed" ? "accounts.creditFailed" : "accounts.creditPending", ("month", run.BusinessMonth))
-    </span>
-  }
+  var month = Text.Month(scheduled.EffectiveMonth, includeYear: false);
+  <span data-testid="card-allowance-scheduled">
+    @if (scheduled.Enabled)
+    {
+      <MoneyAmount Amount="@scheduled.Amount" Currency="@state.Currency" Template='@Text.Get(Compact ? "accounts.allowanceScheduledShort" : "accounts.allowanceScheduled", ("month", month))' />
+    }
+    else
+    {
+      @Text.Get("accounts.allowanceScheduledStop", ("month", month))
+    }
+  </span>
+}
+else if (State is { Current: { Enabled: true, Amount: { } amount } } active)
+{
+  <span>
+    <MoneyAmount Amount="@amount" Currency="@active.Currency" Template='@(Compact ? null : Text.Get("accounts.allowancePerMonth"))' />
+  </span>
 }
 else if (Compact)
 {
   <span class="muted">—</span>
+}
+else
+{
+  <span>@Text.Get("accounts.noAllowance")</span>
 }
 
 @code {

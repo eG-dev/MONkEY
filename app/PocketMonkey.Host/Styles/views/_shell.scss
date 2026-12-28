@@ -214,6 +214,7 @@
 
   .menu-item {
     display: flex;
+    justify-content: flex-start;
     align-items: center;
     gap: var(--space-4);
     width: 100%;

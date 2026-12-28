@@ -1,0 +1,35 @@
+.member-assignments.stack {
+  gap: var(--space-3);
+
+  .switch-row {
+    position: relative;
+    padding: var(--space-4) var(--space-5);
+    border-radius: var(--radius-md);
+    background: var(--surface-app);
+  }
+
+  label {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+    cursor: pointer;
+  }
+
+  .badge {
+    margin-inline-start: var(--space-3);
+  }
+
+  label::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+
+  .switch-row:has(:disabled) label {
+    cursor: default;
+  }
+
+  .switch-row:has(:enabled):hover {
+    box-shadow: var(--shadow-1);
+  }
+}

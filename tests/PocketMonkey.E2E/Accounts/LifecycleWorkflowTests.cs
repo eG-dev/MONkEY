@@ -95,6 +95,12 @@ public sealed class LifecycleWorkflowTests : WorkflowTest
         await Expect(Page).ToHaveURLAsync(new Regex("/accounts$"));
         await Expect(Page.GetByTestId("account-row")).ToHaveCountAsync(0);
         await Expect(Page.GetByTestId("archived-account-row")).ToHaveCountAsync(1);
+        var title = Page.Locator("#accounts-archived-title");
+        await Expect(title).ToHaveCSSAsync("font-size", "18px");
+        Assert.IsTrue(await title.EvaluateAsync<bool>("""
+            heading => document.querySelector('#accounts-archived-table').getBoundingClientRect().top
+                - heading.getBoundingClientRect().bottom >= 12
+            """), "Leave space between the section heading and the archived accounts table.");
 
         await Page.GetByTestId("archived-account-link").ClickAsync();
 

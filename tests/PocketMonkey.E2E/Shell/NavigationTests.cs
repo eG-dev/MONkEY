@@ -13,15 +13,29 @@ public sealed class NavigationTests : WorkflowTest
         var overview = drawer.GetByRole(AriaRole.Link, new() { Name = "Overview" });
         var accounts = drawer.GetByRole(AriaRole.Link, new() { Name = "Accounts" });
 
+        Task<double> TitleTopAsync() => Page.Locator(".page-header > .page-title").EvaluateAsync<double>("""
+            title => {
+                const range = document.createRange();
+                range.selectNodeContents(title);
+                return range.getBoundingClientRect().top;
+            }
+            """);
+
         await Expect(overview).ToHaveAttributeAsync("aria-current", "page");
+        var desktopTop = await TitleTopAsync();
         await accounts.ClickAsync();
         await Expect(Page.Locator("#accounts-title")).ToBeVisibleAsync();
+        Assert.AreEqual(desktopTop, await TitleTopAsync());
         await Expect(accounts).ToHaveAttributeAsync("aria-current", "page");
+        await drawer.Locator("#shell-navigation-administration").ClickAsync();
+        await Expect(Page.Locator("#administration-title")).ToBeVisibleAsync();
+        Assert.AreEqual(desktopTop, await TitleTopAsync());
         await overview.ClickAsync();
         await Expect(Page.Locator("#overview-title")).ToBeVisibleAsync();
 
         await Page.SetViewportSizeAsync(375, 720);
         await Expect(drawer).ToBeHiddenAsync();
+        var mobileTop = await TitleTopAsync();
         await toggle.ClickAsync();
         await accounts.PressAsync("Escape");
         await Expect(drawer).ToBeHiddenAsync();
@@ -31,6 +45,7 @@ public sealed class NavigationTests : WorkflowTest
         await accounts.ClickAsync();
         await Expect(drawer).ToBeHiddenAsync();
         await Expect(Page.Locator("#accounts-title")).ToBeVisibleAsync();
+        Assert.AreEqual(mobileTop, await TitleTopAsync());
 
         await Page.SetViewportSizeAsync(1440, 900);
         await Expect(accounts).ToBeVisibleAsync();

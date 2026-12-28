@@ -52,6 +52,7 @@ public sealed class WorkflowTests : WorkflowTest
         await Expect(Page.Locator("#shell-user-menu-profile")).ToHaveAccessibleNameAsync("Profile");
 
         await Page.Locator("#shell-user-menu-profile").ClickAsync();
+        await Expect(Page.Locator("#shell-user-menu")).ToBeHiddenAsync();
 
         await Expect(Page.Locator("#administration-title")).ToHaveTextAsync("Administration");
         await Expect(Page.Locator(".profile-identity-title .badge")).ToHaveTextAsync("Manager");
@@ -106,6 +107,11 @@ public sealed class WorkflowTests : WorkflowTest
         await Page.Locator("#shell-user-toggle").ClickAsync();
 
         await Expect(Page.Locator("#shell-user-menu-logout")).ToHaveAccessibleNameAsync("Sign out");
+        var icons = Page.Locator("#shell-user-menu .menu-item > .icon");
+        await Expect(icons).ToHaveCountAsync(3);
+        Assert.IsTrue(await icons.EvaluateAllAsync<bool>(
+            "icons => icons.every(icon => icon.getBoundingClientRect().left === icons[0].getBoundingClientRect().left)"),
+            "All user menu icons should share the same left edge.");
 
         await Page.Locator("#shell-user-menu-logout").ClickAsync();
 
@@ -164,15 +170,15 @@ public sealed class WorkflowTests : WorkflowTest
 
         await Expect(passwordDialog).Not.ToBeVisibleAsync();
         await Expect(memberRow).ToContainTextAsync("Must change password");
+        await Expect(memberRow.Locator(".row-cell-title")).ToHaveCSSAsync("column-gap", "8px");
 
-        if (IsMobile)
-        {
-            await actions.ClickAsync();
-            await Expect(memberRow.GetByTestId("user-row-reset")).ToBeInViewportAsync(new() { Ratio = 1 });
-            await Page.Keyboard.PressAsync("Escape");
-            await Expect(memberRow.GetByTestId("user-row-edit")).ToBeHiddenAsync();
-            await actions.ClickAsync();
-        }
+        await actions.ClickAsync();
+        await Expect(memberRow.GetByTestId("user-row-reset")).ToBeInViewportAsync(new() { Ratio = 1 });
+        await ExpectRowMenuAlignedAsync(actions);
+        await CaptureAsync("users-menu.png");
+        await Page.Keyboard.PressAsync("Escape");
+        await Expect(memberRow.GetByTestId("user-row-edit")).ToBeHiddenAsync();
+        await actions.ClickAsync();
 
         await Expect(memberRow.GetByTestId("user-row-edit")).ToHaveAccessibleNameAsync("Edit member");
 
@@ -189,20 +195,14 @@ public sealed class WorkflowTests : WorkflowTest
 
         await Expect(memberRow).ToContainTextAsync("Inactive");
 
-        if (IsMobile)
-        {
-            await actions.ClickAsync();
-        }
+        await actions.ClickAsync();
 
         await memberRow.GetByTestId("user-row-edit").ClickAsync();
         await active.PressAsync("Space");
         await Page.Locator("#users-edit-save").ClickAsync();
 
         await Expect(memberRow).Not.ToContainTextAsync("Inactive");
-        if (IsMobile)
-        {
-            await actions.ClickAsync();
-        }
+        await actions.ClickAsync();
 
         await Expect(memberRow.GetByTestId("user-row-reset")).ToHaveAccessibleNameAsync("Reset password for member");
 

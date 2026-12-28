@@ -293,8 +293,10 @@ public sealed class AllowanceExecutionTests : WorkflowTest
         if (activeAllowance)
         {
             await Page.GotoAsync("/");
-            await Expect(Page.GetByTestId("account-card-status")).ToHaveTextAsync("Credit run failed");
-            await Expect(Page.GetByTestId("card-allowance-execution")).ToHaveTextAsync($"Credit for {businessMonth} failed. Automatic retry pending.");
+            await Expect(Page.GetByTestId("account-card-status")).ToHaveTextAsync("Credit failed");
+            await Expect(Page.GetByTestId("account-card").Locator(".badge")).ToHaveCountAsync(0);
+            await Expect(Page.GetByTestId("card-allowance")).ToHaveCountAsync(0);
+            await CaptureAsync("overview-credit-failed.png");
         }
         else
         {
@@ -334,11 +336,9 @@ public sealed class AllowanceExecutionTests : WorkflowTest
 
         if (activeAllowance)
         {
-            var failureText = $"Credit for {businessMonth} failed. Automatic retry pending.";
-
-            Assert.Contains("Credit run failed", await memberOverview!.TextAsync());
-            await Expect(memberPage.GetByTestId("account-card-status")).ToHaveTextAsync("Credit run failed");
-            await Expect(memberPage.GetByTestId("card-allowance-execution")).ToHaveTextAsync(failureText);
+            Assert.Contains("Credit failed", await memberOverview!.TextAsync());
+            await Expect(memberPage.GetByTestId("account-card-status")).ToHaveTextAsync("Credit failed");
+            await Expect(memberPage.GetByTestId("card-allowance-execution")).ToHaveTextAsync("Credit failed");
             await Expect(memberPage.Locator("#account-details-credit-attempt")).ToHaveCountAsync(0);
             await Expect(memberPage.Locator("#account-details-credit-failure-reason")).ToHaveCountAsync(0);
         }

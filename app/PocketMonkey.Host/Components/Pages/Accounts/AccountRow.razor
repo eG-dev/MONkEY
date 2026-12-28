@@ -1,6 +1,7 @@
 @{
     var retired = Account.PurgeAtUtc != null;
     var prefix = retired ? "archived-account" : "account-row";
+    var actionsId = "account-actions-" + Account.Id;
     var openLabel = Text.Get("accounts.open", ("name", Account.Name));
 }
 
@@ -34,18 +35,14 @@
     @if (MemberNames != null)
     {
       <td class="members">
-        <button type="button" class="edit-members" disabled="@(!RendererInfo.IsInteractive)"
-                aria-label="@Text.Get("accounts.membersFor", ("name", Account.Name))" @onclick="EditMembers">
-          @if (MemberNames.Length == 0)
-          {
-            <span class="muted">—</span>
-          }
-          else
-          {
-            <span>@MemberNames</span>
-          }
-          <span class="icon icon-pencil" aria-hidden="true"></span>
-        </button>
+        @if (MemberNames.Length == 0)
+        {
+          <span class="muted">—</span>
+        }
+        else
+        {
+          @MemberNames
+        }
       </td>
     }
     <td class="numeric allowance" data-testid="account-row-allowance">
@@ -54,7 +51,7 @@
     <td class="numeric balance">
       @if (Account.Balance == null)
       {
-        <span class="badge badge-neutral">@Text.Get("accounts.openingMissing")</span>
+        <span class="badge badge-warning">@Text.Get("accounts.openingMissing")</span>
       }
       else
       {
@@ -63,8 +60,20 @@
     </td>
   }
 
-  <td class="row-actions" aria-hidden="true">
-    <span class="icon icon-chevron-right"></span>
+  <td class="row-actions">
+    <RowActions Id="@actionsId" Label="@Text.Get("accounts.actionsFor", ("name", Account.Name))">
+      <a href="/accounts/@Account.Id">
+        <span class="icon icon-arrow-right" aria-hidden="true"></span>
+        @Text.Get("accounts.openDetails")
+      </a>
+      @if (MemberNames != null)
+      {
+        <button type="button" popovertarget="@actionsId" popovertargetaction="hide" @onclick="EditMembers">
+          <span class="icon icon-user" aria-hidden="true"></span>
+          @Text.Get("accounts.assignedMembers")
+        </button>
+      }
+    </RowActions>
   </td>
 </tr>
 

@@ -50,7 +50,7 @@ else
             </div>
             <div class="menu-divider" role="separator">
             </div>
-            <a class="menu-item" id="shell-user-menu-profile" role="menuitem" href="/administration" @onclick="CloseDrawer">
+            <a class="menu-item" id="shell-user-menu-profile" role="menuitem" href="/administration" @onclick="CloseProfileMenuAsync">
               <span class="icon icon-user" aria-hidden="true"></span>
               @(Text.Get("shell.profile"))
             </a>
@@ -181,6 +181,12 @@ else
     private void ShowAbout() => about = true;
 
     private void ToggleNavigation() => visible = !visible;
+
+    private async Task CloseProfileMenuAsync()
+    {
+        CloseDrawer();
+        await Browser.InvokeAsync<object?>("closeMenus");
+    }
 
     private void CloseDrawer()
     {

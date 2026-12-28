@@ -232,9 +232,8 @@
     }
     else if (dialog == "members")
     {
-      <ModalDialog Id="account-details-members-dialog" Title="@Text.Get("accounts.assignedMembers")" Close="Close">
-        <AccountMembers AccountId="@AccountId" Reload="Refresh" @key="refreshVersion" />
-      </ModalDialog>
+      <AccountMembersDialog Id="account-details-members-dialog" Title="@Text.Get("accounts.assignedMembers")" Close="Close"
+                            AccountId="@AccountId" Reload="Refresh" Version="@refreshVersion" />
     }
     else if (dialog != "")
     {

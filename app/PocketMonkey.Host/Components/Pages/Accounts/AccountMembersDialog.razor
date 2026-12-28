@@ -1,0 +1,12 @@
+<ModalDialog Id="@Id" Title="@Title" Close="Close">
+  <AccountMembers AccountId="@AccountId" Reload="Reload" @key="Version" />
+</ModalDialog>
+
+@code {
+    [Parameter, EditorRequired] public string Id { get; set; } = "";
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter, EditorRequired] public string AccountId { get; set; } = "";
+    [Parameter] public int Version { get; set; }
+    [Parameter] public EventCallback Close { get; set; }
+    [Parameter] public EventCallback Reload { get; set; }
+}

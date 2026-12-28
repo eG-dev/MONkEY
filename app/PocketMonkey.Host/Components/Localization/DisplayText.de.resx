@@ -10,6 +10,8 @@
   <data name="about.description" xml:space="preserve"><value>Taschengeld für die Familie verwalten und gemeinsam den Überblick über Kontostände und Buchungen behalten.</value></data>
   <data name="about.buildDetails" xml:space="preserve"><value>Build-Details</value></data>
   <data name="about.view" xml:space="preserve"><value>Anzeigen</value></data>
+  <data name="about.package" xml:space="preserve"><value>Paket</value></data>
+  <data name="about.version" xml:space="preserve"><value>Version</value></data>
   <data name="about.license" xml:space="preserve"><value>Lizenz</value></data>
   <data name="about.allLicenses" xml:space="preserve"><value>Alle Lizenzen</value></data>
   <data name="about.notices" xml:space="preserve"><value>Drittanbieterhinweise</value></data>
@@ -81,7 +83,7 @@ Die Aufbewahrung von Transaktionsdetails beträgt standardmäßig 6 UTC-Kalender
   <data name="users.actionsFor" xml:space="preserve"><value>Aktionen für {name}</value></data>
   <data name="users.actions" xml:space="preserve"><value>Aktionen</value></data>
   <data name="users.inactive" xml:space="preserve"><value>Inaktiv</value></data>
-  <data name="users.mustChange" xml:space="preserve"><value>Muss Passwort ändern</value></data>
+  <data name="users.mustChange" xml:space="preserve"><value>Passwortwechsel erforderlich</value></data>
   <data name="users.saved" xml:space="preserve"><value>{name} gespeichert</value></data>
   <data name="users.usernameHint" xml:space="preserve"><value>Wird zur Anmeldung verwendet. Kann später nicht geändert werden.</value></data>
   <data name="users.resetNamed" xml:space="preserve"><value>Passwort für {name} zurücksetzen</value></data>
@@ -151,8 +153,8 @@ Die Aufbewahrung von Transaktionsdetails beträgt standardmäßig 6 UTC-Kalender
   <data name="accounts.nextCreditDate" xml:space="preserve"><value>Nächste Gutschrift am {date}</value></data>
   <data name="accounts.creditForMonth" xml:space="preserve"><value>(für {month})</value></data>
   <data name="accounts.noCredits" xml:space="preserve"><value>Noch keine Gutschriften</value></data>
-  <data name="accounts.creditPending" xml:space="preserve"><value>Gutschrift für {month} ausstehend. Automatischer Wiederholungsversuch ausstehend.</value></data>
-  <data name="accounts.creditFailed" xml:space="preserve"><value>Gutschrift für {month} fehlgeschlagen. Automatischer Wiederholungsversuch ausstehend.</value></data>
+  <data name="accounts.creditPending" xml:space="preserve"><value>Gutschrift ausstehend</value></data>
+  <data name="accounts.creditFailed" xml:space="preserve"><value>Gutschrift fehlgeschlagen</value></data>
   <data name="accounts.creditAttempt" xml:space="preserve"><value>Letzter Versuch: {date}. Versuche: {attempts}.</value></data>
   <data name="accounts.creditRangeFailure" xml:space="preserve"><value>Die Gutschrift konnte nicht im unterstützten Geldbereich gebucht werden. Es wurde kein Geld gebucht.</value></data>
   <data name="accounts.creditStorageFailed" xml:space="preserve"><value>Die Gutschrift konnte nicht gespeichert werden. Automatischer Wiederholungsversuch ausstehend.</value></data>
@@ -168,6 +170,8 @@ Die Aufbewahrung von Transaktionsdetails beträgt standardmäßig 6 UTC-Kalender
   <data name="accounts.cancel" xml:space="preserve"><value>Abbrechen</value></data>
   <data name="accounts.open" xml:space="preserve"><value>{name} öffnen</value></data>
   <data name="accounts.status" xml:space="preserve"><value>Status</value></data>
+  <data name="accounts.actionsFor" xml:space="preserve"><value>Aktionen für {name}</value></data>
+  <data name="accounts.openDetails" xml:space="preserve"><value>Kontodetails öffnen</value></data>
   <data name="accounts.actions" xml:space="preserve"><value>Aktionen</value></data>
   <data name="accounts.moreActions" xml:space="preserve"><value>Weitere Kontoaktionen</value></data>
   <data name="accounts.active" xml:space="preserve"><value>Aktiv</value></data>

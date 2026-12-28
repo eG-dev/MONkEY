@@ -76,6 +76,7 @@ public sealed class AllowanceWorkflowTests : WorkflowTest
 
         await Expect(edit).ToBeEnabledAsync();
         await Expect(Page.Locator("#account-details-allowance-disabled")).ToHaveTextAsync("No allowance set");
+        await Expect(Page.Locator("#account-details-allowance-amount-display.balance.amount-zero")).ToHaveTextAsync("0 €");
 
         await edit.ClickAsync();
 
@@ -184,7 +185,7 @@ public sealed class AllowanceWorkflowTests : WorkflowTest
         await save.ClickAsync();
 
         await Expect(Page.Locator("#account-details-allowance-disabled")).ToHaveTextAsync("No allowance set");
-        await Expect(Page.Locator("#account-details-allowance-amount-display")).ToHaveCountAsync(0);
+        await Expect(Page.Locator("#account-details-allowance-amount-display.amount-zero")).ToHaveTextAsync("0 €");
         await Expect(Page.Locator("#account-details-allowance-current")).ToHaveCountAsync(0);
         await Expect(Page.Locator("#account-details-allowance-scheduled")).ToHaveCountAsync(0);
         await Expect(Page.Locator("#account-details-allowance-retained")).ToHaveCountAsync(0);
@@ -200,6 +201,7 @@ public sealed class AllowanceWorkflowTests : WorkflowTest
         await SignInAsync(reader, $"/accounts/{IdOf(account)}", page: memberPage);
 
         await Expect(memberPage.Locator("#account-details-allowance-disabled")).ToHaveTextAsync("No allowance set");
+        await Expect(memberPage.Locator("#account-details-allowance-amount-display.amount-zero")).ToHaveTextAsync("0 €");
         await Expect(memberPage.Locator("#account-details-allowance-retained")).ToHaveCountAsync(0);
         await Expect(memberPage.Locator("#account-details-allowance-edit")).ToHaveCountAsync(0);
 

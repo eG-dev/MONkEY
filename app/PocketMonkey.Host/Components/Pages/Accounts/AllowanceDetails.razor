@@ -5,15 +5,14 @@
       : current is { Enabled: true } ? current.Amount : null;
 }
 
+<MoneyAmount Amount='@(amount ?? "0.00")' Currency="@State.Currency" Class="balance" Id="account-details-allowance-amount-display" />
+
 @if (amount == null)
 {
-  <span class="balance muted" aria-hidden="true">–</span>
   <span class="muted" id="account-details-allowance-disabled">@Text.Get("accounts.allowanceDisabled")</span>
 }
 else
 {
-  <MoneyAmount Amount="@amount" Currency="@State.Currency" Class="balance" Id="account-details-allowance-amount-display" />
-
   @if (scheduled != null)
   {
     var key = !scheduled.Enabled ? "accounts.allowanceStops"

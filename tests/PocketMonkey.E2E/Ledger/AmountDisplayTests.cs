@@ -59,7 +59,7 @@ public sealed class AmountDisplayTests : WorkflowTest
             Assert.IsTrue(initial.EnumerateArray().Any(card =>
                 card.GetProperty("name").GetString() == $"Open {sample.name}" &&
                 card.GetProperty("amount").GetString() == sample.expected));
-            await Expect(card).ToHaveAccessibleDescriptionAsync($"Balance {sample.expected}");
+            await Expect(card).ToHaveAccessibleDescriptionAsync($"Balance {sample.expected} No monthly allowance");
             var tone = sample.expected[0] switch
             {
                 '+' => "amount-positive",
@@ -70,6 +70,10 @@ public sealed class AmountDisplayTests : WorkflowTest
         }
 
         Assert.IsTrue(await Page.EvaluateAsync<bool>("() => document.documentElement.scrollWidth <= innerWidth"));
+        const string red = "rgb(101, 0, 0)";
+        const string peach = "rgb(229, 191, 167)";
+        const string lightPeach = "rgb(247, 235, 227)";
+        const string brown = "rgb(59, 42, 34)";
         if (!IsMobile)
         {
             foreach (var (width, columns) in new[] { (1920, 3), (1024, 2), (390, 1) })
@@ -80,21 +84,25 @@ public sealed class AmountDisplayTests : WorkflowTest
                 Assert.AreEqual(columns, firstRow);
                 Assert.IsTrue(await cards.EvaluateAllAsync<bool>("""
                     cards => cards.every(card => {
-                      const avatar = card.querySelector('.avatar').getBoundingClientRect();
+                      const portrait = card.querySelector('.avatar');
+                      const avatar = portrait.getBoundingClientRect();
                       const bounds = card.getBoundingClientRect();
-                      return avatar.width >= 80 && avatar.width <= 96 && avatar.width === avatar.height &&
+                      return avatar.width === 80 && avatar.height === avatar.width &&
+                        getComputedStyle(portrait).borderRadius === '50%' &&
                         avatar.left > bounds.left && avatar.top > bounds.top &&
                         Math.abs((avatar.top - bounds.top) - (bounds.bottom - avatar.bottom)) < 1;
                     })
-                    """), $"Avatars should be inset and vertically centered at {width}px.");
+                    """), $"Avatars should be circular and vertically centered at {width}px.");
                 Assert.IsTrue(await cards.EvaluateAllAsync<bool>("""
                     cards => cards.every(card => {
-                      const left = card.querySelector('.card-name').getBoundingClientRect().left;
-                      return [...card.querySelectorAll('.card-balance, .card-allowance > span')].every(element => {
+                      const textLeft = element => {
                         const range = document.createRange();
                         range.selectNodeContents(element);
-                        return Math.abs(range.getBoundingClientRect().left - left) < 1;
-                      });
+                        return range.getBoundingClientRect().left;
+                      };
+                      const left = textLeft(card.querySelector('.card-name'));
+                      return [...card.querySelectorAll('.card-balance, .card-allowance')]
+                        .every(element => Math.abs(textLeft(element) - left) < 1);
                     })
                     """), $"Names, balances and allowances should share a left edge at {width}px.");
                 Assert.IsTrue(await Page.EvaluateAsync<bool>("() => document.documentElement.scrollWidth <= innerWidth"));
@@ -102,11 +110,25 @@ public sealed class AmountDisplayTests : WorkflowTest
             }
 
             await Page.SetViewportSizeAsync(1440, 900);
+            await Expect(Page.Locator(".card-name").First).ToHaveCSSAsync("color", brown);
+            await Expect(Page.Locator(".card-summary").First).ToHaveCSSAsync("background-color", "rgba(0, 0, 0, 0)");
+            await ExpectColorsAsync(Page.Locator(".card .avatar").First, brown, peach);
+            await ExpectColorsAsync(Page.Locator("#shell-navigation-overview"), lightPeach, red);
+            await Page.EmulateMediaAsync(new() { ColorScheme = ColorScheme.Dark });
+            await Expect(Page.Locator("html")).ToHaveAttributeAsync("data-theme", "dark");
+            await Expect(Page.Locator(".card-name").First).ToHaveCSSAsync("color", peach);
+            await Expect(Page.Locator(".card-summary").First).ToHaveCSSAsync("background-color", "rgba(0, 0, 0, 0)");
+            await ExpectColorsAsync(Page.Locator(".card .avatar").First, brown, peach);
+            await ExpectColorsAsync(Page.Locator("#shell-navigation-overview"), brown, peach);
+            await CaptureAsync("overview-dark.png");
+            await Page.EmulateMediaAsync(new() { ColorScheme = ColorScheme.Light });
         }
 
         await Page.GotoAsync("/accounts");
 
         await Expect(Page.Locator("#accounts-create")).ToBeEnabledAsync();
+        var draftRow = Page.GetByTestId("account-row").Filter(new() { HasText = "Opening preview" });
+        await Expect(draftRow.Locator(".badge-warning")).ToHaveTextAsync("Opening balance missing");
         await CaptureAsync("accounts-amounts.png");
         var largest = cases[^1];
         var row = Page.GetByTestId("account-row").Filter(new() { HasText = largest.name });
@@ -130,5 +152,11 @@ public sealed class AmountDisplayTests : WorkflowTest
 
         Assert.IsNull((await GetJsonAsync($"/api/accounts/{IdOf(draft)}")).GetProperty("balance").GetString());
         Assert.IsEmpty(errors);
+    }
+
+    private static async Task ExpectColorsAsync(ILocator element, string background, string foreground)
+    {
+        await Expect(element).ToHaveCSSAsync("background-color", background);
+        await Expect(element).ToHaveCSSAsync("color", foreground);
     }
 }

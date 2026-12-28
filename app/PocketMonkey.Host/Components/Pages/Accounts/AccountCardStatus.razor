@@ -1,0 +1,24 @@
+<span class="card-allowance" data-testid="account-card-status">
+  @if (Account.Balance == null)
+  {
+    @Text.Get("accounts.openingMissing")
+  }
+  else if (Allowance is { Current.Enabled: true, OutstandingExecution: { } run })
+  {
+    var failed = run.Status == "failed";
+    <span class="@(failed ? "credit-failed" : "credit-pending")" data-testid="card-allowance-execution">
+      @Text.Get(failed ? "accounts.creditFailed" : "accounts.creditPending")
+    </span>
+  }
+  else
+  {
+    <span data-testid="card-allowance">
+      <AllowanceSummary State="Allowance" />
+    </span>
+  }
+</span>
+
+@code {
+    [Parameter, EditorRequired] public AccountResponse Account { get; set; } = default!;
+    [Parameter] public AllowanceResponse? Allowance { get; set; }
+}

@@ -6,6 +6,7 @@
   --pm-color-primary: #650000;
   --pm-color-secondary: #e5bfa7;
   --pm-color-tertiary: #f7ebe3;
+  --pm-color-brown: #3b2a22;
   --pm-color-background: #ffffff;
   --pm-color-surface: #efefef;
   --pm-color-background-dark: #121212;
@@ -67,6 +68,7 @@
   --text-link: var(--pm-color-primary);
   --text-link-hover: var(--primary-hover);
   --text-selected: var(--pm-color-primary);
+  --text-card-name: var(--pm-color-brown);
   --surface-app: var(--pm-color-background);
   --surface-panel: var(--pm-color-surface);
   --surface-raised: var(--pm-color-surface-raised);
@@ -82,6 +84,7 @@
   --surface-nav-active: var(--pm-color-tertiary);
   --surface-hover: var(--grey-100);
   --surface-selected: var(--pm-color-tertiary);
+  --surface-avatar: var(--pm-color-brown);
   --surface-inverse: var(--pm-color-surface-dark);
   --surface-overlay: rgba(18, 18, 18, 0.5);
   --border-subtle: var(--grey-100);
@@ -151,6 +154,7 @@
   --text-link: var(--pm-color-secondary);
   --text-link-hover: var(--secondary-hover);
   --text-selected: var(--pm-color-secondary);
+  --text-card-name: var(--pm-color-secondary);
   --surface-app: var(--pm-color-background-dark);
   --surface-panel: var(--pm-color-surface-dark);
   --surface-raised: var(--pm-color-surface-raised-dark);
@@ -160,9 +164,9 @@
   --surface-header: var(--pm-color-toolbar-dark);
   --border-header: #3c3c3c;
   --surface-nav: #181818;
-  --surface-nav-active: #3b2a22;
+  --surface-nav-active: var(--pm-color-brown);
   --surface-hover: #2c2c2c;
-  --surface-selected: #3b2a22;
+  --surface-selected: var(--pm-color-brown);
   --border-subtle: #2b2b2b;
   --border-default: #3c3c3c;
   --border-strong: #6b6b6b;

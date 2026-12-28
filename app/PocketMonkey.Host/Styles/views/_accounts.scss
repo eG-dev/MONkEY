@@ -13,70 +13,20 @@
     table-layout: fixed;
   }
 
-  .table th,
-  .table td {
-    overflow-wrap: anywhere;
-    white-space: normal;
-    vertical-align: middle;
-  }
-
-  .actions-column {
-    width: 3rem;
-  }
-
-  .row-actions {
-    text-align: end;
-    color: var(--text-link);
-  }
-
   .table tbody tr {
     position: relative;
-  }
-
-  .table tbody tr:hover {
-    background: var(--surface-hover);
   }
 
   .row-cell-link {
     max-width: 100%;
   }
 
-  // Extend the native link across the row, leaving the member button above it.
+  // Extend the native link across the row, leaving the menu trigger above it.
   .row-cell-link::after {
     content: "";
     position: absolute;
     inset: 0;
     z-index: 1;
-  }
-
-  .edit-members {
-    position: relative;
-    z-index: 2;
-    display: flex;
-    justify-content: flex-start;
-    align-items: center;
-    gap: var(--space-3);
-    width: 100%;
-    min-height: 44px;
-    padding: 0;
-    border: 0;
-    background: transparent;
-    font: inherit;
-    text-align: start;
-    color: inherit;
-    cursor: pointer;
-  }
-
-  .edit-members .icon {
-    flex-shrink: 0;
-    color: var(--text-link);
-    font-size: 1rem;
-  }
-
-  @media (hover: hover) {
-    .edit-members:not(:hover, :focus-visible) .icon {
-      opacity: 0;
-    }
   }
 
   .balance {
@@ -123,17 +73,13 @@
       grid-column: 1;
     }
 
-    .edit-members {
-      min-height: 2rem;
-    }
-
     #accounts-table tr:has(.members) {
-      padding-inline-start: calc(2.75rem + var(--space-4));
+      padding-inline-start: calc(var(--space-3) + 2.75rem + var(--space-4));
     }
 
     #accounts-table tr:has(.members) .avatar {
       position: absolute;
-      inset-inline-start: var(--space-2);
+      inset-inline-start: calc(var(--space-3) + var(--space-2));
       top: 50%;
       transform: translateY(-50%);
     }

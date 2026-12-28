@@ -37,7 +37,7 @@ else
           <tr>
             <th scope="col">@Text.Get("users.user")</th>
             <th scope="col">@Text.Get("auth.role")</th>
-            <th scope="col" class="row-actions">@Text.Get("users.actions")</th>
+            <th scope="col" class="actions-column"><span class="visually-hidden">@Text.Get("users.actions")</span></th>
           </tr>
         </thead>
         <tbody>
@@ -51,39 +51,33 @@ else
 
             <tr @key="user.Id" data-testid="user-row" data-username="@user.Username">
               <td class="user-cell">
-                <div class="row-cell-content">
-                  <div class="row-cell-title">
-                    <span>@user.DisplayName</span>
+                <div class="row-cell">
+                  <AccountAvatar Small Name="@user.DisplayName" />
+                  <div class="row-cell-content">
+                    <div class="row-cell-title">
+                      <span>@user.DisplayName</span>
 
-                    @if (!row.IsActive)
-                    {
-                      <span class="badge badge-muted">@Text.Get("users.inactive")</span>
-                    }
+                      @if (!row.IsActive)
+                      {
+                        <span class="badge badge-muted">@Text.Get("users.inactive")</span>
+                      }
 
-                    @if (user.MustChangePassword)
-                    {
-                      <span class="badge badge-warning">@Text.Get("users.mustChange")</span>
-                    }
+                      @if (user.MustChangePassword)
+                      {
+                        <span class="badge badge-warning">@Text.Get("users.mustChange")</span>
+                      }
+                    </div>
+                    <span class="row-cell-meta">@user.Username</span>
                   </div>
-                  <span class="row-cell-meta">@user.Username</span>
                 </div>
               </td>
               <td>@Text.Get("auth." + user.Role)</td>
               <td class="row-actions">
-                <button
-                  type="button"
-                  class="user-actions-trigger"
-                  popovertarget="@actionsId"
-                  aria-label="@actionsLabel"
-                  title="@actionsLabel"
-                  disabled="@(!RendererInfo.IsInteractive)"
-                >
-                  <span class="icon icon-ellipsis" aria-hidden="true"></span>
-                </button>
-
-                <div class="user-actions" id="@actionsId" popover="auto" role="group" aria-label="@actionsLabel">
+                <RowActions Id="@actionsId" Label="@actionsLabel">
                   <button
                     type="button"
+                    popovertarget="@actionsId"
+                    popovertargetaction="hide"
                     data-testid="user-row-edit"
                     aria-label="@editLabel"
                     title="@editLabel"
@@ -96,6 +90,8 @@ else
 
                   <button
                     type="button"
+                    popovertarget="@actionsId"
+                    popovertargetaction="hide"
                     data-testid="user-row-reset"
                     aria-label="@resetLabel"
                     title="@resetLabel"
@@ -105,7 +101,7 @@ else
                     <span class="icon icon-key-round" aria-hidden="true"></span>
                     <span>@resetLabel</span>
                   </button>
-                </div>
+                </RowActions>
               </td>
             </tr>
           }

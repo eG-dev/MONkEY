@@ -11,6 +11,13 @@
     gap: var(--space-5);
   }
 
+  .profile-identity .avatar {
+    width: 5rem;
+    height: 5rem;
+    font: var(--type-h1);
+    text-transform: uppercase;
+  }
+
   .profile-identity-content {
     flex: 1 1 12rem;
     min-width: 0;

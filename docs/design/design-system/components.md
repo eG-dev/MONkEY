@@ -88,8 +88,10 @@ on phones. All three documents are available before sign-in.
 
 - Back/forward text navigation uses the matching Lucide `arrow-left` and `arrow-right` icons, never a text arrow. Icons are decorative beside the link label and share consistent spacing.
 - Regular links remain underlined. Text navigation links, including back/overview and account-management navigation, use `--type-body-lg` without underlines. Account-name links to account details use the same larger type; whole-cell row links omit underlines as described in Multi-line Table Cells below. Sidebar, tab, and menu controls keep their established styling.
-- Selected navigation uses `--surface-selected`, a 4px `--indicator-selected`
-  start border, and `--text-selected` in Medium weight.
+- Neutral badges and active sidebar entries use `--text-selected` on
+  `--surface-selected`. Active entries use Medium weight and a 4px
+  `--indicator-selected` start border.
+- Avatar initials use peach on the brown `--surface-avatar` in both themes.
 - Administration and About form a bottom navigation group, separated from the
   main links and application identity by subtle dividers.
 - Below 1440px, the navigation is a temporary drawer that closes after selection.
@@ -105,9 +107,12 @@ Use one shared cell pattern for table rows that identify an item
 - An optional leading avatar (44px) or icon (24px), then a text block. Every
   text line starts at the same position, `--space-4` after the leading element.
 - **Title line:** `--type-body-lg` in Medium weight, followed by optional badges
-  that wrap below the title when space is short. Short special or error states,
-  such as "Not initialized", "Credit run failed" or "Inactive", are badges with
-  an icon and text: neutral, warning or danger, using the status tokens.
+  with a horizontal gap of `--space-3` (at least 8px). Badges wrap below the title
+  when space is short.
+- **Badge meaning:** Use `badge-neutral` for information such as roles,
+  `badge-warning` for required actions such as setting an opening balance
+  or changing a password, `badge-muted` for inactive users and
+  `badge-danger` for errors such as failed credits.
 - **Meta line (optional):** caption size in `--text-secondary`; separate
   secondary facts with middots inserted by the pattern, not typed in the text.
   When a   line holds more than one amount, keep the first as a bare amount and
@@ -123,6 +128,13 @@ Use one shared cell pattern for table rows that identify an item
   styles from [`_design.scss`](../../../app/PocketMonkey.Host/Styles/_design.scss);
   prototypes remain framework-neutral.
 
+## Tables
+
+Use the shared table wrapper for rounded outer corners, subtle alternating
+backgrounds and consistent spacing. Use medium-weight secondary column headings.
+Keep identity avatars aligned with the text block. Place row actions in the
+trailing vertical ellipsis menu on both desktop and mobile.
+
 ## Account Management Rows
 
 - The header offers Create account. Show the account avatar and name, assigned
@@ -131,24 +143,23 @@ Use one shared cell pattern for table rows that identify an item
   scheduled allowance with its starting month when applicable.
 - Use a dash for empty assignments and allowances. The opening balance missing
   badge replaces an unset balance. Keep failed credit badges beside the name.
-- The row links to account details. The member button opens the assignment
-  dialog for that account. Reveal its pencil on hover, keyboard focus and touch.
+- The entire row opens account details. The trailing menu also opens details
+  and, when members exist, the shared assignment dialog. The member column
+  displays names only. Each assignment row toggles its switch on click.
 - Scheduled deletions show the account and deletion date without edit controls.
 - Below 600px, pair the name and balance above members and allowance. Keep
-  the chevron visible and allow long names and large amounts to wrap.
+  the menu visible and allow long names and large amounts to wrap.
 
 ## Overview Allowance Execution
 
-Monthly allowance amount/frequency is on the
-first row, with execution information on a separate second row on desktop and
-phone. Successful and scheduled execution text uses `--text-dimmed`; failures
-use `--status-error-fg` and an explicit failure label visible to both Members
-and Managers. Only attempt details and failure reasons in details are
-Manager-only. A disabled allowance shows "No monthly allowance"
-without an execution row. Monetary amounts retain sign-based colors. See
-[Text dimmed](color-scheme.md#text-dimmed).
-The distinct Error foreground and contrast are documented in
-[Error text](color-scheme.md#error-text).
+Use `--text-card-name` for the name and let the card background show through
+behind the balance and status, including on hover.
+Each overview card shows the name, the balance when available and one status
+line. If the opening balance is missing, show only the reminder below the name.
+For active allowances, a pending or failed credit replaces the allowance
+summary. Use explicit wording with the warning or error foreground. Keep the
+month and retry information in account details. Otherwise show the latest
+scheduled change, the current amount or the no-allowance message.
 
 ## Reference Lifecycle
 

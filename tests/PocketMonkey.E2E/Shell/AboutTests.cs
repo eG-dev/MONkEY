@@ -148,7 +148,7 @@ public sealed class AboutTests : WorkflowTest
         var unknown = entries.First(entry => entry.GetProperty("licenseExpression").GetString() == null);
         var search = inventory.Locator("#about-search");
         var filter = inventory.Locator("#about-license-filter");
-        await Expect(inventory.Locator(".notice-list li")).ToHaveCountAsync(entries.Count());
+        await Expect(inventory.Locator(".notice-list tbody tr")).ToHaveCountAsync(entries.Count());
         await Expect(search).ToBeEditableAsync();
         Assert.IsTrue(await inventory.EvaluateAsync<bool>("() => document.documentElement.scrollWidth <= innerWidth"));
         await inventory.ScreenshotAsync(new() { Path = Path.Combine(AppContext.BaseDirectory, IsMobile ? "notices-mobile.png" : "notices-desktop.png") });

@@ -10,6 +10,8 @@
   <data name="about.description" xml:space="preserve"><value>Manage pocket money for your family and keep track of balances and transactions together.</value></data>
   <data name="about.buildDetails" xml:space="preserve"><value>Build details</value></data>
   <data name="about.view" xml:space="preserve"><value>View</value></data>
+  <data name="about.package" xml:space="preserve"><value>Package</value></data>
+  <data name="about.version" xml:space="preserve"><value>Version</value></data>
   <data name="about.license" xml:space="preserve"><value>License</value></data>
   <data name="about.allLicenses" xml:space="preserve"><value>All licenses</value></data>
   <data name="about.notices" xml:space="preserve"><value>Third-party notices</value></data>
@@ -151,8 +153,8 @@ Transaction-detail retention defaults to 6 UTC calendar months and can be config
   <data name="accounts.nextCreditDate" xml:space="preserve"><value>Next credit on {date}</value></data>
   <data name="accounts.creditForMonth" xml:space="preserve"><value>(for {month})</value></data>
   <data name="accounts.noCredits" xml:space="preserve"><value>No credits yet</value></data>
-  <data name="accounts.creditPending" xml:space="preserve"><value>Credit for {month} is pending. Automatic retry pending.</value></data>
-  <data name="accounts.creditFailed" xml:space="preserve"><value>Credit for {month} failed. Automatic retry pending.</value></data>
+  <data name="accounts.creditPending" xml:space="preserve"><value>Credit pending</value></data>
+  <data name="accounts.creditFailed" xml:space="preserve"><value>Credit failed</value></data>
   <data name="accounts.creditAttempt" xml:space="preserve"><value>Last attempt: {date}. Attempts: {attempts}.</value></data>
   <data name="accounts.creditRangeFailure" xml:space="preserve"><value>The credit could not be posted within the supported money range. No money was posted.</value></data>
   <data name="accounts.creditStorageFailed" xml:space="preserve"><value>The credit could not be saved. Automatic retry pending.</value></data>
@@ -168,6 +170,8 @@ Transaction-detail retention defaults to 6 UTC calendar months and can be config
   <data name="accounts.cancel" xml:space="preserve"><value>Cancel</value></data>
   <data name="accounts.open" xml:space="preserve"><value>Open {name}</value></data>
   <data name="accounts.status" xml:space="preserve"><value>Status</value></data>
+  <data name="accounts.actionsFor" xml:space="preserve"><value>Actions for {name}</value></data>
+  <data name="accounts.openDetails" xml:space="preserve"><value>Open account details</value></data>
   <data name="accounts.actions" xml:space="preserve"><value>Actions</value></data>
   <data name="accounts.moreActions" xml:space="preserve"><value>More account actions</value></data>
   <data name="accounts.active" xml:space="preserve"><value>Active</value></data>

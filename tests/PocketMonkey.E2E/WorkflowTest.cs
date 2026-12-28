@@ -96,6 +96,19 @@ public abstract class WorkflowTest : BrowserTest
         }
     }
 
+    protected static async Task ExpectRowMenuAlignedAsync(ILocator trigger)
+    {
+        await Expect(trigger.Locator("..").Locator(".row-actions-menu")).ToBeInViewportAsync(new() { Ratio = 1 });
+        Assert.IsTrue(await trigger.EvaluateAsync<bool>("""
+            button => {
+              const anchor = button.getBoundingClientRect();
+              const menu = button.nextElementSibling.getBoundingClientRect();
+              return Math.abs(menu.right - anchor.right) < 2 &&
+                Math.min(Math.abs(menu.top - anchor.bottom), Math.abs(menu.bottom - anchor.top)) < 10;
+            }
+            """), "The menu should open next to its row's action button.");
+    }
+
     protected async Task CaptureAsync(string name, IPage? page = null)
     {
         var path = Path.Combine(TestContext.TestRunDirectory!, $"{Guid.NewGuid():N}-{Path.GetFileNameWithoutExtension(name)}.png");

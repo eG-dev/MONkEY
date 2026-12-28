@@ -40,16 +40,27 @@
 }
 else
 {
-  <ul class="notice-list">
-    @foreach (var package in results)
-    {
-      <li @key="package.Id" data-testid="about-component-@package.Id">
-        <strong>@package.Name</strong>
-        <span>@package.Version</span>
-        <span>@package.License</span>
-      </li>
-    }
-  </ul>
+  <div class="table-wrap">
+    <table class="table stack-table notice-list">
+      <thead>
+        <tr>
+          <th scope="col">@Text.Get("about.package")</th>
+          <th scope="col">@Text.Get("about.version")</th>
+          <th scope="col">@Text.Get("about.license")</th>
+        </tr>
+      </thead>
+      <tbody>
+        @foreach (var package in results)
+        {
+          <tr @key="package.Id" data-testid="about-component-@package.Id">
+            <td><strong>@package.Name</strong></td>
+            <td>@package.Version</td>
+            <td>@package.License</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
 }
 
 @code {

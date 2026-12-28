@@ -99,7 +99,7 @@ public sealed class TransactionWorkflowTests : WorkflowTest
         await Expect(balance).ToHaveTextAsync("-0.03 €");
         await Expect(Page.Locator("#account-details-transaction-dialog")).Not.ToBeVisibleAsync();
         await Expect(entries.First.Locator(".history-note")).ToHaveTextAsync(comment);
-        await Expect(entries.First.Locator(".history-amount")).ToHaveCSSAsync("font-size", "24px");
+        await Expect(entries.First.Locator(".history-amount")).ToHaveCSSAsync("font-size", "16px");
         Assert.IsTrue(await entries.First.EvaluateAsync<bool>("""
             row => {
                 const right = row.getBoundingClientRect().right - parseFloat(getComputedStyle(row).paddingRight);

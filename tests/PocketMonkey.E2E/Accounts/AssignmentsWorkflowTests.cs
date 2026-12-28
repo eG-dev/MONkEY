@@ -41,7 +41,8 @@ public sealed class AssignmentsWorkflowTests : WorkflowTest
 
         var inactiveRow = Page.Locator("[data-testid=\"account-detail-member\"][data-username=\"reader-disabled\"]");
         var inactiveSwitch = inactiveRow.GetByRole(AriaRole.Switch);
-        await Expect(inactiveRow).ToContainTextAsync("Reader (reader-disabled)");
+        await Expect(inactiveRow.Locator(".row-cell-meta")).ToHaveTextAsync("reader-disabled");
+        await Expect(inactiveRow.Locator(".avatar")).ToBeVisibleAsync();
         await Expect(inactiveRow).ToContainTextAsync("Inactive");
         await Expect(inactiveSwitch).ToHaveAttributeAsync("aria-checked", "false");
 

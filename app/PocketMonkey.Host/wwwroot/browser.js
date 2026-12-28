@@ -69,7 +69,7 @@ monkey.stopObservingLayout = () => {
 };
 
 monkey.focus = id => document.getElementById(id)?.focus();
-monkey.closeMenus = () => document.querySelector('.user-actions:popover-open')?.hidePopover();
+monkey.closeMenus = () => document.querySelector('#shell-user-menu:popover-open')?.hidePopover();
 matchMedia('(min-width: 600px)').addEventListener('change', monkey.closeMenus);
 
 document.addEventListener('keydown', event => {

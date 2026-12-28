@@ -29,39 +29,18 @@
               data-testid="account-card"
               href="/accounts/@account.Id"
               aria-label="@Text.Get("accounts.open", ("name", account.Name))"
-              aria-describedby="@(account.Balance == null ? null : $"balance-{account.Id}")"
+              aria-describedby="summary-@account.Id"
             >
               <AccountAvatar Name="@account.Name" Url="@account.ImageUrl" />
-              <span class="card-identity">
-                <span class="card-name">@account.Name</span>
-
-                @if (account.Balance == null)
+              <span class="card-name">@account.Name</span>
+              <span class="card-summary" id="summary-@account.Id">
+                @if (account.Balance != null)
                 {
-                  <span
-                    class="badge badge-neutral"
-                    data-testid="account-card-status"
-                  >
-                    @Text.Get("accounts.openingMissing")
-                  </span>
-                }
-                else if (allowances.GetValueOrDefault(account.Id) is { Current.Enabled: true, OutstandingExecution.Status: "failed" })
-                {
-                  <span class="badge badge-danger" data-testid="account-card-status">
-                    @Text.Get("accounts.creditRunFailedBadge")
-                  </span>
-                }
-              </span>
-
-              @if (account.Balance != null)
-              {
-                <span class="card-balance-group" id="balance-@account.Id">
                   <span class="visually-hidden" data-testid="card-balance-label">@Text.Get("accounts.balance")</span>
                   <MoneyAmount Amount="@account.Balance" Currency="@account.Currency" Class="card-balance" TestId="card-balance" />
-                </span>
-                <span class="card-allowance" data-testid="card-allowance">
-                  <AllowanceSummary State="allowances.GetValueOrDefault(account.Id)" />
-                </span>
-              }
+                }
+                <AccountCardStatus Account="@account" Allowance="@allowances.GetValueOrDefault(account.Id)" />
+              </span>
             </a>
           </li>
         }
@@ -114,7 +93,7 @@ else
 
       @if (retired && list.Count > 0)
       {
-        <h2 class="archived-accounts" id="accounts-archived-title">@Text.Get("accounts.scheduledDeletions")</h2>
+        <h2 class="panel-title archived-accounts" id="accounts-archived-title">@Text.Get("accounts.scheduledDeletions")</h2>
       }
 
       @if (list.Count > 0)
@@ -201,9 +180,8 @@ else
 }
 else if (editingMembers is { } selected && Access.Manager)
 {
-  <ModalDialog Id="accounts-members-dialog" Title="@Text.Get("accounts.membersFor", ("name", selected.Name))" Close="CloseMembers">
-    <AccountMembers AccountId="@selected.Id" Reload="() => membersVersion++" @key="membersVersion" />
-  </ModalDialog>
+  <AccountMembersDialog Id="accounts-members-dialog" Title="@Text.Get("accounts.membersFor", ("name", selected.Name))" Close="CloseMembers"
+                        AccountId="@selected.Id" Reload="() => membersVersion++" Version="@membersVersion" />
 }
 else
 {
