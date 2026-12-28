@@ -30,10 +30,10 @@ internal static class Documentation
 
     public static void Check()
     {
-        string[] directories = [".github/instructions", ".github/skills", "docs/ADR", "docs/wiki", "docs/architecture", "docs/design"];
+        string[] directories = [".agents/instructions", ".agents/skills", "docs/ADR", "docs/wiki", "docs/architecture", "docs/design"];
         var files = directories.SelectMany(directory => Directory.EnumerateFiles(directory, "*.md", SearchOption.AllDirectories))
             .Append("README.md")
-            .Append(".github/copilot-instructions.md");
+            .Append("AGENTS.md");
         var count = 0;
 
         foreach (var file in files)
@@ -41,7 +41,7 @@ internal static class Documentation
             var source = File.ReadAllText(file);
             var skill = Path.GetFileName(file) == "SKILL.md";
 
-            if (file.StartsWith(".github/instructions", StringComparison.Ordinal) || skill)
+            if (file.StartsWith(".agents/instructions", StringComparison.Ordinal) || skill)
             {
                 var metadata = Regex.Match(source, @"\A---\r?\n([\s\S]*?)\r?\n---\r?\n");
                 Require(metadata.Success, $"Missing metadata in {file}.");

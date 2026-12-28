@@ -1,7 +1,7 @@
 # ADR-0001 Architecture Decision Records
 
 _Creation date_: 2026-10-04
-_Updated_: 2026-10-18
+_Updated_: 2026-12-28
 
 ## Context
 
@@ -24,11 +24,13 @@ delivery steps, and instructions guide implementation.
 - Write ADRs from a greenfield product perspective: document enduring requirements, architectural choices, and rationale. Keep delivery sequencing and transition details in development plans, not ADRs.
 - Retain ADRs after delivery, independently of temporary plans. Plans may reference ADRs, but ADRs must stand alone and must not link to temporary plans; reference other ADRs or maintained product/operational documentation instead.
 - Record agreed decisions in ADRs; keep unresolved proposals in development plans until decided. Do not present unevaluated tooling suggestions as binding architecture.
-- GitHub Copilot instructions must require contributors and coding agents to read and follow applicable ADRs before changing code, plans, or instructions.
+- The repository instructions in [AGENTS.md](../../AGENTS.md) must require contributors and coding agents to read and follow applicable ADRs before changing code, plans, or instructions.
 - When a requested change conflicts with an ADR, identify the conflict and obtain agreement on the decision change before implementing it. Update the decision record alongside the approved change.
 - Preserve decision history without mandatory supersession records. After explicit approval, update the existing topic's Context and Decision as needed, its update date, and a concise dated Change History entry for significant changes explaining what changed and why. Git preserves the complete earlier text; retain evaluated alternatives where they explain the current choice rather than accumulating a running implementation changelog.
 - An ADR reference means the current approved decision. When a historical discussion depends on earlier wording, use a commit-specific reference to that revision rather than treating the current document as an immutable snapshot.
 
 ## Change History
+
+- 2026-12-28: Use a shared repository entry point so the ADR requirement is discoverable across coding agents.
 
 - 2026-10-18: Adopted one maintained authoritative ADR per topic, replacing mandatory separate supersession records. This keeps current decisions discoverable while dated rationale and Git retain history; explicit approval of architectural changes remains required.

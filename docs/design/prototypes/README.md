@@ -2,7 +2,7 @@
 
 Offline staged prototypes for POCKET MONkEY. Open any view's `index.html` directly
 in a browser; no server or internet is required. Keep the repository layout,
-including the [skill assets](../../../.github/skills/ui-design/assets/), with
+including the [skill assets](../../../.agents/skills/ui-design/assets/), with
 the design folder: pages load shared review tooling, local icons, Roboto fonts
 and images by relative path.
 
@@ -151,7 +151,7 @@ the standalone About host and through shell navigation in the integrated entry.
   embedding its full text.
 - [Alpine.js](shared/vendor/alpinejs/README.md): existing local 3.17.5 classic script,
   license and provenance. Behavior only, no build step, prototype-only.
-- [Lucide](../../../.github/skills/ui-design/assets/icons/README.md): local 1.85.0
+- [Lucide](../../../.agents/skills/ui-design/assets/icons/README.md): local 1.85.0
   bundle and full license, loaded directly from the skill for views and tooling.
   `Proto.icon` and `x-icon` adapt the same catalog without replacing Alpine-owned
   elements. The source-repository link uses CodeXml because this Lucide catalog

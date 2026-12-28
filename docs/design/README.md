@@ -5,7 +5,7 @@ system for POCKET MONkEY.
 
 - [ADR-0013](../ADR/ADR-0013-wireframes-and-click-prototypes.md) owns the staged
   design workflow and completion policy.
-- The directly installed [UI design skill](../../.github/skills/ui-design/SKILL.md)
+- The directly installed [UI design skill](../../.agents/skills/ui-design/SKILL.md)
   and project-owned [POCKET MONkEY profile](ui-design-profile.md) own procedures,
   annotation syntax and local bindings. There is no shared mount or pointer skill.
 - [Prototype notes](prototypes/README.md) describe the current design, review
@@ -23,9 +23,9 @@ integrated). Its `design-review-stage` meta element is its only review state,
 displayed by the shared review panel; do not duplicate stage values here.
 
 Complete counts as approved for implementation and may be set by the user or
-agent after verification. Ask before starting application implementation from
-a missing/incomplete prototype; every prototype in scope must be complete and
-synchronized by the pull request to main. Views built without a prototype: none.
+agent after verification. Offer prototypes for new views, complex dialogs and
+substantial changes to structure or flows. Review routine changes directly in the
+application; prototypes need not mirror every implementation detail.
 
 Design notes live in each prototype's English `design-notes.js`, linked to
 element IDs and reviewed in the Notes tab with highlighting and optional numbered

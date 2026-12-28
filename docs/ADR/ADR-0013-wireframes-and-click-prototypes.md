@@ -1,11 +1,13 @@
 # ADR-0013 Wireframes and Click Prototypes
 
 _Creation date_: 2026-10-10
-_Updated_: 2026-12-01
+_Updated_: 2026-12-28
 
 ## Context
 
-User interfaces need deliberately designed views before features are implemented.
+New views and substantial interaction changes benefit from early design review.
+Mirroring every application fix in a prototype doubles maintenance without
+helping reviewers decide how the interface should work.
 Contributors and coding agents need a shared way to
 agree on structure and behavior that is quick to change, reviewable without the
 running application, and does not tie every view to the current application shell.
@@ -19,9 +21,24 @@ product domain or frontend framework.
 
 ## Decision
 
+### When to prototype
+
+- Offer a prototype before implementing a new view. For complex dialogs or
+  substantial changes to structure or flows, compare the affected area with
+  the current application. Suggest extending the existing prototype or
+  creating one if missing. If differences would distort the design review,
+  identify them and recommend a targeted refresh first.
+- The user can choose direct implementation. The suggestion is not an
+  approval gate or a merge or release requirement. Mention significant
+  differences noticed during routine work without interrupting it.
+- Implement minor layout adjustments, bug fixes, copy and translation changes
+  and reuse of existing components directly when the intended behavior is
+  already clear. Verify in the application. No prototype, stage change,
+  approval or later synchronization is required for these edits.
+
 ### One staged prototype
 
-- Design each view in one offline HTML/CSS/JavaScript click prototype, using local
+- For each view being prototyped, use one offline HTML/CSS/JavaScript click prototype, using local
   assets, shared design tokens, helpers and fictional data. It opens from the
   file system without a build or running application.
 - Progress in place through **rough** (structure and key constraints, neutral
@@ -44,10 +61,13 @@ product domain or frontend framework.
 - New structure or flows require reworking the affected area at the rough or
   interactive stage. Small changes to a complete prototype keep it complete
   after verification.
-- If implementation is requested while a prototype in scope is missing or
-  incomplete, ask whether to complete it first or start implementation on the
-  branch anyway. By the pull request to main, every prototype in scope must be
-  complete and synchronized with the implementation.
+- When prototyping, complete the design before handoff unless the user explicitly
+  requests an earlier start. Revisit the prototype when the design decision
+  changes, not to reproduce the application for every pull request.
+- Bring changes from the running application back into a prototype only when
+  the user explicitly requests it. Never synchronize automatically. Use the
+  implementation as a reference and preserve intentional design differences,
+  prototype-specific scenarios and design notes.
 - Prototypes and notes guide layout and behavior, not incidental pixel details.
   They enforce no security and establish no business rules or production APIs.
   ADRs and authoritative domain constraints retain precedence. Application
@@ -65,14 +85,18 @@ product domain or frontend framework.
   evidence separately and disclose blocked checks; tests alone do not set a
   stage. Composition details belong in the prototype documentation.
 
-The directly installed [UI design skill](../../.github/skills/ui-design/SKILL.md)
+The directly installed [UI design skill](../../.agents/skills/ui-design/SKILL.md)
 owns procedures and shared contracts. The project-owned
 [POCKET MONkEY profile](../design/ui-design-profile.md) owns repository bindings;
-the [design instructions](../../.github/instructions/design.instructions.md)
+the [design instructions](../../.agents/instructions/design.instructions.md)
 route contributors to both. The [design index](../design/README.md) owns artifact
 links; artifact READMEs describe current design, open questions and verification.
 
 ## Change History
+
+- 2026-12-28: Recommend focused comparisons when substantial design decisions
+  arise. Keep refreshes opt-in to catch drift without maintaining a second UI
+  or overwriting intentional design differences.
 
 - 2026-12-01: Replaced separate wireframes and explicit artifact approvals with one
   staged prototype and element-linked design notes. Completion is the handoff,

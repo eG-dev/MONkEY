@@ -1,7 +1,7 @@
 # POCKET MONkEY Design Profile
 
-Repository bindings for the directly installed [UI design workflow](../../.github/skills/ui-design/SKILL.md),
-following its [profile contract](../../.github/skills/ui-design/references/project-profile.md).
+Repository bindings for the directly installed [UI design workflow](../../.agents/skills/ui-design/SKILL.md),
+following its [profile contract](../../.agents/skills/ui-design/references/project-profile.md).
 No shared mount or pointer skill is used.
 
 ## Settings
@@ -23,19 +23,24 @@ No shared mount or pointer skill is used.
 | Tokens | Existing [styles](design-system/styles/) and [entry](design-system/styles.css); [contrast](design-system/color-scheme.md), [components](design-system/components.md), [typography](design-system/typography.md) and [specimens](design-system/specimens/). Do not replace them with starter assets. |
 | Prototypes | `docs/design/prototypes/<view>/index.html`, with English `design-notes.js`; [integrated entry](prototypes/index.html), [shared runtime](prototypes/shared/) and [composition notes](prototypes/README.md#integrated-application-entry). One page owns its shell and panel; the integrated entry is a chrome-less frame. This overrides the skill's embedded-view messaging default: there are no embedded content-only views or cross-frame messages. |
 | Behavior library | Existing Alpine.js 3.17.5, local [script, license and provenance](prototypes/shared/vendor/alpinejs/); prototype-only, not shipped. Page bodies remain Alpine templates; do not introduce a parallel rendering engine. |
-| Prototype icons | Lucide 1.85.0, loaded from the skill's [local assets](../../.github/skills/ui-design/assets/icons/README.md) before the review runtime. The `Proto.icon`/`x-icon` adapters use the same bundle for dynamic content. Keep license/provenance; do not change production icons. |
+| Prototype icons | Lucide 1.85.0, loaded from the skill's [local assets](../../.agents/skills/ui-design/assets/icons/README.md) before the review runtime. The `Proto.icon`/`x-icon` adapters use the same bundle for dynamic content. Keep license/provenance; do not change production icons. |
 | Local assets | [Fonts and images](assets/); local assets only, no CDNs. Keep the skill folder with the design folder for offline review. |
-| Implementation | Blazor Interactive Server/MudBlazor, following the [web instructions](../../.github/instructions/web.instructions.md) and [development/testing guide](../wiki/contributors/Development-and-Testing.md). |
+| Implementation | Blazor Interactive Server/MudBlazor, following the [web instructions](../../.agents/instructions/web.instructions.md) and [development/testing guide](../wiki/contributors/Development-and-Testing.md). |
 
 ## Workflow
 
-- New views/structure start rough; new flows start interactive; small changes use
-  the complete-stage detail level. Rough presentation, while needed, uses the
+- Offer a prototype for new views. Before major changes or complex dialogs,
+  compare the affected Blazor view with its prototype and notes. Suggest a
+  targeted refresh if the differences matter for review, but only perform it
+  on explicit request. Respect a choice to implement directly.
+- When prototyping, start new views and major structural changes at rough; start
+  complex dialogs and substantial flow changes at interactive. For minor
+  edits to the prototype itself, use complete-stage detail. Rough presentation, while needed, uses the
   same markup/state with neutral tokens. Remove it when complete.
 - Keep the stage in the prototype only; no revision numbers or approval logs.
-  Ask before starting application implementation from a missing/incomplete
-  prototype; complete and synchronize every prototype in scope before the pull
-  request to main.
+  Complete the relevant design before handoff unless the user requests an
+  earlier start. Routine application fixes, layout tweaks, copy, translations
+  and established component reuse need no prototype work or approval.
 - Notes are short English Markdown sections tagged with
   `PrototypeReview.designNotes`, keyed by element ID. Preserve scenario IDs.
   For repeated elements use item-scoped IDs and a representative special-state
@@ -59,7 +64,7 @@ No shared mount or pointer skill is used.
 | --- | --- | --- |
 | Shell, preferences, localization, formatting, dialogs, field errors, simulated saves | Prototypes | [prototype.js](prototypes/shared/prototype.js), [prototype.css](prototypes/shared/prototype.css); consumer [Overview](prototypes/accounts-overview/index.html). |
 | Fictional data | Prototypes | [data.js](prototypes/shared/data.js); use `Proto.data` and `Proto.saveData()`. |
-| Review panel, notes and markers | Prototypes only | Skill [runtime](../../.github/skills/ui-design/assets/prototyping/prototype-review.js) and [styles](../../.github/skills/ui-design/assets/prototyping/prototype-review.css), registered by `prototype.js`; [integration notes](prototypes/README.md#review-panel). |
+| Review panel, notes and markers | Prototypes only | Skill [runtime](../../.agents/skills/ui-design/assets/prototyping/prototype-review.js) and [styles](../../.agents/skills/ui-design/assets/prototyping/prototype-review.css), registered by `prototype.js`; [integration notes](prototypes/README.md#review-panel). |
 | Shared create-account dialog | Prototypes | [account-create.js](prototypes/shared/account-create.js); consumers Overview and Accounts. |
 | About dialog | Prototypes | [about.js](prototypes/shared/about.js); invoked by shell, login and [About host](prototypes/about/index.html). Uses brief placeholder copy and links to the root license and third-party notices. |
 | Design styles | Prototypes/specimens | [styles.css](design-system/styles.css), [modules](design-system/styles/), [specimens](design-system/specimens/). |

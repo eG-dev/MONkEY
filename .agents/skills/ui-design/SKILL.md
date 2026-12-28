@@ -1,6 +1,6 @@
 ---
 name: ui-design
-description: "Reusable UI design workflow for staged click prototypes (rough, interactive, complete), design notes in the prototype review panel, design tokens, local icon assets and design review before implementation. Use when designing, redesigning or changing a screen, dialog, navigation, colors, states or interactions; adding a view; writing or revising design notes; completing a prototype; implementing a complete design; or setting up a project's design workflow."
+description: "Reusable UI design workflow for staged click prototypes (rough, interactive, complete), design notes in the prototype review panel, design tokens, local icon assets and design review before implementation. Use for new views, complex dialogs, major layout or flow changes, prototype work, design notes, design-system work, implementation handoff or workflow setup. Skip routine application fixes, copy, translations, layout tweaks and established component reuse."
 ---
 
 # UI Design Workflow
@@ -10,6 +10,11 @@ implementation, independent of product domain and frontend framework. Each view
 is designed in one offline click prototype that is built in stages, starting
 rough and improving. Each project supplies a profile with its paths, roles,
 languages, viewports, tools and runtime helpers.
+
+Use prototypes to review design decisions, not to mirror the application.
+For routine implementation with an established pattern, verify the change
+directly in the application. Skip the workflow unless the user requests
+prototype work or the change introduces a substantial design decision.
 
 ## Before You Start
 
@@ -22,7 +27,7 @@ languages, viewports, tools and runtime helpers.
 2. Read the project's decision records and design index named in the profile.
    Project decisions override the profile; the profile overrides the defaults
    in this skill ([precedence](references/project-profile.md#precedence)).
-3. Before any design work, including small changes,
+3. For prototype work,
    read the profile's design guide and applicable component/pattern notes, plus
    the relevant parts of its brand standard when one is configured, then
    inspect the affected view's existing prototype, its design notes and nearby
@@ -41,13 +46,29 @@ languages, viewports, tools and runtime helpers.
 5. Preserve existing conventions and user edits; do not import another
    project's choices.
 
+## Suggest the right starting point
+
+- For a new view, offer a prototype first. For a complex dialog or a major
+  change to an existing view, compare the affected layout, actions and states
+  with the application and design notes. Suggest extending the existing
+  prototype, or creating one if missing.
+- If drift would mislead the review, name the concrete differences and offer
+  to refresh just those parts first. A request to design a new feature is not
+  permission to copy unrelated implementation changes into the prototype.
+  Only synchronize on explicit request. Preserve intentional differences,
+  scenarios and notes.
+- Respect an existing choice without asking again. If the user chooses
+  direct implementation, skip the prototype steps and verify in the app.
+  For routine work, do not run a comparison; mention significant drift
+  noticed incidentally without interrupting the task.
+
 ## Choose the Path
 
 | Request | Go to |
 | --- | --- |
 | New view, or new structure in an existing view | [Understand](#1-understand-the-change), then [Stage 1: rough](#2-staged-prototype) |
-| New flow or dialog in an existing view | [Understand](#1-understand-the-change), then [Stage 2: interactive](#2-staged-prototype) |
-| Small layout adjustment, interaction, state or text detail | [Understand](#1-understand-the-change), then [Stage 3: complete](#2-staged-prototype) and [Verify](#5-verify) |
+| Substantial flow change or complex dialog in an existing view | [Understand](#1-understand-the-change), then [Stage 2: interactive](#2-staged-prototype) |
+| Small edit to the prototype itself (layout, interaction, state or text) | [Understand](#1-understand-the-change), then [Stage 3: complete](#2-staged-prototype) and [Verify](#5-verify) |
 | Write or revise design notes | [Design notes](#3-design-notes), [annotation scopes](#annotation-scopes) |
 | Prototype declared complete | [Finish](#6-finish); hand off for implementation |
 | Color, typography, spacing or component pattern | [Understand](#1-understand-the-change), [Design system](#4-design-system), [Verify](#5-verify) |
@@ -86,13 +107,8 @@ Default rules; a project's decision records may strengthen or override them.
 - Whoever works on the prototype, the user or the agent, sets it to *complete*
   once it meets the complete stage and is verified; completion needs no role and
   no further approval.
-- Implementation normally starts from a *complete* prototype that covers the
-  screens, states and interactions in scope. When implementation is requested
-  while a prototype in scope is missing or not complete, ask the user whether to
-  start anyway or to complete the prototype first. Starting from an incomplete
-  prototype is valid, because the work happens on a branch.
-- At the latest when the branch is merged into the main branch (pull request),
-  every prototype in scope is *complete* and in sync with the implementation.
+- Complete the relevant design before implementation unless the user requests
+  an earlier start. Revisit the prototype if the design decision changes.
 - A small change to a complete prototype keeps it complete. New structure or a
   new flow sets the stage back to *rough* or *interactive* until it is
   completed again.
@@ -102,7 +118,7 @@ Default rules; a project's decision records may strengthen or override them.
 ### Repository integration
 
 - Install the complete package directly in the agent's supported skill
-  directory (for example `.github/skills/ui-design/`), or mount it as a shared
+  directory (for example `.agents/skills/ui-design/`), or mount it as a shared
   folder; see the package [README](README.md). Keep project-specific values in
   the profile. General improvements belong in the package with a
   [CHANGELOG](CHANGELOG.md) entry.
@@ -151,14 +167,14 @@ Default rules; a project's decision records may strengthen or override them.
 
 1. Read the design index and the view's existing prototype, its stage, README and design notes.
 2. Read the applicable decisions and requirements (business rules, permissions, localization, accessibility). Do not invent business rules; ask when a policy is unclear.
-3. Decide the entry stage and what changes:
+3. For prototype work, decide the entry stage and what changes:
 
 | Change | Entry stage | Design notes | Design system |
 | --- | --- | --- | --- |
 | New view | Rough: new prototype page | Required for key behavior and constraints | Only if new patterns are needed |
 | New sections, navigation or controls in an existing view | Rough, for the affected area | Add or update affected notes | — |
-| New flow or dialog | Interactive | Add or update affected notes | — |
-| Small layout adjustments, validation, states, texts, dialog details, interaction | Complete | Update notes whose content is affected | — |
+| Substantial flow change or complex dialog | Interactive | Add or update affected notes | — |
+| Minor prototype edits to layout, validation, states, copy or interactions | Complete | Update notes whose content is affected | — |
 | Colors, typography, spacing, component pattern | Complete, affected pages | Only if a note describes the aspect | Update tokens and guides |
 | Shell (toolbar, navigation, user menu) | As above, in the shared shell prototype | As above | If tokens change |
 
@@ -369,7 +385,6 @@ do not make a prototype complete.
 - Artifact READMEs describe the current design, open questions and verification, not its stage history.
 - Summarize changes and actual verification; list open business questions rather than deciding them in the design.
 - If the prototype is not complete, state its stage and what is still missing.
-- Before the pull request to the main branch, bring every prototype in scope to *complete* and in sync with the implementation.
 - Once the prototype is complete (or the user agreed to start earlier), hand off implementation with its design notes, open questions and the states and flows that need application tests. Follow the profile's implementation and verification conventions.
 
 ## Implementation Handoff
