@@ -1,8 +1,15 @@
 # POCKET MONkEY
 
-<img src="docs/design/assets/images/monkey_face.png" alt="POCKET MONkEY logo" width="256" height="256">
+<p align="center">
+  <img src="docs/design/assets/images/monkey_face.png" alt="POCKET MONkEY logo" width="180" height="180"><br>
+  Self-hosted tracking for children's pocket money and savings, in German and English.
+</p>
 
-Self-hosted tracking for children's pocket money and savings, in German and English.
+<h3 align="center"><a href="https://eg-dev.github.io/MONkEY/">Try the live demo →</a></h3>
+
+<p align="center">
+  No installation or sign-in needed. Changes stay in your browser.
+</p>
 
 When your children want to put cash aside, you could keep the money in an
 easy-access savings account rather than holding large amounts of cash at home.
