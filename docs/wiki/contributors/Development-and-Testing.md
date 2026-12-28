@@ -94,6 +94,17 @@ The launcher runs `dotnet watch` with persistent data in `.local/dev`.
 Open `http://127.0.0.1:4180` and sign in with the Manager credentials.
 Development OpenAPI is available at `http://127.0.0.1:4180/openapi/v1.json`.
 
+Both the menu and `dev` automatically restart the watcher if it exits or
+the web port stays unreachable for 60 seconds, including during startup.
+Normal edits still use Hot Reload. You can fix a build error and save while
+the watcher waits for changes. A build taking longer than the offline window
+can also trigger a restart.
+
+Retries wait 2, 4, 8, 16, then 30 seconds between runs. After 10 consecutive
+failed runs the launcher stops. A reachable port for 30 consecutive seconds
+resets the counter. Ctrl+C stops the watcher or cancels a pending retry.
+F5 sessions are independent of this launcher.
+
 Occupied ports fail startup without terminating another process. Choose unused
 ports if needed:
 

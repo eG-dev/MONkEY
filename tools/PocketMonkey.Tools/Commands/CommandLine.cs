@@ -63,7 +63,7 @@ internal static class CommandLine
         return output.Trim();
     }
 
-    public static int Run(string file, IEnumerable<string> args, Dictionary<string, string>? environment = null)
+    public static ProcessStartInfo StartInfo(string file, IEnumerable<string> args, Dictionary<string, string>? environment = null)
     {
         var start = new ProcessStartInfo(file) { UseShellExecute = false };
 
@@ -80,7 +80,12 @@ internal static class CommandLine
             }
         }
 
-        using var process = Process.Start(start)!;
+        return start;
+    }
+
+    public static int Run(string file, IEnumerable<string> args, Dictionary<string, string>? environment = null)
+    {
+        using var process = Process.Start(StartInfo(file, args, environment))!;
 
         void Stop(PosixSignalContext context)
         {
