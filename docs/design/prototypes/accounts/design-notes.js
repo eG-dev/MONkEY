@@ -7,7 +7,7 @@ Only Managers see this navigation destination. Members opening its direct link g
 Rows open details. Show assigned members, monthly allowance and balance in separate columns. The row menu opens details or the shared assignment dialog.
 
 [device: phone]
-Stack member names below the identity and allowance below the balance. Keep the row menu accessible.
+Align the name with the balance. Below it, show the colored allowance with a neutral monthly label or scheduled change. Omit empty values and member names. Keep assignments available in the row menu and give warnings their own line.
 
 ## #accounts-row-emma Assigned members
 Use the row menu to change assignments without leaving Accounts. Hide the assignment action and Members column when no Member exists.

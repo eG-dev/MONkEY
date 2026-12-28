@@ -11,19 +11,17 @@
       <AccountAvatar Small Name="@Account.Name" Url="@Account.ImageUrl" />
 
       <span class="row-cell-content">
-        <span class="row-cell-title">
-          <span>@Account.Name</span>
-
-          @if (!retired && Allowance is { Current.Enabled: true, OutstandingExecution.Status: "failed" })
-          {
-            <span class="badge badge-danger">
-              <span class="icon icon-circle-alert" aria-hidden="true"></span>
-              @Text.Get("accounts.creditRunFailedBadge")
-            </span>
-          }
-        </span>
+        <span class="row-cell-title">@Account.Name</span>
       </span>
     </a>
+
+    @if (!retired && Allowance is { Current.Enabled: true, OutstandingExecution.Status: "failed" })
+    {
+      <span class="badge badge-danger">
+        <span class="icon icon-circle-alert" aria-hidden="true"></span>
+        <span>@Text.Get("accounts.creditRunFailedBadge")</span>
+      </span>
+    }
   </td>
 
   @if (Account.PurgeAtUtc is { } deletionDate)

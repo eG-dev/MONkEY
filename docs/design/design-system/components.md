@@ -142,14 +142,18 @@ trailing vertical ellipsis menu on both desktop and mobile.
   members (when members exist), monthly allowance and balance in separate columns.
   Align both amounts to the end and emphasize the balance. Show the latest
   scheduled allowance with its starting month when applicable.
-- Use a dash for empty assignments and allowances. The opening balance missing
-  badge replaces an unset balance. Keep failed credit badges beside the name.
+- In the desktop table, use a dash for empty assignments and allowances.
+  The opening balance missing badge replaces an unset balance. Keep failed
+  credit badges beside the name.
 - The entire row opens account details. The trailing menu also opens details
   and, when members exist, the shared assignment dialog. The member column
   displays names only. Each assignment row toggles its switch on click.
 - Scheduled deletions show the account and deletion date without edit controls.
-- Below 600px, pair the name and balance above members and allowance. Keep
-  the menu visible and allow long names and large amounts to wrap.
+- Below 600px, align name and balance. Show only configured allowances below
+  the balance, with a colored amount and neutral frequency or start month.
+  Hide member names but keep assignment management in the row menu.
+  Give warnings and deletion dates their own line. Center the avatar and menu
+  vertically and allow long names and large amounts to wrap.
 
 ## Overview Allowance Execution
 

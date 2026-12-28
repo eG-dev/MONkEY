@@ -77,7 +77,15 @@ public sealed class AllowanceExecutionTests : WorkflowTest
 
         await Page.GotoAsync("/accounts");
 
-        await Expect(Page.GetByTestId("account-row-allowance")).ToHaveTextAsync("+1.25 €");
+        var allowance = Page.GetByTestId("account-row-allowance");
+        foreach (var width in new[] { 360, 1440 })
+        {
+            await Page.SetViewportSizeAsync(width, 900);
+
+            var expected = width == 360 ? "+1.25 € per month" : "+1.25 €";
+            await Expect(allowance).ToHaveTextAsync(expected, new() { UseInnerText = true });
+            await Expect(allowance.Locator(".amount-positive:visible")).ToHaveCSSAsync("color", balanceColor);
+        }
 
         await Page.GotoAsync($"/accounts/{IdOf(account)}");
 

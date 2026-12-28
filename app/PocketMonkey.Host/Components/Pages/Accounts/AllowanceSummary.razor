@@ -14,8 +14,12 @@
 }
 else if (State is { Current: { Enabled: true, Amount: { } amount } } active)
 {
-  <span>
-    <MoneyAmount Amount="@amount" Currency="@active.Currency" Template='@(Compact ? null : Text.Get("accounts.allowancePerMonth"))' />
+  @if (Compact)
+  {
+    <MoneyAmount Amount="@amount" Currency="@active.Currency" Class="allowance-amount-only" />
+  }
+  <span class="allowance-with-frequency">
+    <MoneyAmount Amount="@amount" Currency="@active.Currency" Template='@Text.Get("accounts.allowancePerMonth")' />
   </span>
 }
 else if (Compact)

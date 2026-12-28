@@ -16,28 +16,44 @@
     .archived-heading { margin-top: var(--space-7); }
     .actions-cell { width: 1%; }
     .account-menu button { color: inherit; }
+    .allowance-frequency { display: none; }
+    @media (min-width: 600px) {
+      .account-table .row-cell { display: inline-flex; vertical-align: middle; }
+      .account-table .badge-danger { vertical-align: middle; }
+    }
     @media (max-width: 599px) {
       .table, .table tbody { display: block; }
       .table colgroup, .table thead { display: none; }
-      .table tr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 40%) auto; align-items: center; padding: var(--space-3) 0; }
-      .table td { border: 0; padding: var(--space-1); min-width: 0; overflow-wrap: anywhere; white-space: normal; }
-      .table td:first-child { grid-column: 1; grid-row: 1; }
-      .balance { grid-column: 2; grid-row: 1; }
-      .account-members, .allowance { grid-row: 2; font: var(--type-caption); }
-      .account-table .account-members { grid-column: 1; padding-inline-start: 3.5rem; }
-      .account-table .badge { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
-      .account-table .badge > span { min-width: 0; }
+      .table tr {
+        position: relative;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) fit-content(58%) 44px;
+        align-items: center;
+        align-content: center;
+        min-height: 68px;
+        padding: var(--space-4) 0 var(--space-4) 68px;
+      }
+      .table td { padding: 0; min-width: 0; overflow-wrap: anywhere; white-space: normal; }
+      .table td:first-child { grid-area: 1 / 1; padding-inline-end: var(--space-3); }
+      .table .avatar { position: absolute; inset-inline-start: 12px; top: 50%; transform: translateY(-50%); }
+      .table .actions-cell { position: absolute; inset-inline-end: 0; inset-block: 0; margin-block: auto; width: 44px; height: 44px; }
+      .balance { grid-area: 1 / 2; }
+      .allowance, .archived-table td:nth-child(2) {
+        grid-row: 2;
+        font: var(--type-caption);
+        color: var(--text-secondary);
+      }
+      .allowance { grid-column: 1 / 3; }
+      .allowance-frequency { display: inline; }
+      .account-members, .allowance:has(.muted) { display: none; }
+      .table .badge { max-width: 100%; white-space: normal; border-radius: var(--radius-sm); }
+      .table .badge > span { min-width: 0; }
       .account-table tr:has(.badge-danger) td:first-child { display: contents; }
-      .account-table tr:has(.badge-danger) .row-cell { grid-column: 1 / -1; display: grid; grid-template-columns: auto 1fr; }
-      .account-table tr:has(.badge-danger) .balance { grid-row: 2; }
-      .account-table tr:has(.badge-danger) .allowance { grid-row: 3; }
-      .account-table tr:has(.badge-danger) .actions-cell { grid-row: 2 / 4; }
-      .account-table .badge-danger { border-radius: var(--radius-sm); }
-      .account-table tr:has(.badge-danger) .account-members { padding-inline-start: 4rem; }
-      .account-table .row-cell-title { min-width: 0; }
-      .account-table .row-cell { min-height: 44px; }
-      .allowance { grid-column: 2; }
-      .table .actions-cell { grid-column: 3; grid-row: 1 / 3; width: auto; }
+      .account-table tr:has(.badge-danger) .row-cell { grid-area: 1 / 1; margin-inline-end: var(--space-3); }
+      .account-table .badge-danger { grid-area: 3 / 1 / 4 / 3; justify-self: start; margin-top: var(--space-2); }
+      .table tr.uninitialized td:first-child { grid-column: 1 / 3; }
+      .table tr.uninitialized .balance, .archived-table td:nth-child(2) { grid-area: 2 / 1 / 3 / 3; text-align: start; }
+      .archived-table td:first-child { grid-column: 1 / 3; }
     }
   </style>
 </head>
@@ -67,16 +83,15 @@
             </thead>
             <tbody>
               <template x-for="account in accounts" :key="account.id">
-                <tr class="clickable" :id="'accounts-row-' + account.id" @click="openRow($event, account.id)">
+                <tr class="clickable" :class="{ uninitialized: Proto.balance(account) === null }" :id="'accounts-row-' + account.id" @click="openRow($event, account.id)">
                   <td>
                     <a class="row-cell" :href="`../account-details/index.html?account=${encodeURIComponent(account.id)}`">
                       <span class="row-cell-leading avatar" x-avatar="account"></span>
                       <span class="row-cell-content">
-                        <span class="row-cell-title"><span x-text="account.name"></span>
-                          <template x-if="failedCredit(account)"><span class="badge badge-danger"><svg class="icon" x-icon="error"></svg><span x-text="Proto.t('creditRunFailed')"></span></span></template>
-                        </span>
+                        <span class="row-cell-title" x-text="account.name"></span>
                       </span>
                     </a>
+                    <template x-if="failedCredit(account)"><span class="badge badge-danger"><svg class="icon" x-icon="error"></svg><span x-text="Proto.t('creditRunFailed')"></span></span></template>
                   </td>
                   <template x-if="showMembers"><td class="account-members" x-text="memberSummary(account)"></td></template>
                   <td class="numeric allowance" x-html="Proto.allowanceSummary(account, true)"></td>

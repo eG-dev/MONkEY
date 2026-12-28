@@ -59,8 +59,9 @@ review scenarios.
 
 Managers see name, assigned members, monthly allowance, balance and row
 actions. The row opens details. The menu also opens the assignment dialog
-for active accounts when members exist. On phones the secondary values
-sit below name and balance. Scheduled deletions show the date instead.
+for active accounts when members exist. On phones, hide member names and
+show the allowance with its frequency or start month below the balance. Warnings and
+scheduled deletion dates have a separate line.
 Creating an account opens its details.
 
 ### Account details
@@ -235,6 +236,7 @@ Chromium checks using local files:
 
 | Scope | Checks | Result |
 | --- | --- | --- |
+| Standalone and integrated Accounts | Member visibility, assignment dialog, allowance color and frequency in both languages and themes at 360px and 1440px. | All 16 combinations passed without horizontal table overflow. |
 | Standalone and integrated | Load saved examples from before portraits and from the SVG version. | Bundled portraits loaded; renamed accounts, uploads and explicit removals survived. |
 | Standalone | Account portraits on Overview → Emma and the Manager account list, including retired Alex; Mia's initial on Overview. | Passed across both roles where applicable, languages, themes and widths. |
 | Integrated | Overview → Emma, including assigned-only portraits for Members and Mia's initial for Managers. | All 16 combinations loaded the expected number of 512px portraits. |
