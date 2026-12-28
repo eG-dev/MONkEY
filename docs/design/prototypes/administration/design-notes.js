@@ -7,7 +7,7 @@ Show Profile and Users.
 Hide the tab bar; only Profile is available, including for a direct Users hash.
 
 ## #profile-identity Personal identity
-The user-menu Profile link opens this page.
+The user-menu Profile link opens this page. Place Change password alongside identity, above the two preference panels.
 
 [role: manager]
 Change display name and role through Users, not this profile.
@@ -22,7 +22,7 @@ Apply immediately and persist per user.
 Place the full-width control below its label.
 
 ## #profile-appearance Appearance preference
-Apply immediately and persist per user.
+Offer Light, Dark and System. Follow device changes in System mode. Apply immediately and persist per user.
 
 [device: phone]
 Place the full-width control below its label.
@@ -40,7 +40,7 @@ Show the display name and any Inactive or Must change password badges above the 
 Show the role below the username and allow badges to wrap.
 
 ## #user-actions-mara User actions
-Show Edit and Reset password as named icon buttons at the right edge. Below 600px, open the actions in a popover anchored to the row trigger. Editing changes display name, role and Active status; the last active Manager cannot be disabled or demoted. Reset requires confirmation and shows a one-time temporary password.
+Open Edit and Reset password in the row popover at all widths. Editing changes display name, role and Active status; the last active Manager cannot be disabled or demoted. Reset requires confirmation and shows a one-time temporary password.
 Usernames cannot be changed after creation.
 
 ## #user-row-noah Inactive user

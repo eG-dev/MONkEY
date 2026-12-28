@@ -22,9 +22,12 @@
     .retired-banner .message-body { flex: 1; }
     .retired-banner .button { margin-inline-start: auto; }
     .avatar-button { position: relative; padding: 0; border: 0; border-radius: 50%; background: none; }
-    .avatar-button:hover .avatar { outline: 2px solid var(--border-strong); }
-    .avatar-badge { position: absolute; inset-inline-end: -2px; inset-block-end: -2px; display: grid; place-items: center; width: 26px; height: 26px; border: 0; border-radius: 50%; background: var(--surface-panel); color: var(--icon-default); }
-    .avatar-badge .icon { width: 14px; height: 14px; }
+    .avatar-badge { position: absolute; inset: 0; display: grid; place-items: center; border-radius: 50%; background: var(--surface-overlay); color: var(--pm-white); pointer-events: none; visibility: hidden; }
+    .avatar-badge .icon { width: 1.5rem; height: 1.5rem; }
+    .avatar-button:focus-visible .avatar-badge { visibility: visible; }
+    @media (hover: hover) {
+      .avatar-button:enabled:hover .avatar-badge { visibility: visible; }
+    }
     .image-field { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-5); }
     .image-field .avatar { width: 96px; height: 96px; font-size: var(--fs-32); }
     .crop { display: grid; justify-items: center; gap: var(--space-5); }
@@ -34,42 +37,21 @@
     .crop-mask { position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 0 0 100vmax var(--surface-overlay); outline: 2px solid var(--surface-panel); outline-offset: -2px; pointer-events: none; }
     .crop-zoom { display: flex; align-items: center; gap: var(--space-3); width: 260px; max-width: 100%; }
     .crop-zoom input { flex: 1; min-width: 0; }
-    .layout { display: grid; grid-template-columns: minmax(300px, 440px) minmax(0, 1fr); gap: var(--space-7); align-items: start; }
-    .layout > * { min-width: 0; }
-    .side { display: grid; grid-template-columns: minmax(0, 1fr); max-width: 760px; gap: var(--space-5); align-items: stretch; }
-    .side > * { min-width: 0; }
-    .summary-panel { min-height: calc(var(--space-10) * 4); }
-    .allowance-wrapper, .allowance-wrapper > .summary-panel { height: 100%; }
+    .summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-5); margin-bottom: var(--space-7); }
+    .summary .panel { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-3); margin: 0; overflow-wrap: anywhere; }
+    .summary .button { margin-top: auto; align-self: flex-end; white-space: normal; }
+    .history { list-style: none; padding: 0; display: grid; gap: var(--space-3); }
+    .history li { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2) var(--space-5); background: var(--surface-app); padding: var(--space-4) var(--space-5); border-radius: var(--radius-md); overflow-wrap: anywhere; }
+    .history li > div { flex: 1 1 11rem; min-width: 0; }
+    .history-amount { margin-inline-start: auto; font: var(--type-body-lg); font-weight: bold; }
+    .opening-panel { max-width: 760px; }
+    @media (max-width: 899px) { .summary { grid-template-columns: minmax(0, 1fr); } }
     .main > * + * { margin-top: var(--space-5); }
-    .details-tabs { display: flex; flex-wrap: wrap; gap: var(--space-1); margin-bottom: var(--space-7); }
-    .details-tabs button { min-height: var(--control-lg); padding: 0 var(--space-5); border: 0; border-bottom: 3px solid transparent; background: none; color: var(--text-secondary); font: var(--type-label); cursor: pointer; }
-    .details-tabs [aria-selected="true"] { border-bottom-color: var(--indicator-selected); color: var(--text-selected); }
-    .details-tabs button:focus-visible { outline-offset: -2px; }
-    .credit-warning { margin-bottom: var(--space-5); }
-    .label { font: var(--type-caption); color: var(--text-secondary); }
-    #members-title { font: var(--type-caption); color: var(--text-secondary); }
+    .label { margin: 0; font: var(--type-caption); color: var(--text-secondary); }
     .balance { margin-top: var(--space-3); font: var(--type-display); font-weight: var(--weight-medium); text-align: start; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-    .allowance { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: var(--space-4); row-gap: var(--space-5); margin-top: var(--space-5); }
-    .allowance-amount { font: var(--type-h3); }
-    .allowance-state { display: flex; align-items: flex-start; gap: var(--space-2); font-weight: var(--weight-medium); margin-bottom: var(--space-2); }
-    .allowance-state > .icon { flex-shrink: 0; }
-    #allowance-scheduled:not(.allowance-state) { margin-top: var(--space-4); }
-    #allowance-current { margin-top: var(--space-3); }
-    .allowance-paused-notice { margin-top: var(--space-4); }
-    .allowance-failed { color: var(--status-error-fg); }
     .panel-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); }
     .panel-header .panel-title { margin: 0; }
-    .panel-header > .button { margin-inline-start: auto; }
-    .members-info { max-width: 760px; }
-    #account-members { max-width: 760px; }
-    .members-list { margin: var(--space-4) 0 0; padding: 0; list-style: none; }
-    .member-row { padding: var(--space-5) 0; border-top: 1px solid var(--border-subtle); }
-    .member-setting { display: flex; align-items: center; justify-content: space-between; gap: var(--space-5); }
-    .member-name { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); min-width: 0; overflow-wrap: anywhere; }
-    .member-row .message { margin-top: var(--space-3); }
-    .switch[aria-disabled="true"] { opacity: .5; cursor: wait; }
     .history-progress { display: flex; justify-content: center; overflow-anchor: none; flex-wrap: wrap; align-items: center; gap: var(--space-4); margin-top: var(--space-5); }
-    .history-table { table-layout: fixed; }
     .history-filter { display: flex; align-items: center; gap: var(--space-3); }
     .transaction-form .segments span { gap: 6px; }
     .transaction-form .segments .icon { width: 16px; height: 16px; }
@@ -84,8 +66,6 @@
     .transaction-form[data-mode="deposit"] .input-prefix { color: var(--amount-positive); }
     .transaction-form[data-mode="withdrawal"] .input-prefix { color: var(--amount-negative); }
     .transaction-form .input-wrap .input { padding-inline-start: 28px; }
-    @media (max-width: 899px) { .layout { grid-template-columns: 1fr; } }
-    @media (max-width: 599px) { .history-table td { padding: var(--space-3) var(--space-2); } }
   </style>
 </head>
 <body>
@@ -128,15 +108,18 @@
             <svg class="icon" x-icon="pencil"></svg>
           </button>
           <div class="view-actions">
-            <button class="icon-button delete-action" type="button" id="delete-account" x-show="editable" @click="openDelete()" :aria-label="Proto.t('deleteAccount')" :title="Proto.t('deleteAccount')">
-              <svg class="icon" x-icon="delete"></svg>
-            </button>
+            <button type="button" class="button button-secondary" id="members-toggle" x-show="editable && membersPanelVisible"
+              aria-haspopup="dialog" @click="PMAccountMembers.open(account)" x-text="Proto.t('assignedMembers')"></button>
             <button class="icon-button" type="button" id="refresh-view" @click="refresh()" :aria-label="Proto.t('refresh')" :title="Proto.t('refresh')">
               <svg class="icon" x-icon="refresh"></svg>
             </button>
-            <button class="button button-primary" type="button" id="record-transaction" x-show="editable && initialized" @click="openTransaction()">
-              <svg class="icon" x-icon="plus"></svg><span x-text="Proto.t('recordTransaction')"></span>
-            </button>
+            <button id="account-actions" class="icon-button account-menu-trigger" type="button" x-show="editable" popovertarget="more-actions"
+              :aria-label="Proto.t('actionsFor', { name: account.name })"><svg x-icon="more"></svg></button>
+            <div class="account-menu" popover id="more-actions">
+              <button type="button" class="delete-action" id="delete-account" x-show="editable" @click="$el.parentElement.hidePopover(); openDelete()">
+                <svg x-icon="delete"></svg><span x-text="Proto.t('deleteAccount')"></span>
+              </button>
+            </div>
           </div>
         </div>
 
@@ -146,61 +129,31 @@
           <button class="button button-secondary" type="button" id="reactivate-account" x-show="Proto.isManager()" @click="openReactivate()" x-text="Proto.t('reactivate')"></button>
         </div>
 
-        <div class="details-tabs" role="tablist" :aria-label="Proto.t('accountDetails')">
-          <template x-for="(tab, index) in tabs" :key="tab">
-            <button type="button" role="tab" :id="'details-tab-' + tab" :aria-controls="'details-panel-' + tab"
-              :aria-selected="String(activeTab === tab)" :tabindex="activeTab === tab ? 0 : -1"
-              x-text="Proto.t(tab === 'overview' ? 'overview' : tab === 'bookings' ? 'bookings' : 'members')"
-              @click="selectTab(tab)" @keydown="tabKeydown($event, index)"></button>
-          </template>
-        </div>
-
-        <div id="details-panel-overview" role="tabpanel" aria-labelledby="details-tab-overview" tabindex="0" x-show="activeTab === 'overview'">
-          <div class="message message-error credit-warning" id="account-credit-warning" role="alert" x-show="initialized && creditIssues.some(run => run.type === 'failed')">
-            <svg class="icon" x-icon="error"></svg>
-            <div class="message-body">
-              <span x-text="Proto.t('creditRunFailed')"></span>
-              <button class="button button-link" type="button" @click="selectTab('bookings', true)" x-text="Proto.t('viewBookings')"></button>
-            </div>
-          </div>
-          <div class="side">
+        <template x-if="initialized">
+          <div class="summary" id="account-summary">
             <section class="panel" id="account-balance" aria-labelledby="balance-label">
-              <div class="label" id="balance-label" x-text="Proto.t('balance')"></div>
+              <h2 class="label" id="balance-label" x-text="Proto.t('balance')"></h2>
               <div class="balance" x-amount="balance"></div>
+              <button class="button button-primary" type="button" id="record-transaction" x-show="editable && initialized" @click="openTransaction()">
+                <svg class="icon" x-icon="plus"></svg><span x-text="Proto.t('recordTransaction')"></span>
+              </button>
             </section>
-
-            <template x-if="initialized">
-              <div class="allowance-wrapper">
-                <section class="panel summary-panel" id="account-allowance" aria-labelledby="allowance-label">
-                  <div class="panel-header">
-                    <div class="label" id="allowance-label" x-text="Proto.t('monthlyAllowance')"></div>
-                    <button class="button button-secondary" type="button" id="set-allowance" x-show="Proto.isManager() && !retired" @click="openAllowance()">
-                      <svg class="icon" x-icon="calendar"></svg><span x-text="Proto.t('setAllowance')"></span>
-                    </button>
-                  </div>
-                  <div class="message message-info allowance-paused-notice" role="status" x-show="retired">
-                    <svg class="icon" x-icon="info"></svg>
-                    <div class="message-body" x-text="Proto.t('allowancePausedReason')"></div>
-                  </div>
-                  <div class="allowance">
-                    <div>
-                      <div class="allowance-state" x-show="allowance.status.configured || allowance.scheduled?.enabled">
-                        <svg class="icon" x-icon="calendar"></svg>
-                        <span x-text="Proto.t(allowance.title, allowance.title === 'allowanceStops' ? { month: allowance.messageAmount } : {})"></span>
-                      </div>
-                      <p class="muted" id="allowance-disabled" x-show="!allowance.status.configured && !allowance.scheduled?.enabled" x-text="Proto.t('allowanceDisabled')"></p>
-                      <div class="allowance-amount" x-show="allowance.status.configured || allowance.scheduled?.enabled" x-html="Proto.t('perMonth', { amount: Proto.amountHtml(allowance.amount) })"></div>
-                      <p id="allowance-scheduled" x-show="allowance.message && allowance.scheduled?.enabled" x-text="Proto.t(allowance.message, { month: allowance.messageAmount })"></p>
-                      <p class="muted" id="allowance-current" x-show="allowance.currentAmount !== null">
-                        <span x-show="allowance.scheduled?.enabled && !allowance.status.configured" x-text="Proto.t('noAllowance')"></span>
-                        <span x-show="allowance.currentAmount !== null" x-html="allowance.currentAmount === null ? '' : Proto.t('allowanceCurrent', { amount: Proto.amountHtml(allowance.currentAmount) })"></span>
-                      </p>
-                    </div>
-                  </div>
-                </section>
-              </div>
-            </template>
-
+            <section class="panel" id="account-allowance" aria-labelledby="allowance-label">
+              <h2 class="label" id="allowance-label" x-text="Proto.t('monthlyAllowance')"></h2>
+              <div class="balance" x-amount="allowance.amount"></div>
+              <span class="muted" x-show="!allowance.amount" x-text="Proto.t('allowanceDisabled')"></span>
+              <span class="muted" x-show="allowance.message" x-text="Proto.t(allowance.message, { month: allowance.messageAmount })"></span>
+              <span class="muted" x-show="allowance.currentAmount !== null" x-html="Proto.t('allowanceCurrent', { amount: Proto.amountHtml(allowance.currentAmount ?? 0) })"></span>
+              <span class="muted" x-show="allowance.status.configured && !allowance.scheduled && !retired && !creditIssues.length"
+                x-text="Proto.t('nextOn', { date: allowance.status.next ? Proto.date(allowance.status.next, false) : '' })"></span>
+              <span class="muted" x-show="retired && allowance.amount" x-text="Proto.t('allowancePausedReason')"></span>
+              <button class="button button-secondary" type="button" id="set-allowance" x-show="Proto.isManager() && !retired" @click="openAllowance()">
+                <svg class="icon" x-icon="calendar"></svg><span x-text="Proto.t(allowance.amount ? 'editAllowance' : 'setAllowance')"></span>
+              </button>
+            </section>
+          </div>
+        </template>
+        <div class="opening-panel" id="opening-panel" x-show="!initialized">
             <template x-if="!retired && !Proto.isManager() && !initialized">
               <div class="message message-info">
                 <svg class="icon" x-icon="info"></svg>
@@ -232,12 +185,10 @@
                 </form>
               </section>
             </template>
-
-          </div>
         </div>
 
-          <template x-if="initialized">
-            <div class="main" id="details-panel-bookings" role="tabpanel" aria-labelledby="details-tab-bookings" tabindex="0" x-show="activeTab === 'bookings'">
+        <template x-if="initialized">
+          <div class="main" id="details-panel-bookings">
               <div id="account-credit-alerts" x-show="creditIssues.length">
                 <template x-for="run in creditIssues" :key="`${run.month}-${run.type}`">
                   <div class="message" :class="run.type === 'failed' ? 'message-error' : 'message-info'" :role="run.type === 'failed' ? 'alert' : 'status'">
@@ -257,7 +208,7 @@
 
               <section class="panel" id="account-history" aria-labelledby="history-title">
                 <div class="panel-header">
-                  <h2 class="visually-hidden" id="history-title" x-text="Proto.t('transactions')"></h2>
+                  <h2 class="panel-title" id="history-title" x-text="Proto.t('bookings')"></h2>
                   <div class="history-filter">
                     <span id="allowance-filter-label" x-text="Proto.t('allowanceOnly')"></span>
                     <button class="switch" type="button" role="switch" id="allowance-filter" aria-labelledby="allowance-filter-label"
@@ -266,35 +217,19 @@
                 </div>
                 <template x-if="historyEntries.length">
                   <div>
-                    <div class="table-wrap">
-                      <table class="table history-table">
-                        <thead>
-                          <tr>
-                            <th scope="col" x-text="Proto.t('transaction')"></th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          <template x-for="(entry, index) in visibleHistory" :key="`${entry.at}-${entry.type}-${index}`">
-                            <tr>
-                              <td>
-                                <div class="row-cell">
-                                  <div class="row-cell-content">
-                                    <div class="row-cell-title" x-amount="entry.amount"></div>
-                                    <div class="row-cell-detail" x-show="entry.comment" x-text="entry.comment"></div>
-                                    <div class="row-cell-meta">
-                                      <span x-text="Proto.t(entry.type === 'allowance' ? 'allowanceComment' : entry.type)"></span>
-                                      <time :datetime="entry.at" x-text="Proto.date(entry.at)"></time>
-                                      <span x-text="entry.by === 'automatic' ? Proto.t('automatic') : entry.by"></span>
-                                      <span x-show="entry.type === 'allowance'" x-text="entry.type === 'allowance' ? Proto.t('allowancePeriod', { month: allowanceMonth(entry) }) : ''"></span>
-                                    </div>
-                                  </div>
-                                </div>
-                              </td>
-                            </tr>
-                          </template>
-                        </tbody>
-                      </table>
-                    </div>
+                    <ul class="history">
+                      <template x-for="(entry, index) in visibleHistory" :key="entry.at + entry.type + index">
+                        <li>
+                          <div>
+                            <strong x-text="Proto.t(entry.type === 'allowance' ? 'allowanceComment' : entry.type)"></strong> ·
+                            <time :datetime="entry.at" x-text="Proto.date(entry.at)"></time> ·
+                            <span x-text="entry.by === 'automatic' ? Proto.t('automatic') : entry.by"></span>
+                            <div :class="{ muted: entry.type !== 'allowance' }" x-text="entry.type === 'allowance' ? allowanceMonth(entry) : entry.comment"></div>
+                          </div>
+                          <span class="history-amount" x-amount="entry.amount"></span>
+                        </li>
+                      </template>
+                    </ul>
                     <div class="history-progress" x-show="showHistoryProgress">
                       <span role="status" class="muted" x-text="Proto.t('historyLoaded', { count: visibleHistory.length, total: historyEntries.length })"></span>
                       <button class="button button-secondary" type="button" id="load-more" x-show="hasMoreHistory" @click="loadMore()" x-text="Proto.t('loadMore')"></button>
@@ -302,61 +237,6 @@
                   </div>
                 </template>
                 <div class="empty" x-show="!historyEntries.length" x-text="Proto.t(allowanceOnly ? 'noAllowanceTransactions' : 'noTransactions')"></div>
-              </section>
-            </div>
-          </template>
-
-          <template x-if="Proto.isManager() && membersPanelVisible">
-            <div class="main" id="details-panel-members" role="tabpanel" aria-labelledby="details-tab-members" tabindex="0" x-show="activeTab === 'members'">
-              <div class="message message-info members-info">
-                <svg class="icon" x-icon="info"></svg>
-                <div class="message-body" x-text="Proto.t('memberAssignmentInfo')"></div>
-              </div>
-              <section class="panel" id="account-members" aria-labelledby="members-title">
-                <h2 class="panel-title" id="members-title" x-text="Proto.t('members')"></h2>
-                <template x-if="memberLoading">
-                  <div class="skeleton" style="height:96px" aria-busy="true" :aria-label="Proto.t('membersLoading')"></div>
-                </template>
-                <template x-if="memberLoadFailed">
-                  <div class="message message-error" role="alert">
-                    <svg class="icon" x-icon="error"></svg>
-                    <div class="message-body">
-                      <span x-text="Proto.t('membersLoadFailed')"></span>
-                      <div><button class="button button-secondary" type="button" @click="retryMembers()" x-text="Proto.t('tryAgain')"></button></div>
-                    </div>
-                  </div>
-                </template>
-                <template x-if="!memberLoading && !memberLoadFailed">
-                  <div>
-                    <ul class="members-list" x-show="members.length">
-                      <template x-for="member in members" :key="member.id">
-                        <li class="member-row">
-                          <div class="member-setting">
-                            <div class="member-name">
-                              <span x-text="memberName(member)"></span>
-                              <span class="badge" x-show="member.status === 'disabled'" x-text="Proto.t('disabled')"></span>
-                            </div>
-                            <button class="switch" type="button" role="switch"
-                              :aria-label="Proto.t('assignMemberNamed', { name: memberName(member) })"
-                              :aria-checked="String((member.accountIds ?? []).includes(account.id))"
-                              :aria-disabled="String(memberSaving)" :disabled="!editable"
-                              :aria-describedby="memberError && memberErrorId === member.id ? 'member-assignment-error-' + member.id : null"
-                              @click="toggleMember(member)"></button>
-                          </div>
-                          <div class="message message-error" :id="'member-assignment-error-' + member.id" role="alert" x-show="memberError && memberErrorId === member.id">
-                            <svg class="icon" x-icon="error"></svg>
-                            <div class="message-body">
-                              <span x-text="Proto.t(memberError)"></span>
-                              <div><button class="button button-secondary" type="button" x-show="memberError !== 'assignmentSaveFailed'" @click="retryMembers()" x-text="Proto.t('reloadMembers')"></button></div>
-                            </div>
-                          </div>
-                        </li>
-                      </template>
-                    </ul>
-                    <p class="muted" x-show="!members.length" x-text="Proto.t('noMembersAvailable')"></p>
-                    <p class="visually-hidden" role="status" x-show="memberSaving" x-text="Proto.t('saving')"></p>
-                  </div>
-                </template>
               </section>
             </div>
           </template>
@@ -530,6 +410,7 @@
   <script src="design-notes.js"></script>
   <script src="../shared/data.js"></script>
   <script src="../shared/prototype.js"></script>
+  <script src="../shared/account-members.js"></script>
   <script src="account-details.js"></script>
   <script>
     Proto.init({
@@ -539,39 +420,38 @@
         { value: 'normal', section: 'Account details', label: 'Current account data', description: 'Show the selected account with its saved fictional balance, allowance and credit history.' },
         { value: 'loading', section: 'Account details', label: 'Account details loading', description: 'Replace account content with loading placeholders.' },
         { value: 'error', section: 'Account details', label: 'Account details could not load', description: 'Show the account-load error and retry action instead of account content.' },
-        { value: 'members-loading', section: 'Assigned Members', label: 'Assigned Members loading', description: 'Open the Members tab to see the loading state.' },
-        { value: 'members-error', section: 'Assigned Members', label: 'Assigned Members could not load', description: 'Open the Members tab to see the error and retry action.' },
-        { value: 'no-members', section: 'Assigned Members', label: 'No Members in the application', description: 'Hide the Members tab, as when only Managers exist.' },
-        { value: 'dialog-loading', section: 'Member assignments', label: 'Member assignment list loading', description: 'Open Members to see the loading state.' },
-        { value: 'dialog-error', section: 'Member assignments', label: 'Member assignment list could not load', description: 'Open Members to see a list error and retry action.' },
-        { value: 'no-active-accounts', section: 'Member assignments', label: 'No Members available in assignment list', description: 'Open Members to see an empty list of selectable Members.' },
+        { value: 'members-loading', section: 'Assigned Members', label: 'Assigned Members loading', description: 'Open the Assigned members dialog to see the loading state.' },
+        { value: 'members-error', section: 'Assigned Members', label: 'Assigned Members could not load', description: 'Open the Assigned members dialog to see the error and retry action.' },
+        { value: 'no-members', section: 'Assigned Members', label: 'No Members in the application', description: 'Hide the Assigned members dialog, as when only Managers exist.' },
+        { value: 'dialog-loading', section: 'Member assignments', label: 'Member assignment list loading', description: 'Open Assigned members to see the loading state.' },
+        { value: 'dialog-error', section: 'Member assignments', label: 'Member assignment list could not load', description: 'Open Assigned members to see a list error and retry action.' },
+        { value: 'no-active-accounts', section: 'Member assignments', label: 'No Members available in assignment list', description: 'Open Assigned members to see an empty list of selectable Members.' },
         { value: 'unavailable', section: 'Member assignments', label: 'Account unavailable on assignment save', description: 'In Members, change a switch to see the unavailable-account error; the assignment stays unchanged.' },
         { value: 'not-member', section: 'Member assignments', label: 'Selected user is no longer a Member', description: 'In Members, change a switch to see the no-longer-a-Member error.' },
         { value: 'no-credit-this-month-planned-next', section: 'Monthly allowance', label: 'Allowance starts next month', description: 'On an initialized account, show no allowance this month and a scheduled allowance starting next month.' },
         { value: 'credited-this-month-disabled-next', section: 'Monthly allowance', label: 'Allowance stops next month', description: 'On an initialized account, show this month as credited and automatic allowance disabled from next month.' },
         { value: 'credited-this-month-changed-next', section: 'Monthly allowance', label: 'Allowance amount changes next month', description: 'On an initialized account, show this month as credited and a different allowance amount scheduled for next month.' },
-        { value: 'no-credits', section: 'Credit runs', label: 'No retained allowance credits', description: 'Open Bookings and switch to allowance-only transactions to see the empty state; the saved balance is unchanged.' },
-        { value: 'credit-pending', section: 'Credit runs', label: 'Allowance credit pending', description: 'Open Bookings on an initialized account to see a pending run. Managers also see the last attempt and attempt count.' },
-        { value: 'credit-failed', section: 'Credit runs', label: 'Allowance credit failed', description: 'Open Bookings on an initialized account to see a failed run. Managers also see attempt details and the failure reason.' },
-        { value: 'credit-failure-detail', section: 'Credit runs', label: 'Failed credit with example reason', description: 'Open Bookings on an initialized account to see a failed run with an example failure reason visible to Managers.' },
-        { value: 'credit-catch-up', section: 'Credit runs', label: 'Allowance credited for an earlier month', description: 'Open Bookings on an initialized account with credits to see a transaction labelled with an earlier business month.' }
+        { value: 'no-credits', section: 'Credit runs', label: 'No retained allowance credits', description: 'Go to Bookings and switch to allowance-only transactions to see the empty state; the saved balance is unchanged.' },
+        { value: 'credit-pending', section: 'Credit runs', label: 'Allowance credit pending', description: 'Go to Bookings on an initialized account to see a pending run. Managers also see the last attempt and attempt count.' },
+        { value: 'credit-failed', section: 'Credit runs', label: 'Allowance credit failed', description: 'Go to Bookings on an initialized account to see a failed run. Managers also see attempt details and the failure reason.' },
+        { value: 'credit-failure-detail', section: 'Credit runs', label: 'Failed credit with example reason', description: 'Go to Bookings on an initialized account to see a failed run with an example failure reason visible to Managers.' },
+        { value: 'credit-catch-up', section: 'Credit runs', label: 'Allowance credited for an earlier month', description: 'Go to Bookings on an initialized account with credits to see a transaction labelled with an earlier business month.' }
       ],
       view: accountDetails,
       strings: {
         en: {
-          memberAssignmentInfo: "Assigned Members can view this account's balance, allowance and transactions while both the account and Member are active. Members cannot make changes.",
-          members: 'Members', assignMemberNamed: 'Assign {name} to this account', noMembersAvailable: 'No Members available.', membersLoading: 'Loading Members…', membersLoadFailed: 'Members could not be loaded. Please try again.', memberAssigned: '{name} assigned to {account}.', memberRemoved: '{name} removed from {account}.', disabled: 'Inactive', reloadMembers: 'Reload', assignmentsNotMember: 'This user is no longer a Member. Reload to update the list.', assignmentUnavailable: 'This account is no longer available for assignment. Reload and check the account status.', assignmentSaveFailed: 'The assignment could not be saved and remains unchanged. Try the switch again.',
+          ...PMAccountMembers.strings.en, editAllowance: 'Edit allowance',
           deleteAccount: 'Delete account', deleteExplanation: 'Delete {name}? Accounts without deposits, withdrawals, or credited allowances are deleted immediately. Otherwise, deletion is scheduled in 30 days.', scheduledForDeletion: 'Scheduled for deletion on {date}', reactivate: 'Reactivate', reactivateExplanation: 'Reactivate {name}? Allowance settings remain unchanged.', reactivationExpired: 'The deletion deadline has passed. This account can no longer be reactivated.', missedAllowance: 'Outstanding allowance', creditMissed: 'Credit outstanding', dropMissed: 'Drop permanently', chooseMissed: 'Choose what to do with outstanding allowance.', reactivated: 'Account {name} reactivated.',
           refresh: 'Refresh',
           name: 'Name', editNamed: 'Edit {name}', nameHint: '1–40 characters, unique', nameInvalid: 'Enter a name with 1–40 characters.', nameTaken: 'An account with this name already exists.', nameSaved: 'Account {name} saved.',
-          accountDetails: 'Account details', bookings: 'Bookings', creditRunFailed: 'An allowance credit failed.', viewBookings: 'View bookings', changeImage: 'Change image of {name}', accountImage: 'Account image', cropArea: 'Crop area', zoom: 'Zoom', cropHint: 'Drag the image to position it and use the slider to zoom. With the keyboard, use arrow keys to move and plus or minus to zoom. The circle shows the visible area.', applyCrop: 'Apply crop', discardCrop: 'Discard', upload: 'Upload image', removeImage: 'Remove image', imageHint: 'PNG, JPEG, or WebP. Maximum 20 MiB; larger images are scaled down automatically. Without an image, the first letter of the name is shown.', imageSaved: 'Image of {name} saved.', balance: 'Balance', loadFailed: 'The account could not be loaded.', notFound: 'This account does not exist.',
+          accountDetails: 'Account details', bookings: 'Bookings', changeImage: 'Change image of {name}', accountImage: 'Account image', cropArea: 'Crop area', zoom: 'Zoom', cropHint: 'Drag the image to position it and use the slider to zoom. With the keyboard, use arrow keys to move and plus or minus to zoom. The circle shows the visible area.', applyCrop: 'Apply crop', discardCrop: 'Discard', upload: 'Upload image', removeImage: 'Remove image', imageHint: 'PNG, JPEG, or WebP. Maximum 20 MiB; larger images are scaled down automatically. Without an image, the first letter of the name is shown.', imageSaved: 'Image of {name} saved.', balance: 'Balance', loadFailed: 'The account could not be loaded.', notFound: 'This account does not exist.',
           monthlyAllowance: 'Monthly allowance', noAllowance: 'No allowance this month yet.', perMonth: '{amount} per month', creditedOn: 'Credited this month on {date}', nextOn: 'Next credit on {date}',
-          allowanceActive: 'Automatic monthly allowance active', allowanceScheduledTitle: 'Automatic monthly allowance scheduled', allowanceStarts: 'Credits are posted automatically from {month}.', allowanceCurrent: 'This month\'s allowance is {amount}.',
-          allowanceDisabled: 'Automatic allowance disabled.',
-          allowancePaused: 'Automatic monthly allowance paused',
-          allowancePausedReason: 'No automatic allowance credits are posted while this account is scheduled for deletion.',
-          allowanceSavedFrom: 'Saved allowance setting from {month}.',
-          allowanceStops: 'Automatic allowance will be disabled from {month}.',
+          allowanceStarts: 'Automatically from {month}', allowanceCurrent: 'This month {amount}',
+          allowanceDisabled: 'No allowance set',
+
+          allowancePausedReason: 'Paused while this account is scheduled for deletion.',
+          allowanceSavedFrom: 'Saved from {month}',
+          allowanceStops: 'Stops in {month}',
           creditRuns: 'Credit runs', creditedAmount: '{amount} credited on {date}', creditForMonth: '(for {month})', noCredits: 'No allowance credits yet.', creditPending: 'Credit for {month} pending.',
           creditPendingAmount: '{amount} for {month} pending.', creditFailedAmount: '{amount} for {month} failed. Automatic retry pending.', creditPendingAmountPaused: '{amount} for {month} pending. Automatic retry is paused.', creditFailedAmountPaused: '{amount} for {month} failed. Automatic retry is paused.',
           creditFailed: 'Credit for {month} failed. Automatic retry pending.', creditFailedPaused: 'Credit for {month} failed. Automatic retry is paused.', creditPendingPaused: 'Credit for {month} is pending. Automatic retry is paused.', creditAttempt: 'Last attempt: {date}. Attempts: {attempts}.', creditFailureExample: 'Example failure reason.', creditStorageFailed: 'The credit could not be saved. Automatic retry pending.', creditStoragePaused: 'The credit could not be saved. Automatic retry is paused.',
@@ -587,19 +467,18 @@
           transactions: 'Transactions', transaction: 'Transaction', allowanceOnly: 'Allowance credits only', allowancePeriod: 'For {month}', noAllowanceTransactions: 'No retained allowance credits.', commentHeader: 'Comment', allowanceComment: 'Monthly allowance', noTransactions: 'No transactions yet', date: 'Date', postedBy: 'Recorded by', loadMore: 'Load more…', historyLoaded: '{count} of {total} loaded'
         },
         de: {
-          memberAssignmentInfo: 'Zugewiesene Mitglieder können Kontostand, Taschengeld und Buchungen dieses Kontos einsehen, solange sowohl das Konto als auch das Mitglied aktiv sind. Mitglieder können keine Änderungen vornehmen.',
-          members: 'Mitglieder', assignMemberNamed: '{name} diesem Konto zuweisen', noMembersAvailable: 'Keine Mitglieder verfügbar.', membersLoading: 'Mitglieder werden geladen…', membersLoadFailed: 'Die Mitglieder konnten nicht geladen werden. Bitte versuche es erneut.', memberAssigned: '{name} wurde {account} zugewiesen.', memberRemoved: '{name} wurde von {account} entfernt.', disabled: 'Inaktiv', reloadMembers: 'Neu laden', assignmentsNotMember: 'Diese Person ist kein Mitglied mehr. Lade die Liste neu.', assignmentUnavailable: 'Dieses Konto kann nicht mehr zugewiesen werden. Lade die Ansicht neu und prüfe den Kontostatus.', assignmentSaveFailed: 'Die Zuweisung konnte nicht gespeichert werden und bleibt unverändert. Versuche es erneut mit dem Schalter.',
+          ...PMAccountMembers.strings.de, editAllowance: 'Taschengeld ändern',
           deleteAccount: 'Konto löschen', deleteExplanation: '{name} löschen? Konten ohne Einzahlungen, Abhebungen oder gutgeschriebenes Taschengeld werden sofort gelöscht. Andernfalls erfolgt die Löschung in 30 Tagen.', scheduledForDeletion: 'Zur Löschung am {date} vorgemerkt', reactivate: 'Reaktivieren', reactivateExplanation: '{name} reaktivieren? Die Taschengeldeinstellungen bleiben unverändert.', reactivationExpired: 'Der Löschzeitpunkt ist erreicht. Dieses Konto kann nicht mehr reaktiviert werden.', missedAllowance: 'Ausstehendes Taschengeld', creditMissed: 'Nachzahlen', dropMissed: 'Dauerhaft verfallen lassen', chooseMissed: 'Wähle, was mit dem ausstehenden Taschengeld geschehen soll.', reactivated: 'Konto {name} reaktiviert.',
           refresh: 'Aktualisieren',
           name: 'Name', editNamed: '{name} bearbeiten', nameHint: '1–40 Zeichen, eindeutig', nameInvalid: 'Einen Namen mit 1–40 Zeichen eingeben.', nameTaken: 'Ein Konto mit diesem Namen existiert bereits.', nameSaved: 'Konto {name} gespeichert.',
-          accountDetails: 'Kontodetails', bookings: 'Buchungen', creditRunFailed: 'Eine Taschengeldgutschrift ist fehlgeschlagen.', viewBookings: 'Buchungen ansehen', changeImage: 'Bild von {name} ändern', accountImage: 'Kontobild', cropArea: 'Zuschneidebereich', zoom: 'Zoom', cropHint: 'Bild ziehen, um es zu positionieren, und mit dem Regler zoomen. Per Tastatur bewegen die Pfeiltasten das Bild und Plus oder Minus zoomt. Der Kreis zeigt den sichtbaren Bereich.', applyCrop: 'Zuschnitt übernehmen', discardCrop: 'Verwerfen', upload: 'Bild hochladen', removeImage: 'Bild entfernen', imageHint: 'PNG, JPEG oder WebP. Maximal 20 MiB; größere Bilder werden automatisch verkleinert. Ohne Bild wird der erste Buchstabe des Namens angezeigt.', imageSaved: 'Bild von {name} gespeichert.', balance: 'Kontostand', loadFailed: 'Das Konto konnte nicht geladen werden.', notFound: 'Dieses Konto existiert nicht.',
+          accountDetails: 'Kontodetails', bookings: 'Buchungen', changeImage: 'Bild von {name} ändern', accountImage: 'Kontobild', cropArea: 'Zuschneidebereich', zoom: 'Zoom', cropHint: 'Bild ziehen, um es zu positionieren, und mit dem Regler zoomen. Per Tastatur bewegen die Pfeiltasten das Bild und Plus oder Minus zoomt. Der Kreis zeigt den sichtbaren Bereich.', applyCrop: 'Zuschnitt übernehmen', discardCrop: 'Verwerfen', upload: 'Bild hochladen', removeImage: 'Bild entfernen', imageHint: 'PNG, JPEG oder WebP. Maximal 20 MiB; größere Bilder werden automatisch verkleinert. Ohne Bild wird der erste Buchstabe des Namens angezeigt.', imageSaved: 'Bild von {name} gespeichert.', balance: 'Kontostand', loadFailed: 'Das Konto konnte nicht geladen werden.', notFound: 'Dieses Konto existiert nicht.',
           monthlyAllowance: 'Monatliches Taschengeld', noAllowance: 'Diesen Monat gibt es noch kein Taschengeld.', perMonth: '{amount} pro Monat', creditedOn: 'Diesen Monat gutgeschrieben am {date}', nextOn: 'Nächste Gutschrift am {date}',
-          allowanceActive: 'Automatisches monatliches Taschengeld aktiv', allowanceScheduledTitle: 'Automatisches monatliches Taschengeld geplant', allowanceStarts: 'Die Gutschriften erfolgen automatisch ab {month}.', allowanceCurrent: 'Für diesen Monat beträgt das Taschengeld {amount}.',
-          allowanceDisabled: 'Automatisches Taschengeld deaktiviert.',
-          allowancePaused: 'Automatisches monatliches Taschengeld pausiert',
-          allowancePausedReason: 'Solange dieses Konto zur Löschung vorgemerkt ist, erfolgen keine automatischen Taschengeldgutschriften.',
-          allowanceSavedFrom: 'Gespeicherte Taschengeldeinstellung ab {month}.',
-          allowanceStops: 'Ab {month} ist das automatische Taschengeld deaktiviert.',
+          allowanceStarts: 'Automatisch ab {month}', allowanceCurrent: 'Diesen Monat {amount}',
+          allowanceDisabled: 'Kein Taschengeld festgelegt',
+
+          allowancePausedReason: 'Pausiert, solange das Konto zur Löschung vorgemerkt ist.',
+          allowanceSavedFrom: 'Gespeichert ab {month}',
+          allowanceStops: 'Ab {month} deaktiviert',
           creditRuns: 'Gutschriften', creditedAmount: '{amount} gutgeschrieben am {date}', creditForMonth: '(für {month})', noCredits: 'Noch keine Taschengeldgutschriften.', creditPending: 'Gutschrift für {month} ausstehend.',
           creditPendingAmount: '{amount} für {month} ausstehend.', creditFailedAmount: '{amount} für {month} fehlgeschlagen. Automatischer Wiederholungsversuch ausstehend.', creditPendingAmountPaused: '{amount} für {month} ausstehend. Der automatische Wiederholungsversuch ist pausiert.', creditFailedAmountPaused: '{amount} für {month} fehlgeschlagen. Der automatische Wiederholungsversuch ist pausiert.',
           creditFailed: 'Gutschrift für {month} fehlgeschlagen. Automatischer Wiederholungsversuch ausstehend.', creditFailedPaused: 'Gutschrift für {month} fehlgeschlagen. Der automatische Wiederholungsversuch ist pausiert.', creditPendingPaused: 'Gutschrift für {month} ausstehend. Der automatische Wiederholungsversuch ist pausiert.', creditAttempt: 'Letzter Versuch: {date}. Versuche: {attempts}.', creditFailureExample: 'Beispiel für eine Fehlermeldung.', creditStorageFailed: 'Die Gutschrift konnte nicht gespeichert werden. Automatischer Wiederholungsversuch ausstehend.', creditStoragePaused: 'Die Gutschrift konnte nicht gespeichert werden. Der automatische Wiederholungsversuch ist pausiert.',

@@ -12,7 +12,7 @@
   const CURRENCY_SYMBOL = { EUR: '€', USD: '$' }[CURRENCY];
   const ICONS = {
     menu: 'Menu', overview: 'LayoutDashboard', wallet: 'Wallet', administration: 'Wrench',
-    user: 'CircleUserRound', profile: 'UserRound', moon: 'Moon', settings: 'Settings',
+    user: 'CircleUserRound', profile: 'UserRound', moon: 'Moon', sun: 'Sun', monitor: 'Monitor', settings: 'Settings',
     close: 'X', signout: 'LogOut', plus: 'Plus', github: 'CodeXml', minus: 'Minus',
     delete: 'Trash2', pencil: 'Pencil', back: 'ArrowLeft', forward: 'ArrowRight',
     refresh: 'RefreshCw', right: 'ChevronRight', left: 'ChevronLeft', more: 'Ellipsis',
@@ -23,14 +23,14 @@
   const shellStrings = {
     en: {
       overview: 'Overview', accounts: 'Accounts', administration: 'Administration', about: 'About', aboutUnavailable: 'About could not be opened. Please try again.', profile: 'Profile', darkMode: 'Dark mode', signOut: 'Sign out',
-      Manager: 'Manager', Member: 'Member', version: 'Version 0.1.0', mainNavigation: 'Main navigation', drawer: 'Navigation', userMenu: 'User menu',
+      Manager: 'Manager', Member: 'Member', version: 'Version 1.1.0', mainNavigation: 'Main navigation', drawer: 'Navigation', userMenu: 'User menu',
       showNavigation: 'Show navigation', hideNavigation: 'Hide navigation', close: 'Close', cancel: 'Cancel', save: 'Save', saving: 'Saving…',
       tryAgain: 'Try again', saveFailed: 'This could not be saved. Your input is kept; please try again.', required: 'This field is required.',
       notInitialized: 'Not initialized', automatic: 'Automatic', accountNotFound: 'Account not found.'
     },
     de: {
       overview: 'Übersicht', accounts: 'Konten', administration: 'Verwaltung', about: 'Info', aboutUnavailable: 'Info konnte nicht geöffnet werden. Bitte versuche es erneut.', profile: 'Profil', darkMode: 'Dunkler Modus', signOut: 'Abmelden',
-      Manager: 'Manager', Member: 'Mitglied', version: 'Version 0.1.0', mainNavigation: 'Hauptnavigation', drawer: 'Navigation', userMenu: 'Benutzermenü',
+      Manager: 'Manager', Member: 'Mitglied', version: 'Version 1.1.0', mainNavigation: 'Hauptnavigation', drawer: 'Navigation', userMenu: 'Benutzermenü',
       showNavigation: 'Navigation anzeigen', hideNavigation: 'Navigation ausblenden', close: 'Schließen', cancel: 'Abbrechen', save: 'Speichern', saving: 'Wird gespeichert…',
       tryAgain: 'Erneut versuchen', saveFailed: 'Das konnte nicht gespeichert werden. Deine Eingaben bleiben erhalten; bitte versuche es erneut.', required: 'Dieses Feld ist erforderlich.',
       notInitialized: 'Nicht initialisiert', automatic: 'Automatisch', accountNotFound: 'Konto nicht gefunden.'
@@ -42,7 +42,7 @@
     'accounts-overview': { title: 'Overview', notes: ['Account cards with balances and allowance status. Members see only their assigned active accounts.'] },
     accounts: { title: 'Accounts', notes: ['Manager account management, including retired accounts and deletion.'] },
     'account-details': { title: 'Account details', notes: ['Balance, transactions, allowance and assigned Members. Select an account with ?account=<id>.'] },
-    administration: { title: 'Administration', notes: ['Profile for everyone; Users for Managers. Member account assignments are managed in Account details.'] },
+    administration: { title: 'Administration', notes: ['Profile for everyone; Users for Managers. Member account assignments are managed in Accounts and Account details.'] },
     'application-shell': { title: 'Application shell', notes: ['Header, navigation drawer and user menu around an empty content area.'] },
     login: { title: 'Login', notes: ['Every fictional user signs in with pocket-monkey: emma (Member), mara (Manager), lena (must change password). Five wrong passwords lock sign-in; add ?expired=1 for an expired session.', 'Setup is simulated: it does not create a user or retain the entered password. Use the existing sample credentials after setup.'] },
     about: { title: 'About', notes: ['Hosts the shared About dialog. Release/source URLs and dependency entries are illustrative.', 'Legal wording and notice coverage require separate review.'] }
@@ -66,8 +66,11 @@
     user.accountIds ??= [];
   }
 
+  const savedPrefs = JSON.parse(localStorage.getItem(PREFS_KEY) || '{}');
+  // Older profiles stored only a light/dark choice. New profiles follow the device.
+  const system = savedPrefs.system ?? (savedPrefs.dark === undefined);
   // Replaced by its reactive proxy on alpine:init; helpers always read through it.
-  let state = { prefs: { ...defaults, ...JSON.parse(localStorage.getItem(PREFS_KEY) || '{}') }, data: stored || seed() };
+  let state = { prefs: { ...defaults, ...savedPrefs, system }, data: stored || seed() };
   let pageStrings = { en: {}, de: {} };
   let options = {};
 
@@ -90,7 +93,20 @@
     return text.replace(/\{(\w+)\}/g, (_, name) => params[name] ?? '');
   }
 
+  const systemTheme = matchMedia('(prefers-color-scheme: dark)');
+  if (state.prefs.system) {
+    state.prefs.dark = systemTheme.matches;
+  }
+  systemTheme.addEventListener('change', event => {
+    if (state.prefs.system) {
+      savePrefs({ system: true, dark: event.matches });
+    }
+  });
+
   function savePrefs(changes) {
+    if ('dark' in changes && !('system' in changes)) {
+      changes.system = false;
+    }
     state.prefs = { ...state.prefs, ...changes };
     localStorage.setItem(PREFS_KEY, JSON.stringify(state.prefs));
 
@@ -169,6 +185,37 @@
   const accountsByName = () => state.data.accounts.filter(item => !item.purgeAtUtc && canReadAccount(item)).sort((a, b) => a.name.localeCompare(b.name, locale()));
   const archivedAccountsByName = () => state.data.accounts.filter(item => isManager() && item.purgeAtUtc).sort((a, b) => a.name.localeCompare(b.name, locale()));
   const membersForAccount = item => state.data.users.filter(user => user.role === 'Member' && (user.accountIds ?? []).includes(item.id)).sort((a, b) => a.displayName.localeCompare(b.displayName, locale()));
+
+  function allowanceSummary(item, compact = false) {
+    const german = state.prefs.language === 'de';
+    if (balance(item) === null) {
+      return compact ? '—' : t('openingMissing');
+    }
+
+    const status = allowanceStatus(item);
+    if (!compact && status.configured && !status.credited && status.failed) {
+      return t('creditFailed');
+    }
+
+    const scheduled = item.allowanceScheduled;
+    if (scheduled && (scheduled.enabled || status.configured)) {
+      const month = new Intl.DateTimeFormat(locale(), { month: 'long', timeZone: 'UTC' })
+        .format(new Date((scheduled.effectiveMonth ?? '2026-11') + '-01T00:00:00Z'));
+
+      if (!scheduled.enabled) {
+        return (german ? 'Kein Taschengeld ab ' : 'No allowance from ') + month;
+      }
+
+      const frequency = compact ? '' : german ? ' pro Monat' : ' per month';
+      return amountHtml(scheduled.amount) + frequency + (german ? ' ab ' : ' from ') + month;
+    }
+
+    if (!status.configured) {
+      return compact ? '—' : t('noAllowance');
+    }
+
+    return amountHtml(status.amount) + (compact ? '' : german ? ' pro Monat' : ' per month');
+  }
 
   function allowanceStatus(item) {
     if (!item.allowance.enabled || item.allowance.amount <= 0) {
@@ -300,6 +347,10 @@
 
   async function openAbout() {
     try {
+      if (window.PROTO_ABOUT) {
+        window.PROTO_ABOUT.open();
+        return;
+      }
       aboutLoader ??= Promise.all(['about.js'].map(file => new Promise((resolve, reject) => {
         const script = document.createElement('script');
         script.src = new URL(file, runtimeUrl).href;
@@ -431,7 +482,7 @@
             <button class="about-navigation" type="button" data-about aria-haspopup="dialog"><svg x-icon="info"></svg><span x-text="Proto.t('about')"></span></button>
           </div>
         </nav>
-        <div class="application-info"><span class="application-name">POCKET MONkEY</span><span class="application-version" x-text="Proto.t('version')"></span></div>
+        <div class="application-info"><a class="application-name" href="https://github.com/eG-dev/MONkEY" target="_blank" rel="noopener noreferrer">POCKET MONkEY <svg x-icon="github"></svg></a><span class="application-version" x-text="Proto.t('version')"></span></div>
       </aside>
       <main class="workspace" id="workspace"><div class="content"></div></main>`;
     shell.querySelector('.content').append(content);
@@ -619,7 +670,7 @@
   }
 
   window.Proto = {
-    init, t, esc, icon, avatar, money, amountHtml, parseAmount, date, businessMonth, balance, clone, allowanceStatus, request, toast, dialog, fieldError, openAbout, currencySymbol: CURRENCY_SYMBOL,
+    init, t, esc, icon, avatar, money, amountHtml, parseAmount, date, businessMonth, balance, clone, allowanceStatus, allowanceSummary, request, toast, dialog, fieldError, openAbout, currencySymbol: CURRENCY_SYMBOL,
     get prefs() { return state.prefs; }, savePrefs, get data() { return state.data; }, saveData, currentUser, isManager, account, accountsByName, archivedAccountsByName, membersForAccount, now: () => new Date(TODAY), render: refreshView
   };
 })();

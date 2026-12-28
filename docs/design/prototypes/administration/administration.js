@@ -28,8 +28,10 @@ function administrationView() {
       Proto.toast(Proto.t('preferencesSaved'));
     },
     chooseTheme(dark) {
-      Proto.savePrefs({ dark });
-      this.$nextTick(() => this.$refs[dark ? 'themeDark' : 'themeLight'].focus());
+      Proto.savePrefs({
+        system: dark === null,
+        dark: dark ?? matchMedia('(prefers-color-scheme: dark)').matches
+      });
     },
     openPasswordChange() {
       const dialog = Proto.dialog({
@@ -240,7 +242,7 @@ Proto.init({
   active: 'administration',
   title: 'administration',
   states: [
-    { value: 'normal', section: 'Profile and Users', label: 'Current profile and users', description: 'Show the saved fictional profile and user list. Member account assignments are managed from Account details.' }
+    { value: 'normal', section: 'Profile and Users', label: 'Current profile and users', description: 'Show the saved fictional profile and user list. Member account assignments are managed from Accounts and Account details.' }
   ],
   view: administrationView,
   strings: {
@@ -255,7 +257,7 @@ Proto.init({
       lastManager: '{name} is the last active Manager, so the role cannot be changed to Member and the user cannot be disabled.', sessionsRevoked: 'Changing the role or disabling the user ends their sessions.',
       userSaved: '{name} saved.', resetConfirm: 'Reset the password for {name}? Their sessions end, and they must choose a new password at the next sign-in.',
       temporaryPassword: 'Temporary password', temporaryFor: 'Temporary password for {name}:', temporaryOnce: 'This password is shown only once. {name} must change it at the first sign-in.', copy: 'Copy', copied: 'Copied to the clipboard.', done: 'Done',
-      profile: 'Profile', languageDescription: 'Used across the application', appearance: 'Appearance', appearanceDescription: 'Light or dark display', light: 'Light', dark: 'Dark', password: 'Password', passwordDescription: 'Change your sign-in password',
+      profile: 'Profile', appearance: 'Appearance', light: 'Light', dark: 'Dark', password: 'Password',
       save: 'Save', saving: 'Saving…', cancel: 'Cancel', tryAgain: 'Try again', required: 'This field is required.', saveFailed: 'This could not be saved. Your input is kept; please try again.'
     },
     de: {
@@ -269,7 +271,7 @@ Proto.init({
       lastManager: '{name} ist der letzte aktive Manager. Die Rolle kann daher nicht auf Mitglied geändert und der Benutzer nicht deaktiviert werden.', sessionsRevoked: 'Eine Rollenänderung oder Deaktivierung beendet die Sitzungen des Benutzers.',
       userSaved: '{name} gespeichert.', resetConfirm: 'Passwort für {name} zurücksetzen? Die Sitzungen enden, und bei der nächsten Anmeldung muss ein neues Passwort gewählt werden.',
       temporaryPassword: 'Vorläufiges Passwort', temporaryFor: 'Vorläufiges Passwort für {name}:', temporaryOnce: 'Dieses Passwort wird nur einmal angezeigt. {name} muss es bei der ersten Anmeldung ändern.', copy: 'Kopieren', copied: 'In die Zwischenablage kopiert.', done: 'Fertig',
-      profile: 'Profil', languageDescription: 'Gilt für die gesamte Anwendung', appearance: 'Darstellung', appearanceDescription: 'Helle oder dunkle Anzeige', light: 'Hell', dark: 'Dunkel', password: 'Passwort', passwordDescription: 'Ändere dein Anmeldepasswort',
+      profile: 'Profil', appearance: 'Darstellung', light: 'Hell', dark: 'Dunkel', password: 'Passwort',
       save: 'Speichern', saving: 'Wird gespeichert…', cancel: 'Abbrechen', tryAgain: 'Erneut versuchen', required: 'Dieses Feld ist erforderlich.', saveFailed: 'Das konnte nicht gespeichert werden. Deine Eingaben bleiben erhalten; bitte versuche es erneut.'
     }
   }

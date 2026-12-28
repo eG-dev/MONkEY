@@ -71,15 +71,11 @@ function accountDetails() {
 
   return {
     historyLimit: batchSize,
-    selectedTab: 'overview',
     allowanceOnly: false,
     openingAmount: '',
     openingComment: '',
     openingError: '',
     openingSaveError: '',
-    memberSaving: false,
-    memberError: '',
-    memberErrorId: '',
     draft: { type: 'deposit', amount: '', comment: '' },
 
     get state() {
@@ -88,52 +84,8 @@ function accountDetails() {
     get account() {
       return reviewAccount(Proto.account(accountId), this.state);
     },
-    get members() {
-      return ['no-members', 'no-active-accounts'].includes(this.state) ? [] : Proto.data.users
-        .filter(user => user.role === 'Member')
-        .sort((first, second) => first.displayName.localeCompare(second.displayName));
-    },
-    get memberLoading() {
-      return ['members-loading', 'dialog-loading'].includes(this.state);
-    },
-    get memberLoadFailed() {
-      return ['members-error', 'dialog-error'].includes(this.state);
-    },
     get membersPanelVisible() {
-      return this.memberLoadFailed || this.memberLoading || (this.state !== 'no-members' && Proto.data.users.some(user => user.role === 'Member'));
-    },
-    get tabs() {
-      return [
-        'overview',
-        ...(this.initialized ? ['bookings'] : []),
-        ...(Proto.isManager() && this.membersPanelVisible ? ['members'] : [])
-      ];
-    },
-    get activeTab() {
-      return this.tabs.includes(this.selectedTab) ? this.selectedTab : 'overview';
-    },
-    selectTab(tab, focus = false) {
-      this.selectedTab = tab;
-
-      if (focus) {
-        this.$nextTick(() => document.getElementById(`details-tab-${tab}`).focus());
-      }
-    },
-    tabKeydown(event, index) {
-      if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) {
-        return;
-      }
-
-      event.preventDefault();
-      const tabs = this.tabs;
-      const next = event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 : (index + (event.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
-      this.selectTab(tabs[next], true);
-    },
-    memberName(user) {
-      const duplicate = Proto.data.users.some(other => other.role === 'Member'
-        && other.id !== user.id
-        && other.displayName.trim().toLowerCase() === user.displayName.trim().toLowerCase());
-      return duplicate ? `${user.displayName} (${user.username})` : user.displayName;
+      return this.state !== 'no-members' && Proto.data.users.some(user => user.role === 'Member');
     },
     get balance() {
       return this.account ? Proto.balance(this.account) : null;
@@ -160,7 +112,6 @@ function accountDetails() {
         status,
         scheduled,
         retired: Boolean(account.purgeAtUtc),
-        title: 'allowanceDisabled',
         amount: 0,
         message: '',
         messageAmount: null,
@@ -168,7 +119,6 @@ function accountDetails() {
       };
 
       if (status.configured) {
-        result.title = result.retired ? 'allowancePaused' : 'allowanceActive';
         result.amount = status.amount;
       }
 
@@ -176,15 +126,14 @@ function accountDetails() {
         const month = formatMonth(scheduled.effectiveMonth ?? '2026-11');
 
         if (scheduled.enabled) {
-          result.title = result.retired ? 'allowancePaused' : 'allowanceScheduledTitle';
           result.amount = scheduled.amount;
           result.message = result.retired ? 'allowanceSavedFrom' : 'allowanceStarts';
           result.messageAmount = month;
           result.currentAmount = status.configured ? status.amount : null;
         } else if (status.configured) {
-          result.title = 'allowanceStops';
+          result.message = 'allowanceStops';
           result.messageAmount = month;
-          result.currentAmount = status.amount;
+          result.currentAmount = null;
         }
       }
 
@@ -246,15 +195,8 @@ function accountDetails() {
     retry() {
       Proto.savePrefs({ viewState: 'normal' });
     },
-    retryMembers() {
-      this.memberError = '';
-      this.memberErrorId = '';
-      Proto.savePrefs({ viewState: 'normal' });
-    },
     refresh() {
       this.historyLimit = batchSize;
-      this.memberError = '';
-      this.memberErrorId = '';
     },
     toggleAllowanceFilter() {
       this.allowanceOnly = !this.allowanceOnly;
@@ -262,50 +204,6 @@ function accountDetails() {
     },
     loadMore() {
       this.historyLimit += batchSize;
-    },
-    async toggleMember(member) {
-      if (!this.editable || this.memberSaving) {
-        return;
-      }
-
-      const account = this.account;
-      const assigned = (member.accountIds ?? []).includes(account.id);
-      this.memberSaving = true;
-      this.memberError = '';
-      this.memberErrorId = member.id;
-
-      try {
-        await Proto.request();
-        const currentMember = Proto.data.users.find(user => user.id === member.id);
-        const currentAccount = Proto.account(account.id);
-
-        if (this.state === 'not-member' || currentMember?.role !== 'Member') {
-          this.memberError = 'assignmentsNotMember';
-          return;
-        }
-
-        if (this.state === 'unavailable' || !Proto.isManager() || !currentAccount || currentAccount.purgeAtUtc) {
-          this.memberError = 'assignmentUnavailable';
-          return;
-        }
-
-        const accountIds = new Set(currentMember.accountIds ?? []);
-        if (assigned) {
-          accountIds.delete(account.id);
-        } else {
-          accountIds.add(account.id);
-        }
-        currentMember.accountIds = [...accountIds];
-        Proto.saveData();
-        Proto.toast(Proto.t(assigned ? 'memberRemoved' : 'memberAssigned', {
-          name: this.memberName(currentMember),
-          account: currentAccount.name
-        }));
-      } catch {
-        this.memberError = 'assignmentSaveFailed';
-      } finally {
-        this.memberSaving = false;
-      }
     },
     openRename() {
       const account = this.account;

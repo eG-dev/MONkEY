@@ -45,13 +45,11 @@ use a temporary drawer with backdrop/Escape dismissal. The standalone
 
 ### Overview
 
-Cards show account identity, right-aligned signed balance and monthly allowance,
-without assigned Members. Execution information occupies a separate line;
-scheduled/successful information is dimmed, failed execution is explicitly
-labelled. The 128px account image sits in a rounded cutout beside the name and
-balance, with allowance information below. Special-state badges sit below the
-name. Uninitialized cards omit balance
-and allowance and show the initialize-first hint at the bottom.
+Cards reserve a third of their width for a rounded square portrait or patterned
+initial. The name sits above the signed balance and a compact allowance
+summary. Scheduled changes show the effective month. A pending or failed
+credit or a missing opening balance replaces the summary. Cards are
+arranged in one, two or three columns depending on available width.
 Members see assigned active accounts only. The empty state gives Managers a
 create-first dialog and then opens the new uninitialized account; Members get
 an assignment explanation without a create action. Loading and error/retry are
@@ -59,57 +57,44 @@ review scenarios.
 
 ### Accounts
 
-Manager-only account management. Member filter beside Create account, hidden
-with the Members column when no Member exists. Multi-line rows show identity,
-special-state badges and a dimmed balance/allowance line; assigned Members have
-their own column. Uninitialized rows show the initialize-first hint instead of
-a balance. Scheduled-deletion rows use the same structure. Rows open details;
-create validates and retains input after failure before opening the new account.
+Managers see name, assigned members, monthly allowance, balance and row
+actions. The row opens details. The menu also opens the assignment dialog
+for active accounts when members exist. On phones the secondary values
+sit below name and balance. Scheduled deletions show the date instead.
+Creating an account opens its details.
 
 ### Account details
 
-Identity/image controls and refresh remain above the tabs, with a Manager-only Record transaction
-action after opening balance exists. The deposit/withdrawal dialog has exact
-signed cents, comments, retained drafts and recoverable save failures; it is
-full-screen on phones. No transaction form is embedded in the regular view.
-Opening amount requires confirmation; Members see explanatory read-only content.
-The default Overview tab prioritizes balance and monthly allowance in stacked,
-left-aligned panels up to 760px wide, matching Members and Profile settings.
-The balance amount sits directly below its label, left-aligned; the pane uses
-its content-driven height.
-Bookings shows credit alerts and transactions. Uninitialized
-accounts hide Monthly allowance and Bookings until an opening amount is posted.
+The header provides identity, image editing, member assignments, refresh
+and a menu for deletion. Only Managers can edit active accounts. Balance
+and monthly allowance sit side by side, stacked below 900px. Their actions
+open the transaction and allowance dialogs. The deposit/withdrawal dialog
+retains drafts and input after failures. Uninitialized accounts instead
+show the opening form with confirmation or a read-only explanation.
 
-Allowance shows current and scheduled settings. Bookings displays amount-first
-error/info alerts for failed/pending runs above a multiline transaction table;
-attempt details and safe failure reasons are Manager-only. A failed credit is
-also flagged on Overview with a link to Bookings. A switch filters retained
-transactions to allowance credits, not pending or failed runs. Older credits may
-have expired from transaction history even though execution records persist.
-History is newest first, with ten entries initially and recorded-by attribution. Load more appends up to ten older entries. Each
-single-column row leads with the signed amount and any comment, followed by
-the type and other details in dimmed text.
-Its section heading is visually hidden.
+Bookings appear directly below the summary. Pending and failed runs appear
+above Bookings, with attempt information for Managers. Filter retained
+transactions to allowance credits or load ten more entries at a time.
+Each row shows type, time, actor and comment or allowance month, with the
+signed amount aligned to the trailing edge.
 
-Members never see the assignments tab. Managers see it while Members exist
-(or loading fails); an information alert explains assigned Members' read-only
-access to active accounts. Switches immediately assign or remove each Member, including
-inactive Members. Failed saves leave the committed assignment unchanged.
-Retired accounts are
-read-only, pause retries, and support reactivation with a credit/drop choice for
+The shared assignment dialog lists active and inactive members, explains
+read-only access and saves each switch immediately. Failed saves leave the
+committed assignment unchanged and offer reload.
+
+Retired accounts are read-only, pause retries, and support reactivation with a credit/drop choice for
 outstanding months. Retirement/deletion clear assignments. Direct unreadable
 account links show the same not-found response.
 
 ### Administration
 
-Profile places Language, Appearance, and Password in separate panes. Each keeps
-its control beside the description on desktop and below it on phones. Change
-password asks for the current, new and confirmation passwords; successful password
+Profile places Change password beside the user's identity. Language and
+Appearance (Light, Dark or System) use two panels that stack on phones.
+Change password asks for current, new and confirmation passwords; successful
 changes end sessions. Users is Manager-only:
 create/edit and reset, last-active-Manager protection, one-time grouped temporary
-passwords and no delete action. Rows show the display name followed by a role
-badge and any status badges (neutral Inactive and warning Must change password).
-Only the username appears on the second line.
+passwords and no delete action. Rows show the name, status badges and
+username, with a separate role column and an actions menu at all widths.
 Members see only Profile, including for a direct Users hash.
 
 ### Login
@@ -124,17 +109,11 @@ values and translate field errors. Overlong passwords are rejected, not truncate
 
 ### About
 
-Shared modal from shell/login and the standalone host, with Overview, Project
-license, Third-party notices and Legal information tabs. The Project license tab
-uses a brief placeholder and links to the unchanged local license. Third-party
-notices use a few generic placeholder rows and link to the local bundle. Legal
-sections contain brief placeholders; final legal wording stays in the terms
-source and application catalogs. Phone layouts wrap metadata, keep tabs reachable
-and use one dialog content scroller.
-
-Placeholder search rows, an unknown-license placeholder, the local bundle link,
-wrapping, keyboard tab navigation and the standalone note target were checked in
-the standalone About host and through shell navigation in the integrated entry.
+The same dialog opens before and after sign-in. It shows the product,
+version, repository, local license and expandable build details. Links open
+[third-party notices](about/index.html) and legal information in separate
+browser tabs. The notices page combines search and a license filter; sample
+packages, revision and legal text remain illustrative.
 
 ## Runtime and Assets
 
@@ -146,6 +125,7 @@ the standalone About host and through shell navigation in the integrated entry.
 - [data.js](shared/data.js): fictional seed data, persisted in project-namespaced
   local storage. Amounts are integer cents; business date is fixed to 10 Oct 2026.
 - [account-create.js](shared/account-create.js): shared creation dialog.
+- [account-members.js](shared/account-members.js): shared assignment dialog.
 - [about.js](shared/about.js): lazy-loaded shared About dialog.
 - The About prototype links to the root [LICENSE](../../../LICENSE) rather than
   embedding its full text.
@@ -234,78 +214,12 @@ Verify standalone first and integrated through actual navigation, using the
 applicable states, highlighting/markers, maximizing/restoring, resizing,
 keyboard/focus, retained values, changed flows, overflow and console errors.
 
-Current currency and surface checks in integrated Chromium:
+Chromium checks using local files:
 
 | Scope | Checks | Result |
 | --- | --- | --- |
-| Standalone Overview | Manager/Member, English/German, light/dark at 1440px/360px: currency symbol, card tone, role visibility and horizontal overflow. | Pass; 16 combinations without page errors. |
-| Integrated | Same Overview matrix; navigate to account details and check opening, transaction and allowance input suffixes. | Pass; 16 combinations without page errors; all three inputs show `€`. |
-| Shared formatter | EUR/USD, English/German, signed and zero amounts. | Pass; USD was checked by substituting the prototype's fixed currency in an isolated runtime. |
+| Standalone | Seven views plus Users, notices and legal pages; Manager/Member, English/German, light/dark, 1440×900 and 360×740. | 160 combinations; no page errors or horizontal page overflow. |
+| Integrated | Navigate Overview → Emma → Administration, plus Accounts and Users for Managers. Check incremental history, filtering, role visibility, dialogs, System theme and About. | Passed in all 16 combinations. |
+| Targeted | Assignment failure, reload, retry and updated list; About links, license and search filters. | Passed with fictional data. |
 
-Current Overview avatar checks in Chromium:
-
-| Scope | Checks | Result |
-| --- | --- | --- |
-| Standalone | Manager/Member, English/German, light/dark at 1440px/360px: 128px avatar and balance side by side, with a separate allowance or hint row below the image cutout. No horizontal overflow. | Pass; 16 combinations without page errors. |
-| Integrated | Same layout matrix in the application entry, with keyboard card activation and return via Overview navigation. | Pass; 16 combinations without page errors. |
-
-Current Administration Users checks in Edge (Chromium):
-
-| Scope | Checks | Result |
-| --- | --- | --- |
-| Standalone | Manager and Member, English and German, light and dark, 1440px and 360px. Check row text and badge order, table overflow, and Manager-only visibility. | Pass; 16 combinations. |
-| Integrated | Same matrix after navigating from Overview to Administration. | Pass; 16 combinations. |
-
-Current Administration Profile checks in Chromium:
-
-| Scope | Checks | Result |
-| --- | --- | --- |
-| Standalone | Manager/Member, English/German, light/dark at 1440px/360px: three separate panes, aligned controls on desktop and stacked controls on phones. | Pass; 16 combinations without overflow or console errors. |
-| Integrated | Navigate from Overview to Administration with the same matrix. Both scopes also checked keyboard preference changes, password failure with retained input, focus restoration and setting-note highlights. | Pass; 16 combinations without overflow or console errors. |
-
-Review-panel centering/maximize updates were checked on 2026-12-02 (#31354):
-
-| Scope | Checks | Result |
-| --- | --- | --- |
-| Standalone Accounts | Initial centering at 1024 x 768 and 1920 x 1080; maximize/restore fills and returns; floating collapse/hover | Pass; no script errors. |
-| Review-panel runtime | Saved docked-layout migration, persisted floating position, viewport resize/clamping; maximize across 1920 x 1080 → 1024 x 768 → 1600 x 900 → 1920 x 1080; retained controls, Escape focus restoration | Pass. |
-
-These are focused tooling checks, not a new verification of account workflows.
-
-Current account-details checks in integrated Chromium:
-
-| Scope | Checks | Result |
-| --- | --- | --- |
-| Standalone and integrated | Manager/Member, English/German, light/dark at 1440px/360px: Balance amount below label, left-aligned, without horizontal overflow. Integrated checks navigated Overview → Emma. | Pass; 16 combinations per scope. |
-| Standalone | Manager, English/light at 1440px: image selection, keyboard positioning/zoom, discard, apply/save and failed-save retry. German/dark presentation at 1440px; English/light at 360px. | Pass; no browser errors. |
-| Integrated | Navigate Overview → Emma: Manager crop keyboard positioning and apply/save at 1440px; Member read-only image state at 1440px/360px. | Pass; no browser errors. |
-| Standalone and integrated | Members access explanation in English/German and light/dark at 1440px/360px; placement, wrapping and complete-stage badge. Standalone also checked loading/error, Member visibility, switch saving and note highlighting. | Pass. |
-| Standalone | Manager/Member, English/German, light/dark at 1440px/360px: Overview pane widths and Balance note; left-aligned filter and single-column amount-first Booking rows without overflow. Keyboard filtering, filter reset and empty allowance state. English/German, light/dark, desktop/phone: comment above dimmed metadata, including rows without comments. | Pass. |
-| Standalone | Manager assignment/removal, inactive and duplicate names, loading, errors, retry, retired read-only, keyboard focus and Members note highlighting; German/dark phone list. | Pass; failed saves left the switch unchanged. |
-| Standalone | All 11 note targets highlighted in applicable tabs and states; account loading/error/retry, opening balance validation and failed-save retry, retired read-only and reactivation validation and retry, transaction and allowance failed-save retries. | Pass; input and choices were retained on failure and fictional data restored. |
-| Integrated | Navigate from Overview to Emma for Manager/Member, English/German, light/dark at 1440px/360px; check pane widths, role visibility, Bookings, filtering and overflow. | Pass; 16 combinations without page errors. |
-| Integrated | Navigate through Overview, Emma and Administration at 1440px/360px: Overview panes, Members and Profile match widths. Check Balance note highlight and Bookings filter. | Pass. |
-| Integrated | Navigate from Overview to Emma at 1440px/360px: single-column Booking rows, left-aligned filter, filtering and Transactions note highlight. Check comment above dimmed metadata. | Pass. |
-| Incremental loading | Standalone and integrated at 1440px and 360px. Load older entries, verify existing rows remain and reset the list when filtering. | Pass. |
-| Integrated | Navigate from Overview to Emma, assign an inactive Member and highlight the Members note. | Pass. |
-| Review markers | Standalone and integrated account tabs at 1440px/360px; class, style, hidden and root-attribute visibility changes in the standalone view and skill example; marker toggle and hidden-target highlight cleanup. | Pass; markers settle without repeated idle updates. |
-
-The following baseline verification used VS Code's integrated Chromium browser
-with local files before the account-details redesign:
-
-| Scope | Checks | Result |
-| --- | --- | --- |
-| Standalone | Seven views x Manager/Member x English/German x light/dark x 1440x900/360x740: 112 combinations. One panel, complete stage, icons, notes, containment and retained failure setting. | Pass; no page/console errors or horizontal overflow. |
-| Integrated | Same role/language/theme/viewport matrix: 16 combinations, 88 navigation checkpoints through Overview, details, Accounts, Administration, About, sign-out and sign-in as permitted. | Pass; one shell/panel, retained preferences and refreshed note availability. |
-| Notes | All 42 notes in applicable account, Administration and Login states; highlight bounds and numbered markers. | Pass. |
-| Scenarios | Overview, Accounts, details, Administration and Login: every option in standalone and integrated entry at both widths, 124 selections. Group headings, selected explanation and selection retained across tabs. | Pass; no page errors or horizontal overflow. |
-| Review tooling | Keyboard tabs/Home/End, pointer/keyboard resizing, side switching, launcher movement, Escape focus restoration, hide/show, rough/interactive/complete badges and 360x320 containment. | Pass. |
-| Integrated save/retry | English/light/desktop and German/dark/phone: fail next transaction, retain amount/comment, retry with an exact 123-cent change and restore focus. | Pass; fictional data restored afterward. |
-| Visual review | Desktop English/light and phone German/dark Overview with Notes panel and markers. | Screenshots inspected. |
-
-Documentation links/metadata/Mermaid, JavaScript syntax and Git whitespace checks
-also passed. Standalone Playwright Chromium was unavailable, and Edge debugging
-was blocked by system policy; browser checks used integrated Chromium instead.
-No application build or real-stack application E2E suite was run: application
-code is unchanged. This evidence does not certify unresolved accessibility,
-legal or release-notice checks.
+These checks cover the prototype, not application behavior or legal completeness.

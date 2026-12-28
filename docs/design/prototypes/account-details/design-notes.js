@@ -12,28 +12,26 @@ Read-only details; no edit controls.
 After opening balance exists, open the deposit/withdrawal dialog. Preserve the draft on close and input after a failed save.
 
 [role: manager][device: phone]
-Wrap header actions and open the same dialog full-screen.
+Use the balance panel action and open the same dialog full-screen.
 
 ## #account-balance Balance
 Place the amount directly below its label, left-aligned.
 
+## #opening-panel Opening balance
 [role: manager][state: uninitialized]
-Show a signed opening amount form below Balance and confirm before posting.
+Replace the summary with a signed opening amount form and confirm before posting.
 
 [role: member][state: uninitialized]
 Explain that no opening amount exists.
 
-## #details-tab-overview Account detail tabs
-Overview opens first with the balance and allowance stacked, left-aligned and at most 760px wide, matching the Members pane and Profile settings. Bookings shows credit alerts and transactions; Members holds assignments. Switching tabs preserves the view state.
+## #account-summary Account summary
+Place balance and monthly allowance side by side, stacked on compact screens. Bookings follow below without a tab switch.
 
 [state: uninitialized]
-Hide Bookings until an opening amount is posted.
-
-[role: member]
-Hide Members.
+Hide the summary and Bookings until an opening amount is posted.
 
 ## #account-history Transactions
-Show the newest ten transactions first. Load more appends up to ten older entries without scrolling back to the top. Show the loaded count and hide the button at the end. Each single-column row leads with the amount and any comment, then shows the type, date, actor and allowance month.
+Show the newest ten transactions first. Load more appends up to ten older entries without scrolling back to the top. Show the loaded count and hide the button at the end. Show type, date and actor above the comment or allowance month. Align the amount at the trailing edge.
 
 [state: uninitialized]
 Hide this panel.
@@ -45,14 +43,14 @@ Filter retained transactions to allowance credits and restart with the first ten
 Show current and scheduled settings.
 
 [role: manager]
-Configure allowance through Set allowance on active accounts.
+Set or edit the allowance on active accounts.
 
 [state: uninitialized]
 Hide this panel.
 
 ## #account-credit-alerts Credit run alerts
 Pending uses an info alert with amount and business month; failures use an error alert above transactions.
-Failures also appear on Overview with a link to Bookings.
+Failures also appear on the corresponding Overview card.
 
 [role: manager]
 Show available attempt details and safe failure reasons.
@@ -63,9 +61,9 @@ Automatic retries are paused.
 [state: uninitialized]
 Hide this panel.
 
-## #delete-account Delete account
+## #account-actions Delete account
 [role: manager]
-Confirm deletion; delete or retire according to authoritative history/retention rules.
+Open the actions menu and confirm deletion; delete or retire according to authoritative history/retention rules.
 
 [role: manager][device: phone]
 Full-screen confirmation.
@@ -74,10 +72,10 @@ Full-screen confirmation.
 [role: manager][state: retired]
 Details are read-only. Reactivate asks to credit or drop outstanding allowance months when any exist.
 
-## #account-members Member assignments
+## #members-toggle Member assignments
 [role: manager]
-List all Members, including inactive ones. Each switch saves its assignment immediately; while saving, prevent overlapping changes. On failure, retain the committed state and allow retry. Hide the tab when no Member exists, except during loading or a load error.
+Open a dialog listing all Members, including inactive ones. Each switch saves its assignment immediately; while saving, prevent overlapping changes. On failure, retain the committed state and allow retry. Hide the trigger when no Member exists.
 
 [state: retired]
-Show assignments read-only.
+Hide assignment editing.
 `;
