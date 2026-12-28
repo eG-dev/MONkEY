@@ -91,7 +91,8 @@ on phones. All three documents are available before sign-in.
 - Neutral badges and active sidebar entries use `--text-selected` on
   `--surface-selected`. Active entries use Medium weight and a 4px
   `--indicator-selected` start border.
-- Avatar initials use peach on the brown `--surface-avatar` in both themes.
+- Outside overview cards, avatar initials use peach on the brown
+  `--surface-avatar` in both themes.
 - Administration and About form a bottom navigation group, separated from the
   main links and application identity by subtle dividers.
 - Below 1440px, the navigation is a temporary drawer that closes after selection.
@@ -152,7 +153,11 @@ trailing vertical ellipsis menu on both desktop and mobile.
 
 ## Overview Allowance Execution
 
-Use `--text-card-name` for the name and let the card background show through
+Overview cards use `--surface-raised` with a subtle outline. Reserve about a
+third of the card for a rounded square portrait. Without an image, show the
+initial on a patterned `--surface-selected` using `--text-selected`.
+Align the name, balance and status along the same edge beside the portrait.
+Use `--type-h1` and `--text-card-name` for the name and let the card background show through
 behind the balance and status, including on hover.
 Each overview card shows the name, the balance when available and one status
 line. If the opening balance is missing, show only the reminder below the name.

@@ -87,12 +87,14 @@ public sealed class AmountDisplayTests : WorkflowTest
                       const portrait = card.querySelector('.avatar');
                       const avatar = portrait.getBoundingClientRect();
                       const bounds = card.getBoundingClientRect();
-                      return avatar.width === 80 && avatar.height === avatar.width &&
-                        getComputedStyle(portrait).borderRadius === '50%' &&
+                      const radius = getComputedStyle(portrait).borderRadius;
+                      return avatar.width > bounds.width * .28 && avatar.width < bounds.width * .36 &&
+                        Math.abs(avatar.height - avatar.width) < 1 &&
+                        radius === getComputedStyle(card).borderRadius && parseFloat(radius) > 0 &&
                         avatar.left > bounds.left && avatar.top > bounds.top &&
                         Math.abs((avatar.top - bounds.top) - (bounds.bottom - avatar.bottom)) < 1;
                     })
-                    """), $"Avatars should be circular and vertically centered at {width}px.");
+                    """), $"Portraits should be rounded squares, centered and about a third of the card width at {width}px.");
                 Assert.IsTrue(await cards.EvaluateAllAsync<bool>("""
                     cards => cards.every(card => {
                       const textLeft = element => {
@@ -112,7 +114,7 @@ public sealed class AmountDisplayTests : WorkflowTest
             await Page.SetViewportSizeAsync(1440, 900);
             await Expect(Page.Locator(".card-name").First).ToHaveCSSAsync("color", brown);
             await Expect(Page.Locator(".card-summary").First).ToHaveCSSAsync("background-color", "rgba(0, 0, 0, 0)");
-            await ExpectColorsAsync(Page.Locator(".card .avatar").First, brown, peach);
+            await ExpectColorsAsync(Page.Locator(".card .avatar").First, lightPeach, red);
             await ExpectColorsAsync(Page.Locator("#shell-navigation-overview"), lightPeach, red);
             await Page.EmulateMediaAsync(new() { ColorScheme = ColorScheme.Dark });
             await Expect(Page.Locator("html")).ToHaveAttributeAsync("data-theme", "dark");
