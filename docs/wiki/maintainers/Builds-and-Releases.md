@@ -51,9 +51,9 @@ Before tagging, confirm:
    contain no private data or secrets.
 
 Use the [local release helper](../../../tools/PocketMonkey.Tools/Build/Prerelease.cs) for both
-stable and prerelease versions. It requires a clean `main` checkout matching
-`origin/main` and Git credentials authorized to push the version branch and
-create protected tags.
+stable and prerelease versions. **Prepare** works offline in the current
+checkout, including with uncommitted changes. **Tag** requires a clean
+`main` matching `origin/main` and permission to push protected tags.
 
 ```sh
 dotnet run --project tools/PocketMonkey.Tools -- prerelease --action Prepare --version 1.1.0
@@ -61,8 +61,9 @@ dotnet run --project tools/PocketMonkey.Tools -- prerelease --action Tag
 ```
 
 1. Run **Prepare** with the exact version, without `v` or build metadata. Confirm
-   the prompt, open a pull request for the pushed version-only branch, and merge
-   it after review and required checks.
+   the version to update only `Directory.Build.props`. The helper does not switch
+   branches, stage, commit or push. Include the change in your usual pull request
+   and merge after review and required checks. Tag availability is checked at tagging time.
 2. Complete the distribution, security and operational reviews above. Update the
    local `main` checkout to the merged commit and wait for its successful `main`
    CI. Run **Tag** and confirm the prompt. The helper validates CI and committed

@@ -46,55 +46,60 @@ internal sealed class Prerelease : ICommand
         }
 
         var current = ApplicationVersion.Read(root);
-        var version = requestedVersion ?? current;
-        ApplicationVersion.Validate(version);
-
-        if (requestedVersion == current)
+        if (requestedVersion != null)
         {
-            throw new ArgumentException($"The application version is already {current}.");
+            ApplicationVersion.Validate(requestedVersion);
+            if (requestedVersion == current)
+            {
+                throw new ArgumentException($"The application version is already {current}.");
+            }
+
+            Console.WriteLine($"Update {ApplicationVersion.FileName} from {current} to {requestedVersion} without staging or committing.");
+            if (confirm(requestedVersion) != requestedVersion)
+            {
+                throw new InvalidOperationException("Cancelled without making changes.");
+            }
+
+            if (ApplicationVersion.Read(root) != current)
+            {
+                throw new InvalidOperationException("Version changed during confirmation. Restart the check.");
+            }
+
+            ApplicationVersion.Write(root, requestedVersion);
+            Console.WriteLine("Review and commit the version change. Tag the reviewed main commit after CI passes.");
+            return;
         }
 
-        var tag = $"v{version}";
-        var branch = $"prepare-{version}";
+        var tag = $"v{current}";
         var revision = CleanMain(git);
-
         var previous = action == "Retag" ? ReleaseRetag.Inspect(git, tag, revision) : null;
         if (previous == null)
         {
-            CheckAvailable(git, tag, branch, action);
+            CheckAvailable(git, tag);
         }
 
-        if (action == "Prepare")
+        CheckCi(fetch, revision);
+        DependencyOverview.Parse(File.ReadAllBytes(Path.Combine(root, DependencyOverview.FileName)));
+
+        if (new FileInfo(Path.Combine(root, "THIRD-PARTY-NOTICES.txt")).Length == 0)
         {
-            Console.WriteLine($"Create and push {branch} from main ({revision}) with version {version}.");
+            throw new InvalidDataException("Third-party notices are empty.");
+        }
+
+        if (previous != null)
+        {
+            Console.WriteLine($"Move {tag} from {previous.Commit} to {revision}. This starts full release verification.");
+            Console.WriteLine("Confirm owner authorization for a failed attempt with no versioned GHCR image, public release or distributed assets.");
+            Console.WriteLine("Remove stale draft assets and refresh draft metadata before confirming. The helper does not check publication status.");
         }
         else
         {
-            CheckCi(fetch, revision);
-            DependencyOverview.Parse(File.ReadAllBytes(Path.Combine(root, DependencyOverview.FileName)));
-
-            if (new FileInfo(Path.Combine(root, "THIRD-PARTY-NOTICES.txt")).Length == 0)
-            {
-                throw new InvalidDataException("Third-party notices are empty.");
-            }
-
-            if (previous != null)
-            {
-                Console.WriteLine($"Move {tag} from {previous.Commit} to {revision}. This starts full release verification.");
-                Console.WriteLine("Confirm owner authorization for a failed attempt with no versioned GHCR image, public release or distributed assets.");
-                Console.WriteLine("Remove stale draft assets and refresh draft metadata before confirming. The helper does not check publication status.");
-            }
-            else
-            {
-                Console.WriteLine($"Tag and push {tag} at {revision}. Pushing starts the release workflow.");
-            }
-
-            Console.WriteLine("Confirm rights, source delivery, security, tag protection and remaining release gates.");
+            Console.WriteLine($"Tag and push {tag} at {revision}. Pushing starts the release workflow.");
         }
 
-        var prompt = previous != null
-            ? $"Retag {tag} {previous.Commit} -> {revision}"
-            : action == "Prepare" ? branch : tag;
+        Console.WriteLine("Confirm rights, source delivery, security, tag protection and remaining release gates.");
+
+        var prompt = previous != null ? $"Retag {tag} {previous.Commit} -> {revision}" : tag;
 
         if (confirm(prompt) != prompt)
         {
@@ -113,23 +118,10 @@ internal sealed class Prerelease : ICommand
             return;
         }
 
-        CheckAvailable(git, tag, branch, action);
-
-        if (action == "Prepare")
-        {
-            git(["switch", "-c", branch, revision]);
-            ApplicationVersion.Write(root, version);
-            git(["add", "--", ApplicationVersion.FileName]);
-            git(["commit", "-m", $"Prepare {version} version"]);
-            git(["push", "--set-upstream", "origin", branch]);
-            Console.WriteLine($"Open and merge a PR for {branch}. Tag the reviewed main commit afterwards.");
-        }
-        else
-        {
-            git(["tag", "-a", tag, "-m", $"POCKET MONkEY {version}", revision]);
-            git(["push", "origin", $"refs/tags/{tag}"]);
-            Console.WriteLine($"Pushed {tag}. Review the draft and approve publication separately.");
-        }
+        CheckAvailable(git, tag);
+        git(["tag", "-a", tag, "-m", $"POCKET MONkEY {current}", revision]);
+        git(["push", "origin", $"refs/tags/{tag}"]);
+        Console.WriteLine($"Pushed {tag}. Review the draft and approve publication separately.");
     }
 
     private static string CleanMain(Func<string[], string> git)
@@ -158,18 +150,12 @@ internal sealed class Prerelease : ICommand
         return revision;
     }
 
-    private static void CheckAvailable(Func<string[], string> git, string tag, string branch, string action)
+    private static void CheckAvailable(Func<string[], string> git, string tag)
     {
         if (git(["tag", "--list", tag]).Length > 0 ||
             git(["ls-remote", "--tags", "origin", $"refs/tags/{tag}"]).Length > 0)
         {
             throw new InvalidOperationException($"Tag {tag} already exists locally or on origin.");
-        }
-
-        if (action == "Prepare" && (git(["branch", "--list", branch]).Length > 0 ||
-            git(["ls-remote", "--heads", "origin", $"refs/heads/{branch}"]).Length > 0))
-        {
-            throw new InvalidOperationException($"Branch {branch} already exists locally or on origin.");
         }
     }
 

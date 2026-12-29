@@ -225,11 +225,14 @@ internal sealed class BuildChecks : ICommand
         successful = true;
         Reject(() => Execute(answer: _ => ""), "cancelled tag");
         Reject(() => Execute("1.2.4", _ => ""), "cancelled preparation");
+        Reject(() => Execute("1.2.3"), "unchanged version");
         Reject(() => Execute("1.2.5", name =>
         {
-            Git("push", "origin", $"main:refs/heads/{name}");
+            ApplicationVersion.Write(root, "1.2.4");
             return name;
-        }), "competing preparation");
+        }), "competing version update");
+        Require(ApplicationVersion.Read(root) == "1.2.4", "preserve competing version update");
+        Git("restore", "--", ApplicationVersion.FileName);
         Reject(() => Execute(answer: name =>
         {
             File.WriteAllText(Path.Combine(root, "dirty"), "changed");
@@ -247,12 +250,23 @@ internal sealed class BuildChecks : ICommand
 
         foreach (var version in new[] { "1.3.0-beta.1", "1.3.0" })
         {
-            Execute(version);
+            Git("switch", "-c", $"feature-{version}");
+            File.WriteAllText(Path.Combine(root, "work"), version);
+            Git("add", "work");
+            var index = Git("write-tree");
+
+            Prerelease.Execute(root, "Prepare", version,
+                _ => throw new InvalidOperationException("Prepare must not use Git."),
+                _ => throw new InvalidOperationException("Prepare must not contact GitHub."),
+                prompt => prompt);
+
             Require(ApplicationVersion.Read(root) == version, "version preparation");
-            Require(Git("ls-remote", "--heads", "origin", $"refs/heads/prepare-{version}").Length > 0, "branch push");
+            Require(Git("write-tree") == index, "preserve staged work");
+            Git("add", "--", ApplicationVersion.FileName);
+            Git("commit", "-m", $"Prepare {version}");
             Reject(() => Execute(), "non-main checkout");
             Git("switch", "main");
-            Git("merge", "--ff-only", $"prepare-{version}");
+            Git("merge", "--ff-only", $"feature-{version}");
             Reject(() => Execute(), "unpublished commit");
             Git("push", "origin", "main");
             Execute();
