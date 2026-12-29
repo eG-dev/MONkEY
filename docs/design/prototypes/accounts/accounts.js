@@ -40,6 +40,6 @@ Proto.init({
   view: accountsView,
   strings: {
     en: { ...PMAccountCreate.strings.en, ...PMAccountMembers.strings.en, scheduledDeletion: 'Scheduled for deletion', deletionDate: 'Deletion date', openNamed: 'Open account {name}', managersOnly: 'Only Managers can manage accounts.', toOverview: 'Go to the overview', balance: 'Balance', allowance: 'Monthly allowance', actions: 'Actions', notInitialized: 'Opening balance missing', creditRunFailed: 'Credit run failed' },
-    de: { ...PMAccountCreate.strings.de, ...PMAccountMembers.strings.de, scheduledDeletion: 'Zur Löschung vorgemerkt', deletionDate: 'Löschdatum', openNamed: 'Konto {name} öffnen', managersOnly: 'Nur Manager können Konten verwalten.', toOverview: 'Zur Übersicht', balance: 'Kontostand', allowance: 'Monatliches Taschengeld', actions: 'Aktionen', notInitialized: 'Anfangsbestand fehlt', creditRunFailed: 'Taschengeldgutschrift fehlgeschlagen' }
+    de: { ...PMAccountCreate.strings.de, ...PMAccountMembers.strings.de, scheduledDeletion: 'Zur Löschung vorgemerkt', deletionDate: 'Löschdatum', openNamed: 'Konto {name} öffnen', managersOnly: 'Nur Manager können Konten verwalten.', toOverview: 'Zur Übersicht', balance: 'Kontostand', allowance: 'Monatliches Taschengeld', actions: 'Aktionen', notInitialized: 'Startbetrag fehlt', creditRunFailed: 'Taschengeldgutschrift fehlgeschlagen' }
   }
 });

@@ -142,7 +142,7 @@ Die Aufbewahrung von Transaktionsdetails beträgt standardmäßig 6 UTC-Kalender
   <data name="accounts.allowanceRetained" xml:space="preserve"><value>Gespeicherter Betrag: {amount}</value></data>
   <data name="accounts.allowanceSaved" xml:space="preserve"><value>Taschengeldkonfiguration gespeichert. Es wurde kein Geld gebucht.</value></data>
   <data name="accounts.allowanceEffective" xml:space="preserve"><value>Änderungen gelten ab {month}. Monatliche Gutschriften sind am ersten Tag in der Geschäftszeitzone fällig. Das Speichern bucht kein Geld.</value></data>
-  <data name="accounts.allowanceNeedsOpening" xml:space="preserve"><value>Vor dem Aktivieren des Taschengelds einen Eröffnungsbetrag buchen.</value></data>
+  <data name="accounts.allowanceNeedsOpening" xml:space="preserve"><value>Lege zuerst den Startbetrag fest, um das Taschengeld zu aktivieren.</value></data>
   <data name="accounts.creditRuns" xml:space="preserve"><value>Gutschriften</value></data>
   <data name="accounts.creditRunCredited" xml:space="preserve"><value>{amount} gutgeschrieben am {date}</value></data>
   <data name="accounts.creditRunPending" xml:space="preserve"><value>{amount} für {month} ausstehend.</value></data>
@@ -205,16 +205,16 @@ Die Aufbewahrung von Transaktionsdetails beträgt standardmäßig 6 UTC-Kalender
   <data name="accounts.accountDetails" xml:space="preserve"><value>Kontodetails</value></data>
   <data name="accounts.bookings" xml:space="preserve"><value>Buchungen</value></data>
   <data name="accounts.uninitialized" xml:space="preserve"><value>Nicht initialisiert</value></data>
-  <data name="accounts.openingMissing" xml:space="preserve"><value>Anfangsbestand fehlt</value></data>
-  <data name="accounts.openingTitle" xml:space="preserve"><value>Eröffnungsbetrag</value></data>
-  <data name="accounts.openingIntro" xml:space="preserve"><value>Dieses Konto hat noch keinen Eröffnungsbetrag. Einmalig buchen, um das Konto zu starten.</value></data>
+  <data name="accounts.openingMissing" xml:space="preserve"><value>Startbetrag fehlt</value></data>
+  <data name="accounts.openingTitle" xml:space="preserve"><value>Startbetrag</value></data>
+  <data name="accounts.openingIntro" xml:space="preserve"><value>Lege einmalig fest, mit welchem Betrag das Konto startet.</value></data>
   <data name="accounts.openingHint" xml:space="preserve"><value>Darf negativ sein. Höchstens zwei Nachkommastellen.</value></data>
-  <data name="accounts.openingAmount" xml:space="preserve"><value>Eröffnungsbetrag ({currency})</value></data>
-  <data name="accounts.postOpening" xml:space="preserve"><value>Eröffnungsbetrag buchen</value></data>
-  <data name="accounts.openingSaved" xml:space="preserve"><value>Eröffnungsbetrag gebucht</value></data>
-  <data name="accounts.confirmOpeningTitle" xml:space="preserve"><value>Eröffnungsbetrag buchen?</value></data>
-  <data name="accounts.confirmOpening" xml:space="preserve"><value>{amount} als Eröffnungsbetrag für {name} buchen? Der Betrag kann danach nicht mehr geändert werden.</value></data>
-  <data name="accounts.noOpeningMember" xml:space="preserve"><value>Dieses Konto hat noch keinen Eröffnungsbetrag. Ein Manager muss ihn zuerst buchen.</value></data>
+  <data name="accounts.openingAmount" xml:space="preserve"><value>Startbetrag ({currency})</value></data>
+  <data name="accounts.postOpening" xml:space="preserve"><value>Startbetrag buchen</value></data>
+  <data name="accounts.openingSaved" xml:space="preserve"><value>Startbetrag gebucht</value></data>
+  <data name="accounts.confirmOpeningTitle" xml:space="preserve"><value>Startbetrag buchen?</value></data>
+  <data name="accounts.confirmOpening" xml:space="preserve"><value>{amount} als Startbetrag für {name} buchen? Der Betrag kann danach nicht mehr geändert werden.</value></data>
+  <data name="accounts.noOpeningMember" xml:space="preserve"><value>Dieses Konto hat noch keinen Startbetrag. Ein Manager muss ihn zuerst buchen.</value></data>
   <data name="accounts.recordTransaction" xml:space="preserve"><value>Buchung erfassen</value></data>
   <data name="accounts.type" xml:space="preserve"><value>Art</value></data>
   <data name="accounts.amount" xml:space="preserve"><value>Betrag</value></data>
@@ -251,7 +251,7 @@ Die Aufbewahrung von Transaktionsdetails beträgt standardmäßig 6 UTC-Kalender
   <data name="accounts.loadMore" xml:space="preserve"><value>Mehr laden…</value></data>
   <data name="accounts.historyLoaded" xml:space="preserve"><value>{count} von {total} geladen</value></data>
   <data name="accounts.page" xml:space="preserve"><value>Seite {page}</value></data>
-  <data name="accounts.sources.opening" xml:space="preserve"><value>Eröffnung</value></data>
+  <data name="accounts.sources.opening" xml:space="preserve"><value>Startbetrag</value></data>
   <data name="accounts.sources.deposit" xml:space="preserve"><value>Einzahlung</value></data>
   <data name="accounts.sources.withdrawal" xml:space="preserve"><value>Abhebung</value></data>
   <data name="accounts.sources.allowance" xml:space="preserve"><value>Taschengeld</value></data>
@@ -265,14 +265,14 @@ Die Aufbewahrung von Transaktionsdetails beträgt standardmäßig 6 UTC-Kalender
   <data name="accounts.errors.invalid_opening_amount" xml:space="preserve"><value>Einen Betrag mit höchstens zwei Nachkommastellen im unterstützten vorzeichenbehafteten Wertebereich eingeben.</value></data>
   <data name="accounts.errors.invalid_transaction_amount" xml:space="preserve"><value>Einen positiven Betrag mit höchstens zwei Nachkommastellen im unterstützten Wertebereich eingeben.</value></data>
   <data name="accounts.errors.invalid_transaction_source" xml:space="preserve"><value>Einzahlung oder Abhebung auswählen.</value></data>
-  <data name="accounts.errors.not_initialized" xml:space="preserve"><value>Vor weiteren Buchungen einen Eröffnungsbetrag buchen.</value></data>
+  <data name="accounts.errors.not_initialized" xml:space="preserve"><value>Lege zuerst den Startbetrag fest.</value></data>
   <data name="accounts.errors.balance_overflow" xml:space="preserve"><value>Diese Buchung würde den unterstützten Wertebereich überschreiten. Es wurde kein Geld gebucht.</value></data>
   <data name="accounts.errors.invalid_page_size" xml:space="preserve"><value>Die angeforderte Anzahl von Buchungen ist ungültig.</value></data>
   <data name="accounts.errors.invalid_history_source" xml:space="preserve"><value>Der angeforderte Verlaufsfilter ist ungültig.</value></data>
   <data name="accounts.errors.invalid_history_cursor" xml:space="preserve"><value>Die Verlaufsseite ist ungültig. Das Konto neu laden.</value></data>
   <data name="accounts.errors.invalid_comment" xml:space="preserve"><value>Der Kommentar darf höchstens 500 Zeichen enthalten.</value></data>
   <data name="accounts.errors.invalid_idempotency_key" xml:space="preserve"><value>Das Konto neu laden und erneut versuchen.</value></data>
-  <data name="accounts.errors.already_initialized" xml:space="preserve"><value>Dieses Konto hat bereits eine Eröffnungsbuchung. Neu laden, um den Kontostand zu sehen.</value></data>
+  <data name="accounts.errors.already_initialized" xml:space="preserve"><value>Der Startbetrag für dieses Konto wurde bereits gebucht. Neu laden, um den Kontostand zu sehen.</value></data>
   <data name="accounts.errors.idempotency_conflict" xml:space="preserve"><value>Diese Anfrage wurde bereits für eine andere Buchung verwendet. Das Konto vor einem erneuten Versuch neu laden.</value></data>
   <data name="accounts.errors.invalid_account_name" xml:space="preserve"><value>Einen Kontonamen mit 1–40 Zeichen eingeben.</value></data>
   <data name="accounts.errors.account_name_taken" xml:space="preserve"><value>Ein Konto mit diesem Namen existiert bereits.</value></data>
