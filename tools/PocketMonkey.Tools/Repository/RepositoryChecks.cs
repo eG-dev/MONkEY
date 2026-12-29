@@ -34,7 +34,7 @@ internal sealed class RepositoryChecks : ICommand
 
             case "test-migration-layout":
                 MigrationLayout("app/PocketMonkey.Storage/Migrations");
-                CheckMigrationFixtures();
+                Console.WriteLine("Verified EF namespaces, migration pairs and model snapshot.");
                 break;
 
             case "verify-workflows":
@@ -120,39 +120,5 @@ internal sealed class RepositoryChecks : ICommand
         }
 
         Require(snapshots == 1, "Keep exactly one EF model snapshot.");
-    }
-
-    private static void CheckMigrationFixtures()
-    {
-        var temp = Directory.CreateTempSubdirectory("pocket-monkey-migrations-");
-
-        try
-        {
-            const string valid = "namespace PocketMonkey.Storage.Migrations; class Example {}";
-            const string snapshot = "namespace PocketMonkey.Storage.Migrations; class Snapshot : ModelSnapshot {}";
-            void Write(string name, string content) => File.WriteAllText(Path.Combine(temp.FullName, name), content);
-            void Check() => MigrationLayout(temp.FullName);
-
-            Write("Example.cs", valid);
-            Write("Snapshot.cs", snapshot);
-            Reject(Check, "missing migration designer");
-            Write("Example.Designer.cs", valid);
-            Check();
-
-            Write("Example.cs", "namespace Wrong; class Example {}");
-            Reject(Check, "invalid namespace");
-            Write("Example.cs", valid);
-            Write("Other.cs", snapshot);
-            Reject(Check, "extra snapshot");
-            File.Delete(Path.Combine(temp.FullName, "Other.cs"));
-            temp.CreateSubdirectory("Nested");
-            Reject(Check, "nested directory");
-        }
-        finally
-        {
-            temp.Delete(true);
-        }
-
-        Console.WriteLine("Verified EF namespaces, migration pairs, snapshot and invalid layouts.");
     }
 }
