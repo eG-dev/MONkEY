@@ -33,6 +33,9 @@ Hide the summary and Bookings until an opening amount is posted.
 ## #account-history Transactions
 Show the newest ten transactions first. Load more appends up to ten older entries without scrolling back to the top. Show the loaded count and hide the button at the end. Show type, date and actor above the comment or allowance month. Align the amount at the trailing edge.
 
+[device: phone]
+Pair type and amount on the first line. Give the timestamp and actor the full width below it, keeping the actor together when possible. Show the comment or allowance month on its own line only when present.
+
 [state: uninitialized]
 Hide this panel.
 

@@ -44,6 +44,24 @@
     .history li { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2) var(--space-5); background: var(--surface-app); padding: var(--space-4) var(--space-5); border-radius: var(--radius-md); overflow-wrap: anywhere; }
     .history li > div { flex: 1 1 11rem; min-width: 0; }
     .history-amount { margin-inline-start: auto; font: var(--type-body-lg); font-weight: bold; }
+    @media (min-width: 600px) {
+      .history-meta::before { content: "· "; }
+    }
+    @media (max-width: 599px) {
+      .history li {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) fit-content(60%);
+        align-items: baseline;
+        column-gap: var(--space-3);
+      }
+      .history li > div { display: contents; }
+      .history-amount { grid-area: 1 / 2; text-align: end; }
+      .history-meta, .history-note { grid-column: 1 / -1; }
+      .history-meta { font: var(--type-caption); color: var(--text-secondary); }
+      .history-actor { display: inline-block; max-width: 100%; vertical-align: top; }
+      .history-note:empty { display: none; }
+      .history .history-note { color: var(--text-primary); }
+    }
     .opening-panel { max-width: 760px; }
     @media (max-width: 899px) { .summary { grid-template-columns: minmax(0, 1fr); } }
     .main > * + * { margin-top: var(--space-5); }
@@ -221,10 +239,12 @@
                       <template x-for="(entry, index) in visibleHistory" :key="entry.at + entry.type + index">
                         <li>
                           <div>
-                            <strong x-text="Proto.t(entry.type === 'allowance' ? 'allowanceComment' : entry.type)"></strong> ·
-                            <time :datetime="entry.at" x-text="Proto.date(entry.at)"></time> ·
-                            <span x-text="entry.by === 'automatic' ? Proto.t('automatic') : entry.by"></span>
-                            <div :class="{ muted: entry.type !== 'allowance' }" x-text="entry.type === 'allowance' ? allowanceMonth(entry) : entry.comment"></div>
+                            <strong x-text="Proto.t(entry.type === 'allowance' ? 'allowanceComment' : entry.type)"></strong>
+                            <span class="history-meta">
+                              <time :datetime="entry.at" x-text="Proto.date(entry.at)"></time>
+                              <span class="history-actor">·&nbsp;<span x-text="entry.by === 'automatic' ? Proto.t('automatic') : entry.by"></span></span>
+                            </span>
+                            <div class="history-note" :class="{ muted: entry.type !== 'allowance' }" x-text="entry.type === 'allowance' ? allowanceMonth(entry) : entry.comment"></div>
                           </div>
                           <span class="history-amount" x-amount="entry.amount"></span>
                         </li>

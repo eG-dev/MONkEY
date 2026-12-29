@@ -77,7 +77,9 @@ Bookings appear directly below the summary. Pending and failed runs appear
 above Bookings, with attempt information for Managers. Filter retained
 transactions to allowance credits or load ten more entries at a time.
 Each row shows type, time, actor and comment or allowance month, with the
-signed amount aligned to the trailing edge.
+signed amount aligned to the trailing edge. On phones the amount shares
+the first line with the type. Time and actor use the full width below,
+followed by the optional comment or allowance month.
 
 The shared assignment dialog lists active and inactive members, explains
 read-only access and saves each switch immediately. Failed saves leave the
@@ -240,6 +242,8 @@ Chromium checks using local files:
 
 | Scope | Checks | Result |
 | --- | --- | --- |
+| Standalone Account details | Charlotte and Emma, both languages and themes, Manager/Member, 360px and 1440px. | All 16 combinations passed layout, load more and allowance filtering checks. |
+| Integrated Account details | Navigate from Overview to Charlotte or Emma with the same settings. | All 16 combinations passed. Long actor names, comments and large amounts stayed within the phone layout. |
 | Standalone Administration | Direct Users hash, role visibility, row alignment and status placement in both languages and themes at 360px and 1440px. | All 16 combinations passed. German dark phone: long names, Create, Edit and Reset dialogs checked. |
 | Integrated Administration | Navigate from Overview to Administration and open Users as Manager; verify Member profile only, same languages, themes and widths. | All 16 combinations passed. German dark phone: long names and row actions checked without horizontal overflow. |
 | Standalone and integrated Accounts | Member visibility, assignment dialog, allowance color and frequency in both languages and themes at 360px and 1440px. | All 16 combinations passed without horizontal table overflow. |
