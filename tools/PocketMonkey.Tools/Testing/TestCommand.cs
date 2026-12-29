@@ -28,10 +28,10 @@ internal sealed class TestCommand : ICommand
 
         var options = CommandLine.Options(args, "--shard");
         var shard = options.GetValueOrDefault("--shard", "all");
-        var desktop = shard switch
+        var filter = shard switch
         {
-            "all" => "TestCategory!=Mobile",
-            "smoke" => "TestCategory=Smoke&TestCategory!=Mobile",
+            "all" => null,
+            "smoke" => "TestCategory=Smoke",
             "1/3" => "FullyQualifiedName~.Shell.|FullyQualifiedName~.Authentication.",
             "2/3" => "FullyQualifiedName~.Accounts.",
             "3/3" => "FullyQualifiedName~.Ledger.|FullyQualifiedName~.Recovery.",
@@ -44,12 +44,11 @@ internal sealed class TestCommand : ICommand
             result |= RunTests("Integration", shard == "smoke" ? "TestCategory=Smoke" : null, false);
         }
 
-        result |= RunTests("E2E", $"({desktop})&TestCategory!=Mobile", false);
+        result |= RunTests("E2E", filter, false);
 
         if (shard != "smoke")
         {
-            var mobile = shard == "all" ? "TestCategory=Responsive|TestCategory=Mobile" :
-                $"({desktop})&(TestCategory=Responsive|TestCategory=Mobile)";
+            var mobile = filter == null ? "TestCategory=Responsive" : $"({filter})&TestCategory=Responsive";
             result |= RunTests("E2E", mobile, true);
         }
 
