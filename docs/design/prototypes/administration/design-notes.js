@@ -34,14 +34,14 @@ Open current, new and confirmation fields. Success ends all sessions; errors ret
 Full-screen dialog.
 
 ## #users-table User rows
-Show the display name and any Inactive or Must change password badges above the username. Keep the role in its own column. No delete action.
+Show status badges below the display name. Keep the username and role in separate columns. No delete action.
 
 [device: phone]
-Show the role below the username and allow badges to wrap.
+Stack the display name, username, optional badges and role in that order.
 
 ## #user-actions-mara User actions
 Open Edit and Reset password in the row popover at all widths. Editing changes display name, role and Active status; the last active Manager cannot be disabled or demoted. Reset requires confirmation and shows a one-time temporary password.
-Usernames cannot be changed after creation.
+Keep visible menu labels short. Identify the user in accessible action names and show the display name and username in both dialogs. Usernames cannot be changed after creation.
 
 ## #user-row-noah Inactive user
 Use a neutral Inactive badge without changing the technical disabled status.

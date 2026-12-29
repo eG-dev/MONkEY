@@ -94,8 +94,9 @@ Appearance (Light, Dark or System) use two panels that stack on phones.
 Change password asks for current, new and confirmation passwords; successful
 changes end sessions. Users is Manager-only:
 create/edit and reset, last-active-Manager protection, one-time grouped temporary
-passwords and no delete action. Rows show the name, status badges and
-username, with a separate role column and an actions menu at all widths.
+passwords and no delete action. Desktop rows show status badges below the
+name, with separate username and role columns. Phones stack the name,
+username, badges and role. Both layouts use a row actions menu.
 Members see only Profile, including for a direct Users hash.
 
 ### Login

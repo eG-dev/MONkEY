@@ -123,7 +123,7 @@ function administrationView() {
     editUser(user) {
       const last = this.isLastManager(user);
       const dialog = Proto.dialog({
-        title: Proto.t('editNamed', { name: user.displayName }),
+        title: Proto.t('editNamed', { name: `${user.displayName} (${user.username})` }),
         template: 'user-edit-template',
         scope: {
           user,
@@ -174,7 +174,7 @@ function administrationView() {
     confirmReset(user) {
       const page = this;
       const dialog = Proto.dialog({
-        title: Proto.t('resetNamed', { name: user.displayName }),
+        title: Proto.t('resetPassword'),
         template: 'user-reset-template',
         scope: {
           user,
@@ -247,7 +247,7 @@ Proto.init({
   view: administrationView,
   strings: {
     en: {
-      users: 'Users', user: 'User', displayName: 'Display name', username: 'Username', role: 'Role', status: 'Status', actions: 'Actions', userActions: 'Actions for {name}', changePassword: 'Change password', preferences: 'Preferences',
+      users: 'Users', user: 'Name', displayName: 'Display name', username: 'Username', role: 'Role', status: 'Status', actions: 'Actions', userActions: 'Actions for {name}', changePassword: 'Change password', preferences: 'Preferences',
       language: 'Language', preferencesSaved: 'Preferences saved.', currentPassword: 'Current password', newPassword: 'New password', passwordHint: '12 to 32 characters',
       confirmPassword: 'Confirm new password', passwordMismatch: 'The passwords do not match.',
       sessionsEnd: 'After the change, all your sessions end and you sign in again with the new password.', currentWrong: 'The current password is incorrect.', passwordShort: 'Use at least 12 characters.', passwordLong: 'Use no more than 32 characters.',
@@ -261,7 +261,7 @@ Proto.init({
       save: 'Save', saving: 'Saving…', cancel: 'Cancel', tryAgain: 'Try again', required: 'This field is required.', saveFailed: 'This could not be saved. Your input is kept; please try again.'
     },
     de: {
-      users: 'Benutzer', user: 'Benutzer', displayName: 'Anzeigename', username: 'Benutzername', role: 'Rolle', status: 'Status', actions: 'Aktionen', userActions: 'Aktionen für {name}', changePassword: 'Passwort ändern', preferences: 'Einstellungen',
+      users: 'Benutzer', user: 'Name', displayName: 'Anzeigename', username: 'Benutzername', role: 'Rolle', status: 'Status', actions: 'Aktionen', userActions: 'Aktionen für {name}', changePassword: 'Passwort ändern', preferences: 'Einstellungen',
       language: 'Sprache', preferencesSaved: 'Einstellungen gespeichert.', currentPassword: 'Aktuelles Passwort', newPassword: 'Neues Passwort', passwordHint: '12 bis 32 Zeichen',
       confirmPassword: 'Neues Passwort bestätigen', passwordMismatch: 'Die Passwörter stimmen nicht überein.',
       sessionsEnd: 'Nach der Änderung enden alle deine Sitzungen und du meldest dich mit dem neuen Passwort erneut an.', currentWrong: 'Das aktuelle Passwort ist falsch.', passwordShort: 'Mindestens 12 Zeichen verwenden.', passwordLong: 'Höchstens 32 Zeichen verwenden.',

@@ -79,7 +79,8 @@ Transaction-detail retention defaults to 6 UTC calendar months and can be config
   <data name="profile.sessionsEnd" xml:space="preserve"><value>After the change, all sessions end and you sign in again with the new password.</value></data>
   <data name="users.managersOnly" xml:space="preserve"><value>Only managers can manage users.</value></data>
   <data name="users.loading" xml:space="preserve"><value>Loading users...</value></data>
-  <data name="users.user" xml:space="preserve"><value>User</value></data>
+  <data name="users.user" xml:space="preserve"><value>Name</value></data>
+  <data name="users.edit" xml:space="preserve"><value>Edit</value></data>
   <data name="users.actionsFor" xml:space="preserve"><value>Actions for {name}</value></data>
   <data name="users.actions" xml:space="preserve"><value>Actions</value></data>
   <data name="users.inactive" xml:space="preserve"><value>Inactive</value></data>

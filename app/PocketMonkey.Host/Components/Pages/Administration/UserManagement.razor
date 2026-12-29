@@ -36,6 +36,7 @@ else
         <thead>
           <tr>
             <th scope="col">@Text.Get("users.user")</th>
+            <th scope="col">@Text.Get("auth.username")</th>
             <th scope="col">@Text.Get("auth.role")</th>
             <th scope="col" class="actions-column"><span class="visually-hidden">@Text.Get("users.actions")</span></th>
           </tr>
@@ -54,24 +55,23 @@ else
                 <div class="row-cell">
                   <AccountAvatar Small Name="@user.DisplayName" />
                   <div class="row-cell-content">
-                    <div class="row-cell-title">
-                      <span>@user.DisplayName</span>
-
-                      @if (!row.IsActive)
-                      {
-                        <span class="badge badge-muted">@Text.Get("users.inactive")</span>
-                      }
-
-                      @if (user.MustChangePassword)
-                      {
-                        <span class="badge badge-warning">@Text.Get("users.mustChange")</span>
-                      }
-                    </div>
+                    <span class="row-cell-title">@user.DisplayName</span>
                     <span class="row-cell-meta">@user.Username</span>
+
+                    @if (!row.IsActive)
+                    {
+                      <span class="badge badge-muted">@Text.Get("users.inactive")</span>
+                    }
+
+                    @if (user.MustChangePassword)
+                    {
+                      <span class="badge badge-warning">@Text.Get("users.mustChange")</span>
+                    }
                   </div>
                 </div>
               </td>
-              <td>@Text.Get("auth." + user.Role)</td>
+              <td class="user-login">@user.Username</td>
+              <td class="user-role">@Text.Get("auth." + user.Role)</td>
               <td class="row-actions">
                 <RowActions Id="@actionsId" Label="@actionsLabel">
                   <button
@@ -80,12 +80,11 @@ else
                     popovertargetaction="hide"
                     data-testid="user-row-edit"
                     aria-label="@editLabel"
-                    title="@editLabel"
                     disabled="@(!RendererInfo.IsInteractive)"
                     @onclick='() => Open("edit", row)'
                   >
                     <span class="icon icon-pencil" aria-hidden="true"></span>
-                    <span>@editLabel</span>
+                    <span>@Text.Get("users.edit")</span>
                   </button>
 
                   <button
@@ -94,12 +93,11 @@ else
                     popovertargetaction="hide"
                     data-testid="user-row-reset"
                     aria-label="@resetLabel"
-                    title="@resetLabel"
                     disabled="@(!RendererInfo.IsInteractive)"
                     @onclick='() => Open("reset", row)'
                   >
                     <span class="icon icon-key-round" aria-hidden="true"></span>
-                    <span>@resetLabel</span>
+                    <span>@Text.Get("auth.resetPassword")</span>
                   </button>
                 </RowActions>
               </td>
@@ -138,7 +136,7 @@ else if (mode != "")
 
       @if (mode == "reset")
       {
-        <p>@Text.Get("users.resetConfirm", ("name", username))</p>
+        <p>@Text.Get("users.resetConfirm", ("name", SelectedIdentity))</p>
       }
       else
       {
@@ -218,14 +216,13 @@ else if (mode != "")
     private UserRole role;
     private bool active;
     private bool copied;
-    private string Title => Text.Get(mode switch
+    private string SelectedIdentity => $"{selected?.User.DisplayName} ({username})";
+    private string Title => mode switch
     {
-        "create" => "auth.createUser",
-
-        "edit" => "auth.editUser",
-
-        _ => "users.resetNamed"
-    }, ("name", username));
+        "create" => Text.Get("auth.createUser"),
+        "edit" => Text.Get("auth.editUser", ("name", SelectedIdentity)),
+        _ => Text.Get("auth.resetPassword")
+    };
 
     protected override Task OnInitializedAsync() => Access.Manager ? Access.ExecuteAsync((services, _) => Load(services)) : Task.CompletedTask;
 

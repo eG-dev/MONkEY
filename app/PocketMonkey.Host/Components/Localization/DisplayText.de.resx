@@ -79,7 +79,8 @@ Die Aufbewahrung von Transaktionsdetails beträgt standardmäßig 6 UTC-Kalender
   <data name="profile.sessionsEnd" xml:space="preserve"><value>Nach der Änderung enden alle Sitzungen; anschließend mit dem neuen Passwort erneut anmelden.</value></data>
   <data name="users.managersOnly" xml:space="preserve"><value>Nur Manager können Benutzer verwalten.</value></data>
   <data name="users.loading" xml:space="preserve"><value>Benutzer werden geladen…</value></data>
-  <data name="users.user" xml:space="preserve"><value>Benutzer</value></data>
+  <data name="users.user" xml:space="preserve"><value>Name</value></data>
+  <data name="users.edit" xml:space="preserve"><value>Bearbeiten</value></data>
   <data name="users.actionsFor" xml:space="preserve"><value>Aktionen für {name}</value></data>
   <data name="users.actions" xml:space="preserve"><value>Aktionen</value></data>
   <data name="users.inactive" xml:space="preserve"><value>Inaktiv</value></data>

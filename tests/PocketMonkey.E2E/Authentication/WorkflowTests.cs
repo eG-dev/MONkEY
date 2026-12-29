@@ -161,7 +161,7 @@ public sealed class WorkflowTests : WorkflowTest
 
         if (!IsMobile)
         {
-            await Expect(Page.Locator("#users-table").GetByRole(AriaRole.Columnheader)).ToHaveTextAsync(["User", "Role", "Actions"]);
+            await Expect(Page.Locator("#users-table").GetByRole(AriaRole.Columnheader)).ToHaveTextAsync(["Name", "Username", "Role", "Actions"]);
         }
 
         var memberRow = Page.Locator("[data-testid=\"user-row\"][data-username=\"member\"]");
@@ -170,7 +170,16 @@ public sealed class WorkflowTests : WorkflowTest
 
         await Expect(passwordDialog).Not.ToBeVisibleAsync();
         await Expect(memberRow).ToContainTextAsync("Must change password");
-        await Expect(memberRow.Locator(".row-cell-title")).ToHaveCSSAsync("column-gap", "8px");
+        var login = memberRow.GetByText("member", new() { Exact = true }).Filter(new() { Visible = true }).First;
+        var nameBox = await memberRow.GetByText("Member display", new() { Exact = true }).BoundingBoxAsync();
+        var loginBox = await login.BoundingBoxAsync();
+        var badgeBox = await memberRow.GetByText("Must change password").BoundingBoxAsync();
+
+        Assert.IsNotNull(nameBox);
+        Assert.IsNotNull(loginBox);
+        Assert.IsNotNull(badgeBox);
+        Assert.IsTrue(IsMobile ? loginBox.Y >= nameBox.Y + nameBox.Height : loginBox.X >= nameBox.X + nameBox.Width);
+        Assert.IsTrue(badgeBox.Y >= (IsMobile ? loginBox.Y + loginBox.Height : nameBox.Y + nameBox.Height));
 
         await actions.ClickAsync();
         await Expect(memberRow.GetByTestId("user-row-reset")).ToBeInViewportAsync(new() { Ratio = 1 });
@@ -181,12 +190,14 @@ public sealed class WorkflowTests : WorkflowTest
         await actions.ClickAsync();
 
         await Expect(memberRow.GetByTestId("user-row-edit")).ToHaveAccessibleNameAsync("Edit member");
+        await Expect(memberRow.GetByTestId("user-row-edit")).ToHaveTextAsync("Edit");
+        await Expect(memberRow.GetByTestId("user-row-reset")).ToHaveTextAsync("Reset password");
 
         await memberRow.GetByTestId("user-row-edit").ClickAsync();
 
         var editDialog = Page.Locator("#users-edit-dialog");
 
-        await Expect(editDialog).ToHaveAccessibleNameAsync("Edit member");
+        await Expect(editDialog).ToHaveAccessibleNameAsync("Edit Member display (member)");
         var active = editDialog.GetByRole(AriaRole.Switch, new() { Name = "Active" });
         await Expect(active).ToBeCheckedAsync();
 
@@ -208,7 +219,8 @@ public sealed class WorkflowTests : WorkflowTest
 
         await memberRow.GetByTestId("user-row-reset").ClickAsync();
 
-        await Expect(Page.Locator("#users-reset-dialog")).ToHaveAccessibleNameAsync("Reset password for member");
+        await Expect(Page.Locator("#users-reset-dialog")).ToHaveAccessibleNameAsync("Reset password");
+        await Expect(Page.Locator("#users-reset-dialog")).ToContainTextAsync("Member display (member)");
         await Expect(Page.Locator("#users-reset-submit")).ToHaveTextAsync("Reset password");
 
         await Page.Locator("#users-reset-submit").ClickAsync();

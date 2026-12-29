@@ -33,6 +33,13 @@
     .temporary { display: flex; gap: var(--space-3); align-items: center; }
     .temporary code { flex: 1; padding: 8px 12px; border: 0; border-radius: var(--radius-sm); background: var(--surface-input); font: var(--type-h3); font-family: var(--font-mono); letter-spacing: .04em; }
     .users-table .actions-cell { width: 1%; text-align: end; white-space: nowrap; }
+    .users-table td { overflow-wrap: anywhere; }
+    .users-table .user-login { color: var(--text-secondary); }
+    .users-table .badge { justify-self: start; max-width: 100%; white-space: normal; }
+    @media (min-width: 600px) {
+      .users-table .row-cell-meta { display: none; }
+      .users-table .row-cell { min-height: 3.25rem; }
+    }
     .user-row-menu .icon-button { color: var(--text-link); }
     .user-row-menu:popover-open { display: grid; width: max-content; max-width: calc(100vw - 32px); padding: var(--space-2); border: 1px solid var(--control-border); border-radius: var(--radius-md); background: var(--surface-raised); box-shadow: var(--shadow-2); white-space: normal; }
     .user-row-menu .icon-button { width: auto; height: auto; display: flex; justify-content: flex-start; gap: var(--space-3); padding: var(--space-3); color: var(--text-primary); }
@@ -40,6 +47,7 @@
       .profile-identity { flex-wrap: wrap; }
       #change-password { width: 100%; }
       .users-table thead { display: none; }
+      .users-table .user-login { display: none; }
       .users-table tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: var(--space-2); padding: var(--space-3) 0; }
       .users-table td { min-width: 0; padding: var(--space-2); border: 0; }
       .users-table td:first-child { grid-column: 1; }
@@ -92,30 +100,30 @@
         <div class="page-header"><span></span><button class="button button-primary" id="create-user" type="button" @click="createUser()"><svg x-icon="plus"></svg><span x-text="Proto.t('createUser')"></span></button></div>
         <div class="table-wrap users-table-wrap">
           <table class="table users-table" id="users-table">
-            <thead><tr><th x-text="Proto.t('user')"></th><th x-text="Proto.t('role')"></th><th class="actions-cell" x-text="Proto.t('actions')"></th></tr></thead>
+            <thead><tr><th x-text="Proto.t('user')"></th><th x-text="Proto.t('username')"></th><th x-text="Proto.t('role')"></th><th class="actions-cell" x-text="Proto.t('actions')"></th></tr></thead>
             <tbody>
               <template x-for="user in users" :key="user.id">
                 <tr :id="'user-row-' + user.id">
                   <td><div class="row-cell"><div class="row-cell-content">
-                    <span class="row-cell-title"><span x-text="user.displayName"></span>
-                      <template x-if="user.status === 'disabled'"><span class="badge"><svg class="icon" x-icon="error"></svg><span x-text="Proto.t('status_disabled')"></span></span></template>
-                      <template x-if="user.status === 'mustChange'"><span class="badge badge-warning"><svg class="icon" x-icon="warning"></svg><span x-text="Proto.t('status_mustChange')"></span></span></template>
-                    </span>
+                    <span class="row-cell-title" x-text="user.displayName"></span>
                     <span class="row-cell-meta" x-text="user.username"></span>
+                    <template x-if="user.status === 'disabled'"><span class="badge"><svg class="icon" x-icon="error"></svg><span x-text="Proto.t('status_disabled')"></span></span></template>
+                    <template x-if="user.status === 'mustChange'"><span class="badge badge-warning"><svg class="icon" x-icon="warning"></svg><span x-text="Proto.t('status_mustChange')"></span></span></template>
                   </div></div></td>
+                  <td class="user-login" x-text="user.username"></td>
                   <td x-text="Proto.t(user.role)"></td>
                   <td class="actions-cell">
                     <button class="icon-button account-menu-trigger" type="button" :popovertarget="'user-actions-' + user.id" :aria-label="Proto.t('userActions', { name: user.username })">
                       <svg class="icon" x-icon="more"></svg>
                     </button>
                     <div class="user-row-menu" popover="auto" :id="'user-actions-' + user.id">
-                      <button class="icon-button" type="button" @click="$el.parentElement.hidePopover(); editUser(user)" :aria-label="Proto.t('editNamed', { name: user.username })" :title="Proto.t('editNamed', { name: user.username })">
+                      <button class="icon-button" type="button" @click="$el.parentElement.hidePopover(); editUser(user)" :aria-label="Proto.t('editNamed', { name: user.username })">
                         <svg class="icon" x-icon="pencil"></svg>
-                        <span x-text="Proto.t('editNamed', { name: user.username })"></span>
+                        <span x-text="Proto.t('edit')"></span>
                       </button>
-                      <button class="icon-button" type="button" @click="$el.parentElement.hidePopover(); confirmReset(user)" :aria-label="Proto.t('resetNamed', { name: user.username })" :title="Proto.t('resetNamed', { name: user.username })">
+                      <button class="icon-button" type="button" @click="$el.parentElement.hidePopover(); confirmReset(user)" :aria-label="Proto.t('resetNamed', { name: user.username })">
                         <svg class="icon" x-icon="key"></svg>
-                        <span x-text="Proto.t('resetNamed', { name: user.username })"></span>
+                        <span x-text="Proto.t('resetPassword')"></span>
                       </button>
                     </div>
                   </td>
@@ -159,7 +167,7 @@
   <template id="user-reset-template">
     <div>
       <div class="message message-error" role="alert" x-show="error"><svg x-icon="error"></svg><div class="message-body" x-text="Proto.t(error)"></div></div>
-      <p x-text="Proto.t('resetConfirm', { name: user.displayName })"></p>
+      <p x-text="Proto.t('resetConfirm', { name: user.displayName + ' (' + user.username + ')' })"></p>
       <footer data-dialog-footer><button class="button button-secondary" type="button" data-close :disabled="saving" x-text="Proto.t('cancel')"></button><button class="button button-primary" id="reset-confirm" type="button" :disabled="saving" @click="submit()" x-text="Proto.t(saving ? 'saving' : 'resetPassword')"></button></footer>
     </div>
   </template>

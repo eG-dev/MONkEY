@@ -8,13 +8,36 @@
     font-weight: var(--weight-bold);
   }
 
+  .user-login {
+    color: var(--text-secondary);
+  }
+
+  .user-cell .badge {
+    justify-self: start;
+    max-width: 100%;
+  }
+
+  @media (min-width: layout.$tablet-min) {
+    .user-cell .row-cell-meta {
+      display: none;
+    }
+
+    .user-cell .row-cell {
+      min-height: 3.25rem;
+    }
+  }
+
   @media (max-width: layout.$phone-max) {
+    .user-login {
+      display: none;
+    }
+
     .row-actions {
       grid-column: 2;
       grid-row: 1 / 3;
     }
 
-    .user-cell + td {
+    .user-role {
       grid-column: 1;
       padding-inline-start: calc(var(--space-2) + 2.75rem + var(--space-4));
       color: var(--text-secondary);
