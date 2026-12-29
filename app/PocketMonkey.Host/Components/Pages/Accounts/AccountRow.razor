@@ -15,12 +15,19 @@
       </span>
     </a>
 
-    @if (!retired && Allowance is { Current.Enabled: true, OutstandingExecution.Status: "failed" })
+    @if (!retired && Allowance is { Current.Enabled: true, OutstandingExecution: { } run })
     {
-      <span class="badge badge-danger">
-        <span class="icon icon-circle-alert" aria-hidden="true"></span>
-        <span>@Text.Get("accounts.creditRunFailedBadge")</span>
-      </span>
+      @if (run.Status == "failed")
+      {
+        <span class="badge badge-danger">
+          <span class="icon icon-circle-alert" aria-hidden="true"></span>
+          <span>@Text.Get("accounts.creditRunFailedBadge")</span>
+        </span>
+      }
+      else
+      {
+        <span class="badge badge-warning credit-pending">@Text.Get("accounts.creditPending")</span>
+      }
     }
   </td>
 

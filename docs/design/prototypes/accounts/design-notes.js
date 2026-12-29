@@ -6,6 +6,9 @@ Only Managers see this navigation destination. Members opening its direct link g
 ## #accounts-table Account rows
 Rows open details. Show assigned members, monthly allowance and balance in separate columns. The row menu opens details or the shared assignment dialog.
 
+[device: desktop]
+Show failed or pending credit badges below the name. Center the portrait against both lines.
+
 [device: phone]
 Align the name with the balance. Below it, show the colored allowance with a neutral monthly label or scheduled change. Omit empty values and member names. Keep assignments available in the row menu and give warnings their own line.
 

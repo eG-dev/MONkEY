@@ -143,8 +143,8 @@ trailing vertical ellipsis menu on both desktop and mobile.
   Align both amounts to the end and emphasize the balance. Show the latest
   scheduled allowance with its starting month when applicable.
 - In the desktop table, use a dash for empty assignments and allowances.
-  The opening balance missing badge replaces an unset balance. Keep failed
-  credit badges beside the name.
+  The opening balance missing badge replaces an unset balance. Show failed
+  or pending credit badges on a second line aligned with the account name.
 - The entire row opens account details. The trailing menu also opens details
   and, when members exist, the shared assignment dialog. The member column
   displays names only. Each assignment row toggles its switch on click.

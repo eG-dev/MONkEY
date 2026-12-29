@@ -18,10 +18,13 @@
     .account-menu button { color: inherit; }
     .allowance-frequency { display: none; }
     @media (min-width: 600px) {
-      .account-table .row-cell { display: inline-flex; vertical-align: middle; }
-      .account-table .badge-danger { vertical-align: middle; }
+      .account-table tbody tr { position: relative; }
+      .account-table td:first-child:has(.badge) { padding-inline-start: calc(44px + 2 * var(--space-4)); }
+      .account-table td:first-child:has(.badge) .avatar { position: absolute; inset-inline-start: var(--space-4); top: 50%; transform: translateY(-50%); }
+      .account-table td:first-child .badge { margin-top: var(--space-2); max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
     }
     @media (max-width: 599px) {
+      .credit-pending { display: none; }
       .table, .table tbody { display: block; }
       .table colgroup, .table thead { display: none; }
       .table tr {
@@ -92,6 +95,7 @@
                       </span>
                     </a>
                     <template x-if="failedCredit(account)"><span class="badge badge-danger"><svg class="icon" x-icon="error"></svg><span x-text="Proto.t('creditRunFailed')"></span></span></template>
+                    <template x-if="pendingCredit(account)"><span class="badge badge-warning credit-pending" x-text="Proto.t('creditPending')"></span></template>
                   </td>
                   <template x-if="showMembers"><td class="account-members" x-text="memberSummary(account)"></td></template>
                   <td class="numeric allowance" x-html="Proto.allowanceSummary(account, true)"></td>

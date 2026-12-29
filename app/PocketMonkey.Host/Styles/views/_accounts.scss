@@ -19,6 +19,7 @@
 
   .row-cell-link {
     max-width: 100%;
+    vertical-align: middle;
   }
 
   // Extend the native link across the row, leaving the menu trigger above it.
@@ -42,12 +43,34 @@
     display: none;
   }
 
-  .row-cell-link,
-  .badge-danger {
-    vertical-align: middle;
+  @media (min-width: layout.$tablet-min) {
+    .account:has(.badge) {
+      padding-inline-start: calc(2.75rem + 2 * var(--space-4));
+
+      .avatar {
+        position: absolute;
+        inset-inline-start: var(--space-4);
+        top: 50%;
+        transform: translateY(-50%);
+      }
+
+      .row-cell-link {
+        display: flex;
+        min-height: 0;
+      }
+
+      .badge {
+        margin-top: var(--space-2);
+        max-width: 100%;
+      }
+    }
   }
 
   @media (max-width: layout.$phone-max) {
+    .credit-pending {
+      display: none;
+    }
+
     .table tbody tr {
       grid-template-columns: minmax(0, 1fr) fit-content(58%) 44px;
       align-content: center;
@@ -133,7 +156,7 @@
       margin-top: var(--space-2);
     }
 
-    tr:has(.badge-warning) .account,
+    tr:has(.balance .badge-warning) .account,
     #accounts-archived-table .account {
       grid-column: 1 / 3;
     }
