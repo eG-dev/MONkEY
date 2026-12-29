@@ -8,8 +8,8 @@
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="Markdig" Version="1.8.0" />
-    <PackageReference Include="Spectre.Console" Version="0.57.2" />
-    <PackageReference Include="YamlDotNet" Version="18.1.2" />
+    <PackageReference Include="Markdig" />
+    <PackageReference Include="Spectre.Console" />
+    <PackageReference Include="YamlDotNet" />
   </ItemGroup>
 </Project>

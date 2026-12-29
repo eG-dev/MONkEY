@@ -7,11 +7,11 @@
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="AspNetCore.SassCompiler" Version="1.109.0" PrivateAssets="all" IncludeAssets="build;buildTransitive" />
-    <PackageReference Include="MudBlazor" Version="9.17.0" />
-    <PackageReference Include="PngSharp" Version="0.6.1" />
-    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="11.0.1" />
-    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="11.0.1">
+    <PackageReference Include="AspNetCore.SassCompiler" PrivateAssets="all" IncludeAssets="build;buildTransitive" />
+    <PackageReference Include="MudBlazor" />
+    <PackageReference Include="PngSharp" />
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
