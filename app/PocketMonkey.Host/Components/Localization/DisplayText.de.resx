@@ -84,7 +84,6 @@ Die Aufbewahrung von Transaktionsdetails beträgt standardmäßig 6 UTC-Kalender
   <data name="users.actionsFor" xml:space="preserve"><value>Aktionen für {name}</value></data>
   <data name="users.actions" xml:space="preserve"><value>Aktionen</value></data>
   <data name="users.inactive" xml:space="preserve"><value>Inaktiv</value></data>
-  <data name="users.mustChange" xml:space="preserve"><value>Passwortwechsel erforderlich</value></data>
   <data name="users.saved" xml:space="preserve"><value>{name} gespeichert</value></data>
   <data name="users.usernameHint" xml:space="preserve"><value>Wird zur Anmeldung verwendet. Kann später nicht geändert werden.</value></data>
   <data name="users.resetNamed" xml:space="preserve"><value>Passwort für {name} zurücksetzen</value></data>

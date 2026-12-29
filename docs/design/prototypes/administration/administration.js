@@ -1,21 +1,3 @@
-document.addEventListener('alpine:init', () => {
-  Alpine.directive('user-status', (badge, _, { cleanup }) => {
-    const content = badge.parentElement;
-    const name = content.querySelector('.row-cell-title');
-    const observer = new ResizeObserver(() => {
-      const gap = parseFloat(getComputedStyle(content).columnGap);
-      const required = name.getBoundingClientRect().width + gap + badge.getBoundingClientRect().width;
-
-      badge.classList.toggle('inline-status', required <= content.getBoundingClientRect().width);
-    });
-
-    observer.observe(content);
-    observer.observe(name);
-    observer.observe(badge);
-    cleanup(() => observer.disconnect());
-  });
-});
-
 function administrationView() {
   return {
     tab: location.hash.slice(1) || 'profile',
@@ -269,7 +251,7 @@ Proto.init({
       language: 'Language', preferencesSaved: 'Preferences saved.', currentPassword: 'Current password', newPassword: 'New password', passwordHint: '12 to 32 characters',
       confirmPassword: 'Confirm new password', passwordMismatch: 'The passwords do not match.',
       sessionsEnd: 'After the change, all your sessions end and you sign in again with the new password.', currentWrong: 'The current password is incorrect.', passwordShort: 'Use at least 12 characters.', passwordLong: 'Use no more than 32 characters.',
-      status_active: 'Active', status_disabled: 'Inactive', status_mustChange: 'Must change password', edit: 'Edit', editNamed: 'Edit {name}', resetPassword: 'Reset password', resetNamed: 'Reset password for {name}',
+      status_active: 'Active', status_disabled: 'Inactive', edit: 'Edit', editNamed: 'Edit {name}', resetPassword: 'Reset password', resetNamed: 'Reset password for {name}',
       createUser: 'Create user', usernameHint: 'Used to sign in; cannot be changed later', displayHint: 'Up to 100 characters', usernameInvalid: 'Use 3–32 lowercase letters, digits, dots, hyphens, or underscores.',
       usernameTaken: 'This username is already taken.', displayInvalid: 'Enter a display name with 1–100 characters.', active: 'Active',
       lastManager: '{name} is the last active Manager, so the role cannot be changed to Member and the user cannot be disabled.', sessionsRevoked: 'Changing the role or disabling the user ends their sessions.',
@@ -283,7 +265,7 @@ Proto.init({
       language: 'Sprache', preferencesSaved: 'Einstellungen gespeichert.', currentPassword: 'Aktuelles Passwort', newPassword: 'Neues Passwort', passwordHint: '12 bis 32 Zeichen',
       confirmPassword: 'Neues Passwort bestätigen', passwordMismatch: 'Die Passwörter stimmen nicht überein.',
       sessionsEnd: 'Nach der Änderung enden alle deine Sitzungen und du meldest dich mit dem neuen Passwort erneut an.', currentWrong: 'Das aktuelle Passwort ist falsch.', passwordShort: 'Mindestens 12 Zeichen verwenden.', passwordLong: 'Höchstens 32 Zeichen verwenden.',
-      status_active: 'Aktiv', status_disabled: 'Inaktiv', status_mustChange: 'Muss Passwort ändern', edit: 'Bearbeiten', editNamed: '{name} bearbeiten', resetPassword: 'Passwort zurücksetzen', resetNamed: 'Passwort für {name} zurücksetzen',
+      status_active: 'Aktiv', status_disabled: 'Inaktiv', edit: 'Bearbeiten', editNamed: '{name} bearbeiten', resetPassword: 'Passwort zurücksetzen', resetNamed: 'Passwort für {name} zurücksetzen',
       createUser: 'Benutzer anlegen', usernameHint: 'Zum Anmelden; kann später nicht geändert werden', displayHint: 'Bis zu 100 Zeichen', usernameInvalid: '3–32 Kleinbuchstaben, Ziffern, Punkte, Binde- oder Unterstriche verwenden.',
       usernameTaken: 'Dieser Benutzername ist bereits vergeben.', displayInvalid: 'Einen Anzeigenamen mit 1–100 Zeichen eingeben.', active: 'Aktiv',
       lastManager: '{name} ist der letzte aktive Manager. Die Rolle kann daher nicht auf Mitglied geändert und der Benutzer nicht deaktiviert werden.', sessionsRevoked: 'Eine Rollenänderung oder Deaktivierung beendet die Sitzungen des Benutzers.',

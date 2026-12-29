@@ -34,10 +34,10 @@ Open current, new and confirmation fields. Success ends all sessions; errors ret
 Full-screen dialog.
 
 ## #users-table User rows
-Show status badges below the display name. Keep the username and role in separate columns. No delete action.
+Place status badges beside the display name when they fit, otherwise below the identity. Keep the username and role in separate desktop columns. No delete action.
 
 [device: phone]
-Place a compact badge beside the display name when it fits. Otherwise move it below the username · role line. Separate rows with subtle dividers.
+Keep username and role together below the name, above any wrapped badge. Separate rows with subtle dividers.
 
 ## #user-actions-mara User actions
 Open Edit and Reset password in the row popover at all widths. Editing changes display name, role and Active status; the last active Manager cannot be disabled or demoted. Reset requires confirmation and shows a one-time temporary password.
@@ -47,7 +47,7 @@ Keep visible menu labels short. Identify the user in accessible action names and
 Use a neutral Inactive badge without changing the technical disabled status.
 
 ## #user-row-lena Password change required
-On phones, label the badge “Temporary password”. Keep the required password change explicit for screen readers.
+Use the same “Temporary password” label as the password dialog at every viewport width.
 
 ## #create-user Create user
 Open username, display name and role fields, followed by a one-time temporary password.

@@ -96,10 +96,10 @@ Appearance (Light, Dark or System) use two panels that stack on phones.
 Change password asks for current, new and confirmation passwords; successful
 changes end sessions. Users is Manager-only:
 create/edit and reset, last-active-Manager protection, one-time grouped temporary
-passwords and no delete action. Desktop rows show status badges below the
-name, with separate username and role columns. Phones place a full-width
+passwords and no delete action. Desktop rows have separate username and
+role columns. Phones place a full-width
 Create user button above divided rows. An initial and the actions menu flank
-the name and username · role block. Compact status badges sit beside the
+the name and username · role block. At all widths, status badges sit beside the
 display name or below the identity when space is limited.
 Members see only Profile, including for a direct Users hash.
 

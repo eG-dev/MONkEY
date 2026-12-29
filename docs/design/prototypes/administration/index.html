@@ -35,9 +35,11 @@
     .users-table .actions-cell { width: 1%; text-align: end; white-space: nowrap; }
     .users-table td { overflow-wrap: anywhere; }
     .users-table .user-login { color: var(--text-secondary); }
-    .users-table .badge { justify-self: start; max-width: 100%; white-space: normal; }
+    .users-table .row-cell-content { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
+    .users-table .user-identity { min-width: 0; }
+    .users-table .badge { max-width: 100%; white-space: normal; }
     @media (min-width: 600px) {
-      .users-table .row-cell-meta, .users-table .avatar, .users-table .short-status { display: none; }
+      .users-table .user-meta, .users-table .avatar { display: none; }
       .users-table .row-cell { min-height: 3.25rem; }
     }
     .user-row-menu .icon-button { color: var(--text-link); }
@@ -60,16 +62,9 @@
       .users-table tbody tr:nth-child(even of tr) { background: transparent; }
       .users-table tr + tr { border-top: var(--border-width) solid var(--border-subtle); }
       .users-table td:first-child, .users-table .row-cell { display: contents; }
-      .users-table .row-cell-content {
-        grid-template-columns: minmax(0, 1fr);
-        align-items: center;
-        column-gap: var(--space-3);
-      }
-      .users-table .row-cell-title { width: fit-content; }
-      .users-table .row-cell-meta { grid-column: 1 / -1; }
-      .users-table .row-cell-content:has(.badge.inline-status) { grid-template-columns: max-content minmax(0, 1fr); }
-      .users-table .inline-status { grid-column: 2; grid-row: 1; width: max-content; max-width: none; }
-      .users-table .full-status { display: none; }
+      .users-table .row-cell-content { container-type: inline-size; align-items: flex-start; }
+      .users-table .user-meta { width: 0; margin-top: var(--space-1); }
+      .users-table .row-cell-meta { width: 100cqi; }
       .users-table td.actions-cell { grid-column: 3; grid-row: 1; width: auto; padding: 0; }
       .users-table .account-menu-trigger { display: flex; min-width: 44px; min-height: 44px; }
       .users-table .badge-muted { background: var(--surface-hover); color: var(--text-secondary); }
@@ -128,15 +123,17 @@
                   <td><div class="row-cell">
                     <span class="avatar row-cell-leading" aria-hidden="true" x-avatar="{ displayName: user.displayName }"></span>
                     <div class="row-cell-content">
-                      <span class="row-cell-title" x-text="user.displayName"></span>
-                      <span class="row-cell-meta"><span x-text="user.username"></span><span x-text="Proto.t(user.role)"></span></span>
-                      <template x-if="user.status === 'disabled'"><span class="badge badge-muted" x-user-status><svg class="icon" x-icon="error"></svg><span x-text="Proto.t('status_disabled')"></span></span></template>
+                      <div class="user-identity">
+                        <span class="row-cell-title" x-text="user.displayName"></span>
+                        <div class="user-meta">
+                          <div class="row-cell-meta"><span x-text="user.username"></span><span x-text="Proto.t(user.role)"></span></div>
+                        </div>
+                      </div>
+                      <template x-if="user.status === 'disabled'"><span class="badge badge-muted"><svg class="icon" x-icon="error"></svg><span x-text="Proto.t('status_disabled')"></span></span></template>
                       <template x-if="user.status === 'mustChange'">
-                        <span class="badge badge-warning" x-user-status :title="Proto.t('status_mustChange')">
+                        <span class="badge badge-warning">
                           <svg class="icon" x-icon="warning"></svg>
-                          <span class="full-status" x-text="Proto.t('status_mustChange')"></span>
-                          <span class="short-status" aria-hidden="true" x-text="Proto.t('temporaryPassword')"></span>
-                          <span class="short-status visually-hidden" x-text="Proto.t('status_mustChange')"></span>
+                          <span x-text="Proto.t('temporaryPassword')"></span>
                         </span>
                       </template>
                     </div>

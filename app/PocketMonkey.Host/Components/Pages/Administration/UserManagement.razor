@@ -75,10 +75,9 @@ else
 
                     @if (user.MustChangePassword)
                     {
-                      <span class="badge badge-warning" title="@Text.Get("users.mustChange")">
+                      <span class="badge badge-warning">
                         <span class="icon icon-triangle-alert" aria-hidden="true"></span>
-                        <span class="user-password-label" aria-hidden="true">@Text.Get("auth.temporaryPassword")</span>
-                        <span class="user-password-requirement">@Text.Get("users.mustChange")</span>
+                        <span>@Text.Get("auth.temporaryPassword")</span>
                       </span>
                     }
                   </div>
