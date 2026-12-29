@@ -17,18 +17,21 @@ public sealed class AboutTests : WorkflowTest
         }
 
         await SignInAsync(account);
-        await Expect(Page.Locator("#shell-navigation-toggle")).ToBeEnabledAsync();
+        var toggle = Page.Locator("#shell-navigation-toggle");
+        await Expect(toggle).ToBeEnabledAsync();
         var metadataResponse = await Page.APIRequest.GetAsync("/about/build-info.json");
 
         Assert.AreEqual(200, metadataResponse.Status);
 
         var metadata = await ReadJsonAsync(metadataResponse);
 
-        if ((await Page.Locator("#shell-navigation-toggle").GetAttributeAsync("aria-expanded")) == "false")
+        if (IsMobile)
         {
-            await Page.Locator("#shell-navigation-toggle").ClickAsync();
+            await Expect(toggle).ToHaveAttributeAsync("aria-expanded", "false");
+            await toggle.ClickAsync();
         }
 
+        await Expect(toggle).ToHaveAttributeAsync("aria-expanded", "true");
         var navigation = await Page
             .Locator("#shell-navigation-overview, #shell-navigation-administration, #shell-navigation-accounts, #shell-navigation-about")
             .EvaluateAllAsync<string[]>("elements => elements.map(element => element.id)");
@@ -56,7 +59,7 @@ public sealed class AboutTests : WorkflowTest
 
         await Expect(Page.Locator("#about-dialog")).Not.ToBeVisibleAsync();
         await Expect(Page.Locator("#shell-navigation-about")).ToBeFocusedAsync();
-        await Expect(Page.Locator("#shell-navigation-toggle")).ToHaveAttributeAsync("aria-expanded", "true");
+        await Expect(toggle).ToHaveAttributeAsync("aria-expanded", "true");
         Assert.AreEqual(originalUrl, Page.Url);
     }
 

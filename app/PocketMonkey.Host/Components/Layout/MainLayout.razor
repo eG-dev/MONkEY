@@ -15,7 +15,7 @@ else
           id="shell-navigation-toggle"
           type="button"
           aria-controls="shell-navigation"
-          disabled="@(!RendererInfo.IsInteractive)"
+          disabled="@(!layoutReady)"
           aria-expanded="@visible.ToString().ToLowerInvariant()"
           aria-label="@(Text.Get(visible ? "shell.hideNavigation" : "shell.showNavigation"))"
           title="@(Text.Get(visible ? "shell.hideNavigation" : "shell.showNavigation"))"
@@ -152,6 +152,7 @@ else
     private DotNetObjectReference<MainLayout>? reference;
     private bool about;
 
+    private bool layoutReady;
     private bool wide;
     private bool visible;
     private bool dark;
@@ -173,6 +174,7 @@ else
     [JSInvokable]
     public void SetWide(bool isWide)
     {
+        layoutReady = true;
         wide = isWide;
         visible = wide;
         StateHasChanged();
