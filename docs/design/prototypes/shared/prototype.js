@@ -65,12 +65,14 @@
 
   if (stored) {
     // Older examples had no portrait or referenced the original SVGs. Null means explicitly removed.
-    const examples = seed().accounts;
-    for (const account of stored.accounts) {
-      if (account.image === undefined || account.image?.startsWith('../../assets/images/')) {
-        const example = examples.find(item => item.id === account.id);
-        if (example?.image) {
-          account.image = example.image;
+    const examples = seed();
+    for (const group of ['accounts', 'users']) {
+      for (const item of stored[group] ?? []) {
+        if (item.image === undefined || item.image?.startsWith('../../assets/images/')) {
+          const example = examples[group].find(entry => entry.id === item.id);
+          if (example?.image) {
+            item.image = example.image;
+          }
         }
       }
     }

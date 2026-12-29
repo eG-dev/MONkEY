@@ -28,7 +28,7 @@ window.PROTO_SEED = () => {
           entry('2026-09-15T09:00:00+02:00', 'opening', 120000, 'Savings book'), allowance('10', 1000), entry('2026-10-02T17:00:00+02:00', 'deposit', 4000, 'Babysitting')
         ]
       },
-      { id: 'mia', name: 'Mia', allowance: { enabled: false, amount: 0 }, history: [entry('2026-09-01T08:00:00+02:00', 'opening', 0)] },
+      { id: 'mia', name: 'Mia', image: '../../assets/images/accounts/koala.png', allowance: { enabled: false, amount: 0 }, history: [entry('2026-09-01T08:00:00+02:00', 'opening', 0)] },
       {
         id: 'noah', name: 'Noah', image: '../../assets/images/accounts/panda.png', allowance: { enabled: true, amount: 500 }, history: [
           entry('2026-08-15T09:12:00+02:00', 'opening', -5500), allowance('09', 500), entry('2026-09-24T17:05:00+02:00', 'deposit', 5000, 'Birthday gift from grandma', 'Tom Example'), allowance('10', 500), entry('2026-10-10T14:32:00+02:00', 'withdrawal', -1299, 'Book')
@@ -41,11 +41,11 @@ window.PROTO_SEED = () => {
       }
     ],
     users: [
-      { id: 'mara', displayName: 'Mara Example', username: 'mara', role: 'Manager', status: 'active' },
-      { id: 'tom', displayName: 'Tom Example', username: 'tom', role: 'Manager', status: 'active' },
-      { id: 'emma', displayName: 'Emma', username: 'emma', role: 'Member', status: 'active', accountIds: ['ben', 'emma'] },
-      { id: 'noah', displayName: 'Noah', username: 'noah', role: 'Member', status: 'disabled', accountIds: [] },
-      { id: 'lena', displayName: 'Lena', username: 'lena', role: 'Member', status: 'mustChange', accountIds: ['lena'] }
+      { id: 'mara', displayName: 'Mara Example', username: 'mara', image: '../../assets/images/accounts/penguin.png', role: 'Manager', status: 'active' },
+      { id: 'tom', displayName: 'Tom Example', username: 'tom', image: '../../assets/images/accounts/cat.png', role: 'Manager', status: 'active' },
+      { id: 'emma', displayName: 'Emma', username: 'emma', image: '../../assets/images/accounts/rabbit.png', role: 'Member', status: 'active', accountIds: ['ben', 'emma'] },
+      { id: 'noah', displayName: 'Noah', username: 'noah', image: '../../assets/images/accounts/panda.png', role: 'Member', status: 'disabled', accountIds: [] },
+      { id: 'lena', displayName: 'Lena', username: 'lena', image: '../../assets/images/accounts/unicorn.png', role: 'Member', status: 'mustChange', accountIds: ['lena'] }
     ]
   };
 };
