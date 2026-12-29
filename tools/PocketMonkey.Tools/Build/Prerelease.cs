@@ -24,16 +24,6 @@ internal sealed class Prerelease : ICommand
         using var client = new HttpClient { BaseAddress = new Uri("https://api.github.com/") };
         client.DefaultRequestHeaders.UserAgent.ParseAdd("POCKET-MONkEY-release-helper");
         client.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
-        if (action == "Retag")
-        {
-            var token = Environment.GetEnvironmentVariable("GH_TOKEN") ?? Environment.GetEnvironmentVariable("GITHUB_TOKEN");
-            if (string.IsNullOrWhiteSpace(token))
-            {
-                throw new InvalidOperationException("Retag requires GH_TOKEN or GITHUB_TOKEN with release, Actions and package read access.");
-            }
-
-            client.DefaultRequestHeaders.Authorization = new("Bearer", token);
-        }
 
         Execute(root, action, options.GetValueOrDefault("--version"),
             arguments => CommandLine.Git(root, arguments),
@@ -90,9 +80,9 @@ internal sealed class Prerelease : ICommand
 
             if (previous != null)
             {
-                previous.CheckUnpublished(fetch);
                 Console.WriteLine($"Move {tag} from {previous.Commit} to {revision}. This starts full release verification.");
-                Console.WriteLine("Confirm explicit owner authorization, no prior publication or distributed assets, and refreshed draft notes if present.");
+                Console.WriteLine("Confirm owner authorization for a failed attempt with no versioned GHCR image, public release or distributed assets.");
+                Console.WriteLine("Remove stale draft assets and refresh draft metadata before confirming. The helper does not check publication status.");
             }
             else
             {
@@ -118,8 +108,6 @@ internal sealed class Prerelease : ICommand
 
         if (previous != null)
         {
-            CheckCi(fetch, revision);
-            previous.CheckUnpublished(fetch);
             previous.Move(root, git, revision);
             Console.WriteLine($"Moved {tag}. Verify the new release run and review the new bundle before approval.");
             return;

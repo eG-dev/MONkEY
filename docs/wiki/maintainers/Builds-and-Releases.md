@@ -224,24 +224,20 @@ not an SBOM or cryptographic attestation. Operator procedures belong in
 
 Only with the owner's explicit authorization, use a clean, up-to-date `main`
 checkout with the original annotated tag present locally and on `origin`.
-Keep the same application version. Provide `GH_TOKEN` or `GITHUB_TOKEN` through
-the environment for GitHub API reads (Actions, release drafts and GHCR package
-versions; use an account with repository push access and `read:packages`).
-Git uses its own credentials for the protected tag update.
+Keep the same application version. Retag uses your existing Git credentials
+for the protected tag update. No GitHub API token is required.
 
 ```sh
 dotnet run --project tools/PocketMonkey.Tools -- prerelease --action Retag
 ```
 
-The helper checks the latest main CI and failed release revision, rejects
-active or successful release runs, published releases, draft assets and an
-existing GHCR version. API errors stop the operation. Review any draft,
-remove stale unpublished attachments and refresh its notes before confirming.
-The helper never deletes assets or edits drafts. Confirm separately that no
-assets were distributed outside GitHub and the version was never published.
-Type the displayed confirmation including both full commit IDs.
+The helper performs the same public main CI and local distribution checks as
+Tag. It does not inspect release runs, GHCR images, releases or draft assets.
+Before confirming, verify the failed attempt and unpublished status described
+above, remove stale draft assets and refresh any draft metadata. Type the
+displayed confirmation including both full commit IDs.
 
-The helper repeats the checks and pushes an annotated replacement with a lease
+The helper rechecks main and the tag, then pushes an annotated replacement with a lease
 on the original tag object. It updates the local tag only after the push
 succeeds. Check that the tag push started full release verification for the
 new commit. Retain the old run and review the new bundle before approval.
