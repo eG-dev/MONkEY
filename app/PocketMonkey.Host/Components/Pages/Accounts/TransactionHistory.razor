@@ -55,11 +55,11 @@
         var note = entry.AllowanceMonth == null ? entry.Comment : Text.Month(entry.AllowanceMonth);
         <li @key="entry.Id" data-testid="ledger-entry">
           <div class="history-details">
-            <div class="history-meta">
-              <strong>@Text.Get("accounts.sources." + entry.Source.ToString().ToLowerInvariant())</strong> ·
-              <time datetime="@entry.OccurredAtUtc.ToString("O")">@Text.TransactionTime(entry.OccurredAtUtc, history.Timezone)</time> ·
-              @(entry.AllowanceMonth == null ? entry.ActorDisplayName : Text.Get("accounts.automatic"))
-            </div>
+            <strong>@Text.Get("accounts.sources." + entry.Source.ToString().ToLowerInvariant())</strong>
+            <span class="history-meta">
+              <time datetime="@entry.OccurredAtUtc.ToString("O")">@Text.TransactionTime(entry.OccurredAtUtc, history.Timezone)</time>
+              <span class="history-actor">·&nbsp;@(entry.AllowanceMonth == null ? entry.ActorDisplayName : Text.Get("accounts.automatic"))</span>
+            </span>
             @if (!string.IsNullOrWhiteSpace(note))
             {
               <div class="history-note @(entry.AllowanceMonth == null ? "muted" : null)">@note</div>

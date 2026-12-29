@@ -265,14 +265,16 @@
   .history-details {
     flex: 1 1 11rem;
     min-width: 0;
-  }
-
-  .history-meta {
     font: var(--type-body);
-    color: var(--text-primary);
 
     strong {
       font-weight: var(--weight-medium);
+    }
+  }
+
+  @media (min-width: layout.$tablet-min) {
+    .history-meta::before {
+      content: "· ";
     }
   }
 
@@ -328,6 +330,39 @@
   @media (max-width: layout.$compact-max) {
     .account-summary {
       grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  @media (max-width: layout.$phone-max) {
+    .history > li {
+      align-items: baseline;
+      column-gap: var(--space-3);
+    }
+
+    .history-details {
+      display: contents;
+    }
+
+    .history-meta,
+    .history-note {
+      order: 1;
+      flex-basis: 100%;
+    }
+
+    .history-meta {
+      font: var(--type-caption);
+      color: var(--text-secondary);
+    }
+
+    .history-actor {
+      display: inline-block;
+      max-width: 100%;
+      vertical-align: top;
+    }
+
+    .history-note {
+      margin-top: 0;
+      color: var(--text-primary);
     }
   }
 }

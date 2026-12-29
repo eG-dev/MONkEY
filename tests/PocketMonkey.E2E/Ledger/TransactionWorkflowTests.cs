@@ -101,14 +101,26 @@ public sealed class TransactionWorkflowTests : WorkflowTest
         await Expect(entries.First.Locator(".history-note")).ToHaveTextAsync(comment);
         await Expect(entries.First.Locator(".history-amount")).ToHaveCSSAsync("font-size", "16px");
         Assert.IsTrue(await entries.First.EvaluateAsync<bool>("""
-            row => {
+            (row, mobile) => {
                 const right = row.getBoundingClientRect().right - parseFloat(getComputedStyle(row).paddingRight);
                 const amount = row.querySelector('.history-amount').getBoundingClientRect();
                 const meta = row.querySelector('.history-meta').getBoundingClientRect();
                 const note = row.querySelector('.history-note').getBoundingClientRect();
-                return Math.abs(amount.right - right) < 1 && amount.left >= meta.right && note.top >= meta.bottom;
+                if (Math.abs(amount.right - right) >= 1 || note.top < meta.bottom) {
+                    return false;
+                }
+
+                if (!mobile) {
+                    return amount.left >= meta.right;
+                }
+
+                const type = row.querySelector('strong').getBoundingClientRect();
+                const actor = row.querySelector('.history-actor');
+                return amount.left >= type.right && amount.top < type.bottom
+                    && meta.top >= Math.max(type.bottom, amount.bottom) && Math.abs(meta.right - right) < 1
+                    && actor.clientHeight <= Math.ceil(parseFloat(getComputedStyle(actor).lineHeight));
             }
-            """));
+            """, IsMobile));
         await Expect(entries.First).ToContainTextAsync("-0.02 €");
         await Expect(entries.First).ToContainTextAsync(recordedBy);
         await Expect(entries.First.Locator(".history-meta")).ToContainTextAsync(recordedBy);
