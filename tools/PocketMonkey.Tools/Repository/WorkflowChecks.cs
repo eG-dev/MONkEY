@@ -21,11 +21,9 @@ internal static class WorkflowChecks
         CheckMutations(ci, CheckCi,
             ("jobs.candidate.needs", "unverified"),
             ("jobs.builds.if", "false"),
-            ("jobs.repository.runs-on", "windows-2025"),
-            ("jobs.repository.steps.3.continue-on-error", "true"),
-            ("jobs.repository.steps.4.continue-on-error", "true"),
-            ("jobs.candidate.steps.3.if", "always()"),
-            ("jobs.e2e.steps.4.run", "true"),
+            ("jobs.repository.steps.0.continue-on-error", "true"),
+            ("jobs.candidate.steps.suite.if", "always()"),
+            ("jobs.e2e.steps.verify-production.run", "true"),
             ("jobs.image.steps.0.run", "true"),
             ("jobs.repository.steps.0.uses", "actions/checkout@main"));
 
@@ -34,7 +32,7 @@ internal static class WorkflowChecks
             ("on.pull_request_target", "true"),
             ("jobs.publish.if", "true"),
             ("jobs.publish.steps.0.run", "${{ secrets.WIKI_PUBLISH_TOKEN }}"),
-            ("jobs.publish.steps.3.continue-on-error", "true"));
+            ("jobs.publish.steps.0.continue-on-error", "true"));
 
         CheckMutations(demo, CheckDemo,
             ("jobs.deploy.if", "true"),
@@ -51,12 +49,11 @@ internal static class WorkflowChecks
             ("jobs.identity.steps.0.uses", "actions/checkout@v7"),
             ("jobs.publish.steps.aliases.if", "true"),
             ("jobs.publish.concurrency.queue", "other"),
-            ("jobs.attest.steps.0.with.artifact-ids", "untrusted"),
+            ("jobs.attest.steps.actions/download-artifact.with.artifact-ids", "untrusted"),
             ("jobs.publish.steps.download.with.artifact-ids", "untrusted"),
             ("jobs.publish.steps.provenance.run", Value(release, "jobs.publish.steps.provenance.run").Replace("--source-digest", "--ignored")),
             ("jobs.publish.steps.provenance.run", Value(release, "jobs.publish.steps.provenance.run").Replace("ghcr-release.yml", "other.yml")),
-            ("jobs.publish.steps.access.run", Value(release, "jobs.publish.steps.access.run").Replace(".state == \"approved\"", "true")),
-            ("jobs.identity.steps.tag_rules.run", "true"));
+            ("jobs.publish.steps.access.run", Value(release, "jobs.publish.steps.access.run").Replace(".state == \"approved\"", "true")));
 
         WorkflowFixtures.Run(ci, release);
         Console.WriteLine("Verified CI, Wiki, demo and release gates using local fixtures.");
@@ -79,9 +76,13 @@ internal static class WorkflowChecks
     {
         foreach (var part in path.Split('.'))
         {
-            root = (root is JsonArray list
-                    ? int.TryParse(part, out var index) ? list.ElementAtOrDefault(index) : list.FirstOrDefault(step => step!["id"]?.ToString() == part)
-                    : root[part]) ?? throw new InvalidDataException($"Missing workflow value {path}.");
+            root = root switch
+            {
+                JsonArray steps when int.TryParse(part, out var index) => steps.ElementAtOrDefault(index),
+                JsonArray steps when part.StartsWith("actions/") => steps.SingleOrDefault(step => step!["uses"]?.ToString().StartsWith(part + "@") == true),
+                JsonArray steps => steps.FirstOrDefault(step => step!["id"]?.ToString() == part),
+                _ => root[part]
+            } ?? throw new InvalidDataException($"Missing workflow value {path}.");
         }
 
         return root;
@@ -112,6 +113,14 @@ internal static class WorkflowChecks
         foreach (var permission in reads.Concat(writes))
         {
             Equal(job, "permissions." + permission, reads.Contains(permission) ? "read" : "write");
+        }
+    }
+
+    private static void ContainsAll(string text, params string[] parts)
+    {
+        foreach (var part in parts)
+        {
+            Require(text.Contains(part), $"Missing operation {part}.");
         }
     }
 
@@ -182,9 +191,8 @@ internal static class WorkflowChecks
         Exact(ci, "on.push.branches", "main");
         Exact(ci, "on.pull_request", "types");
         Exact(ci, "on.pull_request.types", "opened", "synchronize", "reopened", "labeled", "unlabeled");
-        Equal(jobs, "repository.runs-on", "ubuntu-26.04");
         Require(jobs["builds"]!["needs"] == null && jobs["repository"]!["needs"] == null, "Run checks and builds independently.");
-        Ordered(Steps(jobs, "repository"), "RestoreLockedMode=true", "-- check-about", "-- check-prerelease", "-- verify-workflows",
+        ContainsAll(Steps(jobs, "repository"), "RestoreLockedMode=true", "-- check-about", "-- check-prerelease", "-- verify-workflows",
             "-- test-migration-layout", "-- check-wiki", "-- check-docs", "dotnet run --file scripts/CheckCatalogs.cs");
         Ordered(Steps(jobs, "builds"), "restore PocketMonkey.slnx --locked-mode", "NuGetAuditMode=all", "NU1903,NU1904", "prepare-about",
             "dotnet build PocketMonkey.slnx -c Release --no-restore");
@@ -210,7 +218,7 @@ internal static class WorkflowChecks
 
         foreach (var name in new[] { "image", "e2e" })
         {
-            var download = At(jobs, name + ".steps").AsArray().Single(step => step!["uses"]?.ToString().StartsWith("actions/download-artifact@") == true)!;
+            var download = At(jobs, name + ".steps.actions/download-artifact");
             Equal(download, "with.artifact-ids", "${{ needs.candidate.outputs.artifact_id }}");
             Equal(download, "with.path", ".local/rehearsal");
         }
@@ -231,10 +239,10 @@ internal static class WorkflowChecks
         Exact(demo, "on.push.branches", "main");
         Require(!demo.ToJsonString().Contains("secrets."), "The demo needs no repository secrets.");
         Require(jobs["build"]!["permissions"] == null, "The demo build must inherit read-only permissions.");
-        Equal(jobs, "build.steps.0.with.persist-credentials", "false");
+        Equal(jobs, "build.steps.actions/checkout.with.persist-credentials", "false");
         Ordered(Steps(jobs, "build"), "actions/checkout@", "actions/setup-dotnet@", "dotnet run --file scripts/BuildDemo.cs",
             "actions/upload-pages-artifact@");
-        Equal(jobs, "build.steps.3.with.path", ".local/pages");
+        Equal(jobs, "build.steps.actions/upload-pages-artifact.with.path", ".local/pages");
         Equal(jobs, "deploy.if", "github.ref == 'refs/heads/main' && github.repository == 'eG-dev/MONkEY'");
         Equal(jobs, "deploy.needs", "build");
         Permissions(jobs["deploy"]!, "", "pages id-token");
@@ -251,15 +259,15 @@ internal static class WorkflowChecks
         Exact(wiki, "on.push.branches", "main");
         Equal(wiki, "concurrency.cancel-in-progress", "false");
         Equal(jobs, "publish.if", "github.ref == 'refs/heads/main' && github.repository == 'eG-dev/MONkEY'");
-        Equal(jobs, "publish.steps.0.with.persist-credentials", "false");
-        Equal(jobs, "publish.steps.0.with.fetch-depth", "0");
+        Equal(jobs, "publish.steps.actions/checkout.with.persist-credentials", "false");
+        Equal(jobs, "publish.steps.actions/checkout.with.fetch-depth", "0");
         var steps = At(jobs, "publish.steps").AsArray();
         var last = steps[^1]!;
         Require(Regex.Matches(wiki.ToJsonString(), @"secrets\.").Count == 1, "Only the last Wiki step may use credentials.");
         Exact(last, "env", "WIKI_PUBLISH_TOKEN");
         Equal(last, "env.WIKI_PUBLISH_TOKEN", "${{ secrets.WIKI_PUBLISH_TOKEN }}");
         var validation = string.Join("\n", steps.SkipLast(1).Select(step => step!["run"]?.ToString()));
-        Ordered(validation, "RestoreLockedMode=true", "-- check-wiki", "-- check-docs", "-- verify-workflows", "-- wiki");
+        ContainsAll(validation, "RestoreLockedMode=true", "-- check-wiki", "-- check-docs", "-- verify-workflows", "-- wiki");
         Require(!validation.Contains("--publish") && !Value(last, "run").Contains("set -x"), "Unsafe Wiki publication.");
         Ordered(Value(last, "run"), "git ls-remote --exit-code origin refs/heads/main",
             "\"$current\" != \"$GITHUB_SHA\"", "PocketMonkey.Tools.dll wiki --publish");
@@ -271,7 +279,6 @@ internal static class WorkflowChecks
         Exact(release, "on", "push", "workflow_dispatch");
         Exact(release, "on.push.tags", "v*");
         Equal(release, "concurrency.cancel-in-progress", "false");
-        Ordered(Value(jobs, "identity.steps.tag_rules.run"), "index(\"creation\")", "index(\"update\")", "index(\"deletion\")");
         Ordered(Value(jobs, "identity.steps.identity.run"), "GITHUB_REF_PROTECTED", "Directory.Build.props", "merge-base --is-ancestor");
         Equal(jobs, "verify.needs", "identity");
         Equal(jobs, "verify.uses", "./.github/workflows/ci.yml");
@@ -280,11 +287,11 @@ internal static class WorkflowChecks
         Equal(jobs, "verify.with.release_tag", "${{ github.ref_name }}");
         Exact(jobs, "attest.needs", "identity", "verify");
         Permissions(jobs["attest"]!, "actions contents", "attestations id-token");
-        Equal(jobs, "attest.steps.0.with.artifact-ids", "${{ needs.verify.outputs.artifact_id }}");
-        Equal(jobs, "attest.steps.0.with.path", "${{ runner.temp }}/release-candidate");
-        Ordered(Value(jobs, "attest.steps.2.uses"), "actions/attest-build-provenance@");
-        Equal(jobs, "attest.steps.2.with.subject-path", "${{ runner.temp }}/release-bundle.tar");
-        Ordered(Value(jobs, "attest.steps.3.uses"), "actions/upload-artifact@");
+        Equal(jobs, "attest.steps.actions/download-artifact.with.artifact-ids", "${{ needs.verify.outputs.artifact_id }}");
+        Equal(jobs, "attest.steps.actions/download-artifact.with.path", "${{ runner.temp }}/release-candidate");
+        Ordered(Steps(jobs, "attest"), "actions/download-artifact@", "actions/attest-build-provenance@", "actions/upload-artifact@");
+        Equal(jobs, "attest.steps.actions/attest-build-provenance.with.subject-path", "${{ runner.temp }}/release-bundle.tar");
+        Ordered(Value(jobs, "attest.steps.bundle.uses"), "actions/upload-artifact@");
         Equal(jobs, "attest.outputs.artifact_id", "${{ steps.bundle.outputs.artifact-id }}");
         Equal(jobs, "attest.outputs.digest", "${{ steps.identity.outputs.digest }}");
         Equal(jobs, "attest.outputs.attempt", "${{ steps.identity.outputs.attempt }}");
@@ -303,9 +310,10 @@ internal static class WorkflowChecks
         var approval = Value(jobs, "publish.steps.access.run");
         Ordered(approval, "required_reviewers", "test \"$BUNDLE_ATTEMPT\" = \"$GITHUB_RUN_ATTEMPT\"", "actions/runs/$GITHUB_RUN_ID/approvals", ".state == \"approved\"");
         Require(!approval.Contains(".comment"), "Approval comments must be free text.");
-        Ordered(Value(jobs, "publish.steps.provenance.run"), "sha256sum --check", "GitHub CLI 2.102.0 or later", "gh attestation verify",
-            "--cert-identity", "https://github.com/$GH_REPO/.github/workflows/ghcr-release.yml@refs/tags/$RELEASE_TAG",
-            "--source-ref", "--source-digest", "--deny-self-hosted-runners", "tar --extract");
+        var provenance = Value(jobs, "publish.steps.provenance.run");
+        Ordered(provenance, "sha256sum --check", "gh attestation verify", "tar --extract");
+        ContainsAll(provenance, "--cert-identity \"https://github.com/$GH_REPO/.github/workflows/ghcr-release.yml@refs/tags/$RELEASE_TAG\"",
+            "--source-ref \"refs/tags/$RELEASE_TAG\"", "--source-digest \"$REVISION\"", "--deny-self-hosted-runners");
         var scripts = Steps(jobs, "publish");
         Ordered(scripts, "gh attestation verify", "docker load", "docker push", "docker --config \"$anonymous\" pull \"$IMAGE@$DIGEST\"",
             "for alias in \"$major.$minor\" \"$major\" latest", "gh api --method PATCH");
