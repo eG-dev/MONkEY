@@ -170,16 +170,45 @@ public sealed class WorkflowTests : WorkflowTest
 
         await Expect(passwordDialog).Not.ToBeVisibleAsync();
         await Expect(memberRow).ToContainTextAsync("Must change password");
+        var viewport = Page.ViewportSize!;
+        if (IsMobile)
+        {
+            await Page.SetViewportSizeAsync(360, viewport.Height);
+        }
+
         var login = memberRow.GetByText("member", new() { Exact = true }).Filter(new() { Visible = true }).First;
-        var nameBox = await memberRow.GetByText("Member display", new() { Exact = true }).BoundingBoxAsync();
+        var name = memberRow.GetByText("Member display", new() { Exact = true });
+        var badge = memberRow.GetByText(IsMobile ? "Temporary password" : "Must change password", new() { Exact = true });
+        await Expect(badge).ToBeVisibleAsync();
+        var nameBox = await name.BoundingBoxAsync();
         var loginBox = await login.BoundingBoxAsync();
-        var badgeBox = await memberRow.GetByText("Must change password").BoundingBoxAsync();
+        var badgeBox = await badge.BoundingBoxAsync();
 
         Assert.IsNotNull(nameBox);
         Assert.IsNotNull(loginBox);
         Assert.IsNotNull(badgeBox);
         Assert.IsTrue(IsMobile ? loginBox.Y >= nameBox.Y + nameBox.Height : loginBox.X >= nameBox.X + nameBox.Width);
         Assert.IsTrue(badgeBox.Y >= (IsMobile ? loginBox.Y + loginBox.Height : nameBox.Y + nameBox.Height));
+
+        if (IsMobile)
+        {
+            var role = memberRow.GetByText("Member", new() { Exact = true }).Filter(new() { Visible = true });
+            var roleBox = await role.BoundingBoxAsync();
+            Assert.IsNotNull(roleBox);
+            Assert.AreEqual(loginBox.Y, roleBox.Y, 1);
+            Assert.IsTrue(roleBox.X > loginBox.X + loginBox.Width);
+            Assert.IsTrue(await Page.EvaluateAsync<bool>("() => document.documentElement.scrollWidth <= innerWidth"));
+
+            await Page.SetViewportSizeAsync(500, viewport.Height);
+
+            nameBox = await name.BoundingBoxAsync();
+            badgeBox = await badge.BoundingBoxAsync();
+            Assert.IsNotNull(nameBox);
+            Assert.IsNotNull(badgeBox);
+            Assert.IsTrue(badgeBox.X > nameBox.X + nameBox.Width && badgeBox.Y < nameBox.Y + nameBox.Height);
+
+            await Page.SetViewportSizeAsync(viewport.Width, viewport.Height);
+        }
 
         await actions.ClickAsync();
         await Expect(memberRow.GetByTestId("user-row-reset")).ToBeInViewportAsync(new() { Ratio = 1 });

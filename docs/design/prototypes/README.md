@@ -95,8 +95,10 @@ Change password asks for current, new and confirmation passwords; successful
 changes end sessions. Users is Manager-only:
 create/edit and reset, last-active-Manager protection, one-time grouped temporary
 passwords and no delete action. Desktop rows show status badges below the
-name, with separate username and role columns. Phones stack the name,
-username, badges and role. Both layouts use a row actions menu.
+name, with separate username and role columns. Phones place a full-width
+Create user button above divided rows. An initial and the actions menu flank
+the name and username · role block. Compact status badges sit beside the
+display name or below the identity when space is limited.
 Members see only Profile, including for a direct Users hash.
 
 ### Login
@@ -238,6 +240,8 @@ Chromium checks using local files:
 
 | Scope | Checks | Result |
 | --- | --- | --- |
+| Standalone Administration | Direct Users hash, role visibility, row alignment and status placement in both languages and themes at 360px and 1440px. | All 16 combinations passed. German dark phone: long names, Create, Edit and Reset dialogs checked. |
+| Integrated Administration | Navigate from Overview to Administration and open Users as Manager; verify Member profile only, same languages, themes and widths. | All 16 combinations passed. German dark phone: long names and row actions checked without horizontal overflow. |
 | Standalone and integrated Accounts | Member visibility, assignment dialog, allowance color and frequency in both languages and themes at 360px and 1440px. | All 16 combinations passed without horizontal table overflow. |
 | Standalone and integrated | Load saved examples from before portraits and from the SVG version. | Bundled portraits loaded; renamed accounts, uploads and explicit removals survived. |
 | Standalone and integrated | Check all sample portraits, including Mia, retired Alex and user profiles. | Account and user portraits load from local 512px PNGs. |

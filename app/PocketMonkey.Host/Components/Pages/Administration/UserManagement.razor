@@ -55,17 +55,31 @@ else
                 <div class="row-cell">
                   <AccountAvatar Small Name="@user.DisplayName" />
                   <div class="row-cell-content">
-                    <span class="row-cell-title">@user.DisplayName</span>
-                    <span class="row-cell-meta">@user.Username</span>
+                    <div class="user-identity">
+                      <span class="row-cell-title">@user.DisplayName</span>
+                      <div class="user-meta">
+                        <div class="row-cell-meta">
+                          <span>@user.Username</span>
+                          <span>@Text.Get("auth." + user.Role)</span>
+                        </div>
+                      </div>
+                    </div>
 
                     @if (!row.IsActive)
                     {
-                      <span class="badge badge-muted">@Text.Get("users.inactive")</span>
+                      <span class="badge badge-muted">
+                        <span class="icon icon-circle-alert" aria-hidden="true"></span>
+                        @Text.Get("users.inactive")
+                      </span>
                     }
 
                     @if (user.MustChangePassword)
                     {
-                      <span class="badge badge-warning">@Text.Get("users.mustChange")</span>
+                      <span class="badge badge-warning" title="@Text.Get("users.mustChange")">
+                        <span class="icon icon-triangle-alert" aria-hidden="true"></span>
+                        <span class="user-password-label" aria-hidden="true">@Text.Get("auth.temporaryPassword")</span>
+                        <span class="user-password-requirement">@Text.Get("users.mustChange")</span>
+                      </span>
                     }
                   </div>
                 </div>

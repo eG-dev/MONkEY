@@ -1,3 +1,21 @@
+document.addEventListener('alpine:init', () => {
+  Alpine.directive('user-status', (badge, _, { cleanup }) => {
+    const content = badge.parentElement;
+    const name = content.querySelector('.row-cell-title');
+    const observer = new ResizeObserver(() => {
+      const gap = parseFloat(getComputedStyle(content).columnGap);
+      const required = name.getBoundingClientRect().width + gap + badge.getBoundingClientRect().width;
+
+      badge.classList.toggle('inline-status', required <= content.getBoundingClientRect().width);
+    });
+
+    observer.observe(content);
+    observer.observe(name);
+    observer.observe(badge);
+    cleanup(() => observer.disconnect());
+  });
+});
+
 function administrationView() {
   return {
     tab: location.hash.slice(1) || 'profile',
