@@ -10,7 +10,7 @@ namespace RuntimeChecks.Tests;
 
 internal static class DemoHousehold
 {
-    internal static async Task AddImagesAsync(PocketMonkeyDbContext db, InstanceSettings settings)
+    internal static async Task FinishSetupAsync(PocketMonkeyDbContext db, InstanceSettings settings, DateTimeOffset capturedAtUtc)
     {
         FinancialExportStore.RejectLinks(settings.ImagesPath);
         Directory.CreateDirectory(settings.ImagesPath);
@@ -18,7 +18,8 @@ internal static class DemoHousehold
         var accounts = await db.Accounts.ToDictionaryAsync(account => account.Name, account => account.Id);
         (string Name, string Animal)[] portraits =
         [
-            ("Amelie", "unicorn"), ("Ben", "fox"), ("Frieda", "koala"), ("Jonas", "penguin"), ("Noah", "panda")
+            ("Ben", "fox"), ("Charlotte", "unicorn"), ("Emma", "rabbit"), ("Jonas", "penguin"),
+            ("Luis", "cat"), ("Mia", "koala"), ("Alex", "bear")
         ];
 
         foreach (var (name, animal) in portraits)
@@ -35,6 +36,11 @@ internal static class DemoHousehold
                 throw new InvalidOperationException($"Could not set the demo image for {name}: {error}.");
             }
         }
+
+        // Retired accounts no longer accept image changes.
+        var alex = await db.Accounts.SingleAsync(account => account.Id == accounts["Alex"]);
+        alex.RetiredAtUtc = capturedAtUtc;
+        await db.SaveChangesAsync();
     }
 
     internal static FinancialSnapshot Create(DateTimeOffset now, string timezone)
@@ -50,19 +56,13 @@ internal static class DemoHousehold
         var revisions = new List<SnapshotAllowanceRevision>();
         var executions = new List<SnapshotAllowanceExecution>();
         var examples = FinancialScenarioFixtures.All()["allowance-recovery"];
-        (long Cents, string? Comment)[] activity =
-        [
-            (1500, "Rasen gemäht"), (-450, "Eis mit Freunden"), (-1200, "Kino und Popcorn"),
-            (2500, "Geschenk von Oma"), (-895, "Buchhandlung"), (-350, null),
-            (1000, "Flohmarkt"), (-1999, "Neues Spiel"), (-650, "Schwimmbad"),
-            (2000, "Hilfe im Garten"), (-500, "Bastelmaterial"), (-750, "Pizza nach dem Training")
-        ];
 
-        void Add(string name, long? opening, long? allowance = null, long? planned = null, int purchases = 0)
+        void Add(string name, long? opening, long? allowance, (long Cents, string Comment)[] activity,
+            long? planned = null, bool retired = false)
         {
             var id = Guid.NewGuid().ToString();
             var balance = opening;
-            var start = first.AddMonths(-3);
+            var start = first.AddMonths(retired ? -1 : -3);
             var previous = "";
 
             void Post(DateTime day, long amount, string source, string? comment = null)
@@ -75,7 +75,7 @@ internal static class DemoHousehold
                     Id = Guid.NewGuid().ToString(), AccountId = id, SequenceNumber = entries.Count + 1,
                     IdempotencyKey = key, OccurredAtUtc = instant, Source = source,
                     Amount = FinancialSnapshotJson.Money(amount), Comment = comment,
-                    ActorDisplayName = automatic ? "POCKET MONkEY" : "Alex",
+                    ActorDisplayName = automatic ? "POCKET MONkEY" : "Mara Example",
                     ActorId = automatic ? "system:monthly-allowance" : "demo-manager",
                     AllowanceMonth = automatic ? Month(day) : null
                 });
@@ -109,25 +109,23 @@ internal static class DemoHousehold
             {
                 balance = 0;
                 Post(start.AddDays(-2).AddHours(10), initial, "opening");
-                if (allowance is long monthly)
+                if (allowance is long credit)
                 {
-                    Schedule(start, monthly);
+                    // Alex's current month is due only if the account is reactivated.
+                    var effective = retired ? first : start;
+                    Schedule(effective, credit);
+                    for (var month = effective; !retired && month <= first; month = month.AddMonths(1))
+                    {
+                        Post(month, credit, "allowance");
+                    }
                 }
 
-                for (var month = 0; month <= 3; month++)
+                // Spread purchases and deposits over completed months, even on the first day of a month.
+                for (var i = 0; i < activity.Length; i++)
                 {
-                    var day = start.AddMonths(month);
-                    if (allowance is long credit)
-                    {
-                        Post(day, credit, "allowance");
-                    }
-
-                    for (var i = 0; i < purchases && month < 3; i++)
-                    {
-                        var item = activity[(month * purchases + i) % activity.Length];
-                        Post(day.AddDays(2 + 3 * i).AddHours(16 + i % 4), item.Cents,
-                            item.Cents > 0 ? "deposit" : "withdrawal", item.Comment);
-                    }
+                    var item = activity[i];
+                    var day = start.AddDays(2 + i * (first - start).Days / activity.Length);
+                    Post(day.AddHours(16 + i % 4), item.Cents, item.Cents > 0 ? "deposit" : "withdrawal", item.Comment);
                 }
 
                 if (planned is long next)
@@ -140,18 +138,38 @@ internal static class DemoHousehold
             {
                 Id = id, Name = name, NormalizedName = name.ToUpperInvariant(),
                 Balance = balance is long value ? FinancialSnapshotJson.Money(value) : null,
-                HasManualTransactions = purchases > 0
+                HasManualTransactions = activity.Length > 0
             });
         }
 
-        Add("Amelie", 8450, 2500, 3000, 8);
-        Add("Ben", -1250, planned: 1500);
-        Add("Clara", 0);
-        Add("Elias", 3200, 1200, purchases: 4);
-        Add("Frieda", 14500, purchases: 5);
-        Add("Jonas", 750, 1000);
-        Add("Lina", 2250, planned: 2000, purchases: 3);
-        Add("Noah", null);
+        Add("Ben", null, null, []);
+        Add("Charlotte", 117000, 1000,
+        [
+            (1500, "Rasen gemäht"), (-450, "Eis mit Freunden"), (-1200, "Kino und Popcorn"),
+            (2500, "Geschenk von Oma"), (-895, "Buchhandlung"), (-350, "Busfahrt"),
+            (1000, "Flohmarkt"), (-2105, "Skizzenbuch und Stifte"), (4000, "Babysitting")
+        ], planned: 1500);
+        Add("Emma", 3500, 500,
+        [
+            (-350, "Eis"), (1000, "Flohmarkt"), (-799, "Comic"), (-250, "Sticker"),
+            (2000, "Geburtstagsgeld von Oma"), (-1299, "Schwimmbrille"), (-300, "Kino-Snacks"),
+            (500, "Hilfe im Garten"), (-450, "Stifte"), (-199, "Busfahrt"), (300, "Pfand"),
+            (-600, "Anteil am Brettspiel"), (-150, "Kaugummi"), (200, "Kleingeld"),
+            (-277, "Notizbuch"), (-1000, "Für das Fahrrad gespart")
+        ]);
+        Add("Jonas", 0, 500,
+        [
+            (2000, "Hilfe im Garten"), (-500, "Bastelmaterial"), (-750, "Pizza nach dem Training"),
+            (-750, "Fußball"), (1000, "Flohmarkt"), (-350, "Eis"), (-650, "Schwimmbad"),
+            (5000, "Geburtstagsgeld"), (-6500, "Fahrradreparatur"), (-1299, "Buch")
+        ]);
+        Add("Luis", 70, 250,
+        [
+            (1000, "Flohmarkt"), (-450, "Eis mit Freunden"), (-1050, "Modellauto"),
+            (500, "Hilfe im Garten"), (-500, "Bastelmaterial"), (-250, "Sticker")
+        ]);
+        Add("Mia", 0, null, [(1000, "Flohmarkt"), (-350, "Eis"), (-650, "Schwimmbad")]);
+        Add("Alex", 1000, 500, [(500, "Hilfe im Garten")], retired: true);
 
         return examples with
         {

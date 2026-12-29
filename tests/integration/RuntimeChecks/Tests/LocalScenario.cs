@@ -72,7 +72,7 @@ internal static class LocalScenario
     }
 
     private static async Task ReplaceAsync(InstanceSettings settings,
-        PocketMonkey.Host.Contracts.Recovery.FinancialSnapshot snapshot, SqliteConnection live, bool existing, bool addDemoImages)
+        PocketMonkey.Host.Contracts.Recovery.FinancialSnapshot snapshot, SqliteConnection live, bool existing, bool demoHousehold)
     {
         using var command = live.CreateCommand();
         command.CommandText = "PRAGMA locking_mode=EXCLUSIVE";
@@ -107,9 +107,9 @@ internal static class LocalScenario
 
         var service = new FinancialSnapshotService(db, settings, TimeProvider.System);
         await service.ImportAsync(snapshot, default);
-        if (addDemoImages)
+        if (demoHousehold)
         {
-            await DemoHousehold.AddImagesAsync(db, settings);
+            await DemoHousehold.FinishSetupAsync(db, settings, snapshot.CapturedAtUtc);
         }
 
         FinancialSnapshotValidation.Validate(await service.CaptureAsync(default));

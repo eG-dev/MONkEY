@@ -103,7 +103,7 @@ Members see only Profile, including for a direct Users hash.
 Language selection before sign-in, session/status messages, five-attempt lockout,
 forced password change and a Version/About footer in every state. All fictional
 users sign in with `pocket-monkey`; use `mara` (Manager), `emma` (Member) or
-`lena` (must change password). Setup scenarios cover loading, retry, conflict and
+`charlotte` (must change password). Setup scenarios cover loading, retry, conflict and
 first Manager; setup creates no user and retains no password. Failed saves and
 validation preserve input. Language changes during forced password change retain
 values and translate field errors. Overlong passwords are rejected, not truncated.

@@ -120,7 +120,7 @@ business periods. This is development mode, not production cookie/TLS validation
 
 Stop F5 and `dotnet watch`. In the tools menu choose **Development → Load
 sample data into local development** and select a scenario. For a household
-with eight accounts, mixed balances, monthly allowances and a longer booking
+with six active accounts, one scheduled for deletion, mixed balances, monthly allowances and a longer booking
 history, you can also run the following command from the repository root.
 
 ```powershell
@@ -137,10 +137,14 @@ The loader uses the local currency, timezone and retention settings. The
 other choices are `uninitialized`, `signed-balances`, `retained-history` and
 `allowance-recovery`. They keep their fixed historical dates, so retention
 and catch-up can change what you see after startup. Use `demo-household`
-for dates relative to the current month. The local loader adds the prototype's
-[animal portraits](../../design/prototypes/README.md#sample-account-images) to Amelie, Ben, Frieda,
-Jonas and Noah through normal account image storage. Clara, Elias and Lina show initials.
-Financial snapshots do not contain images.
+for dates relative to the current month. It matches the prototype's names,
+[animal portraits](../../design/prototypes/README.md#sample-account-images) and balances.
+Ben needs a starting amount, Charlotte has an increase scheduled for next month,
+Emma has a longer history, Jonas has a negative balance and Mia has spent her balance.
+Luis's credit failure is simulated only in the prototype. Locally his credit
+is posted and a sticker purchase offsets it. Alex is scheduled for deletion
+with a missed credit to resolve on reactivation. The loader stores portraits
+separately through normal account image storage, not in financial snapshots.
 
 This workflow runs locally without Docker. The separate disposable Docker
 scenario uses its own storage and requires a local image built with

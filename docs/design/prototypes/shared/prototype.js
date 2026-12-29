@@ -45,7 +45,7 @@
     'account-details': { title: 'Account details', notes: ['Balance, transactions, allowance and assigned Members. Select an account with ?account=<id>.'] },
     administration: { title: 'Administration', notes: ['Profile for everyone; Users for Managers. Member account assignments are managed in Accounts and Account details.'] },
     'application-shell': { title: 'Application shell', notes: ['Header, navigation drawer and user menu around an empty content area.'] },
-    login: { title: 'Login', notes: ['Every fictional user signs in with pocket-monkey: emma (Member), mara (Manager), lena (must change password). Five wrong passwords lock sign-in; add ?expired=1 for an expired session.', 'Setup is simulated: it does not create a user or retain the entered password. Use the existing sample credentials after setup.'] },
+    login: { title: 'Login', notes: ['Every fictional user signs in with pocket-monkey: emma (Member), mara (Manager), charlotte (must change password). Five wrong passwords lock sign-in; add ?expired=1 for an expired session.', 'Setup is simulated: it does not create a user or retain the entered password. Use the existing sample credentials after setup.'] },
     about: { title: 'About', notes: ['Hosts the shared About dialog. Release/source URLs and dependency entries are illustrative.', 'Legal wording and notice coverage require separate review.'] }
   };
   const REVIEW_NOTE = 'Fictional local-storage data with the business date fixed to 10 Oct 2026. The prototype illustrates behavior; it enforces no security.';
@@ -64,15 +64,25 @@
   let pageView;
 
   if (stored) {
-    // Older examples had no portrait or referenced the original SVGs. Null means explicitly removed.
+    // Keep saved links and assignments stable; only replace unchanged sample names.
     const examples = seed();
+    const previousNames = { lena: 'Lena', noah: 'Noah', paul: 'Paul' };
     for (const group of ['accounts', 'users']) {
+      const name = group === 'accounts' ? 'name' : 'displayName';
       for (const item of stored[group] ?? []) {
+        const example = examples[group].find(entry => entry.id === item.id);
+        if (!example) {
+          continue;
+        }
+        if (previousNames[item.id] === item[name]) {
+          item[name] = example[name];
+        }
+        if (group === 'users' && item.username === item.id && !stored.users.some(user => user.username === example.username)) {
+          item.username = example.username;
+        }
+        // Preserve uploads and explicit removals (null).
         if (item.image === undefined || item.image?.startsWith('../../assets/images/')) {
-          const example = examples[group].find(entry => entry.id === item.id);
-          if (example?.image) {
-            item.image = example.image;
-          }
+          item.image = example.image;
         }
       }
     }

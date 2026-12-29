@@ -38,9 +38,14 @@ internal static class LocalScenarioCheck
                 throw new InvalidOperationException("Loading sample data created a backup.");
             }
 
+            var balances = new Dictionary<string, long?>
+            {
+                ["Alex"] = 1500, ["Ben"] = null, ["Charlotte"] = 125000, ["Emma"] = 3826,
+                ["Jonas"] = -799, ["Luis"] = 320, ["Mia"] = 0
+            };
             await using (var db = Open(settings))
             {
-                if (await db.Accounts.CountAsync() != 8 || await db.LedgerEntries.CountAsync() < 60
+                if (await db.Accounts.CountAsync() != balances.Count || await db.LedgerEntries.CountAsync() < 60
                     || !await db.AllowanceExecutions.AnyAsync() || (await db.Users.SingleAsync()).PasswordHash != "test-hash")
                 {
                     throw new InvalidOperationException("Unexpected demo data or changed identity.");
@@ -49,9 +54,13 @@ internal static class LocalScenarioCheck
                 var images = new AccountImages(db, settings, NullLogger<AccountImages>.Instance);
                 foreach (var account in await db.Accounts.ToListAsync())
                 {
-                    var expected = account.Name is "Amelie" or "Ben" or "Frieda" or "Jonas" or "Noah";
+                    if (account.BalanceMinorUnits != balances[account.Name] || (account.RetiredAtUtc != null) != (account.Name == "Alex"))
+                    {
+                        throw new InvalidOperationException($"Unexpected demo balance or retirement for {account.Name}.");
+                    }
+
                     using var image = await images.OpenAsync(account.Id, default);
-                    if ((image is { Length: > 0 }) != expected || (account.ImageKey is not null) != expected)
+                    if (image is not { Length: > 0 } || account.ImageKey is null)
                     {
                         throw new InvalidOperationException($"Unexpected demo image for {account.Name}.");
                     }
@@ -75,7 +84,7 @@ internal static class LocalScenarioCheck
 
             await using (var db = Open(settings))
             {
-                if (await db.Accounts.CountAsync() != 8)
+                if (await db.Accounts.CountAsync() != balances.Count)
                 {
                     throw new InvalidOperationException("Busy database was changed.");
                 }
