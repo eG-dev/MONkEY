@@ -446,6 +446,7 @@ jobs:
           minor=${remainder%%.*}
 
           for alias in "$major.$minor" "$major" latest; do
+            echo "Checking stable alias $IMAGE:$alias"
             status=$(manifest "$alias")
             case "$status" in
               404) ;;
@@ -462,9 +463,13 @@ jobs:
 
                 config_digest=$(jq -er '.config.digest' alias-manifest.json)
                 [[ "$config_digest" =~ ^sha256:[a-f0-9]{64}$ ]]
-                curl --fail --silent --show-error --header "Authorization: Bearer $registry_token" \
+                curl --fail --silent --show-error --location --proto-redir '=https' \
+                  --header "Authorization: Bearer $registry_token" \
                   "https://ghcr.io/v2/$package/blobs/$config_digest" > alias-config.json
-                existing_version=$(jq -er '.config.Labels["org.opencontainers.image.version"]' alias-config.json)
+                existing_version=$(jq -er '.config.Labels["org.opencontainers.image.version"]' alias-config.json) || {
+                  echo "Cannot read the image version for $IMAGE:$alias from config $config_digest." >&2
+                  exit 1
+                }
 
                 stable='^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$'
                 [[ "$existing_version" =~ $stable && "$VERSION" =~ $stable ]]

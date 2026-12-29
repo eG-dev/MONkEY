@@ -82,11 +82,12 @@ internal static class ReleaseFixtures
               esac
             }
             function curl() {
-              local output= headers= url= version= digest= status=200
+              local output= headers= url= version= digest= status=200 follow=false
               while test "$#" -gt 0; do
                 case "$1" in
                   --output) output=$2; shift 2 ;;
                   --dump-header) headers=$2; shift 2 ;;
+                  --location|-L) follow=true; shift ;;
                   --write-out|--header|--user) shift 2 ;;
                   http*) url=$1; shift ;;
                   *) shift ;;
@@ -94,7 +95,10 @@ internal static class ReleaseFixtures
               done
               case "$url" in
                 *ghcr.io/token*) printf '{"token":"fixture"}' ;;
-                */blobs/*) jq -nc --arg v "$(cat active-version)" '{config:{Labels:{"org.opencontainers.image.version":$v}}}' ;;
+                */blobs/*)
+                  # GHCR returns an empty 307 response before serving the config.
+                  if ! "$follow"; then return 0; fi
+                  jq -nc --arg v "$(cat active-version)" '{config:{Labels:{"org.opencontainers.image.version":$v}}}' ;;
                 */manifests/*)
                   local alias=${url##*/}
                   version=$(jq -r --arg a "$alias" '.[$a] // empty' <<< "$ALIASES")
