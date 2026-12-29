@@ -299,14 +299,21 @@ public sealed class AllowanceExecutionTests : WorkflowTest
         await CaptureAsync("allowance-failed.png");
 
         await Page.GotoAsync("/accounts");
+        await Expect(Page.Locator("#shell-navigation-toggle")).ToBeEnabledAsync();
+
         var row = Page.GetByTestId("account-row").Filter(new() { HasText = "Allowance failure" });
         await Expect(row).ToBeVisibleAsync();
         await Expect(row.GetByText("Credit run failed")).ToHaveCountAsync(activeAllowance ? 1 : 0);
 
         if (activeAllowance && !IsMobile)
         {
-            var name = await row.GetByText("Allowance failure", new() { Exact = true }).BoundingBoxAsync();
-            var badge = await row.Locator(".badge-danger").BoundingBoxAsync();
+            var accountName = row.GetByTestId("account-row-link").GetByText("Allowance failure", new() { Exact = true });
+            var failureBadge = row.Locator(".badge-danger");
+            await Expect(accountName).ToBeVisibleAsync();
+            await Expect(failureBadge).ToBeVisibleAsync();
+
+            var name = await accountName.BoundingBoxAsync();
+            var badge = await failureBadge.BoundingBoxAsync();
 
             Assert.IsNotNull(name);
             Assert.IsNotNull(badge);
