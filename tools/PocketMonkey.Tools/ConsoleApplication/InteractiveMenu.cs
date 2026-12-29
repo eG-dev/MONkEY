@@ -16,13 +16,10 @@ internal sealed class InteractiveMenu
         {
             ["Start development server"] = "dev",
             ["Build application (Debug)"] = "build-debug",
-            ["Load sample data into local development"] = "local-scenario",
-            ["Create a disposable financial scenario (Docker)"] = "scenario",
-            ["Reset a designated development Compose volume"] = "development-scenarios"
+            ["Load demo household"] = "load-demo"
         },
         ["Build and release"] = new()
         {
-            ["Show application version"] = "version",
             ["Generate or verify About assets"] = "prepare-about",
             ["Build production image"] = "build-image",
             ["Prepare, tag or retag a release"] = "prerelease",

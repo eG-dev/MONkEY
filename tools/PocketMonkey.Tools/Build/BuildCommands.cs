@@ -5,7 +5,7 @@ namespace PocketMonkey.Tools.Build;
 
 internal sealed class BuildCommands : ICommand
 {
-    public IEnumerable<string> Names => ["prepare-about", "build-image", "build-debug", "build-release", "dev", "version"];
+    public IEnumerable<string> Names => ["prepare-about", "build-image", "build-debug", "build-release", "dev", "load-demo", "version"];
 
     public int Run(string command, string[] args)
     {
@@ -23,6 +23,13 @@ internal sealed class BuildCommands : ICommand
                 AboutAssets.Prepare(root);
 
                 return DevelopmentHost.Watch(root, args);
+
+            case "load-demo":
+                CommandLine.Options(args);
+
+                return CommandLine.Run("dotnet",
+                    ["run", "--project", "tests/integration/RuntimeChecks", "--no-launch-profile", "--", "load-demo"],
+                    DevelopmentHost.EnvironmentVariables(root, 4180));
 
             case "build-debug":
                 CommandLine.Options(args);

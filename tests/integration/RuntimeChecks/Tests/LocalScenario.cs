@@ -9,7 +9,7 @@ namespace RuntimeChecks.Tests;
 
 internal static class LocalScenario
 {
-    internal static async Task RunAsync(string scenario)
+    internal static async Task RunAsync()
     {
         var root = Directory.GetCurrentDirectory();
         var target = Path.Combine(root, ".local", "dev");
@@ -21,11 +21,11 @@ internal static class LocalScenario
         var comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
         if (!File.Exists(Path.Combine(root, "PocketMonkey.slnx")) || !Path.GetFullPath(settings.DataPath).Equals(target, comparison))
         {
-            throw new InvalidOperationException("Run local-scenario from the repository tools. Only .local/dev is supported.");
+            throw new InvalidOperationException("Run load-demo from the repository tools. Only .local/dev is supported.");
         }
 
         Console.WriteLine($"Stop F5 and dotnet watch before continuing. Target: {target}");
-        Console.WriteLine($"Replace accounts, assignments, balances, bookings and allowances with {scenario}.");
+        Console.WriteLine($"Replace accounts, assignments, balances, bookings and allowances with the demo household.");
         Console.WriteLine($"Users and sign-ins stay intact. Sample values use {settings.Currency}, {settings.Timezone}, retention {settings.TransactionRetentionMonths} months.");
         Console.Write("Type LOAD to replace local financial data without a backup: ");
         if (Console.ReadLine() != "LOAD")
@@ -34,18 +34,15 @@ internal static class LocalScenario
             return;
         }
 
-        await LoadAsync(settings, scenario);
+        await LoadAsync(settings);
         Console.WriteLine("Local sample data ready. Start F5 or dev. On a fresh installation, complete Manager setup.");
     }
 
-    internal static async Task LoadAsync(InstanceSettings settings, string scenario)
+    internal static async Task LoadAsync(InstanceSettings settings)
     {
-        var fixture = scenario == "demo-household"
-            ? DemoHousehold.Create(DateTimeOffset.UtcNow, settings.Timezone)
-            : FinancialScenarioFixtures.All()[scenario];
-        var snapshot = fixture with
+        var snapshot = DemoHousehold.Create(DateTimeOffset.UtcNow, settings.Timezone) with
         {
-            Currency = settings.Currency, Timezone = settings.Timezone,
+            Currency = settings.Currency,
             TransactionRetentionMonths = settings.TransactionRetentionMonths
         };
         FinancialSnapshotValidation.Validate(snapshot);
@@ -63,7 +60,7 @@ internal static class LocalScenario
         try
         {
             live.Open();
-            await ReplaceAsync(settings, snapshot, live, existing, scenario == "demo-household");
+            await ReplaceAsync(settings, snapshot, live, existing);
         }
         catch (SqliteException error) when (error.SqliteErrorCode is 5 or 6)
         {
@@ -72,7 +69,7 @@ internal static class LocalScenario
     }
 
     private static async Task ReplaceAsync(InstanceSettings settings,
-        PocketMonkey.Host.Contracts.Recovery.FinancialSnapshot snapshot, SqliteConnection live, bool existing, bool demoHousehold)
+        PocketMonkey.Host.Contracts.Recovery.FinancialSnapshot snapshot, SqliteConnection live, bool existing)
     {
         using var command = live.CreateCommand();
         command.CommandText = "PRAGMA locking_mode=EXCLUSIVE";
@@ -107,10 +104,7 @@ internal static class LocalScenario
 
         var service = new FinancialSnapshotService(db, settings, TimeProvider.System);
         await service.ImportAsync(snapshot, default);
-        if (demoHousehold)
-        {
-            await DemoHousehold.FinishSetupAsync(db, settings, snapshot.CapturedAtUtc);
-        }
+        await DemoHousehold.FinishSetupAsync(db, settings, snapshot.CapturedAtUtc);
 
         FinancialSnapshotValidation.Validate(await service.CaptureAsync(default));
 

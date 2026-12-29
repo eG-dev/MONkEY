@@ -9,7 +9,7 @@ public sealed class ExportTests
     public void CommittedFinancialSnapshotsImportIntoRealSqlite()
     {
         var command = ProbeCommand();
-        var output = Docker([.. command[..^2], "--mount", $"type=bind,source={ScenarioRunner.Fixtures},target=/fixtures,readonly",
+        var output = Docker([.. command[..^2], "--mount", $"type=bind,source={FinancialSnapshots},target=/fixtures,readonly",
             .. command[^2..], "financial-recovery", "/fixtures"]);
 
         Assert.AreEqual("financial_recovery_passed", output.Split('\n')[^1]);

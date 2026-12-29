@@ -118,13 +118,11 @@ business periods. This is development mode, not production cookie/TLS validation
 
 ## Load Sample Data into Local Development
 
-Stop F5 and `dotnet watch`. In the tools menu choose **Development → Load
-sample data into local development** and select a scenario. For a household
-with six active accounts, one scheduled for deletion, mixed balances, monthly allowances and a longer booking
-history, you can also run the following command from the repository root.
+Stop F5 and `dotnet watch`. Choose **Development → Load demo household**
+in the tools menu or run this command from the repository root:
 
 ```powershell
-dotnet run --project tools/PocketMonkey.Tools -- local-scenario demo-household
+dotnet run --project tools/PocketMonkey.Tools -- load-demo
 ```
 
 Check the target and type `LOAD` to replace the accounts, their image
@@ -133,11 +131,8 @@ No backup is created. Any other input cancels. Existing users and passwords are 
 Start F5 or `dev` again and sign in as a Manager. On a fresh database complete first
 Manager setup. Assign members to the new accounts as needed.
 
-The loader uses the local currency, timezone and retention settings. The
-other choices are `uninitialized`, `signed-balances`, `retained-history` and
-`allowance-recovery`. They keep their fixed historical dates, so retention
-and catch-up can change what you see after startup. Use `demo-household`
-for dates relative to the current month. It matches the prototype's names,
+The demo household uses local currency, timezone and retention settings,
+with dates relative to the current month. It matches the prototype's names,
 [animal portraits](../../design/prototypes/README.md#sample-account-images) and balances.
 Ben needs a starting amount, Charlotte has an increase scheduled for next month,
 Emma has a longer history, Jonas has a negative balance and Mia has spent her balance.
@@ -146,9 +141,7 @@ is posted and a sticker purchase offsets it. Alex is scheduled for deletion
 with a missed credit to resolve on reactivation. The loader stores portraits
 separately through normal account image storage, not in financial snapshots.
 
-This workflow runs locally without Docker. The separate disposable Docker
-scenario uses its own storage and requires a local image built with
-`dotnet run --project tools/PocketMonkey.Tools -- build-image` by default.
+This workflow runs locally without Docker.
 
 ## Build and Run Focused Checks
 
@@ -283,9 +276,9 @@ enabled controls and completed navigation rather than assuming hydration is done
 
 Playwright for .NET supplies its browser driver and installs Chromium through its PowerShell installer. CI runs Chromium in a version-matched, digest-pinned Playwright container. Its browser server uses the driver from the restored NuGet package, and the test client connects through `MONKEY_BROWSER_ENDPOINT` with loopback access. This keeps Chromium isolated from the host network changes caused by restarting application containers during tests.
 
-The [synthetic financial scenario catalog](../../../tests/fixtures/financial-snapshots/README.md)
-describes isolated test instances and the explicitly confirmed destructive
-development-volume reset.
+Tests start with isolated storage. Recovery tests use
+[fixed financial snapshots](../../../tests/fixtures/financial-snapshots/README.md)
+rather than the date-relative demo household.
 
 Use fixture-scoped cleanup. Do not run broad Docker pruning or remove development
 volumes to repair a test. Keep credentials and private financial data out of logs,

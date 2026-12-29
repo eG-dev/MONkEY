@@ -1,6 +1,5 @@
 using System.Globalization;
 using PocketMonkey.Tools.Build;
-using PocketMonkey.Tools.Development;
 using Spectre.Console;
 using static PocketMonkey.Tools.ConsoleApplication.InteractiveMenu;
 
@@ -15,8 +14,6 @@ internal static class CommandArguments
             "dev" => DevelopmentArguments(),
             "prepare-about" or "build-image" => BuildArguments(command),
             "prerelease" => ReleaseArguments(),
-            "local-scenario" => LocalScenarioArguments(),
-            "scenario" => ScenarioArguments(),
             "wiki" => WikiArguments(),
             "test" => TestArguments(),
             _ => []
@@ -72,27 +69,6 @@ internal static class CommandArguments
             "Tag" or "Retag" => ["--action", action],
             _ => null
         };
-    }
-
-    private static string[]? LocalScenarioArguments()
-    {
-        var scenario = Choose("Local Dev sample data", ["demo-household", .. ScenarioStorage.Names, Back]);
-        return scenario == Back ? null : [scenario];
-    }
-
-    private static string[]? ScenarioArguments()
-    {
-        var scenario = Choose("Financial scenario", [.. ScenarioStorage.Names, Back]);
-        if (scenario == Back)
-        {
-            return null;
-        }
-
-        var name = Ask("Disposable instance name", "manual");
-
-        return AnsiConsole.Confirm($"Replace existing owned scenario instance {Markup.Escape(name)}?", false)
-            ? [scenario, "--name", name, "--reset"]
-            : [scenario, "--name", name];
     }
 
     private static string[]? WikiArguments()

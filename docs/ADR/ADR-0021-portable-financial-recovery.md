@@ -2,13 +2,13 @@
 
 _Creation date_: 2026-10-25
 
-_Updated_: 2026-12-09
+_Updated_: 2026-12-29
 
 ## Context
 
 An operator needs portable financial recovery information independent of SQLite
-files. The same valid synthetic snapshots can establish repeatable automated and
-manual test scenarios. This does not replace a complete installation backup.
+files. Recovery tests need repeatable financial states, while local development
+needs realistic data relative to the current month. This does not replace a complete installation backup.
 
 ## Decision
 
@@ -43,13 +43,12 @@ manual test scenarios. This does not replace a complete installation backup.
 - Keep the backend responsible for snapshot consistency and import validation,
   following [ADR-0017](ADR-0017-backend-project-boundaries.md). No recovery HTTP
   endpoint or settings UI is provided. Require matching recovery configuration.
-- Share version-controlled synthetic snapshots and the same importer across E2E,
-  integration and manual tests. An external test-only loader may explicitly reset
-  its verified disposable storage or an operator-designated development Compose
-  named volume, recreating a Manager separately. The latter is offline,
-  explicitly confirmed and irreversible; it must not be used for production or
-  real financial data. Never ship reset capability in the production recovery
-  command or production image.
+- Share version-controlled synthetic snapshots and the production importer
+  across isolated E2E and integration recovery tests. Keep edge cases in tests.
+  Local development uses one date-relative demo household. Only replace
+  financial data in the stopped local development database after explicit
+  confirmation, preserving users. Do not reset Compose volumes or ship reset
+  capability in the production recovery command or image.
 - Continue manual stopped-container backups for the complete data root and
   deployment configuration under [ADR-0007](ADR-0007-application-foundation.md).
   Portable exports do not recover missing credentials, images, pruned details or
@@ -65,10 +64,11 @@ the durable allowance identities in [ADR-0016](ADR-0016-monthly-allowance-execut
 - Separate account files can accidentally mix snapshots; ZIP adds no value when
   images are excluded. SQLite copies remain a separate complete-backup procedure.
 - A web import or production replacement flag unnecessarily exposes destructive
-  operations. Test-only reset keeps that privilege outside runtime delivery.
+  operations. Local development tooling keeps that privilege outside runtime delivery.
 
 ## Change History
 
+- 2026-12-29: Separated repeatable recovery fixtures from local demo data to avoid maintaining multiple loaders and a destructive Compose reset workflow.
 - 2026-12-09: Removed separate audit-event data from financial recovery and introduced version 3 account manual-activity state; existing version 2 files remain untouched but are unsupported by the new format, while financial and retry safeguards remain.
 - 2026-12-05: Remove the deferral of compatible recovery scenarios while retaining safeguards for incompatible formats and incomplete financial state.
 - 2026-12-05: Use a host-backed export directory by default, initialized alongside application storage, for operator-visible files.

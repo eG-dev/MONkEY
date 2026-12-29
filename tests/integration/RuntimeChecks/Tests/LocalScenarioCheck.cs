@@ -22,7 +22,7 @@ internal static class LocalScenarioCheck
                 .UseSqlite(new SqliteConnectionStringBuilder(settings.ConnectionString) { Pooling = false }.ToString()).Options);
         try
         {
-            await LocalScenario.LoadAsync(settings, "signed-balances");
+            await LocalScenario.LoadAsync(settings);
             await using (var db = Open(settings))
             {
                 db.Users.Add(new ApplicationUser { UserName = "local", DisplayName = "Local", PasswordHash = "test-hash" });
@@ -32,12 +32,13 @@ internal static class LocalScenarioCheck
 
             Directory.CreateDirectory(settings.ImagesPath);
             File.WriteAllText(Path.Combine(settings.ImagesPath, "example.png"), "example");
-            await LocalScenario.LoadAsync(settings, "demo-household");
+            await LocalScenario.LoadAsync(settings);
             if (Directory.Exists(Path.Combine(root.FullName, "dev-backups")))
             {
                 throw new InvalidOperationException("Loading sample data created a backup.");
             }
 
+            string benId;
             var balances = new Dictionary<string, long?>
             {
                 ["Alex"] = 1500, ["Ben"] = null, ["Charlotte"] = 125000, ["Emma"] = 3826,
@@ -51,6 +52,7 @@ internal static class LocalScenarioCheck
                     throw new InvalidOperationException("Unexpected demo data or changed identity.");
                 }
 
+                benId = (await db.Accounts.SingleAsync(account => account.Name == "Ben")).Id;
                 var images = new AccountImages(db, settings, NullLogger<AccountImages>.Instance);
                 foreach (var account in await db.Accounts.ToListAsync())
                 {
@@ -73,7 +75,7 @@ internal static class LocalScenarioCheck
                 using var transaction = busy.BeginTransaction();
                 try
                 {
-                    await LocalScenario.LoadAsync(settings, "uninitialized");
+                    await LocalScenario.LoadAsync(settings);
                     throw new InvalidOperationException("Replaced a database in use.");
                 }
                 catch (InvalidOperationException failure) when (failure.InnerException is SqliteException { SqliteErrorCode: 5 or 6 })
@@ -84,15 +86,10 @@ internal static class LocalScenarioCheck
 
             await using (var db = Open(settings))
             {
-                if (await db.Accounts.CountAsync() != balances.Count)
+                if (!await db.Accounts.AnyAsync(account => account.Id == benId))
                 {
                     throw new InvalidOperationException("Busy database was changed.");
                 }
-            }
-
-            foreach (var scenario in FinancialScenarioFixtures.All().Keys)
-            {
-                await LocalScenario.LoadAsync(settings, scenario);
             }
         }
         finally

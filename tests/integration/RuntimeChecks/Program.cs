@@ -1,14 +1,14 @@
 using RuntimeChecks.Tests;
 
-if (args is ["local-scenario", var scenario])
+if (args is ["load-demo"])
 {
     try
     {
-        await LocalScenario.RunAsync(scenario);
+        await LocalScenario.RunAsync();
     }
     catch (Exception error)
     {
-        Console.Error.WriteLine($"Local scenario failed. {error.Message}");
+        Console.Error.WriteLine($"Demo load failed. {error.Message}");
         Environment.ExitCode = 1;
     }
 

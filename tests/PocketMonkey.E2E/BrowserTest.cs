@@ -14,6 +14,7 @@ public abstract class BrowserTest
     protected IBrowser Browser { get; private set; } = null!;
     protected virtual string Currency => "EUR";
     protected virtual int? RetentionMonths => null;
+    protected virtual string? FinancialSnapshot => null;
     protected virtual string Locale => "en-US";
     protected bool IsMobile => Environment.GetEnvironmentVariable("MONKEY_MOBILE") == "1";
     protected string Origin => instance.Origin;
@@ -27,7 +28,7 @@ public abstract class BrowserTest
     [TestInitialize]
     public async Task InitializeBrowserAsync()
     {
-        await instance.InitializeAsync(Currency, RetentionMonths, Locale);
+        await instance.InitializeAsync(Currency, RetentionMonths, Locale, FinancialSnapshot);
         Playwright = await Microsoft.Playwright.Playwright.CreateAsync();
         var browserEndpoint = Environment.GetEnvironmentVariable("MONKEY_BROWSER_ENDPOINT");
         Browser = string.IsNullOrWhiteSpace(browserEndpoint)

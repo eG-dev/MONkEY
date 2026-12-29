@@ -26,6 +26,8 @@ public static class Containers
 
     public static string Root => Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../.."));
 
+    public static string FinancialSnapshots => Path.Combine(Root, "tests", "fixtures", "financial-snapshots");
+
     public static string Docker(params string[] args) => Execute(null, args).EnsureSuccess();
 
     public static Process Launch(params string[] args)

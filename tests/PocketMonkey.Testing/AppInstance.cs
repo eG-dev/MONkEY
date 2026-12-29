@@ -32,11 +32,11 @@ public sealed class AppInstance : IAsyncDisposable
     public string Origin => proxy!.Urls.Single();
     public string Upstream { get; private set; } = "";
 
-    public async Task InitializeAsync(string currency = "EUR", int? retentionMonths = null, string locale = "en-US")
+    public async Task InitializeAsync(string currency = "EUR", int? retentionMonths = null, string locale = "en-US", string? snapshot = null)
     {
         Docker("volume", "create", Volume);
         created = true;
-        await RunAsync(currency, retentionMonths, locale);
+        await RunAsync(currency, retentionMonths, locale, snapshot);
         await StartProxyAsync();
     }
 
@@ -73,16 +73,25 @@ public sealed class AppInstance : IAsyncDisposable
         await proxy.StartAsync();
     }
 
-    public async Task RunAsync(string currency, int? retentionMonths = null, string locale = "en-US")
+    public async Task RunAsync(string currency, int? retentionMonths = null, string locale = "en-US", string? snapshot = null)
     {
         string[] retention = retentionMonths.HasValue
             ? ["-e", $"MONKEY_TRANSACTION_RETENTION_MONTHS={retentionMonths}"]
             : [];
 
-        Docker(["run", "-d", "--name", Container, "-p", "127.0.0.1::8080",
-            "-e", "MONKEY_PUBLIC_URL=https://localhost", "-e", "TZ=Europe/Berlin",
+        var timezone = snapshot == null ? "Europe/Berlin" : "UTC";
+        string[] settings = ["-e", "MONKEY_PUBLIC_URL=https://localhost", "-e", $"TZ={timezone}",
             "-e", $"MONKEY_DEFAULT_LOCALE={locale}", "-e", $"MONKEY_CURRENCY={currency}",
-            .. retention, "--mount", $"type=volume,source={Volume},target=/data", Image]);
+            .. retention, "--mount", $"type=volume,source={Volume},target=/data"];
+
+        if (snapshot != null)
+        {
+            Docker(["run", "--rm", "--network", "none", "--entrypoint", "dotnet", .. settings,
+                "--mount", $"type=bind,source={FinancialSnapshots},target=/fixtures,readonly",
+                Image, "/app/PocketMonkey.Host.dll", "import-financial", $"/fixtures/{snapshot}"]);
+        }
+
+        Docker(["run", "-d", "--name", Container, "-p", "127.0.0.1::8080", .. settings, Image]);
         await RefreshAsync();
     }
 
