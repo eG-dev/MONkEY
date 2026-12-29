@@ -20,8 +20,24 @@ internal sealed class Prerelease : ICommand
             return Console.ReadLine();
         }
 
-        Execute(root, options.GetValueOrDefault("--action"), options.GetValueOrDefault("--version"),
-            arguments => CommandLine.Git(root, arguments), FetchRuns, Confirm);
+        var action = options.GetValueOrDefault("--action");
+        using var client = new HttpClient { BaseAddress = new Uri("https://api.github.com/") };
+        client.DefaultRequestHeaders.UserAgent.ParseAdd("POCKET-MONkEY-release-helper");
+        client.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
+        if (action == "Retag")
+        {
+            var token = Environment.GetEnvironmentVariable("GH_TOKEN") ?? Environment.GetEnvironmentVariable("GITHUB_TOKEN");
+            if (string.IsNullOrWhiteSpace(token))
+            {
+                throw new InvalidOperationException("Retag requires GH_TOKEN or GITHUB_TOKEN with release, Actions and package read access.");
+            }
+
+            client.DefaultRequestHeaders.Authorization = new("Bearer", token);
+        }
+
+        Execute(root, action, options.GetValueOrDefault("--version"),
+            arguments => CommandLine.Git(root, arguments),
+            path => JsonSerializer.Deserialize<JsonElement>(client.GetStringAsync(path).GetAwaiter().GetResult()), Confirm);
 
         return 0;
     }
@@ -34,9 +50,9 @@ internal sealed class Prerelease : ICommand
         Func<string, JsonElement> fetch,
         Func<string, string?> confirm)
     {
-        if (action is not ("Tag" or "Prepare") || (action == "Prepare") != (requestedVersion is not null))
+        if (action is not ("Tag" or "Prepare" or "Retag") || (action == "Prepare") != (requestedVersion is not null))
         {
-            throw new ArgumentException("Choose --action Prepare --version <version> or --action Tag.");
+            throw new ArgumentException("Choose --action Prepare --version <version>, --action Tag or --action Retag.");
         }
 
         var current = ApplicationVersion.Read(root);
@@ -52,7 +68,11 @@ internal sealed class Prerelease : ICommand
         var branch = $"prepare-{version}";
         var revision = CleanMain(git);
 
-        CheckAvailable(git, tag, branch, action);
+        var previous = action == "Retag" ? ReleaseRetag.Inspect(git, tag, revision) : null;
+        if (previous == null)
+        {
+            CheckAvailable(git, tag, branch, action);
+        }
 
         if (action == "Prepare")
         {
@@ -60,7 +80,7 @@ internal sealed class Prerelease : ICommand
         }
         else
         {
-            CheckCi(fetch(revision), revision);
+            CheckCi(fetch, revision);
             DependencyOverview.Parse(File.ReadAllBytes(Path.Combine(root, DependencyOverview.FileName)));
 
             if (new FileInfo(Path.Combine(root, "THIRD-PARTY-NOTICES.txt")).Length == 0)
@@ -68,11 +88,23 @@ internal sealed class Prerelease : ICommand
                 throw new InvalidDataException("Third-party notices are empty.");
             }
 
-            Console.WriteLine($"Tag and push {tag} at {revision}. Pushing starts the release workflow.");
+            if (previous != null)
+            {
+                previous.CheckUnpublished(fetch);
+                Console.WriteLine($"Move {tag} from {previous.Commit} to {revision}. This starts full release verification.");
+                Console.WriteLine("Confirm explicit owner authorization, no prior publication or distributed assets, and refreshed draft notes if present.");
+            }
+            else
+            {
+                Console.WriteLine($"Tag and push {tag} at {revision}. Pushing starts the release workflow.");
+            }
+
             Console.WriteLine("Confirm rights, source delivery, security, tag protection and remaining release gates.");
         }
 
-        var prompt = action == "Prepare" ? branch : tag;
+        var prompt = previous != null
+            ? $"Retag {tag} {previous.Commit} -> {revision}"
+            : action == "Prepare" ? branch : tag;
 
         if (confirm(prompt) != prompt)
         {
@@ -82,6 +114,15 @@ internal sealed class Prerelease : ICommand
         if (CleanMain(git) != revision)
         {
             throw new InvalidOperationException("Main changed during confirmation. Restart the check.");
+        }
+
+        if (previous != null)
+        {
+            CheckCi(fetch, revision);
+            previous.CheckUnpublished(fetch);
+            previous.Move(root, git, revision);
+            Console.WriteLine($"Moved {tag}. Verify the new release run and review the new bundle before approval.");
+            return;
         }
 
         CheckAvailable(git, tag, branch, action);
@@ -144,20 +185,9 @@ internal sealed class Prerelease : ICommand
         }
     }
 
-    private static JsonElement FetchRuns(string revision)
+    private static void CheckCi(Func<string, JsonElement> fetch, string revision)
     {
-        using var client = new HttpClient();
-        client.DefaultRequestHeaders.UserAgent.ParseAdd("POCKET-MONkEY-release-helper");
-        client.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
-
-        var uri = $"https://api.github.com/repos/eG-dev/MONkEY/actions/workflows/ci.yml/runs?branch=main&event=push&head_sha={revision}&per_page=10";
-        var json = client.GetStringAsync(uri).GetAwaiter().GetResult();
-
-        return JsonSerializer.Deserialize<JsonElement>(json);
-    }
-
-    private static void CheckCi(JsonElement response, string revision)
-    {
+        var response = fetch($"repos/eG-dev/MONkEY/actions/workflows/ci.yml/runs?branch=main&event=push&head_sha={revision}&per_page=10");
         var latest = response.GetProperty("workflow_runs").EnumerateArray()
             .Where(item => item.GetProperty("head_sha").GetString() == revision
                 && item.GetProperty("head_branch").GetString() == "main"

@@ -220,6 +220,32 @@ not an SBOM or cryptographic attestation. Operator procedures belong in
   protection. Merge the required workflow changes into `main` and verify the
   new commit before moving the tag with an authorized ruleset bypass.
 
+### Retag an unpublished failed attempt
+
+Only with the owner's explicit authorization, use a clean, up-to-date `main`
+checkout with the original annotated tag present locally and on `origin`.
+Keep the same application version. Provide `GH_TOKEN` or `GITHUB_TOKEN` through
+the environment for GitHub API reads (Actions, release drafts and GHCR package
+versions; use an account with repository push access and `read:packages`).
+Git uses its own credentials for the protected tag update.
+
+```sh
+dotnet run --project tools/PocketMonkey.Tools -- prerelease --action Retag
+```
+
+The helper checks the latest main CI and failed release revision, rejects
+active or successful release runs, published releases, draft assets and an
+existing GHCR version. API errors stop the operation. Review any draft,
+remove stale unpublished attachments and refresh its notes before confirming.
+The helper never deletes assets or edits drafts. Confirm separately that no
+assets were distributed outside GitHub and the version was never published.
+Type the displayed confirmation including both full commit IDs.
+
+The helper repeats the checks and pushes an annotated replacement with a lease
+on the original tag object. It updates the local tag only after the push
+succeeds. Check that the tag push started full release verification for the
+new commit. Retain the old run and review the new bundle before approval.
+
 After publication, rehearse the digest-pinned bundle on the intended HTTPS host,
 including persistent storage, restarts, jobs and complete backup/restore. A
 successful publish and anonymous pull still do not establish production readiness.

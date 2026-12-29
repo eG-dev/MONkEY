@@ -187,8 +187,11 @@ internal sealed class BuildChecks : ICommand
             ? "https://github.com/eG-dev/MONkEY.git"
             : Git(args);
 
-        JsonElement Runs(string revision)
+        JsonElement Runs(string path)
         {
+            var revision = Git("rev-parse", "HEAD");
+            Require(path.Contains($"ci.yml/runs?branch=main&event=push&head_sha={revision}"), "CI query");
+
             object Run(int number, string conclusion) => new
             {
                 head_sha = revision,
@@ -240,6 +243,7 @@ internal sealed class BuildChecks : ICommand
             "annotated stable tag");
         Require(Git("ls-remote", "--tags", "origin", "refs/tags/v1.2.3").Length > 0, "stable tag push");
         Reject(() => Execute(), "duplicate tag");
+        CheckRetag(root, LocalGit, Runs);
 
         foreach (var version in new[] { "1.3.0-beta.1", "1.3.0" })
         {
@@ -254,6 +258,116 @@ internal sealed class BuildChecks : ICommand
             Execute();
             Require(Git("ls-remote", "--tags", "origin", $"refs/tags/v{version}").Length > 0, "release tag push");
         }
+    }
+
+    private static void CheckRetag(string root, Func<string[], string> git, Func<string, JsonElement> ci)
+    {
+        const string tag = "v1.2.3";
+        const string reference = "refs/tags/" + tag;
+        var oldCommit = git(["rev-parse", "HEAD"]);
+        var oldTag = git(["rev-parse", reference]);
+        var conclusion = "failure";
+        var runCommit = oldCommit;
+        var canPush = true;
+        var publishedImage = false;
+        object[] releases = [];
+
+        JsonElement Fetch(string path)
+        {
+            if (path.Contains("/ci.yml/"))
+            {
+                return ci(path);
+            }
+
+            if (path.Contains("/ghcr-release.yml/runs?branch=" + tag))
+            {
+                var run = new { run_number = 1, head_branch = tag, head_sha = runCommit, status = "completed", conclusion };
+                return JsonSerializer.SerializeToElement(new { workflow_runs = new[] { run } });
+            }
+
+            if (path.Contains("/packages/container/monkey/versions?"))
+            {
+                if (publishedImage && path.EndsWith("&page=1", StringComparison.Ordinal))
+                {
+                    var earlier = new { metadata = new { container = new { tags = new[] { "earlier" } } } };
+                    return JsonSerializer.SerializeToElement(Enumerable.Repeat(earlier, 100));
+                }
+
+                var tags = new[] { publishedImage ? "1.2.3" : "1.2.2" };
+                var package = new { metadata = new { container = new { tags } } };
+                return JsonSerializer.SerializeToElement(new[] { package });
+            }
+
+            if (path.Contains("/releases?"))
+            {
+                return JsonSerializer.SerializeToElement(releases);
+            }
+
+            Require(path == "repos/eG-dev/MONkEY", "repository permissions query");
+            return JsonSerializer.SerializeToElement(new { permissions = new { push = canPush } });
+        }
+
+        void Retag(Func<string, string?>? answer = null, Func<string[], string>? execute = null) =>
+            Prerelease.Execute(root, "Retag", null, execute ?? git, Fetch, answer ?? (prompt => prompt));
+
+        Reject(() => Retag(), "same commit");
+        git(["commit", "--allow-empty", "-m", "Fix release verification"]);
+        git(["push", "origin", "main"]);
+        var revision = git(["rev-parse", "HEAD"]);
+        canPush = false;
+        Reject(() => Retag(), "drafts unavailable");
+        canPush = true;
+        conclusion = "success";
+        Reject(() => Retag(), "successful release");
+        conclusion = "failure";
+        runCommit = revision;
+        Reject(() => Retag(), "wrong failed revision");
+        runCommit = oldCommit;
+        releases = [new { tag_name = tag, draft = false }];
+        Reject(() => Retag(), "public release");
+        releases = [new { tag_name = tag, draft = true, published_at = (string?)null, assets = new[] { 1 } }];
+        Reject(() => Retag(), "draft assets");
+        releases = [];
+        var confirmed = false;
+        Reject(() => Retag(prompt =>
+        {
+            confirmed = true;
+            publishedImage = true;
+            return prompt;
+        }), "image on second page published during confirmation");
+        Require(confirmed && git(["rev-parse", reference]) == oldTag, "publication rechecked after confirmation");
+        publishedImage = false;
+        Reject(() => Retag(_ => tag), "incomplete owner confirmation");
+
+        string CompetingPush(string[] args)
+        {
+            if (args[0] == "push")
+            {
+                git(["push", "--force", "origin", $"{revision}:{reference}"]);
+            }
+
+            return git(args);
+        }
+
+        Reject(() => Retag(execute: CompetingPush), "stale remote lease");
+        Require(git(["rev-parse", reference]) == oldTag, "local tag unchanged on rejection");
+        Require(git(["ls-remote", "--refs", "origin", reference]) == $"{revision}\t{reference}", "competing update preserved");
+        Reject(() => Retag(), "mismatched local and remote tag");
+        git(["push", "--force", "origin", $"{oldTag}:{reference}"]);
+        releases = [new
+        {
+            tag_name = tag,
+            draft = true,
+            published_at = (string?)null,
+            assets = Array.Empty<object>(),
+            prerelease = false,
+            html_url = "https://example.test/draft"
+        }];
+        Retag(prompt => prompt == $"Retag {tag} {oldCommit} -> {revision}" ? prompt : null);
+        var replacement = git(["rev-parse", reference]);
+        Require(git(["cat-file", "-t", reference]) == "tag" && git(["rev-parse", $"{reference}^{{}}"]) == revision,
+            "annotated replacement at main");
+        Require(git(["ls-remote", "--refs", "origin", reference]) == $"{replacement}\t{reference}", "replacement pushed");
     }
 
     private static void Reject(Action action, string reason)

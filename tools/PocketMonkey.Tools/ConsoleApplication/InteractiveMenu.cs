@@ -25,7 +25,7 @@ internal sealed class InteractiveMenu
             ["Show application version"] = "version",
             ["Generate or verify About assets"] = "prepare-about",
             ["Build production image"] = "build-image",
-            ["Prepare a release branch or tag"] = "prerelease",
+            ["Prepare, tag or retag a release"] = "prerelease",
             ["Check About metadata and notices"] = "check-about",
             ["Check release safeguards"] = "check-prerelease"
         },

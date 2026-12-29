@@ -64,12 +64,12 @@ internal static class CommandArguments
 
     private static string[]? ReleaseArguments()
     {
-        var action = Choose("Release action", ["Prepare", "Tag", Back]);
+        var action = Choose("Release action", ["Prepare", "Tag", "Retag", Back]);
 
         return action switch
         {
             "Prepare" => ["--action", action, "--version", Ask("New application version")],
-            "Tag" => ["--action", action],
+            "Tag" or "Retag" => ["--action", action],
             _ => null
         };
     }

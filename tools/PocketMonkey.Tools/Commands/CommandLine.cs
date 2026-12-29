@@ -35,11 +35,15 @@ internal static class CommandLine
         return values;
     }
 
-    public static string Git(string root, params string[] args)
+    public static string Git(string root, params string[] args) => GitWithInput(root, null, args);
+
+    public static string GitWithInput(string root, string? input, params string[] args)
     {
         var start = new ProcessStartInfo("git")
         {
             WorkingDirectory = root,
+            RedirectStandardInput = input != null,
+            StandardInputEncoding = input == null ? null : new System.Text.UTF8Encoding(false),
             UseShellExecute = false,
             RedirectStandardOutput = true,
             RedirectStandardError = true
@@ -52,6 +56,12 @@ internal static class CommandLine
 
         using var process = Process.Start(start)!;
         var errors = process.StandardError.ReadToEndAsync();
+        if (input != null)
+        {
+            process.StandardInput.Write(input);
+            process.StandardInput.Close();
+        }
+
         var output = process.StandardOutput.ReadToEnd();
         process.WaitForExit();
 
