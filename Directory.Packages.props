@@ -16,7 +16,7 @@
     <PackageVersion Include="Microsoft.Playwright" Version="1.66.1" />
     <PackageVersion Include="MudBlazor" Version="9.17.0" />
     <PackageVersion Include="PngSharp" Version="0.6.1" />
-    <PackageVersion Include="Spectre.Console" Version="0.57.2" />
+    <PackageVersion Include="Spectre.Console" Version="0.58.0" />
     <PackageVersion Include="YamlDotNet" Version="18.1.2" />
     <PackageVersion Include="Yarp.ReverseProxy" Version="2.3.0" />
   </ItemGroup>
