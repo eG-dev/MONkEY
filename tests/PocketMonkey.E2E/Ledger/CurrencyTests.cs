@@ -26,7 +26,7 @@ public sealed class CurrencyTests : BrowserTest
 
             if (amount == "12.34")
             {
-                await Page.GotoAsync(path);
+                await GoToShellAsync(path);
                 await Expect(Page.Locator("#account-details-opening-amount")).ToHaveAccessibleNameAsync("Opening amount (USD)");
             }
 
@@ -36,7 +36,7 @@ public sealed class CurrencyTests : BrowserTest
             Assert.AreEqual(amount, entry.GetProperty("amount").GetString());
             Assert.AreEqual(Currency, entry.GetProperty("currency").GetString());
 
-            var response = await Page.GotoAsync(path);
+            var response = await GoToShellAsync(path);
             var initial = await Page.EvaluateAsync<string>("""
                 html => new DOMParser().parseFromString(html, 'text/html')
                     .getElementById('account-details-balance')?.textContent.replace(/\s+/g, ' ').trim()

@@ -164,6 +164,28 @@ public abstract class BrowserTest
         return (created.GetProperty("user"), new Credentials(username, created.GetProperty("temporaryPassword").GetString()!));
     }
 
+    protected async Task<IResponse?> GoToShellAsync(string path, IPage? page = null)
+    {
+        page ??= Page;
+        var response = await page.GotoAsync(path);
+        await WaitForShellAsync(page);
+
+        return response;
+    }
+
+    protected async Task<IResponse?> ReloadShellAsync(IPage? page = null)
+    {
+        page ??= Page;
+        var response = await page.ReloadAsync();
+        await WaitForShellAsync(page);
+
+        return response;
+    }
+
+    // The shell is already present during prerendering. Its toggle waits for interactive layout.
+    protected static Task WaitForShellAsync(IPage page) =>
+        Expect(page.Locator("#shell-navigation-toggle")).ToBeEnabledAsync();
+
     protected async Task SubmitLoginAsync(Credentials account, string path = "/", IPage? page = null)
     {
         page ??= Page;
@@ -178,13 +200,13 @@ public abstract class BrowserTest
     {
         page ??= Page;
         await SubmitLoginAsync(account, path, page);
-        await Expect(page.Locator("#shell-navigation, #login-change-password-submit")).ToBeAttachedAsync();
+        await Expect(page.Locator("#shell-navigation-toggle, #login-change-password-submit")).ToBeEnabledAsync();
 
         var response = await page.APIRequest.GetAsync("/api/auth/me");
 
         if (await SetEnglishAsync((await response.JsonAsync())!.Value, page))
         {
-            await page.ReloadAsync();
+            await ReloadShellAsync(page);
         }
     }
 }

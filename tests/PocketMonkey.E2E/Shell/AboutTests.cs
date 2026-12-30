@@ -102,7 +102,7 @@ public sealed class AboutTests : WorkflowTest
         await Expect(Page.Locator("#about-license-file")).ToHaveAttributeAsync("href", "/licenses/AGPL-3.0-only.txt");
         await Expect(Page.Locator("#about-license-file")).ToHaveAttributeAsync("target", "_blank");
         var legal = await Context.RunAndWaitForPageAsync(() => Page.Locator("#about-legal").ClickAsync());
-        await Expect(legal.GetByRole(AriaRole.Main)).ToBeVisibleAsync();
+        await ExpectInteractiveMainAsync(legal);
         await Expect(legal.Locator("#about-operator-title")).ToHaveTextAsync("Operator responsibilities");
         await Expect(legal.Locator("#about-warranty-title")).ToHaveTextAsync("Warranty and liability");
         await Expect(legal.Locator("#about-privacy-title")).ToHaveTextAsync("Privacy information");
@@ -128,13 +128,15 @@ public sealed class AboutTests : WorkflowTest
 
         await Expect(legal.Locator("#about-legal-review")).ToHaveTextAsync("This general software description is not a complete privacy notice for every deployment.");
 
-        await legal.Locator("#about-privacy-section p").Last.ScrollIntoViewIfNeededAsync();
+        var lastParagraph = legal.Locator("#about-privacy-section p").Last;
+        await lastParagraph.ScrollIntoViewIfNeededAsync();
 
+        await Expect(lastParagraph).ToBeInViewportAsync();
         Assert.IsTrue(await legal.EvaluateAsync<bool>("() => document.documentElement.scrollWidth <= innerWidth"));
         await legal.CloseAsync();
 
         var inventory = await Context.RunAndWaitForPageAsync(() => Page.Locator("#about-notices").ClickAsync());
-        await Expect(inventory.GetByRole(AriaRole.Main)).ToBeVisibleAsync();
+        await ExpectInteractiveMainAsync(inventory);
         var noticesResponse = await Page.APIRequest.GetAsync("/about/third-party.json");
 
         Assert.AreEqual(200, noticesResponse.Status);
@@ -148,11 +150,13 @@ public sealed class AboutTests : WorkflowTest
         var unknown = entries.First(entry => entry.GetProperty("licenseExpression").GetString() == null);
         var search = inventory.Locator("#about-search");
         var filter = inventory.Locator("#about-license-filter");
-        await Expect(inventory.Locator(".notice-list tbody tr")).ToHaveCountAsync(entries.Count());
+        var rows = inventory.GetByTestId(new Regex("^about-component-"));
+        await Expect(rows).ToHaveCountAsync(entries.Count());
         await Expect(search).ToBeEditableAsync();
         Assert.IsTrue(await inventory.EvaluateAsync<bool>("() => document.documentElement.scrollWidth <= innerWidth"));
         await inventory.ScreenshotAsync(new() { Path = Path.Combine(AppContext.BaseDirectory, IsMobile ? "notices-mobile.png" : "notices-desktop.png") });
         await search.FillAsync(known.GetProperty("name").GetString()!.ToUpperInvariant());
+        await Expect(rows).Not.ToHaveCountAsync(entries.Count());
         var match = inventory.GetByTestId($"about-component-{IdOf(known)}");
         await Expect(match).ToContainTextAsync(known.GetProperty("version").GetString()!);
         await Expect(match).ToContainTextAsync(known.GetProperty("licenseExpression").GetString()!);
@@ -181,5 +185,12 @@ public sealed class AboutTests : WorkflowTest
         await Expect(Page.Locator("#login-about")).ToBeFocusedAsync();
         Assert.IsEmpty(errors);
         Assert.IsEmpty(external);
+    }
+
+    private static async Task ExpectInteractiveMainAsync(IPage page)
+    {
+        // These standalone pages have no shell toggle. Blazor replaces the inert prerendered content.
+        await Expect(page.Locator("main:not([inert] *)")).ToBeVisibleAsync();
+        await Expect(page.GetByRole(AriaRole.Main)).ToBeVisibleAsync();
     }
 }

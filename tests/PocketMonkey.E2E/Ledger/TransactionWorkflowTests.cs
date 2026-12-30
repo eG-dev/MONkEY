@@ -156,7 +156,7 @@ public sealed class TransactionWorkflowTests : WorkflowTest
             Assert.AreEqual(200, response.Status);
         }
 
-        await Page.ReloadAsync();
+        await ReloadShellAsync();
 
         await Expect(entries).ToHaveCountAsync(10);
         await Expect(entries.First).ToContainTextAsync("Page marker 21");
@@ -183,7 +183,7 @@ public sealed class TransactionWorkflowTests : WorkflowTest
 
         await CaptureAsync("transaction-history.png");
 
-        await Page.GotoAsync($"/accounts/{IdOf(minimum)}");
+        await GoToShellAsync($"/accounts/{IdOf(minimum)}");
 
         await Expect(balance).ToHaveTextAsync("-92,233,720,368,547,758.08 €");
         await Expect(entries.First).ToContainTextAsync("-92,233,720,368,547,758.08 €");
@@ -254,7 +254,7 @@ public sealed class TransactionWorkflowTests : WorkflowTest
         Assert.AreEqual("transaction_history_expired", (await ReadJsonAsync(expiredOpening)).GetProperty("code").GetString());
         Assert.AreEqual("0.24", (await GetJsonAsync($"/api/accounts/{IdOf(account)}")).GetProperty("balance").GetString());
 
-        await Page.GotoAsync($"/accounts/{IdOf(account)}");
+        await GoToShellAsync($"/accounts/{IdOf(account)}");
         await Expect(Page.GetByTestId("ledger-entry")).ToHaveCountAsync(1);
         await Expect(Page.GetByTestId("ledger-entry")).ToContainTextAsync("Opening");
         await Expect(Page.GetByRole(AriaRole.Button, new() { Name = "Load more…" })).ToBeHiddenAsync();

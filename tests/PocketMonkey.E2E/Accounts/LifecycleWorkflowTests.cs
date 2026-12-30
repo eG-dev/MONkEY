@@ -128,7 +128,7 @@ public sealed class LifecycleWorkflowTests : WorkflowTest
         await Expect(memberPage.Locator("#account-details-balance")).ToHaveCountAsync(0);
         await Expect(memberPage.GetByTestId("ledger-entry")).ToHaveCountAsync(0);
 
-        await memberPage.GotoAsync("/accounts");
+        await GoToShellAsync("/accounts", memberPage);
 
         await Expect(memberPage.Locator("#accounts-managers-only")).ToBeVisibleAsync();
         await Expect(memberPage.GetByTestId("archived-account-row")).ToHaveCountAsync(0);
@@ -146,7 +146,7 @@ public sealed class LifecycleWorkflowTests : WorkflowTest
         await Expect(Page.Locator("#account-details-allowance-scheduled")).ToBeVisibleAsync();
         Assert.IsTrue(JsonElement.DeepEquals(configuration, await GetJsonAsync($"{path}/allowance")));
 
-        await Page.GotoAsync("/accounts");
+        await GoToShellAsync("/accounts");
 
         await Expect(Page.GetByTestId("account-row")).ToHaveCountAsync(1);
         await Expect(Page.GetByTestId("archived-account-row")).ToHaveCountAsync(0);

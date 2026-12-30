@@ -21,7 +21,7 @@ public sealed class ProfilePasswordTests : WorkflowTest
             await SignInAsync(account);
         }
 
-        await Page.GotoAsync("/administration");
+        await GoToShellAsync("/administration");
 
         var trigger = Page.Locator("#profile-change-password");
         var dialog = Page.Locator("#profile-password-dialog");

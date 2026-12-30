@@ -109,6 +109,12 @@ public abstract class WorkflowTest : BrowserTest
             """), "The menu should open next to its row's action button.");
     }
 
+    protected async Task ResizeShellAsync(int width, int height)
+    {
+        await Page.SetViewportSizeAsync(width, height);
+        await Expect(Page.Locator("#shell-navigation-toggle")).ToHaveAttributeAsync("aria-expanded", width >= 1440 ? "true" : "false");
+    }
+
     protected async Task CaptureAsync(string name, IPage? page = null)
     {
         var path = Path.Combine(TestContext.TestRunDirectory!, $"{Guid.NewGuid():N}-{Path.GetFileNameWithoutExtension(name)}.png");

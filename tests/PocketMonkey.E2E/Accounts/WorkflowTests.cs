@@ -52,7 +52,7 @@ public sealed class WorkflowTests : WorkflowTest
 
         await Expect(Page).ToHaveURLAsync(new Regex("/accounts/[\\w-]+$"));
         await Expect(Page.Locator("#account-details-title")).ToHaveTextAsync("First account");
-        await Page.ReloadAsync();
+        await ReloadShellAsync();
         await Expect(Page.Locator("#account-details-title")).ToHaveTextAsync("First account");
         Assert.IsTrue(await Page.EvaluateAsync<bool>("() => document.documentElement.scrollWidth <= innerWidth"));
 
@@ -82,6 +82,7 @@ public sealed class WorkflowTests : WorkflowTest
 
         await Page.GotoAsync("/accounts");
 
+        await Expect(Page.Locator("#login-submit")).ToBeEnabledAsync();
         await Expect(Page.Locator("#login-username")).ToHaveAccessibleNameAsync("Username");
         await Expect(Page.Locator("#login-password")).ToHaveAccessibleNameAsync("Password");
         await Expect(Page.Locator("#login-submit")).ToHaveTextAsync("Sign in");
@@ -118,18 +119,18 @@ public sealed class WorkflowTests : WorkflowTest
 
         await Expect(Page.Locator("#account-details-title")).ToHaveTextAsync(new string('N', 40));
 
-        await Page.ReloadAsync();
+        await ReloadShellAsync();
 
         await Expect(Page.Locator("#account-details-title")).ToHaveTextAsync(new string('N', 40));
 
-        await Page.GotoAsync("/accounts");
+        await GoToShellAsync("/accounts");
 
         await Expect(Page.GetByTestId("account-row")).ToHaveCountAsync(1);
         await Expect(Page.GetByTestId("account-row-link")).ToHaveAccessibleNameAsync($"Open {new string('N', 40)}");
         await Expect(Page.GetByTestId("account-row-link")).ToBeVisibleAsync();
         await Expect(Page.GetByTestId("account-row")).ToContainTextAsync("Opening balance missing");
 
-        await Page.ReloadAsync();
+        await ReloadShellAsync();
 
         await Expect(Page.GetByTestId("account-row-link")).ToBeVisibleAsync();
         Assert.IsTrue(await Page.EvaluateAsync<bool>("() => document.documentElement.scrollWidth <= innerWidth"));
@@ -148,7 +149,7 @@ public sealed class WorkflowTests : WorkflowTest
 
         await Expect(Page.Locator("#account-details-title")).ToHaveTextAsync(new string('N', 40));
 
-        await Page.GotoAsync("/accounts");
+        await GoToShellAsync("/accounts");
         await Expect(Page.Locator("#accounts-create")).ToBeEnabledAsync();
 
         await Page.Locator("#accounts-create").ClickAsync();
@@ -176,7 +177,7 @@ public sealed class WorkflowTests : WorkflowTest
         await Expect(memberPage.Locator("#accounts-managers-only")).ToContainTextAsync("Only managers can manage accounts.");
         await Expect(memberPage.Locator("#accounts-create")).ToHaveCountAsync(0);
 
-        await memberPage.GotoAsync("/");
+        await GoToShellAsync("/", memberPage);
 
         var card = memberPage.GetByTestId("account-card");
 
@@ -194,12 +195,11 @@ public sealed class WorkflowTests : WorkflowTest
 
         await CaptureAsync("member-account.png", memberPage);
 
-        await memberPage.GotoAsync("/accounts/missing");
+        await GoToShellAsync("/accounts/missing", memberPage);
 
-        // Wait for Blazor hydration before revoking access, so retry triggers the redirect.
         var retry = memberPage.Locator("#account-details-retry");
         await Expect(retry).ToHaveTextAsync("Try again");
-        await retry.ClickAsync(new() { Trial = true });
+        await Expect(retry).ToBeEnabledAsync();
 
         await Expect(memberPage.Locator("#account-details-error")).ToHaveRoleAsync(AriaRole.Alert);
         await Expect(memberPage.Locator("#account-details-error")).ToContainTextAsync("This account does not exist.");
@@ -220,6 +220,7 @@ public sealed class WorkflowTests : WorkflowTest
 
         await retry.ClickAsync();
 
+        await Expect(memberPage.Locator("#login-submit")).ToBeEnabledAsync();
         await Expect(memberPage.Locator("#login-submit")).ToHaveTextAsync("Sign in");
         await Expect(memberPage.Locator("#shell-main")).ToHaveCountAsync(0);
         await Expect(memberPage.Locator("main")).Not.ToContainTextAsync(new string('N', 40));
@@ -271,7 +272,7 @@ public sealed class WorkflowTests : WorkflowTest
         await Expect(toggle).ToBeCheckedAsync();
         await Page.Locator("#accounts-members-dialog-close").ClickAsync();
         await Expect(edit).ToHaveTextAsync("Anna");
-        await Page.ReloadAsync();
+        await ReloadShellAsync();
         await Expect(first.Locator(".members")).ToHaveTextAsync("Anna");
         await Expect(edit).ToHaveTextAsync("Anna");
         await Expect(actions).ToBeEnabledAsync();

@@ -33,10 +33,11 @@ public sealed class NavigationTests : WorkflowTest
         await overview.ClickAsync();
         await Expect(Page.Locator("#overview-title")).ToBeVisibleAsync();
 
-        await Page.SetViewportSizeAsync(375, 720);
+        await ResizeShellAsync(375, 720);
         await Expect(drawer).ToBeHiddenAsync();
         var mobileTop = await TitleTopAsync();
         await toggle.ClickAsync();
+        await Expect(drawer).ToBeVisibleAsync();
         await accounts.PressAsync("Escape");
         await Expect(drawer).ToBeHiddenAsync();
         await Expect(toggle).ToBeFocusedAsync();
@@ -47,7 +48,7 @@ public sealed class NavigationTests : WorkflowTest
         await Expect(Page.Locator("#accounts-title")).ToBeVisibleAsync();
         Assert.AreEqual(mobileTop, await TitleTopAsync());
 
-        await Page.SetViewportSizeAsync(1440, 900);
+        await ResizeShellAsync(1440, 900);
         await Expect(accounts).ToBeVisibleAsync();
     }
 }

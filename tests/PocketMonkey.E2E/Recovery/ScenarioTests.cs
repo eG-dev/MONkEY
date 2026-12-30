@@ -24,7 +24,7 @@ public sealed class ScenarioTests : WorkflowTest
             new { source = "deposit", amount = "1.25", idempotencyKey = Guid.NewGuid(), comment = "After recovery" }, Page);
 
         Assert.AreEqual(200, posted.Status);
-        await Page.GotoAsync($"/accounts/{id}");
+        await GoToShellAsync($"/accounts/{id}");
         await Expect(Page.Locator("#account-details-balance")).ToHaveTextAsync("+13.75 €");
         await Expect(Page.GetByTestId("ledger-entry").First).ToContainTextAsync("After recovery");
         await CaptureAsync("recovered-account.png", Page);

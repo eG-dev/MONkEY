@@ -98,7 +98,7 @@ public sealed class ImagesWorkflowTests : WorkflowTest
 
         Page.PageError += (_, error) => errors.Add(error);
 
-        await Page.GotoAsync($"/accounts/{IdOf(account)}");
+        await GoToShellAsync($"/accounts/{IdOf(account)}");
 
         var avatar = Page.Locator("#account-details-avatar");
         var dialog = Page.Locator("#account-details-image-dialog");
@@ -193,19 +193,19 @@ public sealed class ImagesWorkflowTests : WorkflowTest
         await Expect(avatar.Locator("img")).ToBeVisibleAsync();
         await EventuallyAsync(() => avatar.Locator("img").EvaluateAsync<int>("(element) => (element).naturalWidth"), 512);
 
-        await Page.ReloadAsync();
+        await ReloadShellAsync();
 
         await Expect(avatar.Locator("img")).ToBeVisibleAsync();
 
-        await Page.GotoAsync("/");
+        await GoToShellAsync("/");
 
         await Expect(Page.GetByTestId("account-card").Locator("img")).ToBeVisibleAsync();
 
-        await Page.GotoAsync("/accounts");
+        await GoToShellAsync("/accounts");
 
         await Expect(Page.GetByTestId("account-row-link").Locator("img")).ToBeVisibleAsync();
 
-        await Page.GotoAsync($"/accounts/{IdOf(account)}");
+        await GoToShellAsync($"/accounts/{IdOf(account)}");
         await edit.ClickAsync();
         await upload.SetInputFilesAsync(new FilePayload
         {
@@ -224,20 +224,20 @@ public sealed class ImagesWorkflowTests : WorkflowTest
         await EventuallyAsync(() => avatar.Locator("img").EvaluateAsync<int>("(element) => (element).naturalWidth"), 40);
 
         await CreateMemberAsync([IdOf(account)], Page);
-        await Page.ReloadAsync();
+        await ReloadShellAsync();
 
         await Expect(avatar.Locator("img")).ToBeVisibleAsync();
         await Expect(edit).ToHaveCountAsync(0);
 
         await LoginAsync(manager, Page);
-        await Page.ReloadAsync();
+        await ReloadShellAsync();
         await Page.RouteAsync($"**{path}/image?*", route => route.FulfillAsync(new() { Status = 404 }));
-        await Page.ReloadAsync();
+        await ReloadShellAsync();
 
         await Expect(avatar).ToHaveTextAsync("I");
 
         await Page.UnrouteAsync($"**{path}/image?*");
-        await Page.ReloadAsync();
+        await ReloadShellAsync();
         await edit.ClickAsync();
 
         await Expect(Page.Locator("#account-details-image-remove")).ToHaveTextAsync("Remove image");
@@ -248,7 +248,7 @@ public sealed class ImagesWorkflowTests : WorkflowTest
         await Expect(dialog).Not.ToBeVisibleAsync();
         await Expect(avatar).ToHaveTextAsync("I");
 
-        await Page.ReloadAsync();
+        await ReloadShellAsync();
 
         await Expect(avatar).ToHaveTextAsync("I");
         Assert.IsEmpty(errors);
@@ -262,7 +262,7 @@ public sealed class ImagesWorkflowTests : WorkflowTest
 
         var account = await CreateAccountAsync("Crop account", Page);
 
-        await Page.GotoAsync($"/accounts/{IdOf(account)}");
+        await GoToShellAsync($"/accounts/{IdOf(account)}");
         await Expect(Page.Locator("#account-details-image-edit")).ToBeEnabledAsync();
         await Page.Locator("#account-details-image-edit").ClickAsync();
 
@@ -386,7 +386,7 @@ public sealed class ImagesWorkflowTests : WorkflowTest
 
         var account = await CreateAccountAsync("Invalid image account", Page);
 
-        await Page.GotoAsync($"/accounts/{IdOf(account)}");
+        await GoToShellAsync($"/accounts/{IdOf(account)}");
         await Expect(Page.Locator("#account-details-image-edit")).ToBeEnabledAsync();
         await Page.Locator("#account-details-image-edit").ClickAsync();
 

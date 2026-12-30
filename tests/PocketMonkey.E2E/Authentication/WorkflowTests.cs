@@ -31,7 +31,7 @@ public sealed class WorkflowTests : WorkflowTest
         await Expect(Page.Locator("#shell-user-toggle")).ToHaveAccessibleNameAsync($"{manager.Username}, Manager");
 
         await CreateAccountAsync("Tonal account", page: Page);
-        await Page.ReloadAsync();
+        await ReloadShellAsync();
 
         var card = Page.GetByTestId("account-card");
 
@@ -75,7 +75,7 @@ public sealed class WorkflowTests : WorkflowTest
         Assert.AreEqual(204, (await themeSaved).Status);
         await Expect(Page.Locator("html")).ToHaveAttributeAsync("data-theme", "dark");
 
-        await Page.ReloadAsync();
+        await ReloadShellAsync();
 
         await Expect(Page.Locator("html")).ToHaveAttributeAsync("lang", "en");
         await Expect(Page.Locator("html")).ToHaveAttributeAsync("data-theme", "dark");
@@ -90,8 +90,7 @@ public sealed class WorkflowTests : WorkflowTest
         await Page.Locator("#profile-theme-system + span").ClickAsync();
         await Expect(root).ToHaveAttributeAsync("data-theme-preference", "system");
         await Expect(root).ToHaveAttributeAsync("data-theme", "light");
-        await Page.ReloadAsync();
-        await Expect(Page.Locator("#shell-navigation-toggle")).ToBeEnabledAsync();
+        await ReloadShellAsync();
         await Expect(Page.Locator("#profile-theme-system")).ToBeCheckedAsync();
         await Page.EmulateMediaAsync(new() { ColorScheme = ColorScheme.Dark });
         await Expect(root).ToHaveAttributeAsync("data-theme", "dark");
@@ -115,6 +114,7 @@ public sealed class WorkflowTests : WorkflowTest
 
         await Page.Locator("#shell-user-menu-logout").ClickAsync();
 
+        await Expect(Page.Locator("#login-submit")).ToBeEnabledAsync();
         await Expect(Page.Locator("#login-submit")).ToHaveTextAsync("Sign in");
 
         Assert.IsEmpty(errors);
@@ -132,7 +132,7 @@ public sealed class WorkflowTests : WorkflowTest
 
         await Expect(Page.Locator("#overview-title")).ToHaveTextAsync("Overview");
 
-        await Page.GotoAsync("/administration/users");
+        await GoToShellAsync("/administration/users");
 
         await Expect(Page.Locator("#administration-tab-users")).ToHaveTextAsync("Users");
         await Expect(Page.Locator("#administration-tab-users")).ToHaveAttributeAsync("aria-current", "page");
@@ -352,7 +352,7 @@ public sealed class WorkflowTests : WorkflowTest
 
         await Expect(memberPage.Locator("#overview-title")).ToHaveTextAsync("Overview");
 
-        await memberPage.GotoAsync("/administration/users");
+        await GoToShellAsync("/administration/users", memberPage);
 
         await Expect(memberPage.Locator("#users-managers-only")).ToHaveTextAsync("Only managers can manage users.");
         await Expect(memberPage.Locator("#users-create")).ToHaveCountAsync(0);

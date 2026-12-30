@@ -25,7 +25,7 @@ public sealed class OpeningWorkflowTests : WorkflowTest
         await Expect(Page.Locator("#account-details-history-title")).ToHaveCountAsync(0);
         await Expect(Page.Locator("#account-details-record-transaction")).ToHaveCountAsync(0);
 
-        await Page.GotoAsync("/");
+        await GoToShellAsync("/");
 
         var accountCard = Page.GetByTestId("account-card");
         await Expect(accountCard).ToContainTextAsync("Uninitialized pocket");
@@ -108,7 +108,7 @@ public sealed class OpeningWorkflowTests : WorkflowTest
         await Expect(Page.Locator("#account-details-record-transaction")).ToBeVisibleAsync();
         await Expect(Page.GetByTestId("ledger-entry").First).ToContainTextAsync(comment);
 
-        await Page.ReloadAsync();
+        await ReloadShellAsync();
 
         await Expect(balance).ToHaveTextAsync("+12.34 €");
         Assert.IsTrue(await Page.EvaluateAsync<bool>("() => document.documentElement.scrollWidth <= innerWidth"));
@@ -132,7 +132,7 @@ public sealed class OpeningWorkflowTests : WorkflowTest
 
         await Expect(historyRow.Locator("time")).ToHaveTextAsync(timestamp);
 
-        await Page.GotoAsync($"/accounts/{IdOf(maximum)}");
+        await GoToShellAsync($"/accounts/{IdOf(maximum)}");
 
         await Expect(balance).ToHaveTextAsync("+92,233,720,368,547,758.07 €");
         Assert.IsTrue(await Page.EvaluateAsync<bool>("() => document.documentElement.scrollWidth <= innerWidth"));

@@ -36,6 +36,7 @@ public sealed class AssetsTests : WorkflowTest
 
         await Page.ReloadAsync();
 
+        await Expect(Page.Locator("#login-submit")).ToBeEnabledAsync();
         await Expect(Page.Locator("#login-title")).ToHaveTextAsync("Sign in");
 
         await Expect(Page.Locator("link[rel=\"icon\"]")).ToHaveAttributeAsync("type", "image/png");

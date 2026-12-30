@@ -34,6 +34,7 @@ public sealed class SetupWorkflowTests : WorkflowTest
         await Expect(Page.Locator("#setup-password")).ToHaveValueAsync(account.Password);
         await Expect(Page.Locator("#setup-confirmation")).ToHaveValueAsync("Different-Aa1");
         await Page.Locator("#login-language-en").ClickAsync();
+        await Expect(Page.Locator("#login-title")).ToHaveTextAsync("Create the first Manager");
         await Page.Locator("#setup-confirmation").FillAsync(account.Password);
         await Page.Locator("#setup-submit").ClickAsync();
 
@@ -42,7 +43,8 @@ public sealed class SetupWorkflowTests : WorkflowTest
         Assert.AreEqual(401, (await Page.APIRequest.GetAsync("/api/auth/me")).Status);
         await Page.Locator("#login-password").FillAsync(account.Password);
         await Page.Locator("#login-submit").ClickAsync();
-        await EventuallyAsync(async () => (await Page.APIRequest.GetAsync("/api/auth/me")).Status, 200);
+        await WaitForShellAsync(Page);
+        Assert.AreEqual(200, (await Page.APIRequest.GetAsync("/api/auth/me")).Status);
         Assert.IsEmpty(errors);
     }
 

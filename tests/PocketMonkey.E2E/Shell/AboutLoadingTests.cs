@@ -16,6 +16,7 @@ public sealed class AboutLoadingTests : WorkflowTest
         var response = await Page.GotoAsync("/");
 
         Assert.DoesNotContain("GNU AFFERO GENERAL PUBLIC LICENSE", await response!.TextAsync());
+        await Expect(Page.Locator("#login-submit")).ToBeEnabledAsync();
         await Expect(Page.Locator("#about-dialog")).ToHaveCountAsync(0);
         await Page.Locator("#login-username").FillAsync("Unfinished form");
 

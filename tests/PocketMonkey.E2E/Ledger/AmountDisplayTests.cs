@@ -40,7 +40,7 @@ public sealed class AmountDisplayTests : WorkflowTest
 
         await SignInAsync(manager);
 
-        var response = await Page.ReloadAsync();
+        var response = await ReloadShellAsync();
         var initial = await Page.EvaluateAsync<JsonElement>("""
             (source) => {
               const document = new DOMParser().parseFromString(source, 'text/html');
@@ -78,7 +78,7 @@ public sealed class AmountDisplayTests : WorkflowTest
         {
             foreach (var (width, columns) in new[] { (1920, 3), (1024, 2), (390, 1) })
             {
-                await Page.SetViewportSizeAsync(width, 900);
+                await ResizeShellAsync(width, 900);
                 var cards = Page.GetByTestId("account-card");
                 var firstRow = await cards.EvaluateAllAsync<int>("cards => cards.filter(c => c.offsetTop === cards[0].offsetTop).length");
                 Assert.AreEqual(columns, firstRow);
@@ -111,7 +111,7 @@ public sealed class AmountDisplayTests : WorkflowTest
                 await CaptureAsync($"overview-{width}.png");
             }
 
-            await Page.SetViewportSizeAsync(1440, 900);
+            await ResizeShellAsync(1440, 900);
             await Expect(Page.Locator(".card-name").First).ToHaveCSSAsync("color", brown);
             await Expect(Page.Locator(".card-summary").First).ToHaveCSSAsync("background-color", "rgba(0, 0, 0, 0)");
             await ExpectColorsAsync(Page.Locator(".card .avatar").First, lightPeach, red);
@@ -126,7 +126,7 @@ public sealed class AmountDisplayTests : WorkflowTest
             await Page.EmulateMediaAsync(new() { ColorScheme = ColorScheme.Light });
         }
 
-        await Page.GotoAsync("/accounts");
+        await GoToShellAsync("/accounts");
 
         await Expect(Page.Locator("#accounts-create")).ToBeEnabledAsync();
         var draftRow = Page.GetByTestId("account-row").Filter(new() { HasText = "Opening preview" });
@@ -138,7 +138,7 @@ public sealed class AmountDisplayTests : WorkflowTest
         await Expect(row.GetByText(largest.expected, new() { Exact = true })).ToBeVisibleAsync();
         Assert.IsTrue(await Page.EvaluateAsync<bool>("() => document.documentElement.scrollWidth <= innerWidth"));
 
-        await Page.GotoAsync($"/accounts/{IdOf(draft)}");
+        await GoToShellAsync($"/accounts/{IdOf(draft)}");
 
         foreach (var (value, expected) in new[] { ("10.00", "+10 €"), ("10.10", "+10.10 €") })
         {

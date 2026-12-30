@@ -72,7 +72,7 @@ public sealed class AllowanceWorkflowTests : WorkflowTest
 
         var before = await GetJsonAsync($"/api/accounts/{IdOf(account)}/transactions");
 
-        await Page.ReloadAsync();
+        await ReloadShellAsync();
 
         await Expect(edit).ToBeEnabledAsync();
         await Expect(Page.Locator("#account-details-allowance-disabled")).ToHaveTextAsync("No allowance set");
@@ -150,17 +150,17 @@ public sealed class AllowanceWorkflowTests : WorkflowTest
         await Page.Locator("#account-details-members-toggle").ClickAsync();
         await Expect(Page.Locator("#account-details-members-dialog-title")).ToBeVisibleAsync();
 
-        await Page.GotoAsync("/accounts");
+        await GoToShellAsync("/accounts");
 
         await Expect(Page.GetByTestId("account-row-allowance")).ToHaveTextAsync($"+12.34 € from {shortMonth}");
-        var overview = await Page.GotoAsync("/");
+        var overview = await GoToShellAsync("/");
 
         Assert.Contains($"per month from {shortMonth}", await overview!.TextAsync());
         await Expect(Page.GetByTestId("card-allowance")).ToHaveTextAsync($"+12.34 € per month from {shortMonth}");
         await Expect(Page.GetByTestId("card-allowance-execution")).ToHaveCountAsync(0);
 
-        await Page.GotoAsync($"/accounts/{IdOf(account)}");
-        await Page.ReloadAsync();
+        await GoToShellAsync($"/accounts/{IdOf(account)}");
+        await ReloadShellAsync();
 
         await Expect(Page.Locator("#account-details-allowance-amount-display.amount-positive")).ToContainTextAsync("+12.34 €");
 
@@ -263,7 +263,7 @@ public sealed class AllowanceWorkflowTests : WorkflowTest
         Assert.IsTrue(JsonElement.DeepEquals(configuration, await GetJsonAsync($"{path}/allowance")));
         Assert.AreEqual(204, (await WriteAsync("POST", $"{path}/reactivate", new { })).Status);
 
-        await Page.ReloadAsync();
+        await ReloadShellAsync();
 
         await Expect(Page.Locator("#account-details-allowance-scheduled")).ToBeVisibleAsync();
         await Expect(Page.Locator("#account-details-allowance-scheduled")).ToContainTextAsync($"Automatically from {month}");
