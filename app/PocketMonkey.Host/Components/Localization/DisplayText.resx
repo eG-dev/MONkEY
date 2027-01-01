@@ -235,7 +235,7 @@ Transaction-detail retention defaults to 6 UTC calendar months and can be config
   <data name="accounts.zoom" xml:space="preserve"><value>Zoom</value></data>
   <data name="accounts.zoomIn" xml:space="preserve"><value>Zoom in</value></data>
   <data name="accounts.zoomOut" xml:space="preserve"><value>Zoom out</value></data>
-  <data name="accounts.cropHint" xml:space="preserve"><value>Drag the image to position it and use the slider to zoom. Use arrow keys to move and plus or minus to zoom. The circle shows the visible area.</value></data>
+  <data name="accounts.cropHint" xml:space="preserve"><value>Drag the image to position it and use the slider to zoom. Use arrow keys to move and plus or minus to zoom. The preview shows the visible area.</value></data>
   <data name="accounts.applyCrop" xml:space="preserve"><value>Apply crop</value></data>
   <data name="accounts.discardCrop" xml:space="preserve"><value>Discard</value></data>
   <data name="accounts.uploadImage" xml:space="preserve"><value>Upload image</value></data>

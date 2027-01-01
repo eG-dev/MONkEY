@@ -602,7 +602,7 @@ textarea.input {
   flex-shrink: 0;
   width: 4rem;
   height: 4rem;
-  border-radius: 50%;
+  border-radius: var(--radius-lg);
   background: var(--surface-avatar);
   color: var(--pm-color-secondary);
   font: var(--type-h2);

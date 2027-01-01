@@ -114,7 +114,12 @@ public sealed class ImagesWorkflowTests : WorkflowTest
         await Expect(avatar).ToHaveTextAsync("I");
         await Expect(edit).ToHaveAccessibleNameAsync("Change image of Image account");
 
+        var radius = await avatar.EvaluateAsync<string>("element => getComputedStyle(element).getPropertyValue('--radius-lg').trim()");
+        await Expect(avatar).ToHaveCSSAsync("border-radius", radius);
+        await Expect(edit).ToHaveCSSAsync("border-radius", radius);
+
         var pencil = Page.Locator("#account-details-image-edit-badge");
+        await Expect(pencil).ToHaveCSSAsync("border-radius", radius);
         await Expect(pencil).ToBeHiddenAsync();
         if (!IsMobile)
         {
@@ -138,6 +143,7 @@ public sealed class ImagesWorkflowTests : WorkflowTest
 
         await Expect(crop).ToBeVisibleAsync();
         await Expect(crop).ToHaveAccessibleNameAsync("Crop area");
+        await Expect(crop).ToHaveCSSAsync("border-radius", radius);
         await discard.ClickAsync();
 
         await Expect(upload).ToBeFocusedAsync();
@@ -146,6 +152,7 @@ public sealed class ImagesWorkflowTests : WorkflowTest
         await Expect(crop).ToBeVisibleAsync();
         await apply.ClickAsync();
         await Expect(preview).ToBeVisibleAsync();
+        await Expect(Page.Locator("#account-details-image-preview")).ToHaveCSSAsync("border-radius", radius);
 
         await CaptureAsync("image-dialog.png");
 

@@ -136,7 +136,7 @@
     position: relative;
     padding: 0;
     border: 0;
-    border-radius: 50%;
+    border-radius: var(--radius-lg);
     background: transparent;
     cursor: pointer;
   }
@@ -146,7 +146,7 @@
     inset: 0;
     display: grid;
     place-items: center;
-    border-radius: 50%;
+    border-radius: inherit;
     background: var(--surface-overlay);
     color: var(--pm-white);
     font-size: 1.5rem;
@@ -197,7 +197,7 @@
   .crop-mask {
     position: absolute;
     inset: 0;
-    border-radius: 50%;
+    border-radius: var(--radius-lg);
     box-shadow: 0 0 0 100vmax var(--surface-overlay);
     outline: 2px solid var(--surface-panel);
     outline-offset: -2px;

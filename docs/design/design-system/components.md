@@ -91,6 +91,7 @@ on phones. All three documents are available before sign-in.
 - Neutral badges and active sidebar entries use `--text-selected` on
   `--surface-selected`. Active entries use Medium weight and a 4px
   `--indicator-selected` start border.
+- Use rounded squares (`--radius-lg`) for avatars, initials, edit overlays and crop previews.
 - Outside overview cards, avatar initials use peach on the brown
   `--surface-avatar` in both themes.
 - Administration and About form a bottom navigation group, separated from the

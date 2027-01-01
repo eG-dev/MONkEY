@@ -243,6 +243,8 @@ Chromium checks using local files:
 
 | Scope | Checks | Result |
 | --- | --- | --- |
+| Standalone account avatars | Emma, both roles, languages and themes at 360px and 1440px. | All 16 combinations passed. The avatar, Manager edit overlay, crop and applied preview use 8px corners. |
+| Integrated account avatars | Navigate from Overview to Emma with the same matrix. | All 16 combinations passed, including matching overview corners and no horizontal dialog overflow. |
 | Standalone Account details | Charlotte and Emma, both languages and themes, Manager/Member, 360px and 1440px. | All 16 combinations passed layout, load more and allowance filtering checks. |
 | Integrated Account details | Navigate from Overview to Charlotte or Emma with the same settings. | All 16 combinations passed. Long actor names, comments and large amounts stayed within the phone layout. |
 | Standalone transaction dialog | Emma, both languages, themes and roles at 360px and 1440px. | All 16 combinations passed. Managers: keyboard activation, separate drafts, colors, signs, invalid amounts, overdraft preview, failed save and retry. Members: no booking action. |

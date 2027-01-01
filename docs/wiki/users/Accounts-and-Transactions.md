@@ -179,7 +179,7 @@ For recovery options, see [Backup, Restore and Upgrades](../operators/Backup-Res
 
 As a Manager, select the account image in details to open its dialog. Choose a
 file, drag or use the arrow keys to position it, and adjust zoom with the slider
-or plus and minus controls. The circle shows the visible area. Apply the crop,
+or plus and minus controls. The rounded square shows the visible area. Apply the crop,
 review the preview and save. Discarding the crop returns to the previous preview;
 cancel leaves the saved image unchanged. To remove an image, choose removal in
 the dialog and save.

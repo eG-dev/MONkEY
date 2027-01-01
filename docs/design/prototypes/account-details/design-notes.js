@@ -2,7 +2,7 @@ PrototypeReview.designNotes`
 ## #account-identity Account identity
 [role: manager]
 Edit the image and name on active accounts.
-Choosing a file opens a square crop step in the dialog: drag to move, slider or +/- to zoom, arrow keys to nudge. Applying the crop returns to the preview; Save uploads the cropped image. Photos up to 20 MiB can be selected without manual resizing.
+Choosing a file opens a square crop step with the same rounded corners as the avatar in the dialog: drag to move, slider or +/- to zoom, arrow keys to nudge. Applying the crop returns to the preview; Save uploads the cropped image. Photos up to 20 MiB can be selected without manual resizing.
 
 [role: member]
 Read-only details; no edit controls.

@@ -114,7 +114,7 @@ a.card {
   display: block;
   width: min(100%, 22rem);
   margin: auto;
-  border-radius: 50%;
+  border-radius: var(--radius-lg);
   touch-action: none;
   cursor: move;
 }
