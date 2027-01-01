@@ -110,15 +110,6 @@ a.card {
   text-decoration: none;
 }
 
-#account-details-crop-stage {
-  display: block;
-  width: min(100%, 22rem);
-  margin: auto;
-  border-radius: var(--radius-lg);
-  touch-action: none;
-  cursor: move;
-}
-
 [hidden] {
   display: none !important;
 }

@@ -235,7 +235,7 @@ Die Aufbewahrung von Transaktionsdetails beträgt standardmäßig 6 UTC-Kalender
   <data name="accounts.zoom" xml:space="preserve"><value>Zoom</value></data>
   <data name="accounts.zoomIn" xml:space="preserve"><value>Vergrößern</value></data>
   <data name="accounts.zoomOut" xml:space="preserve"><value>Verkleinern</value></data>
-  <data name="accounts.cropHint" xml:space="preserve"><value>Bild ziehen, um es zu positionieren, und mit dem Regler zoomen. Mit den Pfeiltasten bewegen und mit Plus oder Minus zoomen. Die Vorschau zeigt den sichtbaren Bildausschnitt.</value></data>
+  <data name="accounts.cropHint" xml:space="preserve"><value>Bild ziehen oder mit den Pfeiltasten verschieben. Mit dem Regler oder den Tasten + und − zoomen.</value></data>
   <data name="accounts.applyCrop" xml:space="preserve"><value>Zuschnitt übernehmen</value></data>
   <data name="accounts.discardCrop" xml:space="preserve"><value>Verwerfen</value></data>
   <data name="accounts.uploadImage" xml:space="preserve"><value>Bild hochladen</value></data>

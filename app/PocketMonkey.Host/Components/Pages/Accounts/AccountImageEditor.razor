@@ -2,8 +2,9 @@
   <div class="stack">
     <ErrorMessage Message="@Status.Error" Id="account-details-image-error" />
 
-    <div hidden="@(!cropping)">
+    <div class="crop" hidden="@(!cropping)">
       <canvas
+        class="crop-stage"
         id="account-details-crop-stage"
         width="512"
         height="512"
@@ -12,13 +13,14 @@
         aria-describedby="account-details-crop-hint"
       ></canvas>
 
-      <div class="actions">
+      <div class="crop-zoom">
         <button class="action secondary" id="account-details-crop-zoom-out" aria-label="@Text.Get("accounts.zoomOut")">−</button>
         <input id="account-details-crop-zoom" type="range" min="1" max="4" step="0.01" aria-label="@Text.Get("accounts.zoom")" />
         <button class="action secondary" id="account-details-crop-zoom-in" aria-label="@Text.Get("accounts.zoomIn")">+</button>
       </div>
 
       <p class="hint" id="account-details-crop-hint">@Text.Get("accounts.cropHint")</p>
+
       <div class="actions">
         <button class="action secondary" id="account-details-crop-discard" @onclick="DiscardAsync">@Text.Get("accounts.discardCrop")</button>
         <button class="action" id="account-details-crop-apply" @onclick="ApplyAsync">@Text.Get("accounts.applyCrop")</button>

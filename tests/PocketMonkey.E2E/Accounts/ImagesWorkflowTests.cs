@@ -306,6 +306,23 @@ public sealed class ImagesWorkflowTests : WorkflowTest
 
         await Expect(stage).ToBeFocusedAsync();
         await Expect(zoom).ToHaveAccessibleNameAsync("Zoom");
+        Assert.IsTrue(await stage.EvaluateAsync<bool>("""
+            canvas => {
+                const bounds = name => document.getElementById('account-details-crop-' + name).getBoundingClientRect();
+                const image = canvas.getBoundingClientRect();
+                const minus = bounds('zoom-out');
+                const plus = bounds('zoom-in');
+                const slider = bounds('zoom');
+                const hint = bounds('hint');
+                return Math.abs(image.width - image.height) < 1
+                    && Math.abs(minus.left - image.left) < 1 && Math.abs(plus.right - image.right) < 1
+                    && Math.abs(slider.left + slider.right - image.left - image.right) < 1
+                    && minus.top > image.bottom && hint.top > plus.bottom
+                    && Math.abs(hint.left - image.left) < 1 && Math.abs(hint.right - image.right) < 1;
+            }
+            """), "The zoom controls and hint should align with the square crop preview and have vertical spacing.");
+        await CaptureAsync("image-crop.png");
+
         await Page.Locator("#account-details-crop-zoom-in").ClickAsync();
         await Expect(zoom).ToHaveValueAsync("1.1");
         await Page.Locator("#account-details-crop-zoom-out").ClickAsync();

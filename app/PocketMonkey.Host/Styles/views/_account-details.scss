@@ -166,16 +166,30 @@
 
   .crop {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     justify-items: center;
     gap: var(--space-5);
+
+    > .actions {
+      justify-self: stretch;
+      margin-top: 0;
+    }
+
+    > .hint {
+      margin: 0;
+    }
+  }
+
+  .crop-stage,
+  .crop-zoom,
+  .crop > .hint {
+    width: min(100%, 22rem);
   }
 
   .crop-stage {
-    position: relative;
-    width: 260px;
-    max-width: 100%;
+    height: auto;
     aspect-ratio: 1;
-    overflow: hidden;
+    border-radius: var(--radius-lg);
     background: var(--surface-sunken);
     cursor: grab;
     touch-action: none;
@@ -188,28 +202,16 @@
     outline: 2px solid var(--indicator-selected);
     outline-offset: 2px;
   }
-  .crop-stage img {
-    position: absolute;
-    max-width: none;
-    pointer-events: none;
-  }
-
-  .crop-mask {
-    position: absolute;
-    inset: 0;
-    border-radius: var(--radius-lg);
-    box-shadow: 0 0 0 100vmax var(--surface-overlay);
-    outline: 2px solid var(--surface-panel);
-    outline-offset: -2px;
-    pointer-events: none;
-  }
 
   .crop-zoom {
     display: flex;
     align-items: center;
     gap: var(--space-3);
-    width: 260px;
-    max-width: 100%;
+
+    .action {
+      width: var(--control-md);
+      padding: 0;
+    }
   }
   .crop-zoom input {
     flex: 1;
