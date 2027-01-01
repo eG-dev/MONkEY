@@ -248,7 +248,14 @@ SSR/hydration check and separate USD verification, not duplicate business suites
 for each language or currency. Catalog checks and focused localization/layout
 review remain necessary.
 
-PRs run the bounded smoke suite plus builds, NuGet audits and catalog
+Renovate opens PRs without dashboard approval. After required checks pass,
+Renovate itself rebases and merges central NuGet patches and minor updates.
+EF Core and Identity only auto-merge patches. Playwright and its pinned browser
+image share a manually merged PR. Major updates, SDK, Docker and GitHub Actions
+changes also require manual merge. Renovate branches run the full suite unless
+they start with `renovate/smoke-`, reserved for ordinary NuGet patches.
+
+Other PRs run the bounded smoke suite plus builds, NuGet audits and catalog
 validation. Repository checks, including script tests on Linux, and application builds
 run in parallel; production image verification follows only when both succeed.
 Windows-specific helper behavior is not covered by CI. The `full-e2e` PR label

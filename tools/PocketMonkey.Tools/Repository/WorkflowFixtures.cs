@@ -60,20 +60,23 @@ internal static class WorkflowFixtures
             const string smoke = "shards=[\"smoke\"]";
             const string full = "shards=[\"1/3\",\"2/3\",\"3/3\"]";
 
-            foreach (var (eventName, label, export, tag, result) in new[]
+            foreach (var (eventName, label, export, tag, result, branch) in new[]
             {
-                ("pull_request", false, false, "", smoke),
-                ("pull_request", true, false, "", full),
-                ("pull_request", false, true, "", full),
-                ("pull_request", false, false, "v1.0.0", full),
-                ("push", false, false, "", full),
-                ("workflow_dispatch", false, false, "", full),
-                ("push", false, true, "v1.0.0", full)
+                ("pull_request", false, false, "", smoke, "feature"),
+                ("pull_request", true, false, "", full, "feature"),
+                ("pull_request", false, false, "", smoke, "renovate/smoke-markdig"),
+                ("pull_request", true, false, "", full, "renovate/smoke-markdig"),
+                ("pull_request", false, false, "", full, "renovate/ef-core-and-identity"),
+                ("pull_request", false, true, "", full, "feature"),
+                ("pull_request", false, false, "v1.0.0", full, "feature"),
+                ("push", false, false, "", full, ""),
+                ("workflow_dispatch", false, false, "", full, ""),
+                ("push", false, true, "v1.0.0", full, "")
             })
             {
                 File.WriteAllText(Path.Combine(directory, "output"), "");
-                Execute($"GITHUB_EVENT_NAME={eventName} FULL_E2E={label.ToString().ToLowerInvariant()} EXPORT_IMAGE={export.ToString().ToLowerInvariant()} RELEASE_TAG={tag}\n{selector}");
-                Require(File.ReadAllText(Path.Combine(directory, "output")).Trim() == result, $"Wrong test selection for {eventName}.");
+                Execute($"GITHUB_EVENT_NAME={eventName} GITHUB_HEAD_REF={branch} FULL_E2E={label.ToString().ToLowerInvariant()} EXPORT_IMAGE={export.ToString().ToLowerInvariant()} RELEASE_TAG={tag}\n{selector}");
+                Require(File.ReadAllText(Path.Combine(directory, "output")).Trim() == result, $"Wrong test selection for {eventName} on {branch}.");
             }
 
             var identity = Value(release, "jobs.identity.steps.identity.run");

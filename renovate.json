@@ -1,14 +1,59 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": [
-    "config:recommended"
-  ],
+  "extends": ["config:recommended"],
   "minimumReleaseAge": "3 days",
-  "dependencyDashboardApproval": true,
-  "dependencyDashboard": {
-    "header": "Update notifications only: dependency updates are applied and verified with Copilot. Leave approval checkboxes unchecked; selecting one explicitly requests a Renovate branch and PR."
-  },
-  "vulnerabilityAlerts": {
-    "dependencyDashboardApproval": true
-  }
+  "rebaseWhen": "behind-base-branch",
+  "automergeType": "pr",
+  "automergeStrategy": "rebase",
+  "platformAutomerge": false,
+  "customManagers": [
+    {
+      "customType": "regex",
+      "managerFilePatterns": ["/^\\.github\\/workflows\\/ci\\.yml$/"],
+      "matchStrings": [
+        "(?<depName>mcr\\.microsoft\\.com/playwright/dotnet):(?<currentValue>v[\\d.]+-noble)@(?<currentDigest>sha256:[a-f0-9]{64})"
+      ],
+      "datasourceTemplate": "docker",
+      "versioningTemplate": "docker"
+    }
+  ],
+  "packageRules": [
+    {
+      "matchManagers": ["nuget"],
+      "matchDatasources": ["nuget"],
+      "matchFileNames": ["Directory.Packages.props"],
+      "separateMinorPatch": true
+    },
+    {
+      "matchManagers": ["nuget"],
+      "matchDatasources": ["nuget"],
+      "matchFileNames": ["Directory.Packages.props"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "automerge": true
+    },
+    {
+      "matchManagers": ["nuget"],
+      "matchDatasources": ["nuget"],
+      "matchFileNames": ["Directory.Packages.props"],
+      "matchUpdateTypes": ["patch"],
+      "additionalBranchPrefix": "smoke-"
+    },
+    {
+      "matchPackageNames": ["Microsoft.EntityFrameworkCore*", "Microsoft.AspNetCore.Identity*"],
+      "groupName": "EF Core and Identity",
+      "additionalBranchPrefix": ""
+    },
+    {
+      "matchPackageNames": ["Microsoft.EntityFrameworkCore*", "Microsoft.AspNetCore.Identity*"],
+      "matchUpdateTypes": ["minor"],
+      "automerge": false
+    },
+    {
+      "matchPackageNames": ["Microsoft.Playwright", "mcr.microsoft.com/playwright/dotnet"],
+      "groupName": "Playwright",
+      "additionalBranchPrefix": "",
+      "separateMinorPatch": false,
+      "automerge": false
+    }
+  ]
 }

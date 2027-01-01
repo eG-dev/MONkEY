@@ -122,6 +122,9 @@ jobs:
           EXPORT_IMAGE: ${{ inputs.export_image }}
           RELEASE_TAG: ${{ inputs.release_tag }}
         run: |
+          if [[ "$GITHUB_HEAD_REF" == renovate/* && "$GITHUB_HEAD_REF" != renovate/smoke-* ]]; then
+            FULL_E2E=true
+          fi
           if [[ "$GITHUB_EVENT_NAME" == pull_request && "$FULL_E2E" != true && "$EXPORT_IMAGE" != true && -z "$RELEASE_TAG" ]]; then
             echo 'shards=["smoke"]' >> "$GITHUB_OUTPUT"
           else
