@@ -133,15 +133,29 @@
           <MoneyAmount Amount="@item.Balance" Currency="@item.Currency" Class="balance" Id="account-details-balance" />
           @if (Editable)
           {
-            <button
-              class="action"
-              id="account-details-record-transaction"
-              disabled="@(!RendererInfo.IsInteractive || Status.Busy)"
-              @onclick='() => Open("transaction")'
-            >
-              <span class="icon icon-plus" aria-hidden="true"></span>
-              @Text.Get("accounts.recordTransaction")
-            </button>
+            <div class="actions transaction-actions" id="account-details-transaction-actions">
+              <button
+                class="action transaction-action"
+                id="account-details-record-withdrawal"
+                data-mode="withdrawal"
+                disabled="@(!RendererInfo.IsInteractive || Status.Busy)"
+                @onclick="() => OpenTransaction(LedgerEntrySource.Withdrawal)"
+              >
+                <span class="icon icon-minus" aria-hidden="true"></span>
+                @Text.Get("accounts.recordWithdrawal")
+              </button>
+
+              <button
+                class="action transaction-action"
+                id="account-details-record-deposit"
+                data-mode="deposit"
+                disabled="@(!RendererInfo.IsInteractive || Status.Busy)"
+                @onclick="() => OpenTransaction(LedgerEntrySource.Deposit)"
+              >
+                <span class="icon icon-plus" aria-hidden="true"></span>
+                @Text.Get("accounts.recordDeposit")
+              </button>
+            </div>
           }
         </section>
 
@@ -239,7 +253,13 @@
     {
       var prefix = "account-details-" + dialog;
       <ModalDialog Id="@(prefix + "-dialog")" Title="@Title" Close="Close">
-        <form data-mode="@(dialog == "transaction" ? source : null)" id="@prefix-form" @onsubmit="Save" @onsubmit:preventDefault>
+        <form
+          class="@(dialog == "transaction" ? "transaction-form" : null)"
+          data-mode="@(dialog == "transaction" ? TransactionMode : null)"
+          id="@prefix-form"
+          @onsubmit="Save"
+          @onsubmit:preventDefault
+        >
           @switch (dialog)
           {
             case "rename":
@@ -310,54 +330,79 @@
             </p>
             break;
             case "transaction":
-            <div class="segments">
+            <div class="balance-preview">
+              <div>
+                <span class="muted">@Text.Get("accounts.currentBalance")</span>
+                <MoneyAmount Amount="@item.Balance" Currency="@item.Currency" Id="account-details-transaction-current-balance" />
+              </div>
 
-              @foreach (var choice in new[] { "deposit", "withdrawal" })
-              {
-                <label>
-                  <input
-                    type="radio"
-                    name="source"
-                    id="account-details-transaction-@choice"
-                    checked="@(source == choice)"
-                    @onchange="() => source = choice"
-                  />
-                  <span>@Text.Get("accounts." + choice)</span>
-                </label>
-              }
+              <div role="status" aria-atomic="true">
+                <span>@Text.Get("accounts.newBalance")</span>
+                <MoneyAmount Amount="@PreviewBalance()" Currency="@item.Currency" Id="account-details-transaction-new-balance" />
+              </div>
             </div>
-            <label class="field">@Text.Get("accounts.transactionAmount", ("currency", item.Currency))
-              <input
+
+            <div class="field">
+              <label for="account-details-transaction-amount">@Text.Get("accounts.transactionAmount", ("currency", item.Currency))</label>
+              <div class="input-wrap">
+                <span class="input-prefix" aria-hidden="true">@(isDeposit ? "+" : "−")</span>
+                <input
+                  class="input"
+                  required
+                  id="account-details-transaction-amount"
+                  inputmode="decimal"
+                  autocomplete="off"
+                  aria-describedby="account-details-transaction-hint"
+                  disabled="@Status.Busy"
+                  @bind="Draft.Amount"
+                  @bind:event="oninput"
+                />
+                <span class="input-suffix" aria-hidden="true">@Text.CurrencySymbol(item.Currency)</span>
+              </div>
+              <span class="hint" id="account-details-transaction-hint">@Text.Get("accounts.amountHint")</span>
+            </div>
+
+            <label class="field">
+              @Text.Get("accounts.comment")
+              <textarea
                 class="input"
-                required
-                id="account-details-transaction-amount"
-                inputmode="decimal"
-                @bind="amount"
-              />
-            </label>
-            <span
-              class="hint"
-              id="account-details-transaction-hint"
-            >
-              @Text.Get("accounts.amountHint")
-            </span>
-            <label class="field">@Text.Get("accounts.comment")
-              <textarea class="input" maxlength="500" id="account-details-transaction-comment" @bind="comment"></textarea>
+                maxlength="500"
+                id="account-details-transaction-comment"
+                disabled="@Status.Busy"
+                @bind="Draft.Comment"
+                @bind:event="oninput"
+              ></textarea>
             </label>
             break;
           }
           <ErrorMessage Message="@Status.Error" Id="@(prefix + "-error")" />
           <div class="actions">
-            <button
-              class="action secondary"
-              id="@prefix-cancel"
-              type="button"
-              disabled="@Status.Busy"
-              @onclick="Close"
-            >
-              @Text.Get("accounts.cancel")
-            </button>
-            <button class="action @(dialog == "lifecycle" && Editable ? "danger" : "")" id="@SubmitId" disabled="@Status.Busy">@SubmitLabel</button>
+            @if (dialog == "transaction")
+            {
+              <button
+                class="action transaction-action"
+                data-mode="@TransactionMode"
+                id="@SubmitId"
+                type="submit"
+                disabled="@Status.Busy"
+              >
+                <span class="icon @(isDeposit ? "icon-plus" : "icon-minus")" aria-hidden="true"></span>
+                @SubmitLabel
+              </button>
+            }
+            else
+            {
+              <button
+                class="action secondary"
+                id="@prefix-cancel"
+                type="button"
+                disabled="@Status.Busy"
+                @onclick="Close"
+              >
+                @Text.Get("accounts.cancel")
+              </button>
+              <button class="action @(dialog == "lifecycle" && Editable ? "danger" : "")" id="@SubmitId" disabled="@Status.Busy">@SubmitLabel</button>
+            }
           </div>
         </form>
       </ModalDialog>

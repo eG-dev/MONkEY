@@ -3,12 +3,12 @@ namespace PocketMonkey.E2E.Ledger;
 [TestClass]
 public sealed class TransactionWorkflowTests : WorkflowTest
 {
-    private async Task OpenTransactionFormAsync(string record)
+    private async Task OpenTransactionFormAsync(string mode, string label)
     {
-        var trigger = Page.Locator("#account-details-record-transaction");
+        var trigger = Page.Locator($"#account-details-record-{mode}");
 
         await Expect(Page.Locator("#account-details-transaction-form")).ToHaveCountAsync(0);
-        await Expect(trigger).ToHaveTextAsync(record);
+        await Expect(trigger).ToHaveAccessibleNameAsync(label);
         Assert.IsTrue(await trigger.EvaluateAsync<bool>("""
             element => !!(document.getElementById('account-details-refresh')
                 .compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING)
@@ -16,7 +16,9 @@ public sealed class TransactionWorkflowTests : WorkflowTest
 
         await trigger.ClickAsync();
 
-        await Expect(Page.Locator("#account-details-transaction-dialog")).ToHaveAccessibleNameAsync(record);
+        await Expect(Page.Locator("#account-details-transaction-dialog")).ToHaveAccessibleNameAsync($"{label} money");
+        await Expect(Page.Locator("#account-details-transaction-submit")).ToHaveTextAsync(label);
+        await Expect(Page.Locator("#account-details-transaction-form")).ToHaveAttributeAsync("data-mode", mode);
         await Expect(Page.Locator("#account-details-transaction-form")).ToBeVisibleAsync();
     }
 
@@ -55,8 +57,8 @@ public sealed class TransactionWorkflowTests : WorkflowTest
         var balance = Page.Locator("#account-details-balance");
         var amount = Page.Locator("#account-details-transaction-amount");
         var submit = Page.Locator("#account-details-transaction-submit");
-        var deposit = Page.Locator("#account-details-transaction-deposit");
-        var withdrawal = Page.Locator("#account-details-transaction-withdrawal");
+        var preview = Page.Locator("#account-details-transaction-new-balance");
+        var current = Page.Locator("#account-details-transaction-current-balance");
         var error = Page.Locator("#account-details-transaction-error");
         var entries = Page.GetByTestId("ledger-entry");
 
@@ -68,20 +70,23 @@ public sealed class TransactionWorkflowTests : WorkflowTest
 
         await Expect(balance).ToHaveTextAsync("-0.01 €");
 
-        await OpenTransactionFormAsync("Record transaction");
+        await OpenTransactionFormAsync("deposit", "Deposit");
+        await amount.FillAsync("0.01");
+        await Expect(preview).ToHaveTextAsync("0 €");
+        await Page.Locator("#account-details-transaction-dialog-close").ClickAsync();
+
+        await OpenTransactionFormAsync("withdrawal", "Withdraw");
         await CaptureAsync("transaction-dialog.png");
 
-        await Expect(withdrawal).ToHaveAccessibleNameAsync("Withdrawal");
-
-        await withdrawal.CheckAsync();
-
-        await Expect(Page.Locator("#account-details-transaction-form")).ToHaveAttributeAsync("data-mode", "withdrawal");
         await Expect(amount).ToHaveAccessibleNameAsync($"Amount ({Currency})");
-        await Expect(submit).ToHaveTextAsync("Record withdrawal");
+        await Expect(amount).ToHaveValueAsync("");
+        await Expect(current).ToHaveTextAsync("-0.01 €");
+        await Expect(preview).ToHaveTextAsync("—");
 
         foreach (var value in new[] { "0", "-1", "1.001" })
         {
             await amount.FillAsync(value);
+            await Expect(preview).ToHaveTextAsync("—");
             await submit.ClickAsync();
 
             await Expect(error).ToHaveRoleAsync(AriaRole.Alert);
@@ -90,6 +95,7 @@ public sealed class TransactionWorkflowTests : WorkflowTest
         var comment = "<img src=x onerror=\"window.monkeyXss=true\">";
 
         await amount.FillAsync("0.02");
+        await Expect(preview).ToHaveTextAsync("-0.03 €");
 
         await Expect(Page.Locator("#account-details-transaction-comment")).ToHaveAccessibleNameAsync("Comment (optional)");
 
@@ -126,15 +132,11 @@ public sealed class TransactionWorkflowTests : WorkflowTest
         await Expect(entries.First.Locator(".history-meta")).ToContainTextAsync(recordedBy);
         Assert.IsFalse(await Page.EvaluateAsync<bool>("() => 'monkeyXss' in window"));
 
-        await OpenTransactionFormAsync("Record transaction");
+        await OpenTransactionFormAsync("deposit", "Deposit");
 
-        await Expect(deposit).ToHaveAccessibleNameAsync("Deposit");
-
-        await deposit.CheckAsync();
-
-        await Expect(submit).ToHaveTextAsync("Record deposit");
-
-        await amount.FillAsync("0.01");
+        await Expect(amount).ToHaveValueAsync("0.01");
+        await Expect(current).ToHaveTextAsync("-0.03 €");
+        await Expect(preview).ToHaveTextAsync("-0.02 €");
         await submit.ClickAsync();
 
         await Expect(Page.Locator("#account-details-saved")).ToContainTextAsync("Deposit recorded");
@@ -191,6 +193,13 @@ public sealed class TransactionWorkflowTests : WorkflowTest
 
         await CaptureAsync("minimum-balance.png");
 
+        await OpenTransactionFormAsync("withdrawal", "Withdraw");
+        await amount.FillAsync("0.01");
+        await Expect(preview).ToHaveTextAsync("—");
+        await submit.ClickAsync();
+        await Expect(error).ToContainTextAsync("exceed the supported balance range");
+        await Expect(amount).ToHaveValueAsync("0.01");
+
         var memberPage = await NewPageAsync();
 
         memberPage.PageError += (_, error) => errors.Add(error);
@@ -198,7 +207,7 @@ public sealed class TransactionWorkflowTests : WorkflowTest
 
         await Expect(memberPage.GetByTestId("ledger-entry")).ToHaveCountAsync(10);
         await Expect(memberPage.GetByRole(AriaRole.Radio)).ToHaveCountAsync(0);
-        await Expect(memberPage.Locator("#account-details-record-transaction")).ToHaveCountAsync(0);
+        await Expect(memberPage.Locator("#account-details-record-withdrawal, #account-details-record-deposit")).ToHaveCountAsync(0);
 
         await memberPage.GetByRole(AriaRole.Button, new() { Name = "Load more…" }).ClickAsync();
         await Expect(memberPage.GetByTestId("ledger-entry")).ToHaveCountAsync(20);

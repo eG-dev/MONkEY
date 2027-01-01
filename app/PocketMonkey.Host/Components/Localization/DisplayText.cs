@@ -41,13 +41,14 @@ public sealed class DisplayText
         }
     }
 
+    public string CurrencySymbol(string currency) => currency == "EUR" ? "€" : "$";
+
     public string Money(decimal value, string currency)
     {
-        var symbol = currency == "EUR" ? "€" : "$";
         var format = decimal.Truncate(value) == value ? "N0" : "N2";
         var sign = value > 0 ? "+" : "";
 
-        return sign + value.ToString(format, Culture) + "\u00a0" + symbol;
+        return sign + value.ToString(format, Culture) + "\u00a0" + CurrencySymbol(currency);
     }
 
     public string Month(string? month, bool includeYear = true) =>

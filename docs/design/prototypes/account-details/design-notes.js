@@ -7,12 +7,13 @@ Choosing a file opens a square crop step in the dialog: drag to move, slider or 
 [role: member]
 Read-only details; no edit controls.
 
-## #record-transaction Record transaction
+## #transaction-actions Deposit and withdrawal
 [role: manager]
-After opening balance exists, open the deposit/withdrawal dialog. Preserve the draft on close and input after a failed save.
+On active accounts with an opening balance, choose red − Withdraw or green + Deposit. The dialog title, amount sign and submit action reflect that choice. Close to change direction; each action retains its own draft on close or failure.
+Above the input, show the current balance and preview the new balance as the amount changes. Show a dash until the amount is valid and positive. Balance colors reflect each balance's own sign.
 
 [role: manager][device: phone]
-Use the balance panel action and open the same dialog full-screen.
+Both actions open the same full-screen dialog.
 
 ## #account-balance Balance
 Place the amount directly below its label, left-aligned.

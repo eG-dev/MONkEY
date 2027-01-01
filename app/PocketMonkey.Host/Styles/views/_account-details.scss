@@ -309,22 +309,71 @@
     overflow-wrap: anywhere;
   }
 
-  .transaction-form[data-mode=deposit] .segments input:checked + span {
-    background: var(--action-deposit);
-    color: var(--action-deposit-text);
+  .transaction-actions {
+    align-self: flex-end;
+    margin-top: auto;
+    max-width: 100%;
   }
-  .transaction-form[data-mode=withdrawal] .segments input:checked + span {
-    background: var(--action-withdrawal);
-    color: var(--action-withdrawal-text);
+
+  .transaction-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-3);
+
+    .icon {
+      font-size: 1rem;
+    }
+
+    &:disabled {
+      background: var(--action-disabled);
+      color: var(--text-disabled);
+    }
   }
+
+  @each $mode in deposit, withdrawal {
+    .transaction-action[data-mode=#{$mode}]:not(:disabled) {
+      background: var(--action-#{$mode});
+      color: var(--action-#{$mode}-text);
+
+      &:hover {
+        background: var(--action-#{$mode}-hover);
+      }
+    }
+  }
+
   .transaction-form[data-mode=deposit] .input-prefix {
     color: var(--amount-positive);
   }
+
   .transaction-form[data-mode=withdrawal] .input-prefix {
     color: var(--amount-negative);
   }
-  .transaction-form .icon {
-    font-size: 1rem;
+
+  .balance-preview {
+    display: grid;
+    gap: var(--space-2);
+    padding: var(--space-4);
+    background: var(--surface-sunken);
+    border-radius: var(--radius-md);
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+
+    > div {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: var(--space-2);
+    }
+
+    > div > :last-child {
+      margin-inline-start: auto;
+    }
+
+    > div:last-child {
+      font: var(--type-body-lg);
+      font-weight: var(--weight-medium);
+    }
   }
 
   @media (max-width: layout.$compact-max) {
@@ -334,6 +383,10 @@
   }
 
   @media (max-width: layout.$phone-max) {
+    .transaction-actions .action {
+      padding-inline: var(--space-3);
+    }
+
     .history > li {
       align-items: baseline;
       column-gap: var(--space-3);

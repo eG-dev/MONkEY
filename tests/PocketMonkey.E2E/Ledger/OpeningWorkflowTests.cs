@@ -23,7 +23,7 @@ public sealed class OpeningWorkflowTests : WorkflowTest
         await Expect(Page.Locator("#account-details-opening-form")).ToBeVisibleAsync();
         await Expect(Page.Locator("#account-details-allowance-title")).ToHaveCountAsync(0);
         await Expect(Page.Locator("#account-details-history-title")).ToHaveCountAsync(0);
-        await Expect(Page.Locator("#account-details-record-transaction")).ToHaveCountAsync(0);
+        await Expect(Page.Locator("#account-details-record-withdrawal, #account-details-record-deposit")).ToHaveCountAsync(0);
 
         await GoToShellAsync("/");
 
@@ -46,7 +46,7 @@ public sealed class OpeningWorkflowTests : WorkflowTest
         await Expect(memberPage.Locator("#account-details-opening-form")).ToHaveCountAsync(0);
         await Expect(memberPage.Locator("#account-details-allowance-title")).ToHaveCountAsync(0);
         await Expect(memberPage.Locator("#account-details-history-title")).ToHaveCountAsync(0);
-        await Expect(memberPage.Locator("#account-details-record-transaction")).ToHaveCountAsync(0);
+        await Expect(memberPage.Locator("#account-details-record-withdrawal, #account-details-record-deposit")).ToHaveCountAsync(0);
         Assert.IsTrue(await memberPage.EvaluateAsync<bool>("() => document.documentElement.scrollWidth <= innerWidth"));
 
         Assert.IsEmpty(errors);
@@ -105,7 +105,8 @@ public sealed class OpeningWorkflowTests : WorkflowTest
         await Expect(balance).ToHaveTextAsync("+12.34 €");
         await Expect(submit).ToHaveCountAsync(0);
         await Expect(Page.Locator("#account-details-allowance-title")).ToBeVisibleAsync();
-        await Expect(Page.Locator("#account-details-record-transaction")).ToBeVisibleAsync();
+        await Expect(Page.Locator("#account-details-record-withdrawal")).ToBeVisibleAsync();
+        await Expect(Page.Locator("#account-details-record-deposit")).ToBeVisibleAsync();
         await Expect(Page.GetByTestId("ledger-entry").First).ToContainTextAsync(comment);
 
         await ReloadShellAsync();
@@ -148,7 +149,7 @@ public sealed class OpeningWorkflowTests : WorkflowTest
         await Expect(memberPage.Locator("#account-details-opening-submit")).ToHaveCountAsync(0);
         await Expect(memberPage.Locator("#account-details-allowance-title")).ToBeVisibleAsync();
         await Expect(memberPage.GetByTestId("ledger-entry").First).ToBeVisibleAsync();
-        await Expect(memberPage.Locator("#account-details-record-transaction")).ToHaveCountAsync(0);
+        await Expect(memberPage.Locator("#account-details-record-withdrawal, #account-details-record-deposit")).ToHaveCountAsync(0);
 
         Assert.IsEmpty(errors);
     }

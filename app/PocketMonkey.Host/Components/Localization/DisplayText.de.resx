@@ -215,12 +215,15 @@ Die Aufbewahrung von Transaktionsdetails beträgt standardmäßig 6 UTC-Kalender
   <data name="accounts.confirmOpeningTitle" xml:space="preserve"><value>Startbetrag buchen?</value></data>
   <data name="accounts.confirmOpening" xml:space="preserve"><value>{amount} als Startbetrag für {name} buchen? Der Betrag kann danach nicht mehr geändert werden.</value></data>
   <data name="accounts.noOpeningMember" xml:space="preserve"><value>Dieses Konto hat noch keinen Startbetrag. Ein Manager muss ihn zuerst buchen.</value></data>
-  <data name="accounts.recordTransaction" xml:space="preserve"><value>Buchung erfassen</value></data>
+  <data name="accounts.depositTitle" xml:space="preserve"><value>Geld einzahlen</value></data>
+  <data name="accounts.withdrawalTitle" xml:space="preserve"><value>Geld abheben</value></data>
+  <data name="accounts.currentBalance" xml:space="preserve"><value>Aktueller Kontostand</value></data>
+  <data name="accounts.newBalance" xml:space="preserve"><value>Neuer Kontostand</value></data>
   <data name="accounts.type" xml:space="preserve"><value>Art</value></data>
   <data name="accounts.amount" xml:space="preserve"><value>Betrag</value></data>
   <data name="accounts.amountHint" xml:space="preserve"><value>Positiver Betrag, höchstens zwei Nachkommastellen</value></data>
-  <data name="accounts.recordDeposit" xml:space="preserve"><value>Einzahlung buchen</value></data>
-  <data name="accounts.recordWithdrawal" xml:space="preserve"><value>Abhebung buchen</value></data>
+  <data name="accounts.recordDeposit" xml:space="preserve"><value>Einzahlen</value></data>
+  <data name="accounts.recordWithdrawal" xml:space="preserve"><value>Abheben</value></data>
   <data name="accounts.depositSaved" xml:space="preserve"><value>Einzahlung gebucht</value></data>
   <data name="accounts.withdrawalSaved" xml:space="preserve"><value>Abhebung gebucht</value></data>
   <data name="accounts.comment" xml:space="preserve"><value>Kommentar (optional)</value></data>

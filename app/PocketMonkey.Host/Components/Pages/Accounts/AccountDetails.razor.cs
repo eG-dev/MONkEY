@@ -16,7 +16,11 @@ public partial class AccountDetails
     private string name = "";
     private string amount = "";
     private string comment = "";
-    private string source = "deposit";
+    private TransactionDraft deposit = new();
+    private TransactionDraft withdrawal = new();
+    private bool isDeposit;
+    private TransactionDraft Draft => isDeposit ? deposit : withdrawal;
+    private string TransactionMode => isDeposit ? "deposit" : "withdrawal";
     private string openingAmount = "";
     private string openingComment = "";
     private string postingKey = "";
@@ -37,7 +41,7 @@ public partial class AccountDetails
 
         "allowance" => AllowanceAction,
 
-        "transaction" => "recordTransaction",
+        "transaction" => isDeposit ? "depositTitle" : "withdrawalTitle",
 
         "opening-confirm" => "confirmOpeningTitle",
 
@@ -55,7 +59,7 @@ public partial class AccountDetails
 
     private string SubmitLabel => dialog switch
     {
-        "transaction" => Text.Get(source == "deposit" ? "accounts.recordDeposit" : "accounts.recordWithdrawal"),
+        "transaction" => Text.Get(isDeposit ? "accounts.recordDeposit" : "accounts.recordWithdrawal"),
 
         "opening-confirm" => Text.Get("accounts.postOpening"),
 
@@ -66,6 +70,8 @@ public partial class AccountDetails
 
     protected override Task OnParametersSetAsync()
     {
+        deposit = new();
+        withdrawal = new();
         dialog = openingAmount = openingComment = "";
         allowance = null;
         hasMembers = false;
@@ -111,6 +117,35 @@ public partial class AccountDetails
         }
     }
 
+    private sealed class TransactionDraft
+    {
+        public string Amount { get; set; } = "";
+        public string Comment { get; set; } = "";
+        public string PostingKey { get; } = Guid.NewGuid().ToString();
+    }
+
+    private string? PreviewBalance()
+    {
+        if (!CurrencyAmount.TryParse(account?.Balance, out var balance) ||
+            !CurrencyAmount.TryParse(Canonical(Draft.Amount), out var cents) || cents <= 0)
+        {
+            return null;
+        }
+
+        if (isDeposit ? balance > long.MaxValue - cents : balance < long.MinValue + cents)
+        {
+            return null;
+        }
+
+        return CurrencyAmount.Format(isDeposit ? balance + cents : balance - cents);
+    }
+
+    private void OpenTransaction(LedgerEntrySource source)
+    {
+        isDeposit = source == LedgerEntrySource.Deposit;
+        Open("transaction");
+    }
+
     private void Open(string action)
     {
         Status.Clear();
@@ -122,7 +157,6 @@ public partial class AccountDetails
         enabled = config?.Enabled ?? false;
         amount = action == "allowance" ? config?.Amount?.Replace(".", Text.Culture.NumberFormat.NumberDecimalSeparator) ?? "" : "";
         comment = "";
-        source = "deposit";
         postingKey = Guid.NewGuid().ToString();
     }
 
@@ -238,8 +272,10 @@ public partial class AccountDetails
                         { Amount = amount, Comment = comment, IdempotencyKey = postingKey }, user.Id, default)
                     : await ledger.PostTransactionAsync(AccountId, new TransactionRequest
                         {
-                            Amount = Canonical(amount), Comment = comment, IdempotencyKey = postingKey,
-                            Source = source == "deposit" ? LedgerEntrySource.Deposit : LedgerEntrySource.Withdrawal
+                            Amount = Canonical(Draft.Amount),
+                            Comment = Draft.Comment,
+                            IdempotencyKey = Draft.PostingKey,
+                            Source = isDeposit ? LedgerEntrySource.Deposit : LedgerEntrySource.Withdrawal
                         }, user.Id, default);
                 error = result.Error switch
                 {
@@ -249,7 +285,20 @@ public partial class AccountDetails
 
                     var code => System.Text.Json.JsonNamingPolicy.SnakeCaseLower.ConvertName(code.Value.ToString())
                 };
-                saved = Text.Get(opening ? "accounts.openingSaved" : "accounts." + source + "Saved");
+
+                if (!opening && error == null)
+                {
+                    if (isDeposit)
+                    {
+                        deposit = new();
+                    }
+                    else
+                    {
+                        withdrawal = new();
+                    }
+                }
+
+                saved = Text.Get(opening ? "accounts.openingSaved" : "accounts." + TransactionMode + "Saved");
                 break;
 
             default:

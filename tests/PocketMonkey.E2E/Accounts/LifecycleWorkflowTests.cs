@@ -110,7 +110,7 @@ public sealed class LifecycleWorkflowTests : WorkflowTest
         await Expect(Page.Locator("#account-details-actions")).ToHaveCountAsync(0);
         await Expect(Page.Locator("#account-details-rename")).ToHaveCountAsync(0);
         await Expect(Page.Locator("#account-details-image-edit")).ToHaveCountAsync(0);
-        await Expect(Page.Locator("#account-details-record-transaction")).ToHaveCountAsync(0);
+        await Expect(Page.Locator("#account-details-record-withdrawal, #account-details-record-deposit")).ToHaveCountAsync(0);
         await Expect(Page.Locator("#account-details-allowance-edit")).ToHaveCountAsync(0);
         await Expect(Page.Locator("#account-details-allowance-paused-reason")).ToBeVisibleAsync();
         await Expect(Page.Locator("#account-details-balance")).ToHaveTextAsync("+11 €");
@@ -142,7 +142,8 @@ public sealed class LifecycleWorkflowTests : WorkflowTest
 
         await Expect(Page.Locator("#account-details-retired")).ToHaveCountAsync(0);
         await Expect(Page.Locator("#account-details-actions")).ToBeEnabledAsync();
-        await Expect(Page.Locator("#account-details-record-transaction")).ToBeEnabledAsync();
+        await Expect(Page.Locator("#account-details-record-withdrawal")).ToBeEnabledAsync();
+        await Expect(Page.Locator("#account-details-record-deposit")).ToBeEnabledAsync();
         await Expect(Page.Locator("#account-details-allowance-scheduled")).ToBeVisibleAsync();
         Assert.IsTrue(JsonElement.DeepEquals(configuration, await GetJsonAsync($"{path}/allowance")));
 

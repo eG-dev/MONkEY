@@ -39,7 +39,7 @@
     .crop-zoom input { flex: 1; min-width: 0; }
     .summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-5); margin-bottom: var(--space-7); }
     .summary .panel { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-3); margin: 0; overflow-wrap: anywhere; }
-    .summary .button { margin-top: auto; align-self: flex-end; white-space: normal; }
+    .summary .panel > :is(.button, .actions) { margin-top: auto; align-self: flex-end; white-space: normal; }
     .history { list-style: none; padding: 0; display: grid; gap: var(--space-3); }
     .history li { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2) var(--space-5); background: var(--surface-app); padding: var(--space-4) var(--space-5); border-radius: var(--radius-md); overflow-wrap: anywhere; }
     .history li > div { flex: 1 1 11rem; min-width: 0; }
@@ -71,19 +71,21 @@
     .panel-header .panel-title { margin: 0; }
     .history-progress { display: flex; justify-content: center; overflow-anchor: none; flex-wrap: wrap; align-items: center; gap: var(--space-4); margin-top: var(--space-5); }
     .history-filter { display: flex; align-items: center; gap: var(--space-3); }
-    .transaction-form .segments span { gap: 6px; }
-    .transaction-form .segments .icon { width: 16px; height: 16px; }
-    .transaction-form[data-mode="deposit"] .segments input:checked + span { background: var(--action-deposit); color: var(--action-deposit-text); }
-    .transaction-form[data-mode="withdrawal"] .segments input:checked + span { background: var(--action-withdrawal); color: var(--action-withdrawal-text); }
-    .transaction-form[data-mode="deposit"] .mode-submit { background: var(--action-deposit); color: var(--action-deposit-text); }
-    .transaction-form[data-mode="deposit"] .mode-submit:hover:not(:disabled) { background: var(--action-deposit-hover); color: var(--action-deposit-text); }
-    .transaction-form[data-mode="withdrawal"] .mode-submit { background: var(--action-withdrawal); color: var(--action-withdrawal-text); }
-    .transaction-form[data-mode="withdrawal"] .mode-submit:hover:not(:disabled) { background: var(--action-withdrawal-hover); color: var(--action-withdrawal-text); }
-    .mode-submit:disabled { background: var(--action-disabled) !important; color: var(--text-disabled) !important; }
+    .transaction-actions { max-width: 100%; }
+    @media (max-width: 599px) { .transaction-actions .button { padding-inline: var(--space-3); } }
+    .transaction-action[data-mode="deposit"] { background: var(--action-deposit); color: var(--action-deposit-text); }
+    .transaction-action[data-mode="deposit"]:hover:not(:disabled) { background: var(--action-deposit-hover); }
+    .transaction-action[data-mode="withdrawal"] { background: var(--action-withdrawal); color: var(--action-withdrawal-text); }
+    .transaction-action[data-mode="withdrawal"]:hover:not(:disabled) { background: var(--action-withdrawal-hover); }
+    .transaction-action:disabled { background: var(--action-disabled) !important; color: var(--text-disabled) !important; }
     .input-prefix { position: absolute; inset-inline-start: 10px; font-weight: var(--weight-bold); pointer-events: none; }
     .transaction-form[data-mode="deposit"] .input-prefix { color: var(--amount-positive); }
     .transaction-form[data-mode="withdrawal"] .input-prefix { color: var(--amount-negative); }
     .transaction-form .input-wrap .input { padding-inline-start: 28px; }
+    .balance-preview { display: grid; gap: var(--space-2); padding: var(--space-4); background: var(--surface-sunken); border-radius: var(--radius-md); font-variant-numeric: tabular-nums; }
+    .balance-preview > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2); }
+    .balance-preview > div > :last-child { margin-inline-start: auto; }
+    .balance-preview > div:last-child { font: var(--type-body-lg); font-weight: var(--weight-medium); }
   </style>
 </head>
 <body>
@@ -152,9 +154,14 @@
             <section class="panel" id="account-balance" aria-labelledby="balance-label">
               <h2 class="label" id="balance-label" x-text="Proto.t('balance')"></h2>
               <div class="balance" x-amount="balance"></div>
-              <button class="button button-primary" type="button" id="record-transaction" x-show="editable && initialized" @click="openTransaction()">
-                <svg class="icon" x-icon="plus"></svg><span x-text="Proto.t('recordTransaction')"></span>
-              </button>
+              <div class="actions transaction-actions" id="transaction-actions" x-show="editable">
+                <button class="button transaction-action" type="button" id="record-withdrawal" data-mode="withdrawal" @click="openTransaction('withdrawal')">
+                  <svg class="icon" x-icon="minus"></svg><span x-text="Proto.t('recordWithdrawal')"></span>
+                </button>
+                <button class="button transaction-action" type="button" id="record-deposit" data-mode="deposit" @click="openTransaction('deposit')">
+                  <svg class="icon" x-icon="plus"></svg><span x-text="Proto.t('recordDeposit')"></span>
+                </button>
+              </div>
             </section>
             <section class="panel" id="account-allowance" aria-labelledby="allowance-label">
               <h2 class="label" id="allowance-label" x-text="Proto.t('monthlyAllowance')"></h2>
@@ -379,21 +386,24 @@
     </template>
 
     <template id="account-transaction-template">
-      <form class="form transaction-form" id="transaction-form" :data-mode="draft.type" @submit.prevent="submit()" novalidate>
+      <form class="form transaction-form" id="transaction-form" :data-mode="transactionType" :inert="saving" @submit.prevent="submit()" novalidate>
         <div class="message message-error" role="alert" x-show="error">
           <svg class="icon" x-icon="error"></svg><div class="message-body" x-text="error"></div>
         </div>
-        <fieldset class="field">
-          <legend class="visually-hidden" x-text="Proto.t('type')"></legend>
-          <div class="segments segments-block">
-            <label><input type="radio" name="transaction-type" value="deposit" x-model="draft.type"><span><svg class="icon" x-icon="plus"></svg><span x-text="Proto.t('deposit')"></span></span></label>
-            <label><input type="radio" name="transaction-type" value="withdrawal" x-model="draft.type"><span><svg class="icon" x-icon="minus"></svg><span x-text="Proto.t('withdrawal')"></span></span></label>
+        <div class="balance-preview">
+          <div>
+            <span class="muted" x-text="Proto.t('currentBalance')"></span>
+            <span x-amount="currentBalance"></span>
           </div>
-        </fieldset>
+          <div role="status" aria-atomic="true">
+            <span x-text="Proto.t('newBalance')"></span>
+            <span x-html="newBalance === null ? '—' : Proto.amountHtml(newBalance)"></span>
+          </div>
+        </div>
         <div class="field">
           <label for="transaction-amount" x-text="Proto.t('amount')"></label>
           <div class="input-wrap">
-            <span class="input-prefix" aria-hidden="true" x-text="draft.type === 'deposit' ? '+' : '−'"></span>
+            <span class="input-prefix" aria-hidden="true" x-text="transactionType === 'deposit' ? '+' : '−'"></span>
             <input class="input" id="transaction-amount" x-ref="amount" x-model="draft.amount" x-field-error="error && error !== Proto.t('saveFailed') ? error : ''" inputmode="decimal" autocomplete="off">
             <span class="input-suffix" x-text="Proto.currencySymbol"></span>
           </div>
@@ -405,9 +415,9 @@
           <span class="hint" x-text="Proto.t('commentHint')"></span>
         </div>
         <footer data-dialog-footer>
-          <button class="button mode-submit button-block" type="submit" form="transaction-form" :disabled="saving">
-            <svg class="icon" x-icon="draft.type === 'deposit' ? 'plus' : 'minus'"></svg>
-            <span x-text="Proto.t(saving ? 'saving' : draft.type === 'deposit' ? 'recordDeposit' : 'recordWithdrawal')"></span>
+          <button class="button transaction-action" :data-mode="transactionType" type="submit" form="transaction-form" :disabled="saving">
+            <svg class="icon" x-icon="transactionType === 'deposit' ? 'plus' : 'minus'"></svg>
+            <span x-text="Proto.t(saving ? 'saving' : transactionType === 'deposit' ? 'recordDeposit' : 'recordWithdrawal')"></span>
           </button>
         </footer>
       </form>
@@ -478,8 +488,9 @@
           setAllowance: 'Set allowance', allowanceEnabled: 'Monthly allowance', amountPerMonth: 'Amount per month',
           allowanceHint: 'Positive, at most two decimal places', allowanceInfo: 'Changes apply from next month. Monthly credits are due on the first day in the business timezone. Saving does not book any money.', allowanceInvalid: 'Enter a positive amount with at most two decimal places.',
           allowanceSaved: 'Monthly allowance for {name} saved.', allowanceOff: 'Monthly allowance for {name} is disabled from next month.', allowanceScheduled: 'At the next scheduled monthly run ({month}), this account is due to receive an automatic credit of {amount}.', allowanceDisabledFrom: 'No monthly allowance from {month}', allowanceRetained: 'Retained amount: {amount}',
-          recordTransaction: 'Record transaction', deposit: 'Deposit', withdrawal: 'Withdrawal', opening: 'Opening', allowance: 'Allowance', type: 'Type', amount: 'Amount', comment: 'Comment (optional)',
-          amountHint: 'Positive, at most two decimal places', commentHint: 'Up to 500 characters', recordDeposit: 'Record deposit', recordWithdrawal: 'Record withdrawal',
+          deposit: 'Deposit', withdrawal: 'Withdrawal', opening: 'Opening', allowance: 'Allowance', type: 'Type', amount: 'Amount', comment: 'Comment (optional)',
+          currentBalance: 'Current balance', newBalance: 'New balance',
+          amountHint: 'Positive, at most two decimal places', commentHint: 'Up to 500 characters', recordDeposit: 'Deposit', recordWithdrawal: 'Withdraw', depositTitle: 'Deposit money', withdrawalTitle: 'Withdraw money',
           amountInvalid: 'Enter a positive amount with at most two decimal places.', deposited: '{amount} deposited to {name}.', withdrawn: '{amount} withdrawn from {name}.',
           openingAmount: 'Opening amount', openingIntro: 'Post the opening amount before recording transactions. It cannot be changed later.', openingHint: 'May be negative or zero',
           openingInvalid: 'Enter an amount with at most two decimal places.', postOpening: 'Post opening amount', confirmOpeningTitle: 'Post opening amount?',
@@ -505,8 +516,9 @@
           setAllowance: 'Taschengeld festlegen', allowanceEnabled: 'Monatliches Taschengeld', amountPerMonth: 'Betrag pro Monat',
           allowanceHint: 'Positiv, höchstens zwei Nachkommastellen', allowanceInfo: 'Änderungen gelten ab dem nächsten Monat. Monatliche Gutschriften sind am ersten Tag in der Geschäftszeitzone fällig. Das Speichern bucht kein Geld.', allowanceInvalid: 'Einen positiven Betrag mit höchstens zwei Nachkommastellen eingeben.',
           allowanceSaved: 'Monatliches Taschengeld für {name} gespeichert.', allowanceOff: 'Monatliches Taschengeld für {name} ist ab dem nächsten Monat deaktiviert.', allowanceScheduled: 'Beim nächsten planmäßigen Monatslauf ({month}) ist für dieses Konto eine automatische Gutschrift von {amount} vorgesehen.', allowanceDisabledFrom: 'Kein monatliches Taschengeld ab {month}', allowanceRetained: 'Gespeicherter Betrag: {amount}',
-          recordTransaction: 'Buchung erfassen', deposit: 'Einzahlung', withdrawal: 'Abhebung', opening: 'Startbetrag', allowance: 'Taschengeld', type: 'Art', amount: 'Betrag', comment: 'Kommentar (optional)',
-          amountHint: 'Positiv, höchstens zwei Nachkommastellen', commentHint: 'Bis zu 500 Zeichen', recordDeposit: 'Einzahlung buchen', recordWithdrawal: 'Abhebung buchen',
+          deposit: 'Einzahlung', withdrawal: 'Abhebung', opening: 'Startbetrag', allowance: 'Taschengeld', type: 'Art', amount: 'Betrag', comment: 'Kommentar (optional)',
+          currentBalance: 'Aktueller Kontostand', newBalance: 'Neuer Kontostand',
+          amountHint: 'Positiv, höchstens zwei Nachkommastellen', commentHint: 'Bis zu 500 Zeichen', recordDeposit: 'Einzahlen', recordWithdrawal: 'Abheben', depositTitle: 'Geld einzahlen', withdrawalTitle: 'Geld abheben',
           amountInvalid: 'Einen positiven Betrag mit höchstens zwei Nachkommastellen eingeben.', deposited: '{amount} auf das Konto von {name} eingezahlt.', withdrawn: '{amount} vom Konto von {name} abgehoben.',
           openingAmount: 'Startbetrag', openingIntro: 'Vor weiteren Buchungen den Startbetrag buchen. Er kann später nicht geändert werden.', openingHint: 'Darf negativ oder null sein',
           openingInvalid: 'Einen Betrag mit höchstens zwei Nachkommastellen eingeben.', postOpening: 'Startbetrag buchen', confirmOpeningTitle: 'Startbetrag buchen?',

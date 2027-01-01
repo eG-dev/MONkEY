@@ -76,7 +76,10 @@ function accountDetails() {
     openingComment: '',
     openingError: '',
     openingSaveError: '',
-    draft: { type: 'deposit', amount: '', comment: '' },
+    transactionDrafts: {
+      deposit: { amount: '', comment: '' },
+      withdrawal: { amount: '', comment: '' }
+    },
 
     get state() {
       return Proto.prefs.viewState;
@@ -534,23 +537,35 @@ function accountDetails() {
         }
       }).querySelector('#allowance-enabled').focus();
     },
-    openTransaction() {
+    openTransaction(type) {
       const account = this.account;
       const page = this;
       const dialog = Proto.dialog({
-        title: Proto.t('recordTransaction'),
+        title: Proto.t(type === 'deposit' ? 'depositTitle' : 'withdrawalTitle'),
         template: 'account-transaction-template',
         scope: {
-          draft: this.draft,
+          transactionType: type,
+          draft: this.transactionDrafts[type],
           error: '',
           saving: false,
-          submitLabel() {
-            return Proto.t(this.draft.type === 'deposit' ? 'recordDeposit' : 'recordWithdrawal');
-          },
-          async submit() {
+          currentBalance: page.balance,
+          get signedAmount() {
             const minor = Proto.parseAmount(this.draft.amount);
 
             if (minor === null || minor === 0) {
+              return null;
+            }
+
+            return type === 'withdrawal' ? -minor : minor;
+          },
+          get newBalance() {
+            const signed = this.signedAmount;
+            return signed === null ? null : this.currentBalance + signed;
+          },
+          async submit() {
+            const signed = this.signedAmount;
+
+            if (signed === null) {
               this.error = Proto.t('amountInvalid');
               this.$refs.amount.focus();
               return;
@@ -561,22 +576,20 @@ function accountDetails() {
 
             try {
               await Proto.request();
-              const signed = this.draft.type === 'withdrawal' ? -minor : minor;
               account.history.push({
                 at: new Date().toISOString(),
-                type: this.draft.type,
+                type,
                 amount: signed,
                 comment: this.draft.comment.trim(),
                 by: Proto.currentUser().displayName
               });
               Proto.saveData();
-              const { type } = this.draft;
               this.draft.amount = '';
               this.draft.comment = '';
               this.close();
               page.historyLimit = batchSize;
               Proto.toast(Proto.t(type === 'deposit' ? 'deposited' : 'withdrawn', {
-                amount: Proto.money(minor, { signed: false }).text,
+                amount: Proto.money(signed, { signed: false }).text,
                 name: account.name
               }));
             } catch {

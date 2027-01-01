@@ -60,12 +60,12 @@ on phones. All three documents are available before sign-in.
 - On narrow screens, allow long titles to wrap without shrinking icon controls
   or overlapping content. Keep view actions aligned right; if the header needs
   another line, the action group remains right-aligned on that line.
-- Account details groups icon-only refresh followed by a labelled, plus-icon
-  "Record transaction" button. Managers see that action only after an opening
-  balance exists. At every width it opens the same deposit/withdrawal dialog;
-  no transaction form is embedded in the regular view. Phones use the existing
-  full-screen dialog. Errors preserve input; success closes the dialog and
-  refreshes balance/history. Closing without posting preserves the draft.
+- The balance panel has right-aligned buttons (Withdraw left, Deposit right) for
+  Managers on active accounts with an opening balance. Each opens the same
+  dialog with a fixed direction and matching title, full-screen on phones.
+  Show current and projected balances above the amount input. Preserve separate
+  drafts on close or failure. Success clears only the submitted draft, closes
+  the dialog and refreshes balance/history.
 
 ## Amounts
 
@@ -81,8 +81,8 @@ on phones. All three documents are available before sign-in.
   [amount colors](color-scheme.md#amounts).
 - Never truncate an amount; long values wrap or the layout adapts.
 - The record-transaction form shows its mode by color and sign: deposit green
-  with `+`, withdrawal red with `−`, on the selected toggle, before the amount,
-  and on the submit button ("Record deposit" / "Record withdrawal").
+  with `+`, withdrawal red with `−`, on the balance panel actions, before the amount,
+  and on the submit button ("Deposit" / "Withdraw").
 
 ## Navigation
 

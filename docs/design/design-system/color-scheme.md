@@ -109,7 +109,7 @@ Calculated contrast: green 6.01:1 on white and 5.23:1 on panels; red 5.62:1 and
 
 The record-transaction form uses the same meaning for its mode: deposit uses
 `--action-deposit` (green) and withdrawal `--action-withdrawal` (red) on the
-selected toggle, the amount sign, and the submit button, always together with a
+balance panel buttons, the amount sign, and the submit button, always together with a
 `+`/`−` icon and the label. Labels have 6.0:1 (deposit) and 5.6:1 (withdrawal)
 in light mode and 8.3:1 and 6.8:1 in dark mode.
 

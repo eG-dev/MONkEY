@@ -130,10 +130,12 @@ public sealed class AllowanceWorkflowTests : WorkflowTest
                 const [balance, allowance] = [...document.querySelectorAll('.account-summary > section')]
                     .map(panel => panel.getBoundingClientRect());
                 const history = document.querySelector('#account-details-history-title').closest('section').getBoundingClientRect();
-                const record = document.querySelector('#account-details-record-transaction').getBoundingClientRect();
+                const withdrawal = document.querySelector('#account-details-record-withdrawal').getBoundingClientRect();
+                const record = document.querySelector('#account-details-record-deposit').getBoundingClientRect();
                 const edit = document.querySelector('#account-details-allowance-edit').getBoundingClientRect();
                 const inset = parseFloat(getComputedStyle(document.querySelector('.account-summary > section')).paddingRight);
                 return history.top >= allowance.bottom && history.left === balance.left && history.right === allowance.right
+                    && withdrawal.right < record.left && withdrawal.top === record.top
                     && Math.abs(balance.right - record.right - inset) < 1
                     && Math.abs(allowance.right - edit.right - inset) < 1
                     && (innerWidth <= 899

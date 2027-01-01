@@ -68,9 +68,10 @@ Creating an account opens its details.
 
 The header provides identity, image editing, member assignments, refresh
 and a menu for deletion. Only Managers can edit active accounts. Balance
-and monthly allowance sit side by side, stacked below 900px. Their actions
-open the transaction and allowance dialogs. The deposit/withdrawal dialog
-retains drafts and input after failures. Uninitialized accounts instead
+and monthly allowance sit side by side, stacked below 900px. The balance panel offers separate
+Withdraw and Deposit buttons. Each opens a dialog with a fixed direction
+and its own draft. The current balance and live preview appear above the
+amount field. Closing or a failed save preserves input. Uninitialized accounts instead
 show the opening form with confirmation or a read-only explanation.
 
 Bookings appear directly below the summary. Pending and failed runs appear
@@ -244,6 +245,8 @@ Chromium checks using local files:
 | --- | --- | --- |
 | Standalone Account details | Charlotte and Emma, both languages and themes, Manager/Member, 360px and 1440px. | All 16 combinations passed layout, load more and allowance filtering checks. |
 | Integrated Account details | Navigate from Overview to Charlotte or Emma with the same settings. | All 16 combinations passed. Long actor names, comments and large amounts stayed within the phone layout. |
+| Standalone transaction dialog | Emma, both languages, themes and roles at 360px and 1440px. | All 16 combinations passed. Managers: keyboard activation, separate drafts, colors, signs, invalid amounts, overdraft preview, failed save and retry. Members: no booking action. |
+| Integrated transaction dialog | Navigate from Overview to Emma with the same matrix and checks. | All 16 combinations passed; the balance after retry matched the preview. |
 | Standalone Administration | Direct Users hash, role visibility, row alignment and status placement in both languages and themes at 360px and 1440px. | All 16 combinations passed. German dark phone: long names, Create, Edit and Reset dialogs checked. |
 | Integrated Administration | Navigate from Overview to Administration and open Users as Manager; verify Member profile only, same languages, themes and widths. | All 16 combinations passed. German dark phone: long names and row actions checked without horizontal overflow. |
 | Standalone and integrated Accounts | Member visibility, assignment dialog, allowance color and frequency in both languages and themes at 360px and 1440px. | All 16 combinations passed without horizontal table overflow. |

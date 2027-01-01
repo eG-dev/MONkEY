@@ -93,12 +93,13 @@ been posted.
 
 ## Record a Deposit or Withdrawal
 
-1. Open an initialized account and choose the record-transaction action.
-2. Select deposit or withdrawal.
-3. Enter a strictly positive amount. The selected type determines the direction;
-   do not enter a negative amount for a withdrawal.
-4. Add an optional comment of up to 500 characters, then submit.
-5. Check the new balance and newest entry on the **Bookings** tab.
+1. On the balance panel, choose **Withdraw** (−) or **Deposit** (+).
+2. Enter a positive amount without a sign. Check the projected balance above
+   the input. To change direction, close the dialog and choose the other action.
+   Each action keeps its own draft while you stay on the page.
+3. Add an optional comment of up to 500 characters, then select **Withdraw**
+   or **Deposit** to confirm.
+4. Check the updated balance and newest entry under **Bookings**.
 
 A deposit increases the balance; a withdrawal decreases it. Withdrawals may take
 the account below zero: there is no insufficient-funds restriction. For example,

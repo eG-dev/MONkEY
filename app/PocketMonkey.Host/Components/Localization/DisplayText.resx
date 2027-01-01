@@ -215,12 +215,15 @@ Transaction-detail retention defaults to 6 UTC calendar months and can be config
   <data name="accounts.confirmOpeningTitle" xml:space="preserve"><value>Post opening balance?</value></data>
   <data name="accounts.confirmOpening" xml:space="preserve"><value>Post {amount} as the opening balance of {name}? It cannot be changed afterwards.</value></data>
   <data name="accounts.noOpeningMember" xml:space="preserve"><value>This account has no opening balance yet. A manager must post it first.</value></data>
-  <data name="accounts.recordTransaction" xml:space="preserve"><value>Record transaction</value></data>
+  <data name="accounts.depositTitle" xml:space="preserve"><value>Deposit money</value></data>
+  <data name="accounts.withdrawalTitle" xml:space="preserve"><value>Withdraw money</value></data>
+  <data name="accounts.currentBalance" xml:space="preserve"><value>Current balance</value></data>
+  <data name="accounts.newBalance" xml:space="preserve"><value>New balance</value></data>
   <data name="accounts.type" xml:space="preserve"><value>Type</value></data>
   <data name="accounts.amount" xml:space="preserve"><value>Amount</value></data>
   <data name="accounts.amountHint" xml:space="preserve"><value>Positive amount, at most two decimal places</value></data>
-  <data name="accounts.recordDeposit" xml:space="preserve"><value>Record deposit</value></data>
-  <data name="accounts.recordWithdrawal" xml:space="preserve"><value>Record withdrawal</value></data>
+  <data name="accounts.recordDeposit" xml:space="preserve"><value>Deposit</value></data>
+  <data name="accounts.recordWithdrawal" xml:space="preserve"><value>Withdraw</value></data>
   <data name="accounts.depositSaved" xml:space="preserve"><value>Deposit recorded</value></data>
   <data name="accounts.withdrawalSaved" xml:space="preserve"><value>Withdrawal recorded</value></data>
   <data name="accounts.comment" xml:space="preserve"><value>Comment (optional)</value></data>
